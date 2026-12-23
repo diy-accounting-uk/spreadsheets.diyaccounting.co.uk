@@ -58,7 +58,6 @@ export function writeStraddlingPeriod(vatReturnWrites, entries, sheetPrefix, nam
     // A zero-rated or exempt entry carries no VAT, so its net is its gross; an
     // entry that states its VAT carries that.
     if (writtenVatCell(entry) !== undefined) sheet[`${columns.vat}${entryRow}`] = writtenVatCell(entry);
-    if (entry.reverse_charge_vat !== undefined) sheet[`${columns.reverseChargeVat}${entryRow}`] = entry.reverse_charge_vat;
   }
 }
 
@@ -262,8 +261,7 @@ export function checkVatChain({ check, num, rate }, results, expected, layout) {
       ["G", "F", "output VAT"],
       ["I", "H", "purchases net"],
       ["K", "J", "input VAT"],
-      ["O", "N", "capital goods and reverse charge purchases"],
-      ["Q", "P", "reverse charge VAT"],
+      ["O", "N", "capital goods"],
     ];
     for (let q = 1; q <= 5; q++) {
       const qtr = results[`${layout.workbook}!VATQtr${q}`];
@@ -285,23 +283,13 @@ export function checkVatChain({ check, num, rate }, results, expected, layout) {
         }
       }
 
-      // The flat rate scheme flag in column M adds the reverse charge VAT to
-      // boxes 1 and 4, puts sales including VAT in box 6, and leaves box 7 the
-      // capital goods and the reverse charge purchases.
+      check(`VAT Q${q}: box 1 (G9) = Vatinterface quarter VAT due (G${row})`, num(qtr.G9), num(vatinterface[`G${row}`]));
+      check(`VAT Q${q}: box 4 (G15) = Vatinterface quarter VAT reclaimed (K${row})`, num(qtr.G15), num(vatinterface[`K${row}`]));
+      // The flat rate scheme flag in column M puts sales including VAT in box
+      // 6, and leaves box 7 the capital goods.
       const flatRate = num(vatinterface[`M${row}`]) > 0;
-      const reverseChargeVat = flatRate ? num(vatinterface[`Q${row}`]) : 0;
       check(
-        `VAT Q${q}: box 1 (G9) = Vatinterface quarter VAT due (G${row})${flatRate ? ` and reverse charge VAT (Q${row})` : ""}`,
-        num(qtr.G9),
-        num(vatinterface[`G${row}`]) + reverseChargeVat,
-      );
-      check(
-        `VAT Q${q}: box 4 (G15) = Vatinterface quarter VAT reclaimed (K${row})${flatRate ? ` and reverse charge VAT (Q${row})` : ""}`,
-        num(qtr.G15),
-        num(vatinterface[`K${row}`]) + reverseChargeVat,
-      );
-      check(
-        `VAT Q${q}: box 7 (G23) = Vatinterface quarter ${flatRate ? `capital goods and reverse charge purchases (O${row})` : `purchases net (I${row})`}`,
+        `VAT Q${q}: box 7 (G23) = Vatinterface quarter ${flatRate ? `capital goods (O${row})` : `purchases net (I${row})`}`,
         num(qtr.G23),
         num(vatinterface[`${flatRate ? "O" : "I"}${row}`]),
       );

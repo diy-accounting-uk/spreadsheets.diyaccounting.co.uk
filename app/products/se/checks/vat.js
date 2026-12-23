@@ -77,13 +77,11 @@ export function checkVat(ctx) {
     let inputVat = 0;
     let purchasesNet = 0;
     // On the Flat Rate Scheme box 7 takes only a purchase that carries VAT, a
-    // capital good, or a reverse charge, whose VAT goes in boxes 1 and 4.
+    // capital good.
     const addPurchase = (tx) => {
       const net = tx.amount / (1 + transactionVatRate(tx, rate));
-      const reverseChargeVat = tx.reverse_charge_vat ?? 0;
-      outputVat += reverseChargeVat;
-      inputVat += tx.amount - net + reverseChargeVat;
-      if (!onFlatRate || net !== tx.amount || tx.reverse_charge_vat !== undefined) purchasesNet += net;
+      inputVat += tx.amount - net;
+      if (!onFlatRate || net !== tx.amount) purchasesNet += net;
     };
     if (expected.sales) {
       for (const txs of Object.values(expected.sales)) {

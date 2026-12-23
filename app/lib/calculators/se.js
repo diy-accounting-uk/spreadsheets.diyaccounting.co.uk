@@ -23,6 +23,7 @@ import {
   SE_YEAR_END_MONTH,
   SBA_CLAIM_ROWS,
   NEW_CAR_ROWS,
+  NEW_LAND_ROWS,
   EXISTING_ASSET_ROWS,
   existingAssetBlock,
   NO_CAPITAL_ALLOWANCE_CATEGORY,
@@ -44,7 +45,7 @@ import {
   VATINTERFACE_FIRST_ROW,
   VATINTERFACE_LAST_ROW,
 } from "../tax/vat.js";
-import { REVERSE_CHARGE_VAT_COLUMNS, transactionVatRate, vatFlatRates } from "../product-sheets/vat-rate.js";
+import { transactionVatRate, vatFlatRates } from "../product-sheets/vat-rate.js";
 import {
   monthlyPayrollBlockRow,
   PAYE_SCHEDULE_MONTH_TAB_CELLS,
@@ -205,8 +206,8 @@ function addEntry(entries, key, record) {
  * `gross` for the three row totals, `byCode` and `cis`.
  */
 function journalMonth(transactions, rate, analysisColumns, defaultCode, entries) {
-  const totals = { gross: 0, vat: 0, net: 0, vatBearingNet: 0, reverseChargeVat: 0, byCode: {}, cis: 0 };
-  if (entries) Object.assign(entries, { gross: new Set(), vatBearing: new Set(), reverseCharged: new Set(), byCode: {}, cis: new Set() });
+  const totals = { gross: 0, vat: 0, net: 0, vatBearingNet: 0, byCode: {}, cis: 0 };
+  if (entries) Object.assign(entries, { gross: new Set(), vatBearing: new Set(), byCode: {}, cis: new Set() });
   for (const tx of transactions || []) {
     // A mileage-log row states miles where a bought purchase states an
     // amount, and the sheet prices those miles itself. Its own figure never
@@ -216,11 +217,7 @@ function journalMonth(transactions, rate, analysisColumns, defaultCode, entries)
     totals.gross += tx.amount;
     totals.vat += vat;
     totals.net += net;
-    if (tx.reverse_charge_vat !== undefined) {
-      totals.reverseChargeVat += tx.reverse_charge_vat;
-      addEntry(entries, "reverseCharged", tx);
-    }
-    if (vat !== 0 || tx.reverse_charge_vat !== undefined) {
+    if (vat !== 0) {
       totals.vatBearingNet += net;
       addEntry(entries, "vatBearing", tx);
     }
@@ -563,10 +560,11 @@ function scheduleRow({
   privateUse = 0,
   disposal,
   newCar = false,
+  newLand = false,
   capitalAllowances = true,
 }) {
   const written = cost > 0;
-  const isNewAsset = aiaRate !== undefined || newCar;
+  const isNewAsset = aiaRate !== undefined || newCar || newLand;
   // Every row multiplies the allowance it claims by (1-M), the business share,
   // and its written-down value falls by the whole allowance (CAA 2001 s.205,
   // s.207). A share also makes the asset a pool of its own (s.206).
@@ -591,6 +589,9 @@ function scheduleRow({
     row.R = claimsWritingDown && !specialPool ? row.O * wdaRate * businessShare : SHEET_BLANK;
     row.AC = claimsWritingDown && specialPool ? row.O * specialRate * businessShare : SHEET_BLANK;
     row.S = claimsWritingDown ? row.O - row.O * (specialPool ? specialRate : wdaRate) : SHEET_BLANK;
+  } else if (newLand) {
+    // The Land & Property rows hold no capital allowance formula at all.
+    for (const column of ["O", "Q", "R", "AC", "S"]) row[column] = SHEET_BLANK;
   } else if (newCar) {
     // A car bought in the year claims the main writing down rate on its cost
     // and no annual investment allowance: the Cars rows hold no formula in Q.
@@ -779,12 +780,24 @@ function buildSchedule(scenario, taxData, rate, entries) {
     });
   }
 
-  // A purchase the book states is a car lands on the Cars rows, any other on
-  // the New Plant & Machinery rows.
-  const plantPurchases = capitalPurchases.filter((tx) => tx.asset_class !== "car").slice(0, NEW_PLANT_ROW_COUNT);
+  // A purchase the book states is a car lands on the Cars rows, land on the
+  // Land & Property rows, which claim nothing, and any other on the New Plant &
+  // Machinery rows.
+  const landPurchases = capitalPurchases.filter((tx) => tx.asset_class === "land").slice(0, NEW_LAND_ROWS.length);
+  const plantPurchases = capitalPurchases
+    .filter((tx) => tx.asset_class !== "car" && tx.asset_class !== "land")
+    .slice(0, NEW_PLANT_ROW_COUNT);
   const carPurchases = capitalPurchases.filter((tx) => tx.asset_class === "car").slice(0, NEW_CAR_ROWS.length);
-  const newPurchases = [...plantPurchases, ...carPurchases];
+  const newPurchases = [...landPurchases, ...plantPurchases, ...carPurchases];
   const newRows = [
+    ...landPurchases.map((tx) =>
+      scheduleRow({
+        cost: roundedNetOfVat(tx.amount, rate),
+        depRate: depreciation[EXISTING_ASSET_BLOCKS.land.rateKey] ?? 0,
+        newLand: true,
+        capitalAllowances: false,
+      }),
+    ),
     ...plantPurchases.map((tx) =>
       scheduleRow({
         cost: roundedNetOfVat(tx.amount, rate),
@@ -823,7 +836,7 @@ function buildSchedule(scenario, taxData, rate, entries) {
   // new car's row, with that row's AE and AG.
   carPurchases.forEach((tx, index) => {
     const rowNumber = NEW_CAR_ROWS[index];
-    const row = newRows[plantPurchases.length + index];
+    const row = newRows[landPurchases.length + plantPurchases.length + index];
     motorRowCells[`E${rowNumber}`] = row.E;
     motorRowCells[`R${rowNumber}`] = row.R;
     motorRowCells[`S${rowNumber}`] = row.S;
@@ -1619,15 +1632,10 @@ export function calculateSeCells(book, lines, taxData, scenario = {}, attributio
   seFull.O169 = carry([seFull.O154], () => sheetNumber(seFull.O154) + sheetNumber(seFull.D179));
   seFull.D174 = carry([seFull.O160], () => sheetNumber(seFull.O122) + sheetNumber(seFull.O160) + sheetNumber(seFull.D169));
   seFull.O174 = carry([seFull.D129, seFull.D174, seFull.O169, seFull.O129], () => {
-    const fromNetProfit = seFull.D129 + seFull.D174 - seFull.O169;
-    return fromNetProfit > 0 ? fromNetProfit : Math.max(0, -seFull.O129 + seFull.D174 - seFull.O169);
+    return Math.max(0, seFull.D129 - seFull.O129 + seFull.D174 - seFull.O169);
   });
-  seFull.O179 = carry([seFull.O174, seFull.D129, seFull.D174, seFull.O169, seFull.O129], () => {
-    if (seFull.O174 > 0) return 0;
-    const fromNetProfit = seFull.D129 + seFull.D174 - seFull.O169;
-    if (fromNetProfit < 0) return -fromNetProfit;
-    const fromNetLoss = -seFull.O129 + seFull.D174 - seFull.O169;
-    return fromNetLoss < 0 ? -fromNetLoss : 0;
+  seFull.O179 = carry([seFull.D129, seFull.D174, seFull.O169, seFull.O129], () => {
+    return Math.max(0, seFull.O129 - seFull.D129 + seFull.O169 - seFull.D174);
   });
   // Box 68 (D197), s.7A(2)-(3): nil under s.7C(1)(c), an accounting date of
   // 31 March to 5 April; otherwise this period's profit (box 64 less box
@@ -1647,21 +1655,22 @@ export function calculateSeCells(book, lines, taxData, scenario = {}, attributio
     const nextPeriodShare = (admin.B17 - periodEnd) / (followingPeriodEnd - periodEnd);
     return thisPeriodShare * periodProfit + nextPeriodShare * sheetNumber(businessDetails.D74) - periodProfit;
   });
-  // HMRC's SA103F working sheet for boxes 73 and 77 takes one figure, box
-  // 64 less box 65 plus boxes 68, 71 and 72: box 73 is that figure when it
-  // is positive and box 77 is its negation when it is not. The sheet reads
-  // O174-O179+N(D197)+D210+N(O190); box 72 has no input cell on this
-  // template, so its printed dash cell (O190) contributes nil.
-  const adjustedProfitBeforeFloor = carry(
+  // HMRC's SA103F working sheet for boxes 73 and 77 (SA103F Notes 2026, page
+  // SEFN 13) takes box 64 less box 65 plus box 68. A loss there goes to box
+  // 77 whole, and box 73 is then boxes 71 and 72 alone; a profit adds them.
+  // Box 72 has no input cell on this template, so its printed dash cell
+  // (O190) contributes nil.
+  const profitAfterBasisAdjustment = carry(
     [seFull.O174, seFull.O179, seFull.D197],
-    () => seFull.O174 - seFull.O179 + sheetNumber(seFull.D197) + sheetNumber(seFull.D210),
+    () => seFull.O174 - seFull.O179 + sheetNumber(seFull.D197),
   );
-  seFull.O194 = carry([adjustedProfitBeforeFloor], () => Math.max(0, adjustedProfitBeforeFloor));
+  seFull.O194 = carry([profitAfterBasisAdjustment], () => Math.max(0, Math.max(0, profitAfterBasisAdjustment) + sheetNumber(seFull.D210)));
   seFull.O204 = pl.B11;
-  seFull.O199 = carry([seFull.O194], () => (sheetNumber(seFull.D179) > 0 ? 0 : Math.min(seFull.O194 + seFull.O204, lossesBroughtForward)));
+  seFull.O199 = carry([seFull.O194], () => Math.min(seFull.O194, lossesBroughtForward));
   seFull.O210 = carry([seFull.O194, seFull.O199], () => seFull.O194 - seFull.O199 + seFull.O204);
-  seFull.D219 = carry([adjustedProfitBeforeFloor], () => Math.max(0, -adjustedProfitBeforeFloor));
-  seFull.O224 = seFull.D219;
+  seFull.D219 = carry([profitAfterBasisAdjustment], () => Math.max(0, -profitAfterBasisAdjustment));
+  // Box 80 counts the losses brought forward that box 74 did not use.
+  seFull.O224 = carry([seFull.D219, seFull.O199], () => seFull.D219 + lossesBroughtForward - seFull.O199);
   // Box 73.3 (D201), para 73(1)-(4): the transition profit treated as
   // arising this year, before election (O64) plus the elected addition
   // (O69).
@@ -1872,7 +1881,6 @@ export function calculateSeCells(book, lines, taxData, scenario = {}, attributio
       J1: purchases.vatBearingNet,
       H2: purchasesRatePercents[index],
       AD1: purchases.cis,
-      [`${REVERSE_CHARGE_VAT_COLUMNS.se.journal}1`]: purchases.reverseChargeVat,
       C2: mileage[index].miles,
       G2: mileage[index].claim,
       A2: mileage[index].claimToDate,
@@ -2185,7 +2193,6 @@ function attributeSeResults(attribution, context) {
     for (const cell of ["G1", "H1", "I1"]) a.set(PURCHASES, cell, purchases.gross);
     a.set(PURCHASES, "J1", purchases.vatBearing);
     a.set(PURCHASES, "AD1", purchases.cis);
-    a.set(PURCHASES, `${REVERSE_CHARGE_VAT_COLUMNS.se.journal}1`, purchases.reverseCharged);
     a.set(PURCHASES, "C2", milesToDate[index]);
     a.set(PURCHASES, "G2", claimEntries[index]);
     a.set(PURCHASES, "A2", milesToDate[index]);
@@ -2207,23 +2214,14 @@ function attributeSeResults(attribution, context) {
     for (const column of ["H", "J"]) a.set(VI, `${column}${row}`, purchases);
     const vatBearing = period
       ? straddling(
-          (scenario.vat_straddling_purchases || []).filter(
-            (entry) => entry.reverse_charge_vat !== undefined || splitVat(entry.amount, transactionVatRate(entry, rate)).vat !== 0,
-          ),
+          (scenario.vat_straddling_purchases || []).filter((entry) => splitVat(entry.amount, transactionVatRate(entry, rate)).vat !== 0),
           period,
         )
       : purchasesEntries[monthIndex]?.vatBearing;
     a.set(VI, `N${row}`, vatBearing);
-    const reverseCharged = period
-      ? straddling(
-          (scenario.vat_straddling_purchases || []).filter((entry) => entry.reverse_charge_vat !== undefined),
-          period,
-        )
-      : purchasesEntries[monthIndex]?.reverseCharged;
-    a.set(VI, `P${row}`, reverseCharged);
   }
   for (let row = VATINTERFACE_FIRST_MONTH_ROW; row <= VATINTERFACE_LAST_ROW; row++) {
-    for (const [column, from] of Object.entries({ E: "D", G: "F", I: "H", K: "J", O: "N", Q: "P" })) {
+    for (const [column, from] of Object.entries({ E: "D", G: "F", I: "H", K: "J", O: "N" })) {
       a.set(VI, `${column}${row}`, a.cells(VI, `${from}${row - 2}`, `${from}${row - 1}`, `${from}${row}`));
     }
   }
@@ -2231,11 +2229,10 @@ function attributeSeResults(attribution, context) {
     const QTR = `Vat.xlsx!VATQtr${index + 1}`;
     const row = vatinterfaceRowFor(vatinterface, periodEnd);
     if (row === null) return;
-    const reverseCharged = (vatinterface[row].M || 0) > 0 ? a.get(VI, `Q${row}`) : none();
-    a.set(QTR, "G9", a.get(VI, `G${row}`), reverseCharged);
-    a.set(QTR, "G13", a.get(VI, `G${row}`), reverseCharged);
-    a.set(QTR, "G15", a.get(VI, `K${row}`), reverseCharged);
-    a.set(QTR, "G17", a.cells(VI, `G${row}`, `K${row}`), reverseCharged);
+    a.set(QTR, "G9", a.get(VI, `G${row}`));
+    a.set(QTR, "G13", a.get(VI, `G${row}`));
+    a.set(QTR, "G15", a.get(VI, `K${row}`));
+    a.set(QTR, "G17", a.cells(VI, `G${row}`, `K${row}`));
     a.set(QTR, "G21", a.get(VI, `E${row}`), (vatinterface[row].M || 0) > 0 ? a.get(VI, `G${row}`) : none());
     a.set(QTR, "G23", a.get(VI, `${(vatinterface[row].M || 0) > 0 ? "O" : "I"}${row}`));
   });
@@ -2268,6 +2265,7 @@ function attributeSeResults(attribution, context) {
   short("O106", a.get(S, "D99"));
   short("O94", a.cells(S, "O106", "D99"));
   short("D106", a.cells(S, "D99", "O99", "O94"));
+  short("D124", a.cells(S, "O94", "O106"));
   short("O124", contractorDeductions);
 
   // ── Self assessment, full return ──
@@ -2305,15 +2303,14 @@ function attributeSeResults(attribution, context) {
   full("O169", a.cells(F, "O154", "D179"));
   full("D174", a.cells(F, "O122", "O160", "D169"));
   full("O174", a.cells(F, "D129", "D174", "O169", "O129"));
-  full("O179", a.cells(F, "O174", "D129", "D174", "O169", "O129"));
+  full("O179", a.cells(F, "D129", "D174", "O169", "O129"));
   full("D197", a.cells(F, "O174", "O179"));
-  const adjustedProfit = a.cells(F, "O174", "O179", "D197", "D210");
-  full("O194", adjustedProfit);
+  full("O194", a.cells(F, "O174", "O179", "D197", "D210"));
   full("O204", B(11));
-  full("O199", a.cells(F, "O194", "O204", "D179"));
+  full("O199", a.cells(F, "O194"));
   full("O210", a.cells(F, "O194", "O199", "O204"));
-  full("D219", adjustedProfit);
-  full("O224", a.get(F, "D219"));
+  full("D219", a.cells(F, "O174", "O179", "D197"));
+  full("O224", a.cells(F, "D219", "O199"));
   full("D231", contractorDeductions);
 
   // ── Income tax ──

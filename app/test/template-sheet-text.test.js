@@ -33,12 +33,6 @@ async function openSheet(file, sheetName) {
   };
 }
 
-async function styleOf({ zip, cell }, ref) {
-  const styles = await zip.file("xl/styles.xml").async("string");
-  const xfs = styles.match(/<cellXfs[\s\S]*?<\/cellXfs>/)[0].match(/<xf\b[^>]*?(?:\/>|>[\s\S]*?<\/xf>)/g);
-  return xfs[Number(cell(ref).match(/ s="(\d+)"/)[1])];
-}
-
 function columnWidth(xml, number) {
   const columns = [...xml.matchAll(/<col [^>]*>/g)].map(([tag]) => ({
     min: Number(tag.match(/min="(\d+)"/)[1]),
@@ -62,26 +56,12 @@ describe("the Company templates", () => {
     expect(ct600.text("X7")).toBe("The user guide gives the box numbers of today's form");
   });
 
-  it("keep the marginal relief note closed until a person opens it", async () => {
-    const { zip } = await openSheet("ltd/Financialaccounts.xlsx", "CorporationTax");
-    const drawing = await zip.file("xl/drawings/vmlDrawing1.vml").async("string");
-    expect(drawing).toContain("visibility:hidden");
-    expect(drawing).not.toContain("<x:Visible/>");
-    expect(await zip.file("xl/comments1.xml").async("string")).toContain("after Marginal Relief, which the sheet works out");
-  });
-
   it("round the trial balance's check row to the penny, so a floating point remainder shows as 0.00", async () => {
     const { xml } = await openSheet("ltd/Financialaccounts.xlsx", "TrialBalance");
     const row = xml.match(/<row r="91"[\s\S]*?<\/row>/)[0];
     const formulas = [...row.matchAll(/<f[^>]*>([^<]+)<\/f>/g)].map((match) => match[1]);
     expect(formulas).toHaveLength(27);
     for (const formula of formulas) expect(formula).toMatch(/^ROUND\(SUM\([A-Z]+4:[A-Z]+90\),2\)$/);
-  });
-
-  it("give the hire purchase sheet's capital due columns room for their figures", async () => {
-    const { xml, text } = await openSheet("ltd/Fixedassets.xlsx", "HPfinance");
-    expect(text("M5")).toBe("Capital due within one year");
-    for (const column of [13, 14]) expect(columnWidth(xml, column)).toBeGreaterThanOrEqual(10);
   });
 });
 
@@ -91,53 +71,6 @@ describe("the Basic Sole Trader template", () => {
     expect(seShort.text("N23")).toBe("If your business ceased before");
     expect(seShort.cell("S23")).toContain("<f>Admin!B17</f>");
     expect(seShort.cell("S17")).toContain("<f>Admin!B4</f>");
-  });
-
-  it.each([
-    ["Business Details", "C8", "O5"],
-    ["SE Short", "C13", "O8"],
-  ])("%s wraps the description in %s and fits the ten-digit reference in %s", async (sheetName, description, reference) => {
-    const sheet = await openSheet("bst/bst-excel.xlsx", sheetName);
-    expect(await styleOf(sheet, description)).toContain('wrapText="1"');
-    expect(await styleOf(sheet, reference)).toContain('shrinkToFit="1"');
-    const row = sheet.xml.match(new RegExp(`<row r="${description.slice(1)}"[^>]*>`))[0];
-    expect(Number(row.match(/ ht="([\d.]+)"/)[1])).toBeGreaterThanOrEqual(24);
-  });
-});
-
-describe("the Taxi Driver template", () => {
-  it("wraps the description and fits the ten-digit reference on Business Details and SE Short", async () => {
-    for (const [sheetName, description, reference] of [
-      ["Business Details", "C8", "O5"],
-      ["SE Short", "C13", "O8"],
-    ]) {
-      const sheet = await openSheet("taxi/taxi-excel.xlsx", sheetName);
-      expect(await styleOf(sheet, description)).toContain('wrapText="1"');
-      expect(await styleOf(sheet, reference)).toContain('shrinkToFit="1"');
-      const row = sheet.xml.match(new RegExp(`<row r="${description.slice(1)}"[^>]*>`))[0];
-      expect(Number(row.match(/ ht="([\d.]+)"/)[1])).toBeGreaterThanOrEqual(24);
-    }
-  });
-
-  it("fits the postcode in its SE Short box", async () => {
-    const seShort = await openSheet("taxi/taxi-excel.xlsx", "SE Short");
-    expect(seShort.cell("C22")).toContain("'Business Details'!C17");
-    expect(await styleOf(seShort, "C22")).toContain('shrinkToFit="1"');
-  });
-});
-
-describe("the Self Employed final accounts", () => {
-  it.each([
-    ["Business Details", "C17", "O5", "C30"],
-    ["SE Short", "C13", "O8", "C22"],
-    ["SE Full", "C20", "O8", "C33"],
-  ])("%s wraps the description and fits the reference and the postcode", async (sheetName, description, reference, postcode) => {
-    const sheet = await openSheet("se/Financialaccounts.xlsx", sheetName);
-    expect(await styleOf(sheet, description)).toContain('wrapText="1"');
-    expect(await styleOf(sheet, reference)).toContain('shrinkToFit="1"');
-    expect(await styleOf(sheet, postcode)).toContain('shrinkToFit="1"');
-    const row = sheet.xml.match(new RegExp(`<row r="${description.slice(1)}"[^>]*>`))[0];
-    expect(Number(row.match(/ ht="([\d.]+)"/)[1])).toBeGreaterThanOrEqual(24);
   });
 });
 

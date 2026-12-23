@@ -48,9 +48,9 @@ const TAX_DATA = parseTOML(readFileSync(resolve(APP_DIR, "data", "se-2025-2026.t
 // cannot quietly empty itself: a check that stops being raised fails here
 // rather than passing by absence.
 const FIXTURES = [
-  { name: "se-scenario-advanced", checkCount: 943 },
-  { name: "se-brickwork-pro-vat", checkCount: 862 },
-  { name: "se-brickwork-pro-nonvat", checkCount: 851 },
+  { name: "se-scenario-advanced", checkCount: 941 },
+  { name: "se-brickwork-pro-vat", checkCount: 860 },
+  { name: "se-brickwork-pro-nonvat", checkCount: 849 },
 ];
 
 function loadFixture(name) {
@@ -457,7 +457,7 @@ describe("Self Employed engine: a loss-making book with no [expected] table", ()
     expect(broken.sort()).toEqual(
       [
         "SA103S: net loss = total expenses - turnover - other business income",
-        "SA103F box 48 net loss: full return (O129) = short return (O71)",
+        "SA103F box 47 net profit less box 48 net loss (D129, O129) = the short return's own, less box 46 disallowable depreciation",
       ].sort(),
     );
   });
@@ -473,6 +473,7 @@ describe("Self Employed engine: a loss-making book with no [expected] table", ()
         "Accounting profit to tax profit bridge closes to zero",
         "SA103F box 62 income included but not taxable as business profits (D179) = the figure the book states",
         "SA103F box 63 total deductions from net profit (O169) = boxes 57 and 62",
+        "SA103F box 65 net business loss for tax purposes: full return (O179) = short return (O106) plus the SE Full-only boxes 52, 52.1, 53, 53.1, 54 and 62",
       ].sort(),
     );
   });
@@ -524,8 +525,6 @@ describe("Self Employed engine: the read scope", () => {
         "Vat.xlsx!Vatinterface!K5",
         "Vat.xlsx!Vatinterface!O4",
         "Vat.xlsx!Vatinterface!O5",
-        "Vat.xlsx!Vatinterface!Q4",
-        "Vat.xlsx!Vatinterface!Q5",
         // The tax code column: the three employees on the payroll each carry
         // a code, so only the two rows no employee sits on keep the
         // placeholder space the template ships there.

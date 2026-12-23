@@ -26,7 +26,6 @@ import { writeLedgerSheets } from "../../lib/product-sheets/ledgers.js";
 import { writeSalesinvoice } from "../../lib/product-sheets/salesinvoice.js";
 import { writeStraddlingPeriod } from "../../lib/product-sheets/vat-chain.js";
 import {
-  REVERSE_CHARGE_VAT_COLUMNS,
   VAT_RATE,
   netOfVat,
   transactionVatRate,
@@ -69,7 +68,6 @@ import {
   STOCK_FINAL_COUNT_CELL,
   STOCK_MATERIALS_PERCENT_CELL,
   STRADDLING_COLUMNS,
-  STRADDLING_PURCHASES_COLUMNS,
   ADMIN_VAT_RATE_CELLS,
   ADMIN_ACCOUNTS_FRAMEWORK_CELL,
   PUBBALSHT_SHARE_CAPITAL_LABEL_CELL,
@@ -317,9 +315,6 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
       // purchase that states its VAT carries that.
       if (writtenVatCell(tx) !== undefined) sheet[`G${row}`] = writtenVatCell(tx);
       if (tx.cis_deduction) sheet[`AK${row}`] = tx.cis_deduction;
-      // Under the Flat Rate Scheme the VAT return takes a reverse charge
-      // purchase from this column: its VAT to boxes 1 and 4, its amount to 7.
-      if (tx.reverse_charge_vat !== undefined) sheet[`${REVERSE_CHARGE_VAT_COLUMNS.ltd.journal}${row}`] = tx.reverse_charge_vat;
     });
   }
 
@@ -1034,14 +1029,7 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
   if (scenario.vat_straddling_sales)
     writeStraddlingPeriod(vatReturnWrites, scenario.vat_straddling_sales, "S", "customer", STRADDLING_COLUMNS, straddlingOptions);
   if (scenario.vat_straddling_purchases)
-    writeStraddlingPeriod(
-      vatReturnWrites,
-      scenario.vat_straddling_purchases,
-      "P",
-      "supplier",
-      STRADDLING_PURCHASES_COLUMNS,
-      straddlingOptions,
-    );
+    writeStraddlingPeriod(vatReturnWrites, scenario.vat_straddling_purchases, "P", "supplier", STRADDLING_COLUMNS, straddlingOptions);
 
   const salesinvoiceWrites = writeSalesinvoice(scenario, rate);
 

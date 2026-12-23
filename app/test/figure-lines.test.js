@@ -128,10 +128,10 @@ describe.each([
     expect(amounts(turnover)).toEqual({ "FLAT-1": 1200 - julyVat, "FLAT-2": 525 });
 
     const box = (cell) => behind(`cell/${vatFile}!VATQtr2!${cell}`);
-    expect(amounts(box("G9"))).toEqual({ "FLAT-1": julyVat, "FLAT-2": 75, "FLAT-4": 200 });
-    expect(amounts(box("G15"))).toEqual({ "FLAT-4": 200, "FLAT-5": 400 });
+    expect(amounts(box("G9"))).toEqual({ "FLAT-1": julyVat, "FLAT-2": 75 });
+    expect(amounts(box("G15"))).toEqual({ "FLAT-5": 400 });
     expect(amounts(box("G21"))).toEqual({ "FLAT-1": 1200, "FLAT-2": 600 });
-    expect(amounts(box("G23"))).toEqual({ "FLAT-4": 1000, "FLAT-5": 2000 });
+    expect(amounts(box("G23"))).toEqual({ "FLAT-5": 2000 });
 
     const figures = report.values.filter(
       (entry) => entry.key.startsWith("section/profit-loss-account/") && Number.isFinite(Number(entry.value)) && Number(entry.value) !== 0,
@@ -146,6 +146,24 @@ describe.each([
 });
 
 describe("what a figure answers", () => {
+  it("names a loss year's lines behind each box of the loss, and behind the loss carried forward", async () => {
+    for (const [product, cells] of Object.entries({
+      bst: ["SE Short!O71", "SE Short!O106"],
+      taxi: ["SE Short!O71", "SE Short!O106"],
+      se: ["SE Short!O71", "SE Short!O106", "SE Short!D124", "SE Full!O129", "SE Full!O179", "SE Full!D219", "SE Full!O224"],
+    })) {
+      const options = await optionsFor({ product, dir: resolve(ROOT, "app", "test", "fixtures", "loss-year", product) });
+      const report = reportWithEntries(options);
+      const behind = figureLines(options);
+      for (const cell of cells) {
+        const { key } = report.values.find((entry) => entry.key.startsWith("cell/") && entry.key.endsWith(cell));
+        const answer = behind(key);
+        expect(answer.how, `${product} ${cell}`).not.toBe("no-line");
+        expect(answer.rows.length, `${product} ${cell}`).toBeGreaterThan(2);
+      }
+    }
+  });
+
   it("names the stock, the fixed assets and the miles that no line makes", async () => {
     const ltd = figureLines(await optionsFor(example("ltd-scenario-full")));
     expect(ltd("section/profit-loss-account/depreciation")).toMatchObject({

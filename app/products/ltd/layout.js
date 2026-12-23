@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2006-2026 DIY Accounting Limited
 
-import { REVERSE_CHARGE_VAT_COLUMNS } from "../../lib/product-sheets/vat-rate.js";
 import { mainWritingDownPercentForYearEnd } from "../../lib/tax/capital-allowances.js";
 
 // ── Scenario cell writes ───────────────────────────────────────────────────
@@ -229,7 +228,7 @@ export const FIXED_ASSET_BANDS = ["fixed_asset_cost", "fixed_asset_depreciation"
 // the van capital-allowance formulas. An asset the book marks as a car goes to
 // the cars rows below instead.
 export const SCHEDULE_ASSET_CLASSES = {
-  land: { existingRows: [8, 9, 10], existingTotalRow: 11, newRows: [60, 61, 62, 63], newTotalRow: 64, noteColumn: "B", rateCell: "H7" },
+  land: { existingRows: [8, 9, 10], existingTotalRow: 11, newRows: [61, 62, 63], newTotalRow: 64, noteColumn: "B", rateCell: "H7" },
   plant: {
     existingRows: [14, 15, 16, 17, 18, 19, 20, 21],
     existingTotalRow: 22,
@@ -316,4 +315,3 @@ export const ADMIN_VAT_RATE_CELLS = ["M19", "M21"];
 // VAT and net from the gross figure in the amount column; the vat column's
 // formula is replaced with nil for a zero-rated or exempt entry.
 export const STRADDLING_COLUMNS = { date: "A", name: "B", invoice: "C", description: "D", amount: "F", vat: "G" };
-export const STRADDLING_PURCHASES_COLUMNS = { ...STRADDLING_COLUMNS, reverseChargeVat: REVERSE_CHARGE_VAT_COLUMNS.ltd.straddling };

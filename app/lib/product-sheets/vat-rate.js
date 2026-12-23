@@ -6,14 +6,6 @@
 // net of VAT, so a scenario's gross amount is converted with this rate.
 export const VAT_RATE = 0.2;
 
-// The column a Purchases tab, and a VAT workbook's purchase entry sheet for a
-// period outside the year, takes a reverse charge purchase's VAT in. The VAT
-// return reads it under the Flat Rate Scheme.
-export const REVERSE_CHARGE_VAT_COLUMNS = {
-  se: { journal: "AF", straddling: "K" },
-  ltd: { journal: "AM", straddling: "J" },
-};
-
 // A scenario says whether the business is registered in its own metadata.
 // Anything that does not say is registered, which is what every fixture
 // written before the flag existed means.

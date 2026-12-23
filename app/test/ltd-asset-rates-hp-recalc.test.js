@@ -131,13 +131,15 @@ describeCalc(
       expect(complianceOf(run)).toEqual([]);
     });
 
-    it("reads the laptop back with its own rate, and no rate on an asset that states none", async () => {
+    it("reads the laptop and the test rig bought in the year back with their own rates, and no rate on an asset that states none", async () => {
       const set = await workbookSetFromDirectory(run.dir);
       const exported = await extractBook(set, "ltd", await extractLines(set, "ltd"), CELL_MAP);
       const strip = ({ assetID: _id, ...asset }) => asset;
       const laptop = run.book.fixedAssets.find((asset) => asset.class === "computerTechnology");
       expect(exported.fixedAssets.map(strip)).toContainEqual(strip(laptop));
-      const unrated = exported.fixedAssets.filter((asset) => asset.class !== "computerTechnology");
+      const { class: rigClass, cost, depreciationRate } = RIG;
+      expect(exported.fixedAssets).toContainEqual(expect.objectContaining({ class: rigClass, cost, depreciationRate }));
+      const unrated = exported.fixedAssets.filter((asset) => !["computerTechnology", rigClass].includes(asset.class));
       expect(unrated.length).toBeGreaterThan(0);
       for (const asset of unrated) expect("depreciationRate" in asset).toBe(false);
     });

@@ -376,7 +376,7 @@ describe("each Self Employed rule is breakable by one crafted change, and only t
 
     const result = resultFor(runBookChecks(mutated).results, "book-fixed-asset-rows-fit");
     expect(result.offenders.map((o) => o.entryNumber)).toEqual(["BREAK-FA-5"]);
-    expect(result.consequence).toContain("5 rows for assets bought in the year");
+    expect(result.consequence).toContain("rows for assets bought in the year (3 land, 5 plant, 5 car)");
   });
 
   it("book-fixed-asset-rows-fit: a motor block that fills up, counting only the assets brought forward", () => {

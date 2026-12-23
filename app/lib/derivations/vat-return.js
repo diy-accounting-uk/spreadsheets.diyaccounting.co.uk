@@ -118,7 +118,6 @@ export function interfaceRows(results, product) {
         purchasesNet: sheet[`H${row}`] || 0,
         purchasesVat: sheet[`J${row}`] || 0,
         purchasesVatBearingNet: sheet[`N${row}`] || 0,
-        reverseChargeVat: sheet[`P${row}`] || 0,
       },
       quarter: hasQuarter
         ? {
@@ -127,7 +126,6 @@ export function interfaceRows(results, product) {
             purchasesNet: sheet[`I${row}`] || 0,
             purchasesVat: sheet[`K${row}`] || 0,
             purchasesVatBearingNet: sheet[`O${row}`] || 0,
-            reverseChargeVat: sheet[`Q${row}`] || 0,
           }
         : null,
       flatRate: sheet[`M${row}`] || 0,
@@ -442,8 +440,7 @@ function sumContributions(lines, part, vatProduct, flatScheme) {
       split = { vat, net: gross - vat };
     } else if (marks.flat_rate_purchase) split = { vat: 0, net: gross };
     else split = splitGross(gross);
-    if (part === "vatBearingNet") return total + (split.vat !== 0 || marks.reverse_charge_vat !== undefined ? split.net : 0);
-    if (part === "reverseChargeVat") return total + (marks.reverse_charge_vat ?? 0);
+    if (part === "vatBearingNet") return total + (split.vat !== 0 ? split.net : 0);
     return total + split[part];
   }, 0);
 }
@@ -563,20 +560,14 @@ export function vatReturnFromResults(book, lines, taxData, results, { periodEnd,
   reconcile("box 6", sumContributions(sales, "net", vatProduct, flatScheme), row.quarter.salesNet);
   reconcile("box 7", sumContributions(purchases, "net", vatProduct, flatScheme), row.quarter.purchasesNet);
   reconcile(
-    "box 7's purchases that carry VAT or a reverse charge",
+    "box 7's purchases that carry VAT",
     sumContributions(purchases, "vatBearingNet", vatProduct, flatScheme),
     row.quarter.purchasesVatBearingNet,
   );
-  reconcile(
-    "the reverse charge VAT",
-    sumContributions(purchases, "reverseChargeVat", vatProduct, flatScheme),
-    row.quarter.reverseChargeVat,
-  );
 
   const flatRate = row.flatRate > 0;
-  const reverseChargeVat = flatRate ? row.quarter.reverseChargeVat : 0;
-  const workbookBox1 = pence(row.quarter.salesVat + reverseChargeVat);
-  const workbookBox4 = pence(row.quarter.purchasesVat + reverseChargeVat);
+  const workbookBox1 = pence(row.quarter.salesVat);
+  const workbookBox4 = pence(row.quarter.purchasesVat);
   const workbookBoxes = {
     box1: workbookBox1,
     box2: 0,

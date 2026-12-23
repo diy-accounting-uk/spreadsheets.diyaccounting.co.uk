@@ -664,3 +664,8 @@ keywords = ["companies house", "filed accounts", "opening balances", "new compan
 id = "pay-hmrc-vat-bank-details"
 priority = 136
 keywords = ["pay vat", "hmrc bank details", "11963155", "08 32 00", "sort code", "account number", "payment reference", "vat registration number", "HM Customs and Excise", "self employed", "IBAN"]
+
+[[article]]
+id = "changes-to-the-packages-december-2026"
+priority = 137
+keywords = ["what is new", "changes", "December 2026", "flat rate scheme", "cheese shop", "sample workbooks", "help", "search", "readme"]

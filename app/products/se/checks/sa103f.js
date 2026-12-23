@@ -144,34 +144,55 @@ export function checkSa103f(ctx) {
       Math.max(0, num(seFull.D55) + num(seFull.O55) - num(seFull.D122)),
     );
     check(
+      "SA103F box 48 net loss (O129) = box 31 less boxes 15 and 16",
+      num(seFull.O129),
+      Math.max(0, num(seFull.D122) - num(seFull.D55) - num(seFull.O55)),
+    );
+    check(
       "SA103F box 61 total additions to net profit (D174) = boxes 46, 59 and 60",
       num(seFull.D174),
       num(seFull.O122) + num(seFull.O160) + num(seFull.D169),
     );
     check("SA103F box 63 total deductions from net profit (O169) = boxes 57 and 62", num(seFull.O169), num(seFull.O154) + num(seFull.D179));
-    // Box 64 works from the net profit when there is one and from the net
-    // loss when there is not, which is what the box's own nested IF says.
-    const taxProfitFromNetProfit = num(seFull.D129) + num(seFull.D174) - num(seFull.O169);
-    const taxProfitFromNetLoss = -num(seFull.O129) + num(seFull.D174) - num(seFull.O169);
+    // HMRC's working sheet for boxes 64 and 65 (SA103F Notes 2026, page SEFN
+    // 12) takes one figure, starting from box 47 or from box 48 as a negative
+    // one: it goes in box 64 when positive and in box 65 when negative.
+    const taxProfitOrLoss = num(seFull.D129) - num(seFull.O129) + num(seFull.D174) - num(seFull.O169);
     check(
       "SA103F box 64 net business profit for tax purposes (O174) = box 47 or box 48, plus box 61, less box 63",
       num(seFull.O174),
-      taxProfitFromNetProfit > 0 ? taxProfitFromNetProfit : Math.max(0, taxProfitFromNetLoss),
+      Math.max(0, taxProfitOrLoss),
     );
-    // HMRC's working sheet for boxes 73 and 77 takes one figure, box 64 less
-    // box 65 plus boxes 68, 71 and 72; box 73 is it when positive, box 77 its
-    // negation when not. Box 72 (O190) prints a dash on this template and
-    // contributes nil.
-    const adjustedProfitBeforeFloor = num(seFull.O174) - num(seFull.O179) + num(seFull.D197) + num(seFull.D210);
     check(
-      "SA103F box 73 adjusted profit (O194) = box 64 less box 65 plus boxes 68 and 71, floored at nil",
+      "SA103F box 65 net business loss for tax purposes (O179) = box 48 or box 47, plus box 63, less box 61",
+      num(seFull.O179),
+      Math.max(0, -taxProfitOrLoss),
+    );
+    // HMRC's working sheet for boxes 73 and 77 (SA103F Notes 2026, page SEFN
+    // 13) takes box 64 less box 65 plus box 68. A loss there goes to box 77
+    // whole; boxes 71 and 72 go to box 73 either way. Box 72 (O190) prints a
+    // dash on this template and contributes nil.
+    const profitAfterBasisAdjustment = num(seFull.O174) - num(seFull.O179) + num(seFull.D197);
+    check(
+      "SA103F box 73 adjusted profit (O194) = box 64 less box 65 plus box 68, floored at nil, plus box 71",
       num(seFull.O194),
-      Math.max(0, adjustedProfitBeforeFloor),
+      Math.max(0, Math.max(0, profitAfterBasisAdjustment) + num(seFull.D210)),
     );
     check(
-      "SA103F box 77 adjusted loss (D219) = box 65 less box 64, 68 and 71, floored at nil",
+      "SA103F box 77 adjusted loss (D219) = box 65 less boxes 64 and 68, floored at nil",
       num(seFull.D219),
-      Math.max(0, -adjustedProfitBeforeFloor),
+      Math.max(0, -profitAfterBasisAdjustment),
+    );
+    const lossesBroughtForward = expected.losses_brought_forward || 0;
+    check(
+      "SA103F box 74 loss brought forward set against this year (O199) = the losses the book states, up to box 73",
+      num(seFull.O199),
+      Math.min(lossesBroughtForward, num(seFull.O194)),
+    );
+    check(
+      "SA103F box 80 loss to carry forward (O224) = box 77 plus the losses brought forward that box 74 does not use",
+      num(seFull.O224),
+      num(seFull.D219) + lossesBroughtForward - num(seFull.O199),
     );
     check(
       "SA103F box 76 total taxable profits (O210) = box 73 less box 74 plus box 75",
@@ -422,14 +443,14 @@ export function checkSa103f(ctx) {
     // but not with the book fails here.
     const statedAccountingAdjustment = statedAdjustments.accountingAdjustment || 0;
     check(
-      "SA103F box 73 adjusted profit (O194) = box 64 less box 65 plus boxes 68 and 71 the book states, floored at nil",
+      "SA103F box 73 adjusted profit (O194) = box 64 less box 65 plus the box 68 the book states, floored at nil, plus the box 71 it states",
       num(seFull.O194),
-      Math.max(0, num(seFull.O174) - num(seFull.O179) + expectedBasisAdjustment + statedAccountingAdjustment),
+      Math.max(0, Math.max(0, num(seFull.O174) - num(seFull.O179) + expectedBasisAdjustment) + statedAccountingAdjustment),
     );
     check(
-      "SA103F box 77 adjusted loss (D219) = box 65 less box 64, 68 and 71 the book states, floored at nil",
+      "SA103F box 77 adjusted loss (D219) = box 65 less box 64 and the box 68 the book states, floored at nil",
       num(seFull.D219),
-      Math.max(0, num(seFull.O179) - num(seFull.O174) - expectedBasisAdjustment - statedAccountingAdjustment),
+      Math.max(0, num(seFull.O179) - num(seFull.O174) - expectedBasisAdjustment),
     );
 
     if (sa103s) {
@@ -437,13 +458,10 @@ export function checkSa103f(ctx) {
       const sa103fCounterparts = [
         ["D55", "D38", "box 15 turnover"],
         ["O55", "O38", "box 16 other business income"],
-        ["O129", "O71", "box 48 net loss"],
         ["D139", "D80", "box 49 annual investment allowance"],
         ["O144", "D85", "box 55 100% and other enhanced capital allowances"],
         ["O160", "O85", "box 59 balancing charge"],
         ["D169", "D94", "box 60 goods and services for own use"],
-        ["O179", "O106", "box 65 net business loss for tax purposes"],
-        ["O199", "O94", "box 74 loss brought forward set against this year"],
         ["O204", "O99", "box 75 other business income"],
         ["D231", "O124", "box 81 contractor deductions taken off"],
       ];
@@ -453,17 +471,30 @@ export function checkSa103f(ctx) {
       // stands higher than the full return's by exactly those figures.
       const fullReturnOnlyDeductions =
         num(seFull.D150) + num(seFull.D152) + num(seFull.D156) + num(seFull.D160) + num(seFull.O139) + num(seFull.D179);
+      const shortProfitOrLoss = num(sa103s.D99) - num(sa103s.O106);
+      check(
+        "SA103S box 29 loss brought forward set against this year (O94) = the losses the book states, up to box 28",
+        num(sa103s.O94),
+        Math.min(lossesBroughtForward, num(sa103s.D99)),
+      );
       check(
         "SA103F box 64 net business profit for tax purposes: full return (O174) = short return (D99) less the SE Full-only boxes 52, 52.1, 53, 53.1, 54 and 62",
         num(seFull.O174),
-        Math.max(0, num(sa103s.D99) - fullReturnOnlyDeductions),
+        Math.max(0, shortProfitOrLoss - fullReturnOnlyDeductions),
       );
-      // Box 71 is the one SE Full-only figure that adds to the taxable
-      // profit; the short return has no box for it either.
       check(
-        "SA103F box 76 total taxable profits: full return (O210) = short return (D106) less the SE Full-only boxes 52, 52.1, 53, 53.1, 54 and 62 plus box 71, with each return's own loss set-off",
+        "SA103F box 65 net business loss for tax purposes: full return (O179) = short return (O106) plus the SE Full-only boxes 52, 52.1, 53, 53.1, 54 and 62",
+        num(seFull.O179),
+        Math.max(0, fullReturnOnlyDeductions - shortProfitOrLoss),
+      );
+      // The short return has no box 68 or box 71 either. Box 68 moves the
+      // profit or loss, and box 71 adds to the taxable profit.
+      check(
+        "SA103F box 76 total taxable profits: full return (O210) = short return (D106) less the SE Full-only boxes 52, 52.1, 53, 53.1, 54 and 62 plus boxes 68 and 71, with each return's own loss set-off",
         num(seFull.O210),
-        Math.max(0, num(sa103s.D106) - fullReturnOnlyDeductions + num(seFull.D210) + num(sa103s.O94) - num(seFull.O199)),
+        Math.max(0, Math.max(0, shortProfitOrLoss - fullReturnOnlyDeductions + num(seFull.D197)) + num(seFull.D210)) -
+          num(seFull.O199) +
+          num(sa103s.O99),
       );
       check(
         "SA103S box 28 net business profit for tax purposes (D99) leaves out the allowances and box 62 adjustment the trader states on SE Full alone",
@@ -514,9 +545,9 @@ export function checkSa103f(ctx) {
         num(sa103s.O64) + num(seFull.O122),
       );
       check(
-        "SA103F box 47 net profit (D129) = the short return's net profit less box 46 disallowable depreciation",
-        num(seFull.D129),
-        num(sa103s.D71) - num(seFull.O122),
+        "SA103F box 47 net profit less box 48 net loss (D129, O129) = the short return's own, less box 46 disallowable depreciation",
+        num(seFull.D129) - num(seFull.O129),
+        num(sa103s.D71) - num(sa103s.O71) - num(seFull.O122),
       );
       check(
         "SA103F box 57 total capital allowances (O154) = the short return's allowance boxes 23, 24 and 25 plus the SE Full-only boxes 52, 52.1, 53, 53.1 and 54",

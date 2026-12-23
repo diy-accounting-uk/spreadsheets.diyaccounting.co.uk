@@ -161,7 +161,8 @@ function markStatedPurchases(purchasesByMonth, lines, fixedAssets, product) {
     for (const transaction of transactions) {
       const asset = transaction.code === "fa" ? stated.get(assetIDByEntry.get(entryOf(transaction))) : undefined;
       if (!asset?.car) {
-        if (product === "se" && asset?.privateUseProportion > 0) transaction.private_use = asset.privateUseProportion;
+        if (product === "se" && asset?.class === "landBuildings") transaction.asset_class = "land";
+        else if (product === "se" && asset?.privateUseProportion > 0) transaction.private_use = asset.privateUseProportion;
         continue;
       }
       transaction.asset_class = "car";
@@ -213,11 +214,16 @@ function markAssetDisposals(salesByMonth, lines, fixedAssets) {
 
 // A Company purchase line whose fixedAssets entry states its own depreciation
 // rate depreciates at that rate, on its entry's class block of the Schedule,
-// as an asset brought forward with a rate of its own does. A purchase whose
+// as an asset brought forward with a rate of its own does. Land goes on its own
+// block, which claims no capital allowance. Any other purchase whose
 // entry states no rate stays on the New Plant & Machinery rows at the plant
 // rate, where the writer puts every purchase.
 function markRatedPurchases(purchasesByMonth, lines, fixedAssets) {
-  const rated = new Map((fixedAssets || []).filter((asset) => asset.depreciationRate !== undefined).map((asset) => [asset.assetID, asset]));
+  const rated = new Map(
+    (fixedAssets || [])
+      .filter((asset) => asset.depreciationRate !== undefined || asset.class === "landBuildings")
+      .map((asset) => [asset.assetID, asset]),
+  );
   if (rated.size === 0) return;
   const assetIDByEntry = new Map(
     lines.filter((line) => line["diya-gl:assetID"]).map((line) => [line.entryNumber, line["diya-gl:assetID"]]),
@@ -231,7 +237,7 @@ function markRatedPurchases(purchasesByMonth, lines, fixedAssets) {
         throw new Error(`Fixed asset ${asset.assetID} declares class "${asset.class}", which the Schedule has no category for`);
       }
       transaction.asset_category = category;
-      transaction.depreciation_rate = asset.depreciationRate;
+      if (asset.depreciationRate !== undefined) transaction.depreciation_rate = asset.depreciationRate;
     }
   }
 }

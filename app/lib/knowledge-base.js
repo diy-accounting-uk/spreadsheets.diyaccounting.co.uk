@@ -55,6 +55,7 @@ export const GUIDE_SECTIONS_BY_ARTICLE = {
     "ltd-protection-and-parameters",
     "taxi-formulas-rows-and-printing",
   ],
+  "changes-to-the-packages-december-2026": ["se-vat-flat-rate", "ltd-vat-flat-rate"],
   "claiming-mileage-allowance-expenses": ["bst-mileage-allowances", "se-mileage-line", "taxi-mileage-or-actual-costs"],
   "company-accounts-v-a-t-inspection": ["se-vat-audit-trail", "ltd-filing-vat"],
   "company-tax-accounting-software-tax-return": ["ltd-ct600", "ltd-filing-company-tax-return"],

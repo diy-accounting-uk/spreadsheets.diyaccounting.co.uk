@@ -34,6 +34,12 @@ describe("Financialaccounts.xlsx CT600: profits before deductions", () => {
     expect(formulaAt(xml, "AJ92")).toBe("MAX(AJ74,0)+SUM(AJ76:AJ80)+AJ88");
   });
 
+  it("Z72 takes the losses brought forward up to the trading profit", async () => {
+    expect(formulaAt(await ct600SheetXml(), "Z72")).toBe(
+      'IF(MIN(CorporationTax!K22,CorporationTax!K26)&gt;0,MIN(CorporationTax!K22,CorporationTax!K26)," ")',
+    );
+  });
+
   it("Z98 sets a trading loss of the year against the interest, and AJ110 takes it off", async () => {
     const xml = await ct600SheetXml();
     expect(formulaAt(xml, "Z98")).toBe(

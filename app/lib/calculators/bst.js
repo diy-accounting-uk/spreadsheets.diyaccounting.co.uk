@@ -249,6 +249,7 @@ export function calculateBstResults(book, lines, taxData, scenario, attribution)
   const seShortNetLoss = Math.max(0, Math.round(-seShortNetProfitRaw * 100) / 100);
   const seShortD99Raw = seShortNetProfit + seShortCA.o85 + 0 /* box 27 */ - seShortNetLoss - seShortCA.d80 - seShortCA.d85 - seShortCA.o80;
   const seShortD99 = Math.max(0, Math.round(seShortD99Raw * 100) / 100);
+  const seShortO106 = Math.max(0, Math.round(-seShortD99Raw * 100) / 100);
   // Other business income received (verified against the template: Profit &
   // Loss Acc!C30 = ROUND(SUM(D30:O30),0), each month reading that month's own
   // Sales sheet "other income" column G1; the diya-gl pipeline has no
@@ -310,7 +311,8 @@ export function calculateBstResults(book, lines, taxData, scenario, attribution)
     },
     "Income Tax": {
       E5: seShortD106,
-      E6: personalAllowance,
+      // Nil with no profit to set it against (E6 = IF(E5<=0,0,...)).
+      E6: seShortD106 > 0 ? personalAllowance : 0,
       E7: taxableIncome,
       D8: taxData.income_tax.basic_rate,
       C9: taxData.income_tax.basic_band_end,
@@ -401,9 +403,7 @@ export function calculateBstResults(book, lines, taxData, scenario, attribution)
   seShort.O94 = 0; // Loss brought forward — Business Details' own carry-forward cell, unset in every fixture
   seShort.O99 = otherIncomeReceived;
   seShort.D106 = seShortD106;
-  // O106 (the loss carried forward) is not in CELL_MAP or any check, so it is
-  // left uncomputed rather than adding a value the Excel side's read set
-  // never covers.
+  seShort.O106 = seShortO106;
   // A7, D8 and A32 are permanently blank in the template: A7 is a spacer row
   // (the business name actually sits at 'Business Details'!C5, not this
   // sheet), D8 is a spacer beside it, and A32 is one row above the caption
@@ -548,6 +548,7 @@ function attributeBstResults(attribution, { results, scenario, salesLines, purch
   a.set(SE, "D94");
   a.set(SE, "O94");
   a.set(SE, "D99", a.cells(SE, "D71", "O71", "D80", "D85", "O80", "O85"));
+  a.set(SE, "O106", a.get(SE, "D99"));
   a.set(SE, "O99", a.get(PL, "C30"));
   a.set(SE, "D106", a.cells(SE, "D99", "O99"));
 

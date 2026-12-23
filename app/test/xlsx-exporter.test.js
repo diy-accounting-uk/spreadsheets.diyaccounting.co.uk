@@ -1669,6 +1669,7 @@ describe("extractBook — the Schedule's asset attributes and disposals", () => 
       {
         assetID: "FA-0001",
         class: "motorVehicles",
+        van: true,
         cost: 30000,
         description: "Van (2.5 years old)",
         accumulatedDepreciation: 9828,

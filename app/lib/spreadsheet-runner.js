@@ -153,11 +153,16 @@ function insertCellIntoRow(xml, cellRef, cellXml) {
   return xml.replace(fullRow, newRow);
 }
 
-// The style a cell takes that the sheet's XML leaves out: its column's, which
-// every entry below it has, then the row's own, then that of the nearest cell
-// above. A cell written with no style shows a date as its serial number.
+// The style a cell takes that the sheet's XML leaves out: that of the two cells
+// below it when they share one, because they are the entry rows it heads; then
+// its column's, then the row's own, then that of the nearest cell above. A cell
+// written with no style shows a date as its serial number.
 function styleOfAbsentCell(xml, cellRef) {
   const [, column, row] = cellRef.match(/^([A-Z]+)(\d+)$/);
+  const styleAt = (ref) => Number(xml.match(new RegExp(`<c r="${ref}"([^>]*)>`))?.[1].match(/\bs="(\d+)"/)?.[1] ?? 0);
+  const [next, afterNext] = [1, 2].map((offset) => styleAt(`${column}${Number(row) + offset}`));
+  if (next > 0 && next === afterNext) return next;
+
   const columnNumber = colToNum(column);
   const cols = xml.match(/<cols>[\s\S]*?<\/cols>/)?.[0] ?? "";
   for (const [col] of cols.matchAll(/<col\b[^>]*>/g)) {

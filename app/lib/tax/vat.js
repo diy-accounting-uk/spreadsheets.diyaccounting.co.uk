@@ -54,18 +54,17 @@ export function splitVat(gross, rate) {
  * sheet takes VAT off each entry, so the totals are sums of row figures.
  * @param {Array} entries - scenario entries carrying { period, amount }
  * @param {number} rate
- * @returns {Object} period name -> { vat, net, vatBearingNet, reverseChargeVat }
+ * @returns {Object} period name -> { vat, net }
  */
 export function straddlingPeriodTotals(entries, rate) {
   const totals = {};
   for (const entry of entries || []) {
     // A zero-rated or exempt entry carries no VAT.
     const { vat, net } = splitVat(entry.amount, transactionVatRate(entry, rate));
-    const period = (totals[entry.period] ||= { vat: 0, net: 0, vatBearingNet: 0, reverseChargeVat: 0 });
+    const period = (totals[entry.period] ||= { vat: 0, net: 0, vatBearingNet: 0 });
     period.vat += vat;
     period.net += net;
-    if (vat !== 0 || entry.reverse_charge_vat !== undefined) period.vatBearingNet += net;
-    period.reverseChargeVat += entry.reverse_charge_vat ?? 0;
+    if (vat !== 0) period.vatBearingNet += net;
   }
   return totals;
 }
@@ -76,13 +75,13 @@ export function straddlingPeriodTotals(entries, rate) {
  * @param {Object} options
  * @param {Array<{ vat: number, net: number }>} options.salesMonths - twelve month tabs, the first accounting month first
  * @param {Array<{ vat: number, net: number, vatBearingNet: number }>} options.purchasesMonths - the same, on the
- *   purchase journal; vatBearingNet is the net of the entries that carry VAT or a reverse charge, which on the Flat
- *   Rate Scheme are the capital goods and the reverse charge purchases; reverseChargeVat is the VAT on the latter
+ *   purchase journal; vatBearingNet is the net of the entries that carry VAT, which on the Flat Rate Scheme are the
+ *   capital goods alone
  * @param {Object} options.straddlingSales - period name -> { vat, net }
  * @param {Object} options.straddlingPurchases - the same, on the purchase side
  * @param {Object} options.adminDateSerials - Admin B-column row -> Excel serial
  * @param {number} [options.flatRateFlag] - the flat rate percentage column M carries
- * @returns {Object} row number -> { B, C, D, E, F, G, H, I, J, K, M, N, O, P, Q }
+ * @returns {Object} row number -> { B, C, D, E, F, G, H, I, J, K, M, N, O }
  */
 export function buildVatinterface({
   salesMonths,
@@ -110,7 +109,6 @@ export function buildVatinterface({
       J: purchases.vat,
       M: flatRateFlag,
       N: purchases.vatBearingNet || 0,
-      P: purchases.reverseChargeVat || 0,
     };
   }
 
@@ -123,7 +121,7 @@ export function buildVatinterface({
   // A quarter column sums its own period row and the two before it. The first
   // two rows close no quarter, so the sheet leaves their quarter columns empty.
   for (const row of [VATINTERFACE_FIRST_ROW, VATINTERFACE_FIRST_ROW + 1]) {
-    for (const column of ["E", "G", "I", "K", "O", "Q"]) rows[row][column] = SHEET_BLANK;
+    for (const column of ["E", "G", "I", "K", "O"]) rows[row][column] = SHEET_BLANK;
   }
   for (let row = VATINTERFACE_FIRST_MONTH_ROW; row <= VATINTERFACE_LAST_ROW; row++) {
     const window = [rows[row - 2], rows[row - 1], rows[row]];
@@ -132,7 +130,6 @@ export function buildVatinterface({
     rows[row].I = window.reduce((total, r) => total + r.H, 0);
     rows[row].K = window.reduce((total, r) => total + r.J, 0);
     rows[row].O = window.reduce((total, r) => total + r.N, 0);
-    rows[row].Q = window.reduce((total, r) => total + r.P, 0);
   }
 
   return rows;
@@ -161,12 +158,10 @@ export function vatinterfaceRowFor(interfaceRows, periodEndSerial) {
  */
 export function vatReturnBoxes(interfaceRows, periodEndSerial) {
   const row = vatinterfaceRowFor(interfaceRows, periodEndSerial);
-  const period = row === null ? { C: 0, E: 0, G: 0, I: 0, K: 0, M: 0, O: 0, Q: 0 } : interfaceRows[row];
+  const period = row === null ? { C: 0, E: 0, G: 0, I: 0, K: 0, M: 0, O: 0 } : interfaceRows[row];
   const flatRate = (period.M || 0) > 0;
-  // On the scheme a reverse charge purchase's VAT goes in boxes 1 and 4 (VAT Notice 733 paragraph 6.4).
-  const reverseChargeVat = (flatRate && period.Q) || 0;
-  const outputVat = (period.G || 0) + reverseChargeVat;
-  const inputVat = (period.K || 0) + reverseChargeVat;
+  const outputVat = period.G || 0;
+  const inputVat = period.K || 0;
   // Box 2, VAT due on acquisitions from other EU states, is a nil the form
   // never computes and the customer overwrites by hand.
   const euAcquisitions = 0;
@@ -178,8 +173,8 @@ export function vatReturnBoxes(interfaceRows, periodEndSerial) {
     G13: outputVat + euAcquisitions,
     G15: inputVat,
     G17: outputVat + euAcquisitions - inputVat,
-    G21: (period.E || 0) + (flatRate ? period.G || 0 : 0),
-    // On the scheme box 7 holds only the capital goods and the reverse charge purchases (VAT Notice 700/12 section 4.1).
+    G21: (period.E || 0) + (flatRate ? outputVat : 0),
+    // On the scheme box 7 holds only the purchases that carry VAT, the capital goods (VAT Notice 700/12 section 4.1).
     G23: (flatRate ? period.O : period.I) || 0,
   };
 }

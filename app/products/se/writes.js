@@ -17,14 +17,7 @@ import { writePayslipsEmployee } from "../../lib/product-sheets/payslips.js";
 import { writeLedgerSheets } from "../../lib/product-sheets/ledgers.js";
 import { writeSalesinvoice } from "../../lib/product-sheets/salesinvoice.js";
 import { writeStraddlingPeriod, writeVatRateCell } from "../../lib/product-sheets/vat-chain.js";
-import {
-  REVERSE_CHARGE_VAT_COLUMNS,
-  VAT_RATE,
-  netOfVat,
-  vatFlatRateMarkers,
-  vatRateFor,
-  writtenVatCell,
-} from "../../lib/product-sheets/vat-rate.js";
+import { VAT_RATE, netOfVat, vatFlatRateMarkers, vatRateFor, writtenVatCell } from "../../lib/product-sheets/vat-rate.js";
 import { MONTH_SHEETS, parseDate } from "../../lib/scenario-loader.js";
 import { toExcelSerial } from "../../lib/spreadsheet-runner.js";
 import { taxYearFileName } from "../../lib/tax-year.js";
@@ -52,6 +45,7 @@ import {
   HP_AGREEMENT_ROWS,
   MONTH_KEYS,
   NEW_CAR_ROWS,
+  NEW_LAND_ROWS,
   NEW_PLANT_ROWS,
   PRIVATE_USE_COLUMN,
   SBA_CLAIM_COLUMNS,
@@ -199,9 +193,6 @@ export function composeWrites(scenario, targetStartYear) {
         // Written after G and before the account column, because a write can
         // only run left to right (see the Schedule writer below).
         if (tx.cis_deduction) sheet[`AD${row}`] = tx.cis_deduction;
-        // Under the Flat Rate Scheme the VAT return takes a reverse charge
-        // purchase from this column: its VAT to boxes 1 and 4, its amount to 7.
-        if (tx.reverse_charge_vat !== undefined) sheet[`${REVERSE_CHARGE_VAT_COLUMNS.se.journal}${row}`] = tx.reverse_charge_vat;
         if (tx.account) sheet[`${ACCOUNT_ID_COLUMN}${row}`] = tx.account;
         row++;
       }
@@ -496,9 +487,10 @@ export function composeWrites(scenario, targetStartYear) {
 
   // New fixed asset purchases (Purchases.xlsx code "fa") land on the New Plant
   // & Machinery rows, except a purchase the book states is a car, which lands
-  // on the Cars rows. FAreconciliation only checks the aggregate New-asset
-  // total against Purchases.xlsx's cumulative fa total, not which category
-  // holds it, so either block is a faithful tie-out target.
+  // on the Cars rows, or land, which lands on the Land & Property rows.
+  // FAreconciliation only checks the aggregate New-asset total against
+  // Purchases.xlsx's cumulative fa total, not which category holds it, so any
+  // block is a faithful tie-out target.
   const faPurchases = [];
   if (scenario.purchases) {
     for (const transactions of Object.values(scenario.purchases)) {
@@ -509,7 +501,13 @@ export function composeWrites(scenario, targetStartYear) {
     if (!fixedAssetsWrites.Schedule) fixedAssetsWrites.Schedule = {};
     const fa = fixedAssetsWrites.Schedule;
     const carPurchases = faPurchases.filter((tx) => tx.asset_class === "car");
-    const plantPurchases = faPurchases.filter((tx) => tx.asset_class !== "car");
+    const landPurchases = faPurchases.filter((tx) => tx.asset_class === "land");
+    const plantPurchases = faPurchases.filter((tx) => tx.asset_class !== "car" && tx.asset_class !== "land");
+    if (landPurchases.length > NEW_LAND_ROWS.length) {
+      throw new Error(
+        `${landPurchases.length} "fa" land purchases exceed the Schedule's ${NEW_LAND_ROWS.length} new-asset rows for that class`,
+      );
+    }
     for (const tx of plantPurchases.slice(NEW_PLANT_ROWS.length)) {
       skips.push(skipped("assetPurchase", tx, `the Schedule holds ${NEW_PLANT_ROWS.length} assets bought during the year`));
     }
@@ -525,6 +523,7 @@ export function composeWrites(scenario, targetStartYear) {
       fa[`E${row}`] = netOfVat(tx.amount, rate);
       if (tx.private_use !== undefined) fa[`${PRIVATE_USE_COLUMN}${row}`] = tx.private_use;
     };
+    landPurchases.forEach((tx, i) => writeNewAsset(tx, NEW_LAND_ROWS[i]));
     plantPurchases.slice(0, NEW_PLANT_ROWS.length).forEach((tx, i) => writeNewAsset(tx, NEW_PLANT_ROWS[i]));
     carPurchases.slice(0, NEW_CAR_ROWS.length).forEach((tx, i) => {
       const row = NEW_CAR_ROWS[i];

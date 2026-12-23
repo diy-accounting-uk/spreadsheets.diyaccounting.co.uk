@@ -300,7 +300,7 @@ export const LTD_CHECK_SPECS = [
       }
 
       // Assets bought in the year, as the writer places them: a car on the
-      // new-car rows, an asset stating a rate of its own on its class's
+      // new-car rows, land and an asset stating a rate of its own on its class's
       // new-asset rows, any other on the New Plant & Machinery rows.
       const newUsed = {};
       let newPlaced = 0;
@@ -308,7 +308,11 @@ export const LTD_CHECK_SPECS = [
         const asset = assetsByID.get(line["diya-gl:assetID"]);
         let block = SCHEDULE_NEW_ASSET_CLASS;
         if (asset && asset.car) block = SCHEDULE_CAR_BLOCK;
-        else if (asset && asset.depreciationRate !== undefined && SCHEDULE_CATEGORY_OF_CLASS[asset.class]) {
+        else if (
+          asset &&
+          (asset.depreciationRate !== undefined || asset.class === "landBuildings") &&
+          SCHEDULE_CATEGORY_OF_CLASS[asset.class]
+        ) {
           block = SCHEDULE_CATEGORY_OF_CLASS[asset.class];
         }
         const rows = block === SCHEDULE_CAR_BLOCK ? SCHEDULE_NEW_CAR_ROWS : SCHEDULE_ASSET_CLASSES[block].newRows;

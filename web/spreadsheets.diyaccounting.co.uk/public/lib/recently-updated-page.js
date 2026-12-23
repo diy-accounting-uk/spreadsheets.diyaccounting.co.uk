@@ -24,7 +24,7 @@
       const titleMap = {};
       const articles = kbData.article || [];
       articles.forEach(function (a) {
-        if (a.id) titleMap[a.id] = a.title || a.id;
+        titleMap[a.id] = a.question;
       });
 
       const entries = recentData.entry || [];
@@ -41,7 +41,7 @@
       let html = "";
       entries.forEach(function (entry) {
         const slug = entry.article;
-        const title = titleMap[slug] || slug.replace(/-/g, " ");
+        const title = titleMap[slug];
         const date = new Date(entry.updated);
         const dateStr = date.toLocaleDateString("en-GB", {
           day: "numeric",

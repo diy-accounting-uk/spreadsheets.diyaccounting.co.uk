@@ -186,7 +186,13 @@ export function checkAdminFiling(ctx) {
     const onTheForm = (working) => (working > 0 ? working : 0);
     check("CT600: turnover = published P&L turnover", num(ct600.AK66), num(pubPL.F9));
     check("CT600: trading profits = CT profit after capital allowances", num(ct600.Z70), onTheForm(num(corporationTax.K22)));
-    check("CT600: losses brought forward = CT losses brought forward", num(ct600.Z72), num(corporationTax.K26));
+    // The Company Tax Return guide: box 160 takes only enough of the losses to
+    // cover the trading profit, and is left empty beside no profit.
+    check(
+      "CT600: losses brought forward = CT losses brought forward, up to the trading profit",
+      num(ct600.Z72),
+      onTheForm(Math.min(num(corporationTax.K22), num(corporationTax.K26))),
+    );
     check("CT600: trading loss arising = the loss on the working sheet", num(ct600.Q206), Math.max(-num(corporationTax.K22), 0));
     check("CT600: net trading profits = trading profits - losses brought forward", num(ct600.AJ74), num(ct600.Z70) - num(ct600.Z72));
     check("CT600: interest received = CT interest received", num(ct600.AJ76), num(corporationTax.K24));

@@ -342,6 +342,7 @@ export const CELL_MAP = [
   ["SE Short", "O94",  "Loss brought forward (box 29)",  "gl-cor:amount (sa103s.lossBroughtForward)", "Self Assessment (SA103S)", 1, "money"],
   ["SE Short", "O99",  "Other business income (box 30)", "gl-cor:amount (sa103s.otherBusinessIncome)","Self Assessment (SA103S)", 1, "money"],
   ["SE Short", "D106", "**Net profit for tax calc (box 31)**", "gl-cor:amount (sa103s.profitForTax)", "Self Assessment (SA103S)", 0, "money"],
+  ["SE Short", "O106", "Net business loss for tax purposes (box 32)", "gl-cor:amount (sa103s.lossForTax)", "Self Assessment (SA103S)", 1, "money"],
   // ── Stock ──
   ["PurchasesStock", "D5",  "Opening Stock",  "stock.openingValue", "Stock", 0, "money"],
   ["PurchasesStock", "D7",  "Stock at Cost",  "stock.openingValue (carried)", "Stock", 0, "money"],
@@ -504,12 +505,12 @@ export function profitBridge(results) {
   const rows = [
     { label: "Net profit per the profit and loss account", cell: "Profit & Loss Acc!C24", value: num(pl.C24) },
     { label: "Add other business income (box 10)", cell: "SE Short!O38", value: num(seShort.O38) },
-    { label: "Less net loss for the year (box 22)", cell: "SE Short!O71", value: -num(seShort.O71) },
     { label: "Less annual investment allowance (box 23)", cell: "SE Short!D80", value: -num(seShort.D80) },
     { label: "Less small-balance allowance (box 24)", cell: "SE Short!D85", value: -num(seShort.D85) },
     { label: "Less other capital allowances (box 25)", cell: "SE Short!O80", value: -num(seShort.O80) },
     { label: "Add balancing charges (box 26)", cell: "SE Short!O85", value: num(seShort.O85) },
     { label: "Add goods and services for own use (box 27)", cell: "SE Short!D94", value: num(seShort.D94) },
+    { label: "Add back the year's loss, carried forward (box 32)", cell: "SE Short!O106", value: num(seShort.O106) },
     { label: "Add other business income (box 30)", cell: "SE Short!O99", value: num(seShort.O99) },
     { label: "Less loss brought forward (box 29)", cell: "SE Short!O94", value: -num(seShort.O94) },
   ];
@@ -811,7 +812,7 @@ export function checkCompliance(results, expected, taxData, calculateExpectedTax
 
     // The allowance the sheet hands out, not the headline one. Above 100,000
     // of profit it falls by a pound for every two, and reaches nil at 125,140.
-    check("Tax: Personal allowance after taper", tax.E6 || 0, expectedTax.personal_allowance);
+    check("Tax: Personal allowance after taper", tax.E6 || 0, (tax.E5 || 0) <= 0 ? 0 : expectedTax.personal_allowance);
 
     // The rate and band the sheet actually applies, not the ones it is
     // captioned with. A total that happens to be right because the whole
@@ -850,7 +851,7 @@ export function checkCompliance(results, expected, taxData, calculateExpectedTax
       // chain, D71 (turnover less total expenses) and C24 (gross profit less
       // total expenses) are the same subtraction from the same figures, so
       // this is an exact identity rather than a window sized to the profit.
-      if (seShort.D71) check("SA103S: Net profit close to P&L Net", seShort.D71, pl.C24, 0);
+      check("SA103S: Net profit close to P&L Net", num(seShort.D71) - num(seShort.O71), pl.C24, 0);
       if (seShort.D106) check("SA103S: Profit for tax = Income Tax E5", seShort.D106, tax.E5);
 
       // P&L capital allowances (C26) is fed entirely from the SE Short

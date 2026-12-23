@@ -17,7 +17,6 @@
 // app/lib/payslips-layout.js's payroll layout) rather than restated here --
 // a column moves in one place only.
 
-import { REVERSE_CHARGE_VAT_COLUMNS } from "../product-sheets/vat-rate.js";
 import { ACCOUNT_ID_COLUMN } from "../xlsx-exporter.js";
 import {
   BANK_LAYOUTS,
@@ -47,6 +46,7 @@ import {
   SALESINVOICE_INVOICE_DATABASE_COLUMNS,
   SALESINVOICE_SAMPLE_PRODUCT_ROW,
   EXISTING_ASSET_ROWS,
+  NEW_LAND_ROWS,
   NEW_PLANT_ROWS,
   NEW_CAR_ROWS,
   HP_AGREEMENT_ROWS,
@@ -290,20 +290,7 @@ const VAT_RATE_CELL = "H2";
 // H is a row's VAT, a formula the writer replaces with nil for a zero-rated
 // or exempt line.
 const SALES_MONTH_TAB_COLUMNS = ["A", "B", "C", "D", "E", "F", "G", "H", "L", "W", ACCOUNT_ID_COLUMN];
-const PURCHASES_MONTH_TAB_COLUMNS = [
-  "A",
-  "B",
-  "C",
-  "D",
-  "E",
-  "F",
-  "G",
-  "H",
-  "L",
-  "AD",
-  REVERSE_CHARGE_VAT_COLUMNS.se.journal,
-  ACCOUNT_ID_COLUMN,
-];
+const PURCHASES_MONTH_TAB_COLUMNS = ["A", "B", "C", "D", "E", "F", "G", "H", "L", "AD", ACCOUNT_ID_COLUMN];
 // Sales and Purchases both keep an opening and a closing ledger sheet, one
 // entry a row from row 5, date/counterparty/invoice/amount/settled in A/B/C/G/L -- the same
 // fifty rows (5 to 54) as xlsx-exporter.js's own LEDGER_ENTRY_ROWS, restated
@@ -388,13 +375,13 @@ function isPayslipsInputCell(sheet, cellRef) {
 // its private use share (M), its special rate pool marker (AB) and its single
 // asset pool marker (AD) on its existing-asset row, or an
 // in-year disposal's date/proceeds (U, V) on that same row; a new purchase's
-// date/supplier/cost (B, C, E) on a New Plant & Machinery row, or on a Cars
+// date/supplier/cost (B, C, E) on a New Land & Property or New Plant & Machinery row, or on a Cars
 // row with its private use share and single asset pool marker (M, AD); a Structures
 // and Buildings Allowance claim's date/building/expenditure/postcode/tax
 // site/ceased date (B, C, D, E, F, G, I) on an SBA claim row. See
 // app/products/se.js's cellWrites() Schedule writer.
-const EXISTING_SCHEDULE_ROWS = new Set([...EXISTING_ASSET_ROWS.motor, ...EXISTING_ASSET_ROWS.computer]);
-const NEW_SCHEDULE_ROWS = new Set(NEW_PLANT_ROWS);
+const EXISTING_SCHEDULE_ROWS = new Set(Object.values(EXISTING_ASSET_ROWS).flat());
+const NEW_SCHEDULE_ROWS = new Set([...NEW_LAND_ROWS, ...NEW_PLANT_ROWS]);
 const NEW_CAR_SCHEDULE_ROWS = new Set(NEW_CAR_ROWS);
 const EXISTING_SCHEDULE_COLUMNS = [
   "C",

@@ -26,13 +26,7 @@ function results(book, lines) {
   return calculateFromDiyaGl(book, lines, "se", taxData, diyaGlToScenario(book, lines, "se"));
 }
 
-// The advanced book without its box 62 figure: the sheet's box 74
-// (=IF(D179>0,0,...)) sets off no loss at all while box 62 holds anything.
-function advancedBook() {
-  const { book, lines } = loadDiyaGlData(ADVANCED_DIR);
-  delete book.tax.selfEmployment.adjustments.includedNonTaxableProfits;
-  return { book, lines };
-}
+const advancedBook = () => loadDiyaGlData(ADVANCED_DIR);
 
 // The advanced book with one purchase in the year large enough to turn the
 // year's profit into a loss.
@@ -57,9 +51,9 @@ describe("a Self Employed year that makes a loss", () => {
     expect(computed["SE Short"].D124).toBeCloseTo(loss, 2);
   });
 
-  it("rolls the loss forward as the next year's lossesBroughtForward", () => {
+  it("rolls the full return's loss forward as the next year's lossesBroughtForward", () => {
     const rolled = rollForward(book, lines, rateData("se-2026-2027"));
-    expect(rolled.book.tax.selfEmployment.lossesBroughtForward).toBeCloseTo(computed["Business Details"].O55, 2);
+    expect(rolled.book.tax.selfEmployment.lossesBroughtForward).toBeCloseTo(computed["SE Full"].O224, 2);
     expect(validateBook(rolled.book).errors).toEqual([]);
   });
 });
@@ -67,7 +61,8 @@ describe("a Self Employed year that makes a loss", () => {
 describe("a profitable Self Employed year with losses brought forward", () => {
   const { book, lines } = advancedBook();
   const plain = results(book, lines);
-  const profit = plain["SE Full"].O194 + plain["SE Full"].O204;
+  // Box 74 goes up to box 73, never against box 75's other business income.
+  const profit = plain["SE Full"].O194;
 
   it.each([
     ["smaller than the profit", 10000],
@@ -86,12 +81,14 @@ describe("a profitable Self Employed year with losses brought forward", () => {
     expect(computed["SE Full"].O210).toBeLessThan(plain["SE Full"].O210);
   });
 
-  it("sets off nothing in box 74 while box 62 holds a figure, as the sheet does", () => {
-    const { book: withBox62 } = loadDiyaGlData(ADVANCED_DIR);
-    withBox62.tax.selfEmployment.lossesBroughtForward = 10000;
-    const computed = results(withBox62, lines);
-    expect(computed["SE Full"].D179).toBeGreaterThan(0);
-    expect(computed["SE Full"].O199).toBe(0);
+  it("sets the losses off whether or not box 62 holds a figure", () => {
+    expect(plain["SE Full"].D179).toBeGreaterThan(0);
+    const withoutBox62 = structuredClone(book);
+    delete withoutBox62.tax.selfEmployment.adjustments.includedNonTaxableProfits;
+    for (const each of [structuredClone(book), withoutBox62]) {
+      each.tax.selfEmployment.lossesBroughtForward = 10000;
+      expect(results(each, lines)["SE Full"].O199).toBe(10000);
+    }
   });
 
   it("leaves a year with no losses as it was", () => {

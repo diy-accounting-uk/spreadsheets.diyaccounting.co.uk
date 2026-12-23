@@ -526,8 +526,9 @@ function rolledTax(book, rateData, product, results) {
   const tax = taxTablesForProduct(rateData, product);
   const associated = book.tax?.corporationTax?.associatedCompanies;
   if (associated !== undefined) tax.corporationTax = { ...(tax.corporationTax || {}), associatedCompanies: associated };
-  const selfEmployment = book.tax?.selfEmployment;
-  if (selfEmployment) {
+  // A book that states nothing of its own there can still close on a loss.
+  const selfEmployment = book.tax?.selfEmployment ?? {};
+  if (product === "se" || book.tax?.selfEmployment) {
     const { allowances, adjustments, basisPeriod, lossesBroughtForward, ...disallowable } = selfEmployment;
     const kept = { ...disallowable };
     const claims = {};
@@ -544,9 +545,10 @@ function rolledTax(book, rateData, product, results) {
       }
       if (Object.keys(period).length > 0) kept.basisPeriod = period;
     }
-    // The loss carried forward (Business Details!O55, box 80) is the next
-    // year's losses brought forward.
-    const lossCarried = results["Business Details"]?.O55;
+    // The full return's box 80 is the next year's losses brought forward. The
+    // short return's own figure (Business Details!O55) leaves out the boxes it
+    // does not have.
+    const lossCarried = results["SE Full"]?.O224;
     if (typeof lossCarried === "number" && lossCarried > PENNY) kept.lossesBroughtForward = roundPence(lossCarried);
     if (Object.keys(kept).length > 0) tax.selfEmployment = kept;
   }

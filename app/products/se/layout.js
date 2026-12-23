@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2006-2026 DIY Accounting Limited
 
-import { REVERSE_CHARGE_VAT_COLUMNS } from "../../lib/product-sheets/vat-rate.js";
 import { MONTH_SHEETS } from "../../lib/scenario-loader.js";
 
 // ── Scenario cell writes ───────────────────────────────────────────────────
@@ -77,15 +76,7 @@ export const SE_VAT_LAYOUT = {
 // vat column's formula is replaced with nil for a zero-rated or exempt entry.
 export const STRADDLING_SALES_COLUMNS = { date: "A", name: "B", invoice: "C", amount: "E", vat: "F" };
 
-export const STRADDLING_PURCHASES_COLUMNS = {
-  date: "A",
-  name: "B",
-  invoice: "C",
-  description: "E",
-  amount: "G",
-  vat: "H",
-  reverseChargeVat: REVERSE_CHARGE_VAT_COLUMNS.se.straddling,
-};
+export const STRADDLING_PURCHASES_COLUMNS = { date: "A", name: "B", invoice: "C", description: "E", amount: "G", vat: "H" };
 
 // The StockControl physical-count cells for the two ends of the accounting
 // year -- row 6 is the opening count and row 30 the count at the year end.
@@ -139,8 +130,8 @@ export const DISALLOWABLE_PERCENT_CELLS = {
 // names. Verified against the template: SE Full!O154 (box 57) reads
 // D139+D144+D147+D150+D152+D156+D160+O139+O144+O149, so every allowance cell
 // here is a term of the total; O169 (box 63) reads O154+D179; O194 (box 73)
-// and D219 (box 77) each floor the working sheet's one figure,
-// O174-O179+N(D197)+D210+N(O190), at nil from its own side. Box 54's caption
+// and D219 (box 77) take O174-O179+N(D197), a profit to box 73 and a loss to
+// box 77, and box 73 adds D210+N(O190) to it either way. Box 54's caption
 // at N136 is "Electric charge-point allowance" (L136 = 54); box 55's cell
 // O144 is the small pools formula, so the enhanced-allowance figure has no
 // input cell of its own. Boxes 53 and 53.1 (D156, D160) are not stated here:
@@ -232,6 +223,9 @@ export const NO_CAPITAL_ALLOWANCE_CATEGORY = "land";
 // The order an in-year disposal pairs with the existing asset rows in.
 export const DISPOSAL_CATEGORY_ORDER = ["motor", "van", "computer", "plant", "fixtures", "land"];
 
+// Land bought in the year: like rows 8 to 10, these carry no capital allowance
+// formula.
+export const NEW_LAND_ROWS = [61, 62, 63];
 export const NEW_PLANT_ROWS = [67, 68, 69, 70, 71];
 
 // A car bought in the year goes on the Motor Vehicles - Cars rows, which claim

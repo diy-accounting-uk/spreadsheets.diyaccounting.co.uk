@@ -343,6 +343,7 @@ export function calculateTaxiResults(book, lines, taxData, scenario, attribution
   const seShortNetLoss = Math.max(0, -seShortNetProfitRaw);
   const seShortD99Raw = seShortNetProfit + seShortCA.o85 + 0 /* box 27 */ - seShortNetLoss - seShortCA.d80 - seShortCA.d85 - seShortCA.o80;
   const seShortD99 = Math.max(0, seShortD99Raw);
+  const seShortO106 = Math.max(0, -seShortD99Raw);
   const seShortOtherIncomeBox30 = otherBusinessIncome; // O99 = P&L!B24
   const seShortD106 = Math.max(0, seShortD99 + seShortOtherIncomeBox30 - 0 /* loss brought forward */);
 
@@ -406,10 +407,12 @@ export function calculateTaxiResults(book, lines, taxData, scenario, attribution
       O94: 0,
       O99: seShortOtherIncomeBox30,
       D106: seShortD106,
+      O106: Math.round(seShortO106 * 100) / 100,
     },
     "Draft Tax calculation": {
       E5: seShortD106,
-      E6: personalAllowance,
+      // Nil with no profit to set it against (E6 = IF(E5<=0,0,...)).
+      E6: seShortD106 > 0 ? personalAllowance : 0,
       E7: taxableIncome,
       D8: taxData.income_tax.basic_rate,
       C9: taxData.income_tax.basic_band_end,
@@ -606,7 +609,7 @@ export function calculateTaxiResults(book, lines, taxData, scenario, attribution
     forecast.C34 = forecast.C30; // C33, the financial-health check's own manual cell, is nil in every fixture
     const forecastIncomeTax = calculateIncomeTax(forecast.C34, taxData.income_tax);
     const forecastNI = calculateNIClass4(forecast.C34, taxData.national_insurance);
-    forecast.C35 = forecastIncomeTax.personalAllowance;
+    forecast.C35 = forecast.C34 > 0 ? forecastIncomeTax.personalAllowance : 0;
     forecast.C36 = forecastIncomeTax.taxableIncome;
     forecast.C37 = forecastIncomeTax.basicRateTax;
     forecast.C38 = forecastIncomeTax.higherRateTax;
@@ -686,6 +689,7 @@ function attributeTaxiResults(attribution, context) {
   a.set(SE, "D94");
   a.set(SE, "O94");
   a.set(SE, "D99", a.cells(SE, "D71", "O71", "D80", "D85", "O80", "O85"));
+  a.set(SE, "O106", a.get(SE, "D99"));
   a.set(SE, "O99", a.get(PL, "B24"));
   a.set(SE, "D106", a.cells(SE, "D99", "O99"));
 

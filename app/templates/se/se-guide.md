@@ -632,8 +632,6 @@ Do: type the flat rate percentage for your trade in `Apr!H4`, for example 8.5.
 
 Check: column H of each sale shows the gross sale times the flat rate. The Purchases H2 cells show 0, so no input VAT is taken off a purchase. The VAT return shows "FLAT RATE SCHEME APPLIED" and box 6 includes the VAT.
 
-Services you buy from outside the UK under the reverse charge stay outside the scheme: you account for the VAT on them yourself, in boxes 1 and 4.[^REF820] Enter the purchase at the price the supplier charged. In column AF of the same Purchases row, enter the VAT on it at its UK rate, most often 20% of the price. The VAT return adds that VAT to box 1 and box 4, and the purchase to box 7. Leave column AF blank for every other purchase, and when you are not on the scheme.
-
 The rule: a business can join the scheme when it expects its VAT taxable turnover in the next 12 months to be £150,000 or less, excluding VAT.[^REF012] The rate depends on the trade.[^REF085] A business on the scheme reclaims no VAT on purchases, except on some capital assets over £2,000.[^REF269][^REF084]
 
 ### Read a VAT Return {#se-vat-return}
@@ -679,7 +677,7 @@ DIY Accounting Submit reads the nine boxes from your workbooks and files the ret
 4. Drop the zip file on the box that says "Drop a file here". Submit fills in the nine boxes from Vat.xlsx.
 5. Check the nine boxes against `VATQtr1`. You cannot type in them: to change a figure, correct the workbook and drop a new zip file.
 6. Tick the declaration and select "Submit VAT return". Sign in to HMRC when it asks. Keep the form bundle number from the receipt.
-7. Pay HMRC by the due date in `VATQtr1!G7`. From a UK bank account, pay HMRC VAT, account 11963155, sort code 08 32 00, with your 9-digit VAT registration number, without spaces, as the reference.[^REF808][^REF809] GOV.UK lists the other ways to pay and the details for a payment from abroad: <https://www.gov.uk/pay-vat/pay-using-another-payment-method>. A package downloaded before December 2026 prints out-of-date bank details on its `VATQtr` tabs: see [HMRC's bank details for a VAT payment](https://spreadsheets.diyaccounting.co.uk/articles/pay-hmrc-vat-bank-details.html).
+7. Pay HMRC by the due date in `VATQtr1!G7`. From a UK bank account, pay HMRC VAT, account 11963155, sort code 08 32 00, with your 9-digit VAT registration number, without spaces, as the reference.[^REF808][^REF809] GOV.UK lists the other ways to pay and the details for a payment from abroad: <https://www.gov.uk/pay-vat/pay-using-another-payment-method>.
 
 The zip file keeps the digital link that Making Tax Digital asks for. HMRC does not accept copy and paste as a digital link.[^REF798]
 

@@ -53,24 +53,22 @@ function onceForEachLine(answer) {
   };
 }
 
-// The VAT the sheet takes in a line, and the VAT it adds for a reverse charge
-// purchase: the marks the writers follow (lineVatMarks), which take the Flat
-// Rate Scheme's percentage on the line's own day for a business on it.
+// The VAT the sheet takes in a line, by the marks the writers follow
+// (lineVatMarks), which take the Flat Rate Scheme's percentage on the line's
+// own day for a business on it.
 function vatOf(book, product) {
-  const none = { vat: 0, reverseCharge: 0 };
   // The two single-file products enter every sale and purchase with its VAT in it.
-  if (product === "bst" || product === "taxi" || book.entityInformation?.["diya-gl:vatRegistered"] !== true) return () => none;
+  if (product === "bst" || product === "taxi" || book.entityInformation?.["diya-gl:vatRegistered"] !== true) return () => 0;
   const scheme = flatRateSchemeOf(book);
   const purchaseCodeMap = PURCHASE_CODE_MAPS[product];
   return (line) => {
-    if (line.sourceJournalID !== "sales" && line.sourceJournalID !== "purchases") return none;
+    if (line.sourceJournalID !== "sales" && line.sourceJournalID !== "purchases") return 0;
     // The Company's Purchases sheet takes VAT off a mileage claim; Self Employed's does not.
-    if (isMileageLog(line) && product !== "ltd") return none;
+    if (isMileageLog(line) && product !== "ltd") return 0;
     const marks = lineVatMarks(line, flatRateOf(line, scheme, { purchaseCodeMap, straddling: isStraddlingLine(line) }));
-    const reverseCharge = marks.reverse_charge_vat ?? 0;
-    if (line["diya-gl:loanID"] !== undefined) return { vat: 0, reverseCharge };
+    if (line["diya-gl:loanID"] !== undefined) return 0;
     const rate = transactionVatRate({ ...marks, amount: signedAmount(line) }, VAT_RATE);
-    return { vat: (signedAmount(line) * rate) / (1 + rate), reverseCharge };
+    return (signedAmount(line) * rate) / (1 + rate);
   };
 }
 
@@ -105,9 +103,7 @@ function bankOrJournalDebit(line) {
 
 // The ways a figure can be made of its lines, the plainest first.
 function measuresFor(book, product) {
-  const vat = onceForEachLine(vatOf(book, product));
-  const vatIn = (line) => vat(line).vat;
-  const reverseCharge = (line) => vat(line).reverseCharge;
+  const vatIn = onceForEachLine(vatOf(book, product));
   const profit = profitOf(book, product, vatIn);
   const journal = (id, amount) => (line) => (line.sourceJournalID === id ? amount(line) : 0);
   return [
@@ -122,10 +118,8 @@ function measuresFor(book, product) {
     (line) => vatIn(line),
     journal("sales", profit),
     (line) => (line.sourceJournalID === "sales" ? 0 : profit(line)),
-    // Boxes 1, 4 and 7 of a business on the Flat Rate Scheme.
-    (line) => (line.sourceJournalID === "sales" ? vatIn(line) : reverseCharge(line)),
-    (line) => (line.sourceJournalID === "purchases" ? vatIn(line) + reverseCharge(line) : 0),
-    (line) => (vatIn(line) !== 0 || reverseCharge(line) !== 0 ? signedAmount(line) - vatIn(line) : 0),
+    // Box 7 of a business on the Flat Rate Scheme: its capital goods alone.
+    (line) => (vatIn(line) !== 0 ? signedAmount(line) - vatIn(line) : 0),
     (line) => signedAmount(line),
     () => 0,
   ];
