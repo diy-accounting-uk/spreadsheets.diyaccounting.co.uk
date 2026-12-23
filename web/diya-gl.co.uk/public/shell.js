@@ -5913,13 +5913,29 @@
       '<span class="field-hint" id="book-flat-rate-percent-hint">The percentage HMRC gave the business, such as 12.5. In the first year of VAT registration, take 1 off it.</span>' +
       '<input id="book-flat-rate-percent" type="text" inputmode="decimal" autocomplete="off" data-flat-rate-percent aria-describedby="book-flat-rate-percent-hint" value="' +
       esc(typeof rate === "number" ? String(rate) : "") +
-      '" /></div></fieldset>'
+      '" /></div>' +
+      flatRatePeriodsNote(entity["diya-gl:vatFlatRatePeriods"]) +
+      "</fieldset>"
+    );
+  }
+
+  // A percentage that changes during the year, as a workbook's month tabs hold it.
+  function flatRatePeriodsNote(periods) {
+    if (!periods || !periods.length) return "";
+    var words = periods.map(function (period) {
+      return (period.percent > 0 ? period.percent + "%" : "not on the scheme") + " from " + fmtDate(period.from);
+    });
+    return (
+      '<p class="field-hint" id="book-flat-rate-periods">Your records hold ' +
+      esc(words.join(", ")) +
+      ". A change here applies to the whole year.</p>"
     );
   }
 
   function bookWithFlatRate(book, on, rate) {
     var next = JSON.parse(JSON.stringify(book));
     next.entityInformation["diya-gl:vatFlatRateScheme"] = on;
+    delete next.entityInformation["diya-gl:vatFlatRatePeriods"];
     if (typeof rate === "number") next.entityInformation["diya-gl:vatFlatRatePercent"] = rate;
     else delete next.entityInformation["diya-gl:vatFlatRatePercent"];
     return next;

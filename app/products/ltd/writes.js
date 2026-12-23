@@ -27,7 +27,7 @@ import {
   VAT_RATE,
   netOfVat,
   transactionVatRate,
-  vatFlatRateFor,
+  vatFlatRateMarkers,
   vatRateFor,
   writtenVatCell,
 } from "../../lib/product-sheets/vat-rate.js";
@@ -284,9 +284,10 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
   // Rate Scheme marker: every later tab quotes it, a sale's VAT becomes its
   // gross times the marker / 100, the Purchases rate cells read nil and the VAT
   // returns put the gross turnover in box 6. Nil leaves the sheet standard
-  // rated.
-  const flatRate = vatFlatRateFor(scenario);
-  if (flatRate !== undefined) salesWrites[SHORT_MONTHS[targetStartMonth]] = { G4: flatRate };
+  // rated, and a tab where the percentage changes takes its own.
+  for (const [index, percent] of vatFlatRateMarkers(scenario)) {
+    salesWrites[SHORT_MONTHS[(targetStartMonth + index) % 12]] = { G4: percent };
+  }
 
   if (scenario.sales) {
     processJournal(scenario.sales, salesWrites, "customer", "a", (sheet, row, tx) => {

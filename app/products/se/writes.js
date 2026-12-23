@@ -19,7 +19,7 @@ import {
   REVERSE_CHARGE_VAT_COLUMNS,
   VAT_RATE,
   netOfVat,
-  vatFlatRateFor,
+  vatFlatRateMarkers,
   vatRateFor,
   writtenVatCell,
 } from "../../lib/product-sheets/vat-rate.js";
@@ -150,11 +150,11 @@ export function composeWrites(scenario, targetStartYear) {
   // H4 on the first Sales tab is the VAT Flat Rate Scheme marker: every later
   // tab quotes it, a sale's VAT becomes its gross times the marker / 100, the
   // Purchases rate cells read nil and the VAT returns put the gross turnover in
-  // box 6. Nil leaves the sheet standard rated.
-  const flatRate = vatFlatRateFor(scenario);
-  if (flatRate !== undefined) {
-    const firstTab = MONTH_SHEETS[MONTH_KEYS[0]];
-    salesWrites[firstTab] = { H4: flatRate, ...salesWrites[firstTab] };
+  // box 6. Nil leaves the sheet standard rated, and a tab where the percentage
+  // changes takes its own.
+  for (const [index, percent] of vatFlatRateMarkers(scenario)) {
+    const tab = MONTH_SHEETS[MONTH_KEYS[index]];
+    salesWrites[tab] = { H4: percent, ...salesWrites[tab] };
   }
 
   if (scenario.purchases) {

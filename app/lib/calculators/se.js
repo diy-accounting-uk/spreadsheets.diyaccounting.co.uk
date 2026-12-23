@@ -44,7 +44,7 @@ import {
   VATINTERFACE_FIRST_ROW,
   VATINTERFACE_LAST_ROW,
 } from "../tax/vat.js";
-import { REVERSE_CHARGE_VAT_COLUMNS, transactionVatRate, vatFlatRateFor } from "../product-sheets/vat-rate.js";
+import { REVERSE_CHARGE_VAT_COLUMNS, transactionVatRate, vatFlatRates } from "../product-sheets/vat-rate.js";
 import {
   monthlyPayrollBlockRow,
   PAYE_SCHEDULE_MONTH_TAB_CELLS,
@@ -1084,10 +1084,11 @@ function buildPayrollCalendar(startYear, taxYearStartSerial) {
  */
 export function calculateSeCells(book, lines, taxData, scenario = {}, attribution) {
   const rate = vatRateFor(scenario);
-  // The Flat Rate Scheme marker on the first Sales tab (nil off the scheme),
-  // and the rate the Purchases sheets read off it: nil once the marker is set.
-  const flatRateMarker = vatFlatRateFor(scenario) ?? 0;
-  const purchasesRatePercent = flatRateMarker > 0 ? 0 : rate * 100;
+  // The Flat Rate Scheme marker on each Sales month tab (nil off the scheme),
+  // and the rate the Purchases tab of the month reads off it: nil once it is set.
+  const flatRateMarkers = vatFlatRates(scenario);
+  const flatRateMarker = flatRateMarkers[0];
+  const purchasesRatePercents = flatRateMarkers.map((marker) => (marker > 0 ? 0 : rate * 100));
   const startYear = taxData?.tax_year?.start ? new Date(taxData.tax_year.start).getUTCFullYear() : extractTaxYearStart(scenario);
   const dateSerials = adminDateSerials(startYear);
   // The writer dates a posting onto the tax year it is writing into, whole
@@ -1805,9 +1806,9 @@ export function calculateSeCells(book, lines, taxData, scenario = {}, attributio
     ...bankMonthTabs("Cash.xlsx", cash),
     "Sales.xlsx!OpeningDebtors": { G1: ledgerTotal(scenario.opening_debtors), H2: rate * 100 },
     // H4 quotes Mar!H4, the flat-rate marker, which reads nil off the scheme.
-    "Sales.xlsx!ClosingDebtors": { G1: ledgerTotal(scenario.closing_debtors), H2: rate * 100, H4: flatRateMarker },
-    "Purchases.xlsx!OpeningCreditors": { G1: ledgerTotal(scenario.opening_creditors), H2: purchasesRatePercent },
-    "Purchases.xlsx!ClosingCreditors": { G1: ledgerTotal(scenario.closing_creditors), H2: purchasesRatePercent },
+    "Sales.xlsx!ClosingDebtors": { G1: ledgerTotal(scenario.closing_debtors), H2: rate * 100, H4: flatRateMarkers.at(-1) },
+    "Purchases.xlsx!OpeningCreditors": { G1: ledgerTotal(scenario.opening_creditors), H2: purchasesRatePercents[0] },
+    "Purchases.xlsx!ClosingCreditors": { G1: ledgerTotal(scenario.closing_creditors), H2: purchasesRatePercents.at(-1) },
   };
 
   const rostered = rosteredEmployees(scenario, startYear, monthOffset);
@@ -1853,14 +1854,15 @@ export function calculateSeCells(book, lines, taxData, scenario = {}, attributio
       ...analysisTotals(sales, SALES_ANALYSIS_COLUMNS),
     };
     // H4, the flat-rate marker, is the book's flat rate on the April tab (blank
-    // off the scheme) and every later tab quotes the one before it.
-    if (index > 0 || flatRateMarker > 0) results[`Sales.xlsx!${tab}`].H4 = flatRateMarker;
+    // off the scheme) and every later tab quotes the one before it, until a
+    // tab where the percentage changes.
+    if (index > 0 || flatRateMarker > 0) results[`Sales.xlsx!${tab}`].H4 = flatRateMarkers[index];
     results[`Purchases.xlsx!${tab}`] = {
       G1: purchases.gross,
       H1: purchases.vat,
       I1: purchases.net,
       J1: purchases.vatBearingNet,
-      H2: purchasesRatePercent,
+      H2: purchasesRatePercents[index],
       AD1: purchases.cis,
       [`${REVERSE_CHARGE_VAT_COLUMNS.se.journal}1`]: purchases.reverseChargeVat,
       C2: mileage[index].miles,

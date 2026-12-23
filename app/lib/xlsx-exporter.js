@@ -17,6 +17,7 @@ import {
   PAYSLIPS_STATUTORY_PAY_KINDS,
 } from "./scenario-extractor.js";
 import { calculateMileageAllowance } from "./tax/mileage.js";
+import { flatRateFieldsOfMarkers, isMarkerSet } from "./flat-rate-scheme.js";
 import { accountClassesOfBook } from "./account-classes.js";
 import { everyLeaseOnBalanceSheet, leaseAt } from "./leases.js";
 import { LOAN_JOURNAL_REFERENCE_PREFIX } from "./loans.js";
@@ -61,6 +62,13 @@ export const ACCOUNT_ID_COLUMN = "BZ";
 // Where each multi-file product's writer turns VAT on: a percentage on the
 // first Sales month tab, which every sheet downstream reads.
 const VAT_RATE_CELLS = { se: "H2", ltd: "G2" };
+
+// The VAT Flat Rate Scheme marker of each Sales month tab: the percentage a
+// person or the writer types on the first month of the scheme. Every later tab
+// quotes the tab before it, until one is typed over: a new percentage when the
+// first-year discount ends, or 0 when the business leaves.
+const FLAT_RATE_MARKER_CELLS = { se: "H4", ltd: "G4" };
+const QUOTES_A_CELL_ALONE = /<f[^>]*>\s*'?[A-Za-z]+'?!\$?[A-Z]+\$?\d+\s*<\/f>/;
 
 /**
  * Build reverse code map: { code → accountMainID }.
@@ -112,6 +120,34 @@ function hasCellFormula(xml, cellRef) {
   if (!match) return false;
   const cellContent = match[1] || "";
   return /<f[> ]/.test(cellContent);
+}
+
+/**
+ * What the flat rate marker of each Sales month tab holds, in period order. A
+ * tab that quotes the tab before it takes that tab's marker, because a workbook
+ * that was written and not opened since keeps the template's nil there.
+ * @returns {Promise<Array<number|string|null>>} a string for a marker typed as words
+ */
+async function flatRateMarkersOf(salesZip, product) {
+  const cell = FLAT_RATE_MARKER_CELLS[product];
+  const sheetMap = await buildSheetMap(salesZip);
+  const strings = await loadSharedStrings(salesZip);
+  const markers = [];
+  for (const tab of monthSheetsInPeriodOrder(sheetMap)) {
+    const xml = await salesZip.file(sheetMap.get(tab)).async("string");
+    const content = new RegExp(`<c\\s+r="${cell}"[^>]*>([\\s\\S]*?)</c>`).exec(xml)?.[1] ?? "";
+    const quotes = markers.length > 0 && (QUOTES_A_CELL_ALONE.test(content) || /<f[^>]*\/>/.test(content));
+    markers.push(quotes ? markers.at(-1) : readCellValue(xml, cell, strings));
+  }
+  return markers;
+}
+
+// The first day of each month tab, the period's own first day for the first.
+function monthStarts(periodStart) {
+  const [year, month] = periodStart.split("-").map(Number);
+  return Array.from({ length: 12 }, (_, index) =>
+    index === 0 ? periodStart : new Date(Date.UTC(year, month - 1 + index, 1)).toISOString().slice(0, 10),
+  );
 }
 
 /**
@@ -763,10 +799,19 @@ export async function extractMultiFileTransactions(set, product, extractionMap) 
   // from exempt; both take the line whole in box 6 or box 7, so it reads as
   // exempt.
   const vatCol = product === "ltd" ? "G" : "H";
-  const markNilVat = (line, xml, row, strings) => {
-    if (!hasCellFormula(xml, `${vatCol}${row}`) && numberAt(xml, `${vatCol}${row}`, strings) === 0) {
-      line.taxCode = "E";
+  // On the Flat Rate Scheme a zero-rated or exempt sale is turnover and keeps
+  // the sheet's formula, so a nil there is a sale outside the scope. A purchase
+  // with VAT typed over the formula is the capital goods the business reclaims.
+  const flatRateMarkers = await flatRateMarkersOf(salesZip, product);
+  const readTypedVat = (line, xml, row, strings, onFlatRate) => {
+    if (hasCellFormula(xml, `${vatCol}${row}`)) return;
+    const vat = numberAt(xml, `${vatCol}${row}`, strings);
+    if (vat === 0) {
+      line.taxCode = onFlatRate && line.sourceJournalID === "sales" ? "OS" : "E";
       line.taxRate = 0;
+    } else if (vat !== undefined && onFlatRate && line.sourceJournalID === "purchases") {
+      const atTheRate = (line.amount * line.taxRate) / (1 + line.taxRate);
+      if (Math.abs(vat - atTheRate) >= 0.005) line.taxAmount = Math.abs(Math.round(vat * 100) / 100);
     }
   };
 
@@ -781,7 +826,7 @@ export async function extractMultiFileTransactions(set, product, extractionMap) 
     "diya-gl:cisDeduction": salesCisColumn,
   };
 
-  for (const sheetName of salesMonths) {
+  for (const [monthIndex, sheetName] of salesMonths.entries()) {
     const sheetPath = salesSheetMap.get(sheetName);
     const xml = await salesZip.file(sheetPath).async("string");
     const region = { sheet: sheetName, sourceJournalID: "sales", columns: salesRegionColumns };
@@ -820,7 +865,7 @@ export async function extractMultiFileTransactions(set, product, extractionMap) 
       }
       const cisSuffered = numberAt(xml, `${salesCisColumn}${row}`, salesStrings);
       if (cisSuffered) line["diya-gl:cisDeduction"] = cisSuffered;
-      markNilVat(line, xml, row, salesStrings);
+      readTypedVat(line, xml, row, salesStrings, isMarkerSet(flatRateMarkers[monthIndex]));
       lines.push(asCreditNoteWhenNegative(line));
       if (extractionMap) extractionMap.recordLine(line, region, row, lines.length - 1, "Sales.xlsx");
     }
@@ -843,7 +888,7 @@ export async function extractMultiFileTransactions(set, product, extractionMap) 
     "diya-gl:cisDeduction": purchasesCisColumn,
   };
 
-  for (const sheetName of monthSheetsInPeriodOrder(purchasesSheetMap)) {
+  for (const [monthIndex, sheetName] of monthSheetsInPeriodOrder(purchasesSheetMap).entries()) {
     const sheetPath = purchasesSheetMap.get(sheetName);
     const xml = await purchasesZip.file(sheetPath).async("string");
     const region = { sheet: sheetName, sourceJournalID: "purchases", columns: purchasesRegionColumns };
@@ -895,7 +940,7 @@ export async function extractMultiFileTransactions(set, product, extractionMap) 
       if (description) line.lineItemComment = description;
       const cisWithheld = numberAt(xml, `${purchasesCisColumn}${row}`, purchasesStrings);
       if (cisWithheld) line["diya-gl:cisDeduction"] = cisWithheld;
-      if (!claimsMileage) markNilVat(line, xml, row, purchasesStrings);
+      if (!claimsMileage) readTypedVat(line, xml, row, purchasesStrings, isMarkerSet(flatRateMarkers[monthIndex]));
       // The column states the VAT the business accounts for on a reverse
       // charge purchase, whose price carries none.
       const reverseChargeVat = numberAt(xml, `${reverseChargeColumn}${row}`, purchasesStrings);
@@ -3237,6 +3282,10 @@ export async function extractBook(set, product, lines, cellMap, options = {}) {
     entityInformation["diya-gl:vatRegistered"] = numberAt(salesSheet.xml, vatRateCell, salesSheet.sharedStrings) > 0;
   }
 
+  // A flat rate percentage charges VAT whatever the rate cell says.
+  const flatRateMarkers = multiFile ? await flatRateMarkersOf(salesZip, product) : [];
+  if (flatRateMarkers.some(isMarkerSet)) entityInformation["diya-gl:vatRegistered"] = true;
+
   if (multiFile) {
     const salesinvoiceZip = await openWorkbook(set, "Salesinvoice.xlsx");
     const letterhead = salesinvoiceZip ? await openSheet(salesinvoiceZip, "Business Details") : null;
@@ -3360,6 +3409,8 @@ export async function extractBook(set, product, lines, cellMap, options = {}) {
       ? await taxiAccountingPeriodFromSheet(set)
       : (product === "se" && (await seAccountingPeriodFromSheet(set))) ||
         periodCovered(await extractPeriodStartMonth(set, product), lines, await statedAccountingPeriod(set, product));
+  const starts = monthStarts(period.start);
+  Object.assign(entityInformation, flatRateFieldsOfMarkers(flatRateMarkers.map((marker, index) => ({ from: starts[index], marker }))));
   const book = bookAsV4({
     documentInfo: {
       entriesType: "journal",
@@ -3531,6 +3582,12 @@ export function bookFieldCells(product) {
       sheet: "Business Details",
       cell: SALESINVOICE_VAT_NUMBER_CELL,
       field: `entityInformation.diya-gl:vatNumber`,
+    });
+    cells.push({
+      file: "Sales.xlsx",
+      sheet: "Apr",
+      cell: FLAT_RATE_MARKER_CELLS.se,
+      field: "entityInformation.diya-gl:vatFlatRatePercent",
     });
 
     for (const [field, cell] of Object.entries(PAYSLIPS_EMPLOYER_CELLS)) {

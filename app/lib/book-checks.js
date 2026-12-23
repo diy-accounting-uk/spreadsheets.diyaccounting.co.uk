@@ -479,13 +479,14 @@ function flatRatePercentWarning(ctx) {
   const entity = (ctx.book && ctx.book.entityInformation) || {};
   const declared = entity["diya-gl:vatFlatRateScheme"] === true;
   const rate = entity["diya-gl:vatFlatRatePercent"];
-  const warn = declared && !(typeof rate === "number" && rate > 0);
+  const changes = entity["diya-gl:vatFlatRatePeriods"] || [];
+  const warn = declared && changes.length === 0 && !(typeof rate === "number" && rate > 0);
   return {
     id: "book-vat-flat-rate-percent",
     tier: "warning",
     label: "A book on the VAT Flat Rate Scheme states its flat rate percentage",
     result: warn ? "warn" : "pass",
-    actual: warn ? 0 : declared ? rate : 0,
+    actual: warn || !declared ? 0 : changes.length > 0 ? changes[changes.length - 1].percent : rate,
     consequence: warn
       ? "The book says the business uses the VAT Flat Rate Scheme but gives no flat rate percentage, so no VAT return can be worked out. Enter the percentage HMRC gave the business, such as 12.5."
       : null,

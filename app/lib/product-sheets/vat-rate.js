@@ -34,10 +34,24 @@ export function sheetNetOfVat(gross, rate) {
   return gross - (gross * rate) / (1 + rate);
 }
 
-// The VAT Flat Rate Scheme percentage a scenario declares, or undefined for a
-// business not on the scheme.
+// The VAT Flat Rate Scheme percentage of each month tab, in period order; 0
+// for a month off the scheme.
+export function vatFlatRates(scenario) {
+  return scenario?.metadata?.vat_flat_rate_by_month ?? Array(12).fill(0);
+}
+
+// The marker the first Sales tab holds, which every row of the Vatinterface
+// reads; 0 for a business that is not on the scheme in its first month.
 export function vatFlatRateFor(scenario) {
-  return scenario?.metadata?.vat_flat_rate_percent;
+  return vatFlatRates(scenario)[0];
+}
+
+// The markers a writer sets, as [month index, percent]: the first month's when
+// it is on the scheme, and each later month's that parts from the month before
+// it, whose marker the template's own formula quotes.
+export function vatFlatRateMarkers(scenario) {
+  const rates = vatFlatRates(scenario);
+  return [...rates.entries()].filter(([index, percent]) => percent !== (index === 0 ? 0 : rates[index - 1]));
 }
 
 // A journal transaction's rate on the sheet: nil for a line that carries no

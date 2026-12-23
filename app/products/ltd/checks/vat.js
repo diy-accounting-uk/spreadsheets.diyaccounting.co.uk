@@ -8,7 +8,7 @@ import { LTD_VAT_LAYOUT, fiscalMonthTabs } from "../reads.js";
 
 export function checkVat(ctx) {
   const { check, expected, num, rate, results } = ctx;
-  const onFlatRate = vatFlatRateFor(expected) !== undefined;
+  const onFlatRate = vatFlatRateFor(expected) > 0;
 
   // VAT chain: Sales/Purchases month VAT totals must flow through the
   // Vatinterface external links into the VATQtr boxes. The month totals are

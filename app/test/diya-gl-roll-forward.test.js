@@ -16,7 +16,7 @@ import { parse as parseTOML } from "smol-toml";
 
 import { createMethods } from "../lib/mcp/server.js";
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
-import { rollForwardChecks, rolledYearEnd } from "../lib/diya-gl-roll-forward.js";
+import { rollForward, rollForwardChecks, rolledYearEnd } from "../lib/diya-gl-roll-forward.js";
 import { taxTablesForProduct } from "../lib/xlsx-exporter.js";
 import { validateBook, validateLines } from "../lib/diya-gl-schema.js";
 
@@ -466,5 +466,28 @@ describe("roll_forward on a partnership book", async () => {
     expect(failing(checks.filter((check) => check.key.startsWith("partners/"))).map((check) => check.key)).toEqual([
       "partners/P1/currentOpening",
     ]);
+  });
+});
+
+describe("a book whose flat rate percentage changes in the year", () => {
+  const entityAfter = async (periods) => {
+    const { book, lines } = loadDiyaGlData(resolve(ROOT, "examples", "brickwork-pro", "ltd-vat"));
+    Object.assign(book.entityInformation, { "diya-gl:vatFlatRateScheme": true, "diya-gl:vatFlatRatePeriods": periods });
+    const rateData = parseTOML(readFileSync(resolve(ROOT, "app", "data", "ltd-2026.toml"), "utf8"));
+    const { entityInformation } = rollForward(book, lines, rateData).book;
+    return ["Scheme", "Percent", "Periods"].map((field) => entityInformation[`diya-gl:vatFlatRate${field}`]);
+  };
+
+  it("opens the next year on the last percentage, and off the scheme when the business has left", async () => {
+    const changed = await entityAfter([
+      { from: "2025-04-01", percent: 11.5 },
+      { from: "2025-10-01", percent: 12.5 },
+    ]);
+    expect(changed).toEqual([true, 12.5, undefined]);
+    const left = await entityAfter([
+      { from: "2025-04-01", percent: 9 },
+      { from: "2025-10-01", percent: 0 },
+    ]);
+    expect(left).toEqual([false, undefined, undefined]);
   });
 });

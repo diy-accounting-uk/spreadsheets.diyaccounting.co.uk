@@ -40,7 +40,7 @@ export function checkVat(ctx) {
   const monthShift =
     scenarioYearStart && bookYearStartSerial ? monthsBetween(excelSerialToUtcDate(bookYearStartSerial), scenarioYearStart) : null;
 
-  const onFlatRate = vatFlatRateFor(expected) !== undefined;
+  const onFlatRate = vatFlatRateFor(expected) > 0;
   for (let q = 1; q <= 5; q++) {
     const qtr = results[`Vat.xlsx!VATQtr${q}`];
     if (!qtr || !qtr.G5) continue;

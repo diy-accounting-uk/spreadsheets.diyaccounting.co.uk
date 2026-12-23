@@ -315,6 +315,12 @@ describe("each rule is breakable by one crafted change, and only that rule flips
     assertOnlyThisRuleFlips(fixture, "book-vat-flat-rate-percent", "warn");
     fixture.book.entityInformation["diya-gl:vatFlatRatePercent"] = 12.5;
     expect(resultFor(runBookChecks(fixture).results, "book-vat-flat-rate-percent").result).toBe("pass");
+    delete fixture.book.entityInformation["diya-gl:vatFlatRatePercent"];
+    fixture.book.entityInformation["diya-gl:vatFlatRatePeriods"] = [
+      { from: "2025-04-01", percent: 11.5 },
+      { from: "2025-10-01", percent: 12.5 },
+    ];
+    expect(resultFor(runBookChecks(fixture).results, "book-vat-flat-rate-percent")).toMatchObject({ result: "pass", actual: 12.5 });
   });
 
   it("book-summary-lines: a purchase marked as a quarter's total, named in the warning", () => {

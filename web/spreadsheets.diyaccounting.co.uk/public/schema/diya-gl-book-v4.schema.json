@@ -170,6 +170,25 @@
           "maximum": 16.5,
           "description": "diya-gl: extension \u2014 The flat rate percentage the business applies to its VAT-inclusive turnover, such as 12.5 for 12.5%, after any first-year 1% discount (VAT Notice 733 paragraphs 4.4 and 4.7); 16.5 for a limited cost trader"
         },
+        "diya-gl:vatFlatRatePeriods": {
+          "type": "array",
+          "minItems": 2,
+          "description": "diya-gl: extension \u2014 The flat rate percentage from each day it changes, for a business that joins or leaves the VAT Flat Rate Scheme in the period or whose first-year 1% discount ends in it. It stands in place of diya-gl:vatFlatRatePercent, which states a percentage that holds for the whole period. Versions 1.2.121 and earlier of the diya-gl package refuse a book that holds this field",
+          "items": {
+            "type": "object",
+            "required": ["from", "percent"],
+            "additionalProperties": false,
+            "properties": {
+              "from": { "type": "string", "format": "date", "description": "The first day the percentage applies" },
+              "percent": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 16.5,
+                "description": "The flat rate percentage from that day; 0 while the business is not on the scheme"
+              }
+            }
+          }
+        },
         "diya-gl:basisOfAccounting": {
           "type": "string",
           "enum": ["cash", "accrual"],

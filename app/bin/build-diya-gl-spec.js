@@ -562,6 +562,11 @@ function buildPage() {
         <a href="schema/diya-gl-book-v4.schema.json">diya-gl-book-v4.schema.json</a> and
         <a href="schema/diya-gl-lines-v4.schema.json">diya-gl-lines-v4.schema.json</a>, both JSON Schema draft 2020-12. A longer commentary
         on the mapping is in <a href="schema/diya-gl-docs.md">diya-gl-docs.md</a>.
+      </p>
+      <p>
+        The schemas allow no field they do not name, so a reader refuses a book that holds a field added after it was published. The field
+        <code>diya-gl:vatFlatRatePeriods</code> came after version 1.2.121 of the <code>diya-gl</code> package: that version and earlier ones
+        refuse a book that holds it. Only a business whose VAT flat rate percentage changes during the period has it.
       </p>`);
 
   for (const group of groups) {

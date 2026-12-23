@@ -37,6 +37,7 @@ import {
   payslipFiguresOf,
   isZeroRatedOrExempt,
 } from "./scenario-extractor.js";
+import { flatRateSchemeOf } from "./flat-rate-scheme.js";
 import { totalBusinessMiles, calculateMileageAllowance, FIXTURE_CAR_MILEAGE_RATES } from "./tax/mileage.js";
 import { compareLines } from "./diya-gl-canonical.js";
 import { tagEntry, entryOf } from "./entry-attribution.js";
@@ -394,16 +395,23 @@ export const PURCHASE_CODE_MAPS = {
  * @param {string} product - 'bst' | 'taxi' | 'se' | 'ltd'
  * @returns {Object} scenario object
  */
-// The VAT Flat Rate Scheme percentage a VAT-registered Self Employed or
-// Company book declares, or undefined: a book that declares the scheme and
-// states no percentage carries the book-vat-flat-rate-percent warning and is
-// written as a standard rated business.
-function flatRatePercentOf(book, product) {
-  if (product !== "se" && product !== "ltd") return undefined;
-  const entity = book.entityInformation || {};
-  if (entity["diya-gl:vatRegistered"] !== true || entity["diya-gl:vatFlatRateScheme"] !== true) return undefined;
-  const percent = entity["diya-gl:vatFlatRatePercent"];
-  return typeof percent === "number" && percent > 0 ? percent : undefined;
+// The VAT Flat Rate Scheme a VAT-registered Self Employed or Company book
+// declares, or null: a book that declares the scheme and states no percentage
+// carries the book-vat-flat-rate-percent warning and is written as a standard
+// rated business.
+function writtenFlatRateScheme(book, product) {
+  if (product !== "se" && product !== "ltd") return null;
+  if (book.entityInformation?.["diya-gl:vatRegistered"] !== true) return null;
+  const scheme = flatRateSchemeOf(book);
+  return scheme?.stated ? scheme : null;
+}
+
+// The percentage of each month tab, in period order: the marker the tab holds.
+function flatRateByMonth(book, scheme) {
+  const start = new Date(book.documentInfo.periodCoveredStart);
+  return Array.from({ length: 12 }, (_, index) =>
+    scheme.percentOn(index === 0 ? start : new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + index, 1))),
+  );
 }
 
 export function diyaGlToScenario(book, bookLines, product) {
@@ -415,7 +423,7 @@ export function diyaGlToScenario(book, bookLines, product) {
   if (!filter) throw new Error(`Unknown product: ${product}`);
 
   const purchaseCodeMap = product === "bst" ? resolveBstPurchaseCodeMap(book) : PURCHASE_CODE_MAPS[product];
-  const flatRatePercent = flatRatePercentOf(book, product);
+  const flatRateScheme = writtenFlatRateScheme(book, product);
   // A line carrying diya-gl:vatPeriodEnd belongs to a VAT return period
   // either side of the accounting year. It reaches Vat.xlsx's own entry
   // sheets and no journal, so the year's own figures are built from the rest
@@ -470,7 +478,7 @@ export function diyaGlToScenario(book, bookLines, product) {
     carriesMileage,
     carriesPaymentLabels,
     marksLineVat: product === "ltd" || product === "se",
-    flatRatePercent,
+    flatRateScheme,
   });
   assertStatedAssetKinds(book.fixedAssets, product);
   if (product === "ltd" || product === "se") markStatedPurchases(grouped.purchases, filteredLines, book.fixedAssets, product);
@@ -541,7 +549,7 @@ export function diyaGlToScenario(book, bookLines, product) {
     product,
     tax_regime: product === "ltd" ? "ltd" : "se",
     vat_registered: vatRegistered,
-    ...(flatRatePercent === undefined ? {} : { vat_flat_rate_percent: flatRatePercent }),
+    ...(flatRateScheme ? { vat_flat_rate_by_month: flatRateByMonth(book, flatRateScheme) } : {}),
   };
 
   const business = {
@@ -997,8 +1005,8 @@ export function diyaGlToScenario(book, bookLines, product) {
     }
     const from = new Date(periodStart);
     const to = new Date(periodEnd);
-    const sales = deriveStraddlingEntries(straddlingLines, "sales", "customer", from, to, flatRatePercent);
-    const purchases = deriveStraddlingEntries(straddlingLines, "purchases", "supplier", from, to, flatRatePercent);
+    const sales = deriveStraddlingEntries(straddlingLines, "sales", "customer", from, to, flatRateScheme);
+    const purchases = deriveStraddlingEntries(straddlingLines, "purchases", "supplier", from, to, flatRateScheme);
     if (sales.length > 0) scenario.vat_straddling_sales = sales;
     if (purchases.length > 0) scenario.vat_straddling_purchases = purchases;
   }

@@ -407,6 +407,14 @@ This repository does not accept contributions.
 
 Copyright (C) 2006-2026 DIY Accounting Limited.
 
+## Fields added to format version 4
+
+The published schemas allow no field they do not name, so a version of this package refuses a book that holds a field added after it.
+
+- `diya-gl:vatFlatRatePeriods` (in `entityInformation`): the VAT Flat Rate Scheme percentage from each day it changes, for a business that
+  joins or leaves the scheme in the period or whose first-year discount ends in it. It stands in place of `diya-gl:vatFlatRatePercent`.
+  Versions 1.2.121 and earlier refuse a book that holds it.
+
 ## Format version 4, journal entries and reversal
 
 This package writes every book as `diya-gl/4`. A book saved by an earlier version reads as it

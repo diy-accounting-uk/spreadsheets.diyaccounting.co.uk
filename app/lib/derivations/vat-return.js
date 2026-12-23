@@ -16,6 +16,7 @@ import { diyaGlToScenario } from "../diya-gl-loader.js";
 import { loadTaxDataForBook, productOf } from "../product-workbook.js";
 import {
   isStraddlingLine,
+  flatRateOf,
   lineVatMarks,
   lineMileage,
   LTD_PURCHASE_CODE_MAP,
@@ -23,6 +24,7 @@ import {
   SE_PURCHASE_CODE_MAP,
   signedAmount,
 } from "../scenario-extractor.js";
+import { flatRateSchemeOf } from "../flat-rate-scheme.js";
 import { dateFromExcelSerial } from "../calculators/shared.js";
 import { VAT_RATE } from "../calculators/ltd.js";
 import { splitVat, VATINTERFACE_FIRST_MONTH_ROW, VATINTERFACE_FIRST_ROW, VATINTERFACE_LAST_ROW } from "../tax/vat.js";
@@ -281,18 +283,26 @@ function boxesOfLine(line, rates) {
   }
 }
 
-// The Flat Rate Scheme a book declares, as { percent }, or null for one that
-// does not declare it.
-function flatRateSchemeOf(book) {
-  const entity = book.entityInformation ?? {};
-  if (entity["diya-gl:vatFlatRateScheme"] !== true) return null;
-  const rate = entity["diya-gl:vatFlatRatePercent"];
-  if (typeof rate !== "number" || !(rate > 0)) {
+// The Flat Rate Scheme a book declares, or null; a scheme with no percentage
+// is refused, because its return is neither the scheme's nor the standard one.
+function flatRateSchemeToFile(book) {
+  const scheme = flatRateSchemeOf(book);
+  if (scheme && !scheme.stated) {
     throw new Error(
-      `The book declares ${entity.organizationIdentifier ?? "the business"} on the VAT Flat Rate Scheme but states no flat rate percentage (entityInformation diya-gl:vatFlatRatePercent), so its VAT return cannot be worked out`,
+      `The book declares ${book.entityInformation.organizationIdentifier ?? "the business"} on the VAT Flat Rate Scheme but states no flat rate percentage (entityInformation diya-gl:vatFlatRatePercent), so its VAT return cannot be worked out`,
     );
   }
-  return { percent: rate };
+  return scheme;
+}
+
+// "12.5%", or "11.5% and then 12.5%" for a quarter whose percentage changes.
+function percentsOf(lines, scheme) {
+  const percents = lines
+    .map((line) => ({ date: line.postingDate, percent: scheme.percentOn(line.postingDate) }))
+    .sort((a, b) => (a.date < b.date ? -1 : 1))
+    .map(({ percent }) => percent)
+    .filter((percent, index, all) => percent > 0 && percent !== all[index - 1]);
+  return percents.map((percent) => `${percent}%`).join(" and then ");
 }
 
 // Capital expenditure goods whose VAT a flat-rate business reclaims outside the
@@ -422,9 +432,7 @@ function sumContributions(lines, part, vatProduct, flatScheme) {
     const gross = signedAmount(line);
     const marks = lineVatMarks(
       line,
-      flatScheme
-        ? { percent: flatScheme.percent, purchaseCodeMap: vatProduct.purchaseCodeMap, straddling: isStraddlingLine(line) }
-        : undefined,
+      flatRateOf(line, flatScheme, { purchaseCodeMap: vatProduct.purchaseCodeMap, straddling: isStraddlingLine(line) }),
     );
     let split;
     if (marks.vat_exempt || (vatProduct === VAT_PRODUCTS.ltd && isLoanFeeLine(line))) split = { vat: 0, net: gross };
@@ -543,7 +551,13 @@ export function vatReturnFromResults(book, lines, taxData, results, { periodEnd,
 
   const quarterRows = rows.slice(index - (MONTHS_IN_QUARTER - 1), index + 1);
   const { sales, purchases } = linesForQuarter(lines, quarterRows, vatProduct);
-  const flatScheme = flatRateSchemeOf(book);
+  const quarterLines = [...sales, ...purchases];
+  const scheme = flatRateSchemeToFile(book);
+  // A quarter in which the business is not on the scheme on any line's day is a standard one.
+  const onScheme =
+    quarterLines.length === 0 ? scheme?.percentOn(wantedEnd) > 0 : quarterLines.some((line) => scheme?.percentOn(line.postingDate) > 0);
+  const flatScheme = onScheme ? scheme : null;
+  const flatPercents = onScheme ? percentsOf(quarterLines.length > 0 ? quarterLines : [{ postingDate: wantedEnd }], scheme) : null;
   reconcile("box 1", sumContributions(sales, "vat", vatProduct, flatScheme), row.quarter.salesVat);
   reconcile("box 4", sumContributions(purchases, "vat", vatProduct, flatScheme), row.quarter.purchasesVat);
   reconcile("box 6", sumContributions(sales, "net", vatProduct, flatScheme), row.quarter.salesNet);
@@ -576,11 +590,10 @@ export function vatReturnFromResults(book, lines, taxData, results, { periodEnd,
   };
 
   const rates = ratesOf(taxData);
-  const quarterLines = [...sales, ...purchases];
-  const treated = quarterLines.map((line) => ({
-    line,
-    boxes: flatScheme ? flatRateBoxesOfLine(line, rates, flatScheme.percent, vatProduct) : boxesOfLine(line, rates),
-  }));
+  const treated = quarterLines.map((line) => {
+    const flatPercent = flatScheme ? flatScheme.percentOn(line.postingDate) : 0;
+    return { line, boxes: flatPercent > 0 ? flatRateBoxesOfLine(line, rates, flatPercent, vatProduct) : boxesOfLine(line, rates) };
+  });
   const departing = quarterLines.filter((line) => !isStandardRated(line, rates));
   const followsTaxCodes = departing.length > 0 || flatScheme !== null;
 
@@ -606,7 +619,7 @@ export function vatReturnFromResults(book, lines, taxData, results, { periodEnd,
   if (flatScheme) {
     const parts = boxDifferences(boxes, workbookBoxes);
     if (parts.length > 0) {
-      workbookDifference = `The book uses the VAT Flat Rate Scheme at ${flatScheme.percent}%, and the workbook's VAT return differs from it: ${parts.join(", ")}.`;
+      workbookDifference = `The book uses the VAT Flat Rate Scheme at ${flatPercents}, and the workbook's VAT return differs from it: ${parts.join(", ")}.`;
     }
   } else if (followsTaxCodes) {
     workbookDifference = workbookDifferenceOf(boxes, workbookBoxes, departing, VAT_RATE);
@@ -617,7 +630,7 @@ export function vatReturnFromResults(book, lines, taxData, results, { periodEnd,
 
   const flatNotes = flatScheme
     ? [
-        `The business uses the VAT Flat Rate Scheme at ${flatScheme.percent}%: box 1 is ${flatScheme.percent}% of the VAT-inclusive turnover, every sale coded S, R, Z or E, and box 6 is that turnover (VAT Notice 733 paragraphs 6.2, 6.3, 7.4 and 7.7).`,
+        `The business uses the VAT Flat Rate Scheme at ${flatPercents}: box 1 is ${flatPercents} of the VAT-inclusive turnover, every sale coded S, R, Z or E, and box 6 is that turnover (VAT Notice 733 paragraphs 6.2, 6.3, 7.4 and 7.7).`,
         `Box 4 reclaims only the VAT on a single purchase of capital expenditure goods of £${FLAT_RATE_CAPITAL_GOODS_THRESHOLD.toLocaleString("en-GB")} or more including VAT, posted to fixed asset purchases (VAT Notice 733 paragraph 15.2).`,
         "Box 7 holds only those capital goods, excluding VAT, and the reverse charge purchases; other purchases fill no box (VAT Notice 700/12 section 4.1).",
         ...(reverseCharged.length > 0
@@ -680,7 +693,7 @@ export function vatReturnFromResults(book, lines, taxData, results, { periodEnd,
     periodStart: expectedStart,
     periodEnd: wantedEnd,
     dueDate: row.dueDate,
-    scheme: flatScheme || flatRate ? "flat-rate" : "standard",
+    scheme: flatScheme ? "flat-rate" : "standard",
     months: quarterRows.map((r) => ({
       periodEnd: r.periodEnd,
       salesNet: pence(r.month.salesNet),

@@ -72,6 +72,14 @@ export function rolledYearEnd(book) {
   return end.toISOString().slice(0, 10);
 }
 
+// The next year opens on the flat rate percentage this one ends on, or off the
+// scheme when the business has left it.
+function closingFlatRate(entity) {
+  const last = entity["diya-gl:vatFlatRatePeriods"]?.at(-1);
+  if (!last) return {};
+  return last.percent > 0 ? { "diya-gl:vatFlatRatePercent": last.percent } : { "diya-gl:vatFlatRateScheme": false };
+}
+
 function productOfBook(book) {
   const product = productIdOf(book.entityInformation?.["diya-gl:product"]);
   if (!product)
@@ -683,6 +691,8 @@ export function rollForward(book, lines, rateData, deps = {}) {
   const linesByEntry = new Map(lines.filter((line) => line.entryNumber !== undefined).map((line) => [line.entryNumber, line]));
 
   const rolled = structuredClone(book);
+  Object.assign(rolled.entityInformation, closingFlatRate(rolled.entityInformation));
+  delete rolled.entityInformation["diya-gl:vatFlatRatePeriods"];
   const { creationDate, ...documentInfo } = rolled.documentInfo;
   documentInfo.periodCoveredStart = period.start;
   documentInfo.periodCoveredEnd = period.end;

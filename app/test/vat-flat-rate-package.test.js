@@ -24,12 +24,14 @@ import { buildNewBook } from "../lib/diya-gl-new-book.js";
 import { addPurchaseLine, addSaleLine } from "../lib/diya-gl-edits.js";
 import { diyaGlToScenario } from "../lib/diya-gl-loader.js";
 import { deriveVatReturn, vatReturnFromResults, isoFromSerial } from "../lib/derivations/vat-return.js";
-import { runMultiFileSpreadsheet, hasLibreOffice } from "../lib/spreadsheet-runner.js";
+import { applyCellWrites, runMultiFileSpreadsheet, hasLibreOffice } from "../lib/spreadsheet-runner.js";
 import { generateSpreadsheet } from "../lib/generator.js";
 import { REVERSE_CHARGE_VAT_COLUMNS } from "../lib/product-sheets/vat-rate.js";
 import { calculateExpectedTax } from "../lib/tax/income-tax.js";
-import { extractLines } from "../lib/xlsx-exporter.js";
-import { workbookSetFromDirectory } from "../lib/workbook-set.js";
+import { validateBook } from "../lib/diya-gl-schema.js";
+import { extractBook, extractLines } from "../lib/xlsx-exporter.js";
+import { workbookSetFromDirectory, workbookSetFromZipBytes } from "../lib/workbook-set.js";
+import JSZip from "jszip";
 import * as se from "../products/se.js";
 import * as ltd from "../products/ltd.js";
 
@@ -140,9 +142,9 @@ describe.each(Object.keys(PRODUCTS))("the %s writer on a flat-rate book's revers
 
 const describeCalc = hasLibreOffice() ? describe : describe.skip;
 
-// Writes a book to its product's templates and recalculates the package.
-async function recalculated(product, { book, lines }) {
-  const { module, rateFile, startYear, options } = PRODUCTS[product];
+// The product's templates with the year's rates in them.
+async function templatesFor(product) {
+  const { rateFile } = PRODUCTS[product];
   const PRODUCT_DIR = resolve(APP_DIR, "templates", product);
   const taxData = rateData(rateFile);
   const productMeta = parseTOML(readFileSync(resolve(PRODUCT_DIR, "meta.toml"), "utf8"));
@@ -155,10 +157,24 @@ async function recalculated(product, { book, lines }) {
         ? await generateSpreadsheet(templateBuffer, taxData, sheetsConfig)
         : templateBuffer;
   }
+  return { fileBuffers, taxData };
+}
+
+const writesFor = (product, { book, lines }) =>
+  PRODUCTS[product].module.cellWrites(
+    diyaGlToScenario(book, lines, product),
+    PRODUCTS[product].startYear(rateData(PRODUCTS[product].rateFile)),
+  );
+
+// Writes a book to its product's templates and recalculates the package.
+// byHand changes the writes to what a person types.
+async function recalculated(product, { book, lines, byHand = (writes) => writes }) {
+  const { module, options } = PRODUCTS[product];
+  const { fileBuffers, taxData } = await templatesFor(product);
   const savedDir = mkdtempSync(join(tmpdir(), `vat-flat-rate-${product}-`));
   const results = await runMultiFileSpreadsheet(
     fileBuffers,
-    module.cellWrites(diyaGlToScenario(book, lines, product), startYear(taxData)),
+    byHand(writesFor(product, { book, lines })),
     module.standardReads(),
     "Financialaccounts.xlsx",
     { ...options(), saveRecalculatedTo: savedDir },
@@ -267,4 +283,166 @@ describeCalc.each(Object.keys(PRODUCTS))("a %s flat-rate book with a reverse cha
     expect(read).toHaveLength(1);
     expect(read[0]).toMatchObject({ sourceJournalID: "purchases", amount: 1000, taxRate: 0.2, taxAmount: 200 });
   });
+});
+
+// ── Reading a workbook back ──────────────────────────────────────────────
+
+async function bookFrom(set, product) {
+  const lines = await extractLines(set, product);
+  return { book: await extractBook(set, product, lines, PRODUCTS[product].module.CELL_MAP), lines };
+}
+
+// The package as the writer leaves it, before any program opens and
+// recalculates it: every later tab's marker still holds the template's nil.
+async function asWritten(product, content, markers = {}) {
+  const { fileBuffers } = await templatesFor(product);
+  const writes = writesFor(product, content);
+  for (const [tab, marker] of Object.entries(markers)) {
+    writes["Sales.xlsx"][tab] = { ...writes["Sales.xlsx"][tab], [PRODUCTS[product].markerCell]: marker };
+  }
+  const zip = new JSZip();
+  for (const [file, bytes] of Object.entries(fileBuffers)) {
+    if (file.endsWith(".xlsx")) zip.file(file, writes[file] ? await applyCellWrites(bytes, writes[file]) : bytes);
+  }
+  return workbookSetFromZipBytes(await zip.generateAsync({ type: "uint8array" }));
+}
+
+const schemeOf = ({ entityInformation }) => ({
+  registered: entityInformation["diya-gl:vatRegistered"],
+  scheme: entityInformation["diya-gl:vatFlatRateScheme"],
+  percent: entityInformation["diya-gl:vatFlatRatePercent"],
+  periods: entityInformation["diya-gl:vatFlatRatePeriods"],
+});
+
+describe.each(Object.keys(PRODUCTS))("the flat rate marker of a %s workbook, read back", (product) => {
+  const read = async (content, markers) => bookFrom(await asWritten(product, content, markers), product);
+
+  it("gives the scheme and its percentage, from a workbook no program has recalculated", async () => {
+    const { book } = await read(flatRateBook(product));
+    expect(schemeOf(book)).toEqual({ registered: true, scheme: true, percent: FLAT_RATE, periods: undefined });
+  });
+
+  it("gives no scheme for a business on standard accounting", async () => {
+    const { book } = await read(flatRateBook(product, { flat: false }));
+    expect(schemeOf(book)).toEqual({ registered: true, scheme: undefined, percent: undefined, periods: undefined });
+  });
+
+  it.each([
+    ["the first-year discount ends", { Apr: 11.5, Oct: 12.5 }, [["2025-04-01", 11.5], ["2025-10-01", 12.5]]], // prettier-ignore
+    ["the business joins", { Jul: 9 }, [["2025-04-01", 0], ["2025-07-01", 9]]], // prettier-ignore
+    ["the business leaves", { Apr: 9, Jan: 0 }, [["2025-04-01", 9], ["2026-01-01", 0]]], // prettier-ignore
+  ])("dates the change when %s", async (_, markers, periods) => {
+    const { book } = await read(flatRateBook(product, { flat: false }), markers);
+    expect(schemeOf(book)).toEqual({
+      registered: true,
+      scheme: true,
+      percent: undefined,
+      periods: periods.map(([from, rate]) => ({ from, percent: rate })),
+    });
+    expect(validateBook(book)).toEqual({ valid: true, errors: [] });
+  });
+
+  it.each([
+    ["words", "yes"],
+    ["a percent sign's fraction", 0.125],
+    ["more than HMRC's highest", 20],
+  ])("refuses the return when the marker holds %s", async (_, marker) => {
+    const { book, lines } = await read(flatRateBook(product, { flat: false }), { Apr: marker });
+    expect(schemeOf(book)).toEqual({ registered: true, scheme: true, percent: undefined, periods: undefined });
+    await expect(deriveVatReturn(book, lines, { periodEnd: PERIOD_END })).rejects.toThrow("states no flat rate percentage");
+  });
+});
+
+describeCalc.each(Object.keys(PRODUCTS))("a %s flat-rate workbook and the book read from it file the same return", (product) => {
+  const { vatFile, markerCell } = PRODUCTS[product];
+  const dirs = [];
+  afterAll(() => dirs.forEach((dir) => rmSync(dir, { recursive: true, force: true })));
+
+  // Every box the VAT tab prints, beside the return the read-back book gives.
+  async function bothSides(content, periodEnd) {
+    const run = await recalculated(product, content);
+    dirs.push(run.savedDir);
+    const read = await bookFrom(await workbookSetFromDirectory(run.savedDir), product);
+    const qtr = quarterEnding(run.results, vatFile, periodEnd);
+    const sheet = { box1: qtr.G9, box3: qtr.G13, box4: qtr.G15, box5: qtr.G17, box6: Math.round(qtr.G21), box7: Math.round(qtr.G23) };
+    return { read, sheet, derived: await deriveVatReturn(read.book, read.lines, { periodEnd }) };
+  }
+
+  it("written by the writer, with a reverse charge purchase and a capital good", async () => {
+    const content = flatRateBook(product, { reverseCharge: true });
+    const { read, sheet, derived } = await bothSides(content, PERIOD_END);
+    expect(schemeOf(read.book)).toMatchObject({ scheme: true, percent: FLAT_RATE });
+    expect(derived.boxes).toEqual({ box1: 425, box2: 0, box3: 425, box4: 600, box5: -175, box6: 1800, box7: 3000, box8: 0, box9: 0 });
+    expect(derived.boxes).toEqual((await deriveVatReturn(content.book, content.lines, { periodEnd: PERIOD_END })).boxes);
+    for (const [box, value] of Object.entries(sheet)) expect(value, box).toBeCloseTo(derived.boxes[box], 2);
+    expect(derived.scheme).toBe("flat-rate");
+  }, 600000);
+
+  it("filled in by hand, with the first-year discount ending inside the quarter", async () => {
+    const content = flatRateBook(product, { flat: false });
+    // A person types the marker, and has no account code column to fill.
+    const byHand = (writes) => {
+      for (const file of ["Sales.xlsx", "Purchases.xlsx"]) {
+        for (const cells of Object.values(writes[file])) {
+          for (const cell of Object.keys(cells)) if (/^BZ\d+$/.test(cell)) delete cells[cell];
+        }
+      }
+      // A zero-rated sale and an exempt purchase keep the sheet's formula on the scheme.
+      const sales = writes["Sales.xlsx"];
+      const vatColumn = markerCell[0];
+      for (const file of ["Sales.xlsx", "Purchases.xlsx"]) {
+        for (const cells of Object.values(writes[file])) delete cells[`${vatColumn}5`];
+      }
+      sales.Apr = { ...sales.Apr, [markerCell]: 11.5 };
+      sales.Aug = { ...sales.Aug, [markerCell]: 12.5 };
+      return writes;
+    };
+    const { read, sheet, derived } = await bothSides({ ...content, byHand }, PERIOD_END);
+    expect(schemeOf(read.book).periods).toEqual([
+      { from: "2025-04-01", percent: 11.5 },
+      { from: "2025-08-01", percent: 12.5 },
+    ]);
+    // 1,200 in July at 11.5% and 600 in August at 12.5%.
+    expect(sheet.box1).toBeCloseTo(213, 2);
+    expect(derived.boxes.box1).toBe(213);
+    expect(derived.boxes.box6).toBe(1800);
+    expect(sheet.box6).toBe(1800);
+    expect(derived.notes[0]).toContain("at 11.5% and then 12.5%");
+  }, 600000);
+
+  it("written from a book whose percentage changes, and read back as that book", async () => {
+    const content = flatRateBook(product);
+    const periods = [
+      { from: "2025-04-01", percent: 11.5 },
+      { from: "2025-08-01", percent: 12.5 },
+    ];
+    delete content.book.entityInformation["diya-gl:vatFlatRatePercent"];
+    content.book.entityInformation["diya-gl:vatFlatRatePeriods"] = periods;
+    const { read, sheet, derived } = await bothSides(content, PERIOD_END);
+    expect(schemeOf(read.book)).toEqual({ registered: true, scheme: true, percent: undefined, periods });
+    const fromBook = await deriveVatReturn(content.book, content.lines, { periodEnd: PERIOD_END });
+    expect(fromBook.boxes).toMatchObject({ box1: 213, box4: 400, box6: 1800, box7: 2000 });
+    expect(fromBook.workbookDifference).toBeNull();
+    expect(derived.boxes).toEqual(fromBook.boxes);
+    for (const [box, value] of Object.entries(sheet)) expect(value, box).toBeCloseTo(fromBook.boxes[box], 2);
+  }, 600000);
+
+  it("joining inside the year: a quarter before it is standard, and one after it is on the scheme", async () => {
+    const content = flatRateBook(product);
+    delete content.book.entityInformation["diya-gl:vatFlatRatePercent"];
+    content.book.entityInformation["diya-gl:vatFlatRatePeriods"] = [
+      { from: "2025-04-01", percent: 0 },
+      { from: "2025-10-01", percent: FLAT_RATE },
+    ];
+    content.lines = [
+      ...content.lines,
+      { ...content.lines[0], entryNumber: "FLAT-LATE", postingDate: "2025-11-03", amount: 2400, documentReference: "INV-LATE" },
+    ];
+    const { read, sheet, derived } = await bothSides(content, PERIOD_END);
+    expect(derived.scheme).toBe("standard");
+    expect(sheet.box1).toBeCloseTo(derived.boxes.box1, 2);
+    const after = await deriveVatReturn(read.book, read.lines, { periodEnd: "2025-12-31" });
+    expect(after.scheme).toBe("flat-rate");
+    expect(after.boxes).toMatchObject({ box1: 300, box4: 0, box6: 2400, box7: 0 });
+  }, 600000);
 });

@@ -3,7 +3,7 @@
 
 import { periodShiftMonths, shiftMonths } from "../../../lib/period-shift.js";
 import { checkSalesinvoice } from "../../../lib/product-sheets/salesinvoice.js";
-import { netOfVat, transactionVatRate, vatFlatRateFor, vatRateFor } from "../../../lib/product-sheets/vat-rate.js";
+import { netOfVat, transactionVatRate, vatFlatRates, vatRateFor } from "../../../lib/product-sheets/vat-rate.js";
 import { PROFIT_BRIDGE_CHECK, categoryNettingCheckName } from "../../../lib/report-generator.js";
 import { MONTH_SHEETS } from "../../../lib/scenario-loader.js";
 import { checkForecastTaxAndNi } from "../../../lib/tax/income-tax.js";
@@ -69,8 +69,9 @@ export function checkCompliance(results, expected, taxData, calculateExpectedTax
   // month has to arrive at the same rate down the template's own chain of
   // references, so a month that broke away from it shows up here. The
   // Purchases cells read nil on the Flat Rate Scheme.
-  const ratePercentOf = { "Sales.xlsx": rate * 100, "Purchases.xlsx": vatFlatRateFor(expected) === undefined ? rate * 100 : 0 };
-  for (const tab of Object.values(MONTH_SHEETS)) {
+  const flatRates = vatFlatRates(expected);
+  for (const [index, tab] of Object.values(MONTH_SHEETS).entries()) {
+    const ratePercentOf = { "Sales.xlsx": rate * 100, "Purchases.xlsx": flatRates[index] > 0 ? 0 : rate * 100 };
     for (const journal of ["Sales.xlsx", "Purchases.xlsx"]) {
       const month = results[`${journal}!${tab}`];
       if (month) {

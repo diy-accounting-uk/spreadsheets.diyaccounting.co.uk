@@ -480,8 +480,12 @@
       var flat =
         entity["diya-gl:vatFlatRateScheme"] === true
           ? '<p class="summary-flat-note">Flat Rate Scheme at ' +
-            esc(String(entity["diya-gl:vatFlatRatePercent"])) +
-            "%: box 1 is that percentage of your sales including VAT, and box 4 holds only equipment bought for £2,000 or more including VAT.</p>"
+            esc(
+              entity["diya-gl:vatFlatRatePercent"] === undefined
+                ? "the percentage your records hold for each date"
+                : entity["diya-gl:vatFlatRatePercent"] + "%",
+            ) +
+            ": box 1 is that percentage of your sales including VAT, and box 4 holds only equipment bought for £2,000 or more including VAT.</p>"
           : "";
       return (
         '<p class="summary-period">VAT period ' +

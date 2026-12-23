@@ -38,6 +38,7 @@ export default defineConfig({
         "**/diya-gl-warnings.browser.test.js",
         "**/diya-gl-row-editing.browser.test.js",
         "**/diya-gl-line-vat.browser.test.js",
+        "**/diya-gl-flat-rate-workbook.browser.test.js",
         "**/diya-gl-bundle-gate.browser.test.js",
         "**/diya-gl-pwa.browser.test.js",
         "**/diya-gl-runner.browser.test.js",
