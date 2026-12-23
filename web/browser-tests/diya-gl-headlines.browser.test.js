@@ -430,11 +430,19 @@ test.describe("DIYA-GL headlines strip — the pies sum to the tiles and prove o
     expect(profit.height).toBeCloseTo(400 * pixelsPerPound, 0);
   });
 
-  test("the months' bars and their legend take Submit's chart colours, which change with the scheme", async ({ page }) => {
+  test("the months' bars and their legend take Submit's chart colours, which change with the device's scheme and with the page's own", async ({
+    page,
+  }) => {
     const seen = [];
-    for (const colorScheme of ["light", "dark"]) {
+    for (const [colorScheme, chosen] of [
+      ["light", null],
+      ["dark", null],
+      ["light", "dark"],
+      ["dark", "light"],
+    ]) {
       await page.emulateMedia({ colorScheme });
       await mountStrip(page, snapshotFromReport(realReport));
+      if (chosen) await page.evaluate((theme) => document.documentElement.setAttribute("data-theme", theme), chosen);
       const { bars, legend, tokens } = await page.evaluate(() => {
         const swatch = document.body.appendChild(document.createElement("span"));
         const tokens = ["--chart-3", "--chart-2", "--chart-1"].map((name) => {
@@ -452,6 +460,8 @@ test.describe("DIYA-GL headlines strip — the pies sum to the tiles and prove o
       seen.push(tokens.join());
     }
     expect(seen[0]).not.toBe(seen[1]);
+    expect(seen[2]).toBe(seen[1]);
+    expect(seen[3]).toBe(seen[0]);
   });
 
   test("the pound scale stays level with the bars and in view while a phone scrolls the months", async ({ page }) => {
