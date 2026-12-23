@@ -5,6 +5,7 @@
 
 import { submitPlacementHref } from "./submit-step.js";
 import { HELP_PRODUCTS, landingPage } from "./help-page.js";
+import { shareTags } from "./share-tags.js";
 
 export const SITE = "https://spreadsheets.diyaccounting.co.uk";
 
@@ -149,8 +150,6 @@ export const ORGANIZATION = {
   ],
 };
 
-const SOCIAL_IMAGE = `${SITE}/images/spreadsheets/diyaccounting-spreadsheets-product-grid.png`;
-
 function jsonLdScript(data) {
   const body = JSON.stringify(data, null, 2)
     .split("\n")
@@ -231,8 +230,8 @@ export function buildProductPageHtml(product) {
     <meta property="og:url" content="${url}" />
     <meta property="og:site_name" content="DIY Accounting" />
     <meta property="og:type" content="website" />
-    <meta property="og:image" content="${SOCIAL_IMAGE}" />
     <meta name="twitter:card" content="summary_large_image" />
+${shareTags({ title, description: content.description })}
     <link rel="stylesheet" href="../spreadsheets.css" />
     <script src="../lib/analytics.js"></script>
     <script src="../lib/consent-banner.js"></script>

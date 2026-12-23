@@ -16,6 +16,7 @@ import { parse as parseTOML } from "smol-toml";
 import JSZip from "jszip";
 import { mergeReferences } from "./references.js";
 import { buildSheetMap } from "./xlsx-parts.js";
+import { shareTags } from "./share-tags.js";
 
 export const SITE_URL = "https://spreadsheets.diyaccounting.co.uk";
 export const MANIFEST_FILE = "manifest.json";
@@ -767,6 +768,7 @@ export function manualPage(fragment, { meta, pageUrl, source, description, secti
     <meta property="og:site_name" content="DIY Accounting" />
     <meta property="og:type" content="article" />
     <meta name="twitter:card" content="summary" />
+${shareTags({ title, description })}
     <link rel="stylesheet" href="../spreadsheets.css" />
     <script type="application/ld+json">${breadcrumbs.replaceAll("<", "\\u003c")}</script>
     <script src="../lib/analytics.js"></script>

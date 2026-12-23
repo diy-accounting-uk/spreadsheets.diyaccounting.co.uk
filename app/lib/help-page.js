@@ -15,6 +15,7 @@ import { COURSE_DIR, COURSE_INDEX, lessonsOf, unitLevel, unitPageName } from "./
 import { HELP_URL } from "./package-builder.js";
 import { HELP_JOBS } from "./help-jobs.js";
 import { searchField } from "./knowledge-base.js";
+import { shareTags } from "./share-tags.js";
 
 export const HELP_PAGE = "index.html";
 export const TASKS_PAGE = "tasks.html";
@@ -533,6 +534,7 @@ function guidesPage({ title, description, pageUrl, trail, up, main }) {
     <meta property="og:site_name" content="DIY Accounting" />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary" />
+${shareTags({ title, description })}
     <link rel="stylesheet" href="${up}spreadsheets.css" />
     <script type="application/ld+json">${breadcrumbs.replaceAll("<", "\\u003c")}</script>
     <script src="${up}lib/analytics.js"></script>
