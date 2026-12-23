@@ -153,12 +153,40 @@ function insertCellIntoRow(xml, cellRef, cellXml) {
   return xml.replace(fullRow, newRow);
 }
 
+// The style a cell takes that the sheet's XML leaves out: its column's, which
+// every entry below it has, then the row's own, then that of the nearest cell
+// above. A cell written with no style shows a date as its serial number.
+function styleOfAbsentCell(xml, cellRef) {
+  const [, column, row] = cellRef.match(/^([A-Z]+)(\d+)$/);
+  const columnNumber = colToNum(column);
+  const cols = xml.match(/<cols>[\s\S]*?<\/cols>/)?.[0] ?? "";
+  for (const [col] of cols.matchAll(/<col\b[^>]*>/g)) {
+    const attribute = (name) => Number(col.match(new RegExp(`\\b${name}="(\\d+)"`))?.[1] ?? 0);
+    if (attribute("min") <= columnNumber && columnNumber <= attribute("max") && attribute("style") > 0) return attribute("style");
+  }
+
+  const rowTag = xml.match(new RegExp(`<row\\s+r="${row}"[^>]*>`))?.[0] ?? "";
+  if (/\bcustomFormat="(?:1|true)"/.test(rowTag)) return Number(rowTag.match(/\bs="(\d+)"/)?.[1] ?? 0);
+
+  let nearest = { row: 0, style: 0 };
+  for (const [, aboveRow, attributes] of xml.matchAll(new RegExp(`<c r="${column}(\\d+)"([^>]*)>`, "g"))) {
+    if (Number(aboveRow) >= Number(row) || Number(aboveRow) <= nearest.row) continue;
+    nearest = { row: Number(aboveRow), style: Number(attributes.match(/\bs="(\d+)"/)?.[1] ?? 0) };
+  }
+  return nearest.style;
+}
+
+function openAbsentCell(xml, cellRef) {
+  const style = styleOfAbsentCell(xml, cellRef);
+  return `<c r="${cellRef}"${style ? ` s="${style}"` : ""}`;
+}
+
 function insertCell(xml, cellRef, value) {
-  return insertCellIntoRow(xml, cellRef, `<c r="${cellRef}"><v>${value}</v></c>`);
+  return insertCellIntoRow(xml, cellRef, `${openAbsentCell(xml, cellRef)}><v>${value}</v></c>`);
 }
 
 function insertCellString(xml, cellRef, str) {
-  return insertCellIntoRow(xml, cellRef, `<c r="${cellRef}" t="inlineStr"><is><t>${escapeXml(str)}</t></is></c>`);
+  return insertCellIntoRow(xml, cellRef, `${openAbsentCell(xml, cellRef)} t="inlineStr"><is><t>${escapeXml(str)}</t></is></c>`);
 }
 
 // ── Core: write data, recalculate, read results ─────────────────────────────

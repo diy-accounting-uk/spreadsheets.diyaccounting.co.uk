@@ -196,6 +196,54 @@ describe("COUNTIF in a refreshed workbook", () => {
   });
 });
 
+describe("VLOOKUP, INT and PV in a refreshed workbook", () => {
+  const admin =
+    '<row r="1"><c r="A1"><v>1300</v></c><c r="B1"><v>20</v></c></row>' +
+    '<row r="2"><c r="A2"><v>1350</v></c><c r="B2"><v>21</v></c></row>' +
+    '<row r="3"><c r="A3" t="inlineStr"><is><t>Van</t></is></c><c r="B3"><v>7</v></c></row>';
+  const resultsOf = async (formulas) => {
+    const cells = formulas.map((formula, index) => `<c r="${"ABCDEFGH"[index]}1"><f>${formula}</f><v>99</v></c>`).join("");
+    const { bytes, unevaluated } = await analyseCachedValues(null, await workbook({ admin, report: `<row r="1">${cells}</row>` }));
+    const values = [];
+    for (let index = 0; index < formulas.length; index++) values.push(await cell(bytes, "Report", `${"ABCDEFGH"[index]}1`));
+    return { values, unevaluated };
+  };
+
+  it("finds an exact match of the same kind in the table's first column", async () => {
+    const { values, unevaluated } = await resultsOf([
+      "VLOOKUP(1350,Admin!$A$1:$B$3,2,FALSE)",
+      'VLOOKUP("van",Admin!$A$1:$B$3,2,FALSE)',
+      'IF(ISERROR(VLOOKUP("1350",Admin!$A$1:$B$3,2,FALSE)),-1,0)',
+      "IF(ISERROR(VLOOKUP(1350,Admin!$A$1:$B$3,3,FALSE)),-1,0)",
+    ]);
+    expect(unevaluated).toEqual([]);
+    expect(values).toEqual([21, 7, -1, -1]);
+  });
+
+  it("leaves an approximate match as it was, and says so", async () => {
+    const { values, unevaluated } = await resultsOf(["VLOOKUP(1340,Admin!$A$1:$B$2,2)"]);
+    expect(values).toEqual([99]);
+    expect(unevaluated.map(({ reason }) => reason)).toEqual(["VLOOKUP for an approximate match"]);
+  });
+
+  it("rounds down, and values payments in arrears, in advance, with a sum at the end and at no interest", async () => {
+    const { values } = await resultsOf([
+      "INT(2.7)",
+      "INT(-2.1)",
+      "PV(0.1,2,-100)",
+      "PV(0.1,2,-100,0,1)",
+      "PV(0.1,2,-100,-50)",
+      "PV(0,3,-100)",
+    ]);
+    expect(values[0]).toBe(2);
+    expect(values[1]).toBe(-3);
+    expect(values[2]).toBeCloseTo(100 / 1.1 + 100 / 1.21, 8);
+    expect(values[3]).toBeCloseTo(100 + 100 / 1.1, 8);
+    expect(values[4]).toBeCloseTo(100 / 1.1 + 150 / 1.21, 8);
+    expect(values[5]).toBe(300);
+  });
+});
+
 describe("dates and types in a refreshed workbook", () => {
   const admin = '<row r="1"><c r="A1"><v>45762</v></c><c r="B1" t="inlineStr"><is><t>text</t></is></c></row>';
   const report =

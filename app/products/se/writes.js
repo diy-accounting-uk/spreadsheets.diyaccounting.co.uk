@@ -13,6 +13,7 @@ import {
 } from "../../lib/payslips-layout.js";
 import { periodShiftMonths, shiftMonths } from "../../lib/period-shift.js";
 import { writePayslipsEmployee } from "../../lib/product-sheets/payslips.js";
+import { writeLedgerSheets } from "../../lib/product-sheets/ledgers.js";
 import { writeSalesinvoice } from "../../lib/product-sheets/salesinvoice.js";
 import { writeStraddlingPeriod, writeVatRateCell } from "../../lib/product-sheets/vat-chain.js";
 import {
@@ -40,6 +41,7 @@ import {
   BUSINESS_DESCRIPTION_CELL,
   BUSINESS_NAME_CELL,
   BUSINESS_POSTCODE_CELL,
+  BUSINESS_UTR_CELL,
   DISALLOWABLE_PERCENT_CELLS,
   DISPOSAL_CATEGORY_ORDER,
   EXISTING_ASSET_ROWS,
@@ -99,6 +101,10 @@ export function composeWrites(scenario, targetStartYear) {
   const bankWrites = {};
   const cashWrites = {};
 
+  // L is the amount received or paid, on the month tabs and the ledgers. The
+  // sheet counts the days a row with G - L not nil stays unpaid.
+  const SETTLED_COLUMN = "L";
+
   const monthOffset = targetStartYear ? periodShiftMonths(scenario, targetStartYear, SE_YEAR_END_MONTH) : 0;
   const shiftDate = (d) => shiftMonths(d, monthOffset);
 
@@ -134,6 +140,7 @@ export function composeWrites(scenario, targetStartYear) {
         // is nil and the row's net is its gross; a sale that states its VAT
         // carries that.
         if (writtenVatCell(tx) !== undefined) sheet[`H${row}`] = writtenVatCell(tx);
+        if (tx.received !== undefined) sheet[`${SETTLED_COLUMN}${row}`] = tx.received;
         // W is the sheet's "Sub contractors only / CIS Tax Deducted" column,
         // where a sub-contractor records the tax its contractor customer
         // withheld from this invoice. W1 totals the month and X1 runs the
@@ -183,6 +190,7 @@ export function composeWrites(scenario, targetStartYear) {
         // A zero-rated or exempt purchase carries no input VAT; a purchase
         // that states its VAT carries that.
         if (writtenVatCell(tx) !== undefined && !tx.mileage) sheet[`H${row}`] = writtenVatCell(tx);
+        if (tx.received !== undefined) sheet[`${SETTLED_COLUMN}${row}`] = tx.received;
         // AD is the sheet's "CIS Certificates / Tax Paid" column, where a
         // contractor records the tax it withheld from a subcontractor's
         // invoice. It sits outside the month's own analysis check total, so
@@ -265,54 +273,15 @@ export function composeWrites(scenario, targetStartYear) {
     }
   }
 
-  // Opening/closing debtors — column G is "Sales Value including Vat", the
-  // only column the sheet's own G1 total (SUM(G5:G300)) reads. Column D
-  // carries no header and no formula anywhere in the workbook.
-  if (scenario.opening_debtors) {
-    if (!salesWrites.OpeningDebtors) salesWrites.OpeningDebtors = {};
-    let row = 5;
-    for (const d of scenario.opening_debtors) {
-      salesWrites.OpeningDebtors[`B${row}`] = d.customer;
-      salesWrites.OpeningDebtors[`C${row}`] = d.invoice;
-      salesWrites.OpeningDebtors[`G${row}`] = d.amount;
-      row++;
-    }
-  }
-
-  if (scenario.closing_debtors) {
-    if (!salesWrites.ClosingDebtors) salesWrites.ClosingDebtors = {};
-    let row = 5;
-    for (const d of scenario.closing_debtors) {
-      salesWrites.ClosingDebtors[`B${row}`] = d.customer;
-      salesWrites.ClosingDebtors[`C${row}`] = d.invoice;
-      salesWrites.ClosingDebtors[`G${row}`] = d.amount;
-      row++;
-    }
-  }
-
-  // Opening/closing creditors — column G is "Total Purchase Value incl Vat",
-  // the column the sheet's own G1 total (SUM(G5:G300)) reads.
-  if (scenario.opening_creditors) {
-    if (!purchasesWrites.OpeningCreditors) purchasesWrites.OpeningCreditors = {};
-    let row = 5;
-    for (const c of scenario.opening_creditors) {
-      purchasesWrites.OpeningCreditors[`B${row}`] = c.supplier;
-      purchasesWrites.OpeningCreditors[`C${row}`] = c.invoice;
-      purchasesWrites.OpeningCreditors[`G${row}`] = c.amount;
-      row++;
-    }
-  }
-
-  if (scenario.closing_creditors) {
-    if (!purchasesWrites.ClosingCreditors) purchasesWrites.ClosingCreditors = {};
-    let row = 5;
-    for (const c of scenario.closing_creditors) {
-      purchasesWrites.ClosingCreditors[`B${row}`] = c.supplier;
-      purchasesWrites.ClosingCreditors[`C${row}`] = c.invoice;
-      purchasesWrites.ClosingCreditors[`G${row}`] = c.amount;
-      row++;
-    }
-  }
+  // The opening and closing ledgers. G is the amount including VAT, the only
+  // column each sheet's own G1 total reads. The year runs to 5 April.
+  const yearEndDay = (year) => (targetStartYear ? toExcelSerial(year, 4, 5) : undefined);
+  writeLedgerSheets(
+    scenario,
+    { sales: salesWrites, purchases: purchasesWrites },
+    { amount: "G", settled: SETTLED_COLUMN },
+    { opening: yearEndDay(targetStartYear), closing: yearEndDay(targetStartYear + 1) },
+  );
 
   // Business Details (in Financialaccounts.xlsx hub)
   const hubWrites = {};
@@ -349,6 +318,7 @@ export function composeWrites(scenario, targetStartYear) {
     if (biz.name) bd[BUSINESS_NAME_CELL] = biz.name;
     if (biz.address) bd[BUSINESS_ADDRESS_CELL] = biz.address;
     if (biz.postcode) bd[BUSINESS_POSTCODE_CELL] = biz.postcode;
+    if (biz.utr) bd[BUSINESS_UTR_CELL] = biz.utr;
   }
   // The annual SA103F figures the trader states rather than the books
   // compute. Each lands on the box the return prints for it; the sheet's own

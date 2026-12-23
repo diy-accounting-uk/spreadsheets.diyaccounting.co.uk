@@ -245,7 +245,7 @@ function markExemptLoanFees(purchasesByMonth, lines) {
 }
 
 // What the bank books as received for a sale or paid for a purchase, which the
-// Company month tabs hold beside the invoice: the amount a bank line's
+// Company and Self Employed month tabs hold beside the invoice: the amount a bank line's
 // confirmed match names, and otherwise a bank line that quotes the invoice's own
 // reference and name on or after its day. A bank line with a confirmed match
 // settles only what the match names.
@@ -521,7 +521,7 @@ export function diyaGlToScenario(book, bookLines, product) {
   if (product === "ltd" || product === "se") markStatedPurchases(grouped.purchases, filteredLines, book.fixedAssets, product);
   if (product === "ltd") markRatedPurchases(grouped.purchases, filteredLines, book.fixedAssets);
   if (product === "ltd") markExemptLoanFees(grouped.purchases, filteredLines);
-  if (product === "ltd") {
+  if (product === "ltd" || product === "se") {
     markSettledAmounts(grouped.sales, filteredLines, { journalID: "sales", bankCode: "DR", debitCreditCode: "D" });
     markSettledAmounts(grouped.purchases, filteredLines, { journalID: "purchases", bankCode: "CR", debitCreditCode: "C" });
   }

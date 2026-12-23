@@ -106,6 +106,10 @@ export const BUSINESS_ADDRESS_CELL = "C25";
 // as the Basic Sole Trader's F17 does.
 export const BUSINESS_POSTCODE_CELL = "C30";
 
+// "Your unique taxpayer reference (UTR)", the merged entry under the N3 label.
+// 'SE Short'!O8 and 'SE Full'!O8 read it.
+export const BUSINESS_UTR_CELL = "O5";
+
 export const STOCK_OPENING_COUNT_CELL = "AB6";
 
 export const STOCK_CLOSING_COUNT_CELL = "AB30";

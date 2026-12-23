@@ -9,7 +9,6 @@
 // figures of the step before it: L5 on the sole trader's L4.
 
 import { buildNewBook } from "./diya-gl-new-book.js";
-import { MATCH_FIELD } from "./diya-gl-match.js";
 import { CLEARED_FIELD, bankLedgerBalance, bankReconciliation } from "./diya-gl-reconcile.js";
 import {
   SHOP,
@@ -17,6 +16,7 @@ import {
   START,
   addDays,
   monthDays,
+  matchedSettlements,
   numbered,
   bankLine,
   closingOf,
@@ -864,35 +864,6 @@ export async function l7(deps) {
   for (const periodEnd of VAT_QUARTER_ENDS) returns.push(await deps.deriveVatReturn(book, beforeVatPayments, { periodEnd }));
   const yearLines = matchedSettlements(numbered([...lines, ...companyVatLines(returns)]));
   return { book: withAprilStatement(book, yearLines), lines: clearedToAprilStatement(book, yearLines), returns, benefits };
-}
-
-// The month's receipt and payment lines, each matched to the sales and
-// purchases it settles, so the ledgers and the month tabs show each invoice
-// paid. settlementLines() makes the lines and gives them these references.
-const SETTLEMENT_SIDES = {
-  BI: { journalID: "sales", cash: false },
-  BO: { journalID: "purchases", cash: false },
-  CI: { journalID: "sales", cash: true },
-  CO: { journalID: "purchases", cash: true },
-};
-
-function matchedSettlements(lines) {
-  return lines.map((line) => {
-    const [, month, side] = (line.sourceJournalID === "bank" && line.documentReference?.match(/^ST-(\d{6})-(BI|BO|CI|CO)$/)) || [];
-    if (!month) return line;
-    const { journalID, cash } = SETTLEMENT_SIDES[side];
-    const entries = lines
-      .filter(
-        (one) =>
-          one.sourceJournalID === journalID &&
-          one.paymentMethod !== undefined &&
-          (one.paymentMethod === "cash") === cash &&
-          one.documentType !== "mileage-log" &&
-          one.postingDate.slice(0, 7).replace("-", "") === month,
-      )
-      .map((one) => ({ entryNumber: one.entryNumber, amount: one.amount }));
-    return { ...line, [MATCH_FIELD]: { state: "confirmed", entries } };
-  });
 }
 
 // The current account's bank statement at the end of April: its balance

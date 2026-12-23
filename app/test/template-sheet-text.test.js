@@ -126,6 +126,21 @@ describe("the Taxi Driver template", () => {
   });
 });
 
+describe("the Self Employed final accounts", () => {
+  it.each([
+    ["Business Details", "C17", "O5", "C30"],
+    ["SE Short", "C13", "O8", "C22"],
+    ["SE Full", "C20", "O8", "C33"],
+  ])("%s wraps the description and fits the reference and the postcode", async (sheetName, description, reference, postcode) => {
+    const sheet = await openSheet("se/Financialaccounts.xlsx", sheetName);
+    expect(await styleOf(sheet, description)).toContain('wrapText="1"');
+    expect(await styleOf(sheet, reference)).toContain('shrinkToFit="1"');
+    expect(await styleOf(sheet, postcode)).toContain('shrinkToFit="1"');
+    const row = sheet.xml.match(new RegExp(`<row r="${description.slice(1)}"[^>]*>`))[0];
+    expect(Number(row.match(/ ht="([\d.]+)"/)[1])).toBeGreaterThanOrEqual(24);
+  });
+});
+
 describe("the pinned Company workbooks", () => {
   it.each(["Financialaccounts.xlsx", "Fixedassets.xlsx"])("%s holds no defined name without a formula", async (file) => {
     const zip = await JSZip.loadAsync(readFileSync(join(ROOT, "examples", "ltd-latest", file)));

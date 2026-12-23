@@ -1501,6 +1501,21 @@ const FUNCTIONS = {
     if (d === 0) return ERRORS.div0;
     return n - d * Math.floor(n / d);
   },
+  INT(args, ctx) {
+    const n = this.argNumber(args[0], ctx);
+    return isError(n) ? n : Math.floor(n);
+  },
+  // PV(rate, periods, payment, [future value], [1 when paid in advance])
+  PV(args, ctx) {
+    const given = args.map((arg) => (arg.kind === "missing" ? 0 : this.argNumber(arg, ctx)));
+    const error = given.find(isError);
+    if (error) return error;
+    const [rate, periods, payment, futureValue = 0, inAdvance = 0] = given;
+    if (rate === 0) return -(futureValue + payment * periods);
+    const growth = Math.pow(1 + rate, periods);
+    const value = -(futureValue + (payment * (1 + (inAdvance ? rate : 0)) * (growth - 1)) / rate) / growth;
+    return Number.isFinite(value) ? value : ERRORS.num;
+  },
   N(args, ctx) {
     const v = this.scalar(this.evaluate(args[0], ctx), ctx);
     if (isError(v)) return v;
@@ -1619,6 +1634,29 @@ const FUNCTIONS = {
     if (resultRef.c1 === resultRef.c2) return this.cellValue(resultRef.sheet, resultRef.r1 + offset, resultRef.c1, ctx.depth) ?? 0;
     if (resultRef.r1 === resultRef.r2) return this.cellValue(resultRef.sheet, resultRef.r1, resultRef.c1 + offset, ctx.depth) ?? 0;
     throw new Unevaluable("LOOKUP into a two-dimensional range");
+  },
+  // An exact match in the table's first column; an approximate one is not worked out.
+  VLOOKUP(args, ctx) {
+    const wanted = this.scalar(this.evaluate(args[0], ctx), ctx);
+    if (isError(wanted)) return wanted;
+    const table = this.evaluate(args[1], ctx);
+    if (isError(table)) return table;
+    if (!(table instanceof Ref)) throw new Unevaluable("VLOOKUP over an array");
+    const column = this.argNumber(args[2], ctx);
+    if (isError(column)) return column;
+    const approximate = args.length > 3 ? toBoolean(this.scalar(this.evaluate(args[3], ctx), ctx)) : true;
+    if (isError(approximate)) return approximate;
+    if (approximate) throw new Unevaluable("VLOOKUP for an approximate match");
+    if (typeof wanted === "string" && /[*?~]/.test(wanted)) throw new Unevaluable("VLOOKUP wildcard");
+    if (column < 1) return ERRORS.value;
+    const resultColumn = table.c1 + Math.trunc(column) - 1;
+    if (resultColumn > table.c2) return ERRORS.ref;
+    if (wanted === null) return ERRORS.na;
+    const kind = typeof wanted;
+    const keys = this.vector(new Ref(table.sheet, table.r1, table.c1, table.r2, table.c1), ctx);
+    const found = keys.find(({ value }) => typeof value === kind && compareValues(value, wanted) === 0);
+    if (!found) return ERRORS.na;
+    return this.cellValue(table.sheet, table.r1 + found.offset, resultColumn, ctx.depth) ?? 0;
   },
   SUMIF(args, ctx) {
     const range = this.evaluate(args[0], ctx);

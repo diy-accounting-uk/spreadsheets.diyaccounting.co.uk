@@ -2241,7 +2241,7 @@ const ENTITY_CELLS = {
   // The SA103F front page runs label then entry down column C: C5 the
   // taxpayer's name, C12 the business name (blank for a trade in the
   // taxpayer's own name), C17 the trade, C25 the first line of the business
-  // address and C30 its postcode.
+  // address, C30 its postcode and O5 the taxpayer's reference.
   se: {
     file: "Financialaccounts.xlsx",
     sheet: "Business Details",
@@ -2249,6 +2249,7 @@ const ENTITY_CELLS = {
     organizationDescription: "C17",
     organizationAddressLine: "C25",
     organizationPostcode: "C30",
+    taxRegistrationNumber: "O5",
   },
   ltd: {
     "file": "Financialaccounts.xlsx",
@@ -2270,6 +2271,10 @@ const ENTITY_CELLS = {
 // "Business name - unless it is in your own name": a Self Employed workbook
 // with box 1 blank trades under the name in C5.
 const SE_TRADER_NAME_CELL = "C5";
+
+// The taxpayer's reference has a second box on the sole trader sheets. A person
+// who fills both splits it as they choose, so neither box is the reference.
+const UTR_SECOND_BOX_CELL = "R5";
 
 function organizationIdentifierAt(xml, sharedStrings, product) {
   const name = textAt(xml, ENTITY_CELLS[product].organizationIdentifier, sharedStrings);
@@ -3260,6 +3265,9 @@ export async function extractBook(set, product, lines, cellMap, options = {}) {
     for (const [field, cell] of Object.entries(entityCells)) {
       if (field === "file" || field === "sheet") continue;
       assign(entityInformation, field, textAt(entitySheet.xml, cell, entitySheet.sharedStrings));
+    }
+    if (product !== "ltd" && textAt(entitySheet.xml, UTR_SECOND_BOX_CELL, entitySheet.sharedStrings)) {
+      delete entityInformation.taxRegistrationNumber;
     }
     assign(entityInformation, "organizationIdentifier", organizationIdentifierAt(entitySheet.xml, entitySheet.sharedStrings, product));
   }

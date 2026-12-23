@@ -30,6 +30,7 @@ import {
   BUSINESS_DESCRIPTION_CELL,
   BUSINESS_NAME_CELL,
   BUSINESS_POSTCODE_CELL,
+  BUSINESS_UTR_CELL,
   DISALLOWABLE_PERCENT_CELLS,
   ANNUAL_ALLOWANCE_CELLS,
   ANNUAL_ADJUSTMENT_CELLS,
@@ -288,7 +289,7 @@ const VAT_RATE_CELL = "H2";
 
 // H is a row's VAT, a formula the writer replaces with nil for a zero-rated
 // or exempt line.
-const SALES_MONTH_TAB_COLUMNS = ["A", "B", "C", "D", "E", "F", "G", "H", "W", ACCOUNT_ID_COLUMN];
+const SALES_MONTH_TAB_COLUMNS = ["A", "B", "C", "D", "E", "F", "G", "H", "L", "W", ACCOUNT_ID_COLUMN];
 const PURCHASES_MONTH_TAB_COLUMNS = [
   "A",
   "B",
@@ -298,15 +299,16 @@ const PURCHASES_MONTH_TAB_COLUMNS = [
   "F",
   "G",
   "H",
+  "L",
   "AD",
   REVERSE_CHARGE_VAT_COLUMNS.se.journal,
   ACCOUNT_ID_COLUMN,
 ];
 // Sales and Purchases both keep an opening and a closing ledger sheet, one
-// entry a row from row 5, counterparty/invoice/amount in B/C/G -- the same
+// entry a row from row 5, date/counterparty/invoice/amount/settled in A/B/C/G/L -- the same
 // fifty rows (5 to 54) as xlsx-exporter.js's own LEDGER_ENTRY_ROWS, restated
 // here rather than imported so this module never touches that file.
-const LEDGER_COLUMNS = ["B", "C", "G"];
+const LEDGER_COLUMNS = ["A", "B", "C", "G", "L"];
 const LEDGER_LAST_ROW = 54;
 
 function isSalesInputCell(sheet, cellRef) {
@@ -457,6 +459,7 @@ function isHubInputCell(sheet, cellRef) {
       cellRef === BUSINESS_NAME_CELL ||
       cellRef === BUSINESS_ADDRESS_CELL ||
       cellRef === BUSINESS_POSTCODE_CELL ||
+      cellRef === BUSINESS_UTR_CELL ||
       cellRef === GOODS_FOR_OWN_USE_CELL ||
       BUSINESS_DETAILS_BASIS_PERIOD_CELLS.has(cellRef)
     );

@@ -20,6 +20,7 @@ import {
 } from "../../lib/payslips-layout.js";
 import { periodShiftMonths, shiftMonths } from "../../lib/period-shift.js";
 import { isDirectorsPayslip, payslipLines, writePayslipsEmployee } from "../../lib/product-sheets/payslips.js";
+import { writeLedgerSheets } from "../../lib/product-sheets/ledgers.js";
 import { writeSalesinvoice } from "../../lib/product-sheets/salesinvoice.js";
 import { writeStraddlingPeriod } from "../../lib/product-sheets/vat-chain.js";
 import {
@@ -525,53 +526,21 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
     };
   }
 
-  // The opening and closing ledgers (Sales.xlsx and Purchases.xlsx). Each
-  // sheet takes an entry a row from row 5: A the date, B the counterparty, C
-  // the invoice and F the amount including VAT, which C1 ("Total in C1
-  // should equal F1") checks against the balance sheet. G and H work out the
-  // VAT and the net amount from F. The opening entries are dated the day
-  // before the package's period opens, the closing entries its last day.
+  // The opening and closing ledgers (Sales.xlsx and Purchases.xlsx). F is the
+  // amount including VAT, which C1 ("Total in C1 should equal F1") checks
+  // against the balance sheet; G and H work out the VAT and the net from it.
   const periodStartIndex = targetStartYear ? (targetStartYear + 1) * 12 + (yem - 1) - 11 : null;
-  const ledgerDate = (timing) => {
+  const dayBefore = (monthIndex) => {
     if (periodStartIndex === null) return undefined;
-    const year = Math.floor(periodStartIndex / 12);
-    const month = periodStartIndex % 12;
-    const day = timing === "opening" ? new Date(Date.UTC(year, month, 0)) : new Date(Date.UTC(year, month + 12, 0));
+    const day = new Date(Date.UTC(Math.floor(monthIndex / 12), monthIndex % 12, 0));
     return toExcelSerial(day.getUTCFullYear(), day.getUTCMonth() + 1, day.getUTCDate());
   };
-  // What the bank books as received or paid in the year against an invoice
-  // brought forward. The sheet counts the days a row with F - K not nil stays
-  // unpaid, so an opening invoice settled in the year states its settlement.
-  const settledInYear = (entry, name, direction, code) => {
-    if (!entry.invoice) return 0;
-    const settled = Object.values(scenario.bank || {})
-      .flat()
-      .filter((tx) => tx.reference === entry.invoice && tx.source === name && tx.direction === direction && tx.code === code)
-      .reduce((total, tx) => total + tx.amount, 0);
-    return Math.min(Math.round(settled * 100) / 100, entry.amount);
-  };
-  const writeLedger = (writes, sheetName, entries, nameField, timing, settlement) => {
-    if (!entries) return;
-    if (!writes[sheetName]) writes[sheetName] = {};
-    const sheet = writes[sheetName];
-    const date = ledgerDate(timing);
-    entries.forEach((entry, index) => {
-      const row = 5 + index;
-      if (date !== undefined) sheet[`A${row}`] = date;
-      sheet[`B${row}`] = entry[nameField];
-      if (entry.invoice) sheet[`C${row}`] = entry.invoice;
-      sheet[`F${row}`] = entry.amount;
-      const settled = settlement ? settledInYear(entry, entry[nameField], settlement.direction, settlement.code) : 0;
-      if (settled > 0) sheet[`${RECEIVED_COLUMN}${row}`] = settled;
-    });
-  };
-  writeLedger(salesWrites, "OpeningDebtors", scenario.opening_debtors, "customer", "opening", { direction: "in", code: "DR" });
-  writeLedger(salesWrites, "ClosingDebtors", scenario.closing_debtors, "customer", "closing");
-  writeLedger(purchasesWrites, "OpeningCreditors", scenario.opening_creditors, "supplier", "opening", {
-    direction: "out",
-    code: "CR",
-  });
-  writeLedger(purchasesWrites, "ClosingCreditors", scenario.closing_creditors, "supplier", "closing");
+  writeLedgerSheets(
+    scenario,
+    { sales: salesWrites, purchases: purchasesWrites },
+    { amount: "F", settled: RECEIVED_COLUMN },
+    { opening: dayBefore(periodStartIndex), closing: dayBefore(periodStartIndex + 12) },
+  );
 
   // Stock (Financialaccounts.xlsx Stock sheet). The opening figure reaches the
   // sheet from the opening balance sheet (D6 and AB6 both read

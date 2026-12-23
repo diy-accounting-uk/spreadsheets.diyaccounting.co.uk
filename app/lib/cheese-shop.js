@@ -13,6 +13,7 @@
 
 import { buildNewBook } from "./diya-gl-new-book.js";
 import { rollForward } from "./diya-gl-roll-forward.js";
+import { MATCH_FIELD } from "./diya-gl-match.js";
 
 export const LADDER_YEAR_END = "2027-03-31";
 export const LADDER_RATES = "se-2026-2027";
@@ -709,6 +710,35 @@ export function settlementLines(lines, float, transferCodes = SE_TRANSFER_CODES)
   return out;
 }
 
+// The month's receipt and payment lines, each matched to the sales and
+// purchases it settles, so the ledgers and the month tabs show each invoice
+// paid. settlementLines() makes the lines and gives them these references.
+const SETTLEMENT_SIDES = {
+  BI: { journalID: "sales", cash: false },
+  BO: { journalID: "purchases", cash: false },
+  CI: { journalID: "sales", cash: true },
+  CO: { journalID: "purchases", cash: true },
+};
+
+export function matchedSettlements(lines) {
+  return lines.map((line) => {
+    const [, month, side] = (line.sourceJournalID === "bank" && line.documentReference?.match(/^ST-(\d{6})-(BI|BO|CI|CO)$/)) || [];
+    if (!month) return line;
+    const { journalID, cash } = SETTLEMENT_SIDES[side];
+    const entries = lines
+      .filter(
+        (one) =>
+          one.sourceJournalID === journalID &&
+          one.paymentMethod !== undefined &&
+          (one.paymentMethod === "cash") === cash &&
+          one.documentType !== "mileage-log" &&
+          one.postingDate.slice(0, 7).replace("-", "") === month,
+      )
+      .map((one) => ({ entryNumber: one.entryNumber, amount: one.amount }));
+    return { ...line, [MATCH_FIELD]: { state: "confirmed", entries } };
+  });
+}
+
 // The invoices a journal's lines leave unpaid at the year end: a sale or a
 // purchase with no payment recorded.
 export function unpaidAtYearEnd(lines, journal) {
@@ -786,7 +816,7 @@ export function l2(rateData, nextYearRates) {
     ...settlementLines(lines, openingBank[1220]),
     ...drawingsLines(1100, "L2"),
   );
-  return { book, lines: numbered(lines) };
+  return { book, lines: matchedSettlements(numbered(lines)) };
 }
 
 // The bank lines of an earlier step's balances carried into this one.
@@ -842,7 +872,7 @@ export async function l3(rateData, nextYearRates, deriveVatReturn) {
   const beforeVatPayments = numbered(lines);
   const returns = [];
   for (const periodEnd of VAT_QUARTER_ENDS) returns.push(await deriveVatReturn(book, beforeVatPayments, { periodEnd }));
-  return { book, lines: numbered([...lines, ...vatPaymentLines(returns)]), returns };
+  return { book, lines: matchedSettlements(numbered([...lines, ...vatPaymentLines(returns)])), returns };
 }
 
 export const ASSISTANT = {
@@ -981,5 +1011,5 @@ export async function l4(rateData, nextYearRates, deriveVatReturn, payrollData) 
   const beforeVatPayments = numbered(lines);
   const returns = [];
   for (const periodEnd of VAT_QUARTER_ENDS) returns.push(await deriveVatReturn(book, beforeVatPayments, { periodEnd }));
-  return { book, lines: numbered([...lines, ...vatPaymentLines(returns)]), returns };
+  return { book, lines: matchedSettlements(numbered([...lines, ...vatPaymentLines(returns)])), returns };
 }
