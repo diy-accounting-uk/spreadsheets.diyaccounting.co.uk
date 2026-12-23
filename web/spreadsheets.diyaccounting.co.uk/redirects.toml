@@ -33,6 +33,57 @@ from = "/guides/"
 to = "/guides/index.html"
 target = "self"
 
+# Each product's help landing page, guides/<product>/index.html.
+[[redirect]]
+from = "/guides/bst"
+to = "/guides/bst/"
+target = "spreadsheets"
+
+[[redirect]]
+from = "/guides/bst/"
+to = "/guides/bst/index.html"
+target = "self"
+
+[[redirect]]
+from = "/guides/se"
+to = "/guides/se/"
+target = "spreadsheets"
+
+[[redirect]]
+from = "/guides/se/"
+to = "/guides/se/index.html"
+target = "self"
+
+[[redirect]]
+from = "/guides/ltd"
+to = "/guides/ltd/"
+target = "spreadsheets"
+
+[[redirect]]
+from = "/guides/ltd/"
+to = "/guides/ltd/index.html"
+target = "self"
+
+[[redirect]]
+from = "/guides/taxi"
+to = "/guides/taxi/"
+target = "spreadsheets"
+
+[[redirect]]
+from = "/guides/taxi/"
+to = "/guides/taxi/index.html"
+target = "self"
+
+[[redirect]]
+from = "/guides/payslip"
+to = "/guides/payslip/"
+target = "spreadsheets"
+
+[[redirect]]
+from = "/guides/payslip/"
+to = "/guides/payslip/index.html"
+target = "self"
+
 # The DIYA-GL pages live on their own site now, diya-gl.co.uk. Both old
 # prefixes on this host — /books/ (the original path) and /diya-gl/ (its
 # later move within this site) — 301 to the pages' own root.

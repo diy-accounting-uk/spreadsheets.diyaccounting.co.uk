@@ -19,6 +19,7 @@ import { readFileSync, writeFileSync, existsSync, readdirSync } from "fs";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { buildSitemapXml, buildDiyaGlSitemapXml } from "../lib/sitemap-builder.js";
+import { HELP_PRODUCTS, landingPage } from "../lib/help-page.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..", "..");
@@ -55,8 +56,8 @@ if (existsSync(RECONCILIATION_DIR)) {
 }
 
 // The pages of a folder the build writes: the course's unit pages and index
-// (app/bin/build-course-pages.js), the help page and the manuals
-// (app/bin/build-manuals.js).
+// (app/bin/build-course-pages.js), the help page, the manuals and the product
+// landing pages (app/bin/build-manuals.js).
 const htmlPagesIn = (dir) =>
   existsSync(dir)
     ? readdirSync(dir)
@@ -64,7 +65,11 @@ const htmlPagesIn = (dir) =>
         .sort()
     : [];
 const coursePages = htmlPagesIn(resolve(PUBLIC_DIR, "courses"));
-const guidePages = htmlPagesIn(resolve(PUBLIC_DIR, "guides"));
+const GUIDES_DIR = resolve(PUBLIC_DIR, "guides");
+const guidePages = [
+  ...htmlPagesIn(GUIDES_DIR),
+  ...HELP_PRODUCTS.map(({ product }) => landingPage(product)).filter((page) => existsSync(resolve(GUIDES_DIR, page))),
+];
 
 const BUILD_DATE = new Date().toISOString().slice(0, 10);
 // Date of the last commit that touched the page; the build date for a generated page or a file git does not know.

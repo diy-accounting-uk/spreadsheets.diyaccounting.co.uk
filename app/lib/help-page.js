@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
 // Copyright (C) 2006-2026 DIY Accounting Limited
 //
-// help-page.js — the spreadsheets site's help page, guides/index.html: each
-// product's manual and its sections, the Getting Started walk-through, the
-// videos, the cheese shop ladder (a workbook download and a DIYA-GL book on
-// diya-gl.co.uk for each step) and the knowledge base search. The page is made
-// from the manual sidecars, guides/help-videos.json, the ladder's step folders
-// and scripts/example-books.json, so it lists what those hold.
+// help-page.js — the spreadsheets site's help pages: the help page itself
+// (guides/index.html), a landing page for each product (guides/<product>/) and
+// the task index (guides/tasks.html). They are made from the manual sidecars,
+// guides/help-videos.json, the jobs of help-jobs.js, the ladder's step folders
+// and scripts/example-books.json, so they list what those hold.
 
 import { readFileSync, readdirSync } from "fs";
 import { join } from "path";
@@ -14,20 +13,57 @@ import { SITE_URL, contentsTree, sectionTree } from "./manual.js";
 import { COURSE_LESSONS, COURSE_UNITS } from "./diya-gl-course-definitions.js";
 import { COURSE_DIR, COURSE_INDEX, lessonsOf, unitLevel, unitPageName } from "./course-pages.js";
 import { HELP_URL } from "./package-builder.js";
+import { HELP_JOBS } from "./help-jobs.js";
 
 export const HELP_PAGE = "index.html";
+export const TASKS_PAGE = "tasks.html";
 export const VIDEOS_FILE = "help-videos.json";
 export const DIYA_GL_URL = "https://diya-gl.co.uk";
 
 // Each product with a manual: its name, its id in catalogue.toml (the
 // download page's ?product=), its DIYA-GL page, and the diya-gl:product a
-// book of it declares.
+// book of it declares. suits says whose records it keeps.
 export const HELP_PRODUCTS = [
-  { product: "bst", name: "Basic Sole Trader", catalogueId: "BasicSoleTrader", diyaGlPage: "bst.html", bookProduct: "BasicSoleTrader" },
-  { product: "se", name: "Self Employed", catalogueId: "SelfEmployed", diyaGlPage: "se.html", bookProduct: "SelfEmployed" },
-  { product: "ltd", name: "Company", catalogueId: "Company", diyaGlPage: "ltd.html", bookProduct: "Company" },
-  { product: "taxi", name: "Taxi Driver", catalogueId: "TaxiDriver", diyaGlPage: "taxi.html", bookProduct: "TaxiDriver" },
-  { product: "payslip", name: "Payslip", catalogueId: "Payslip05", diyaGlPage: null, bookProduct: null },
+  {
+    product: "bst",
+    name: "Basic Sole Trader",
+    suits: "For a sole trader with no VAT and no employees.",
+    catalogueId: "BasicSoleTrader",
+    diyaGlPage: "bst.html",
+    bookProduct: "BasicSoleTrader",
+  },
+  {
+    product: "se",
+    name: "Self Employed",
+    suits: "For a sole trader, with or without VAT and employees.",
+    catalogueId: "SelfEmployed",
+    diyaGlPage: "se.html",
+    bookProduct: "SelfEmployed",
+  },
+  {
+    product: "ltd",
+    name: "Company",
+    suits: "For a limited company, with or without VAT and employees.",
+    catalogueId: "Company",
+    diyaGlPage: "ltd.html",
+    bookProduct: "Company",
+  },
+  {
+    product: "taxi",
+    name: "Taxi Driver",
+    suits: "For a taxi, private hire, van or courier driver.",
+    catalogueId: "TaxiDriver",
+    diyaGlPage: "taxi.html",
+    bookProduct: "TaxiDriver",
+  },
+  {
+    product: "payslip",
+    name: "Payslip",
+    suits: "For an employer of up to 5 people who needs payslips.",
+    catalogueId: "Payslip05",
+    diyaGlPage: null,
+    bookProduct: null,
+  },
 ];
 
 const LADDER_DIR = join("examples", "cheese-shop");
@@ -42,6 +78,10 @@ export const productInfo = (product) => {
 };
 
 const pageNameOf = (url) => new URL(url).pathname.split("/").pop();
+
+/** A product's landing page, from guides/. */
+export const landingPage = (product) => `${product}/index.html`;
+export const landingUrl = (product) => `${HELP_URL}${product}/`;
 
 export const youtubeUrl = (id) => `https://www.youtube.com/watch?v=${encodeURIComponent(id)}`;
 export const downloadUrl = (catalogueId) => `../download.html?product=${encodeURIComponent(catalogueId)}`;
@@ -203,123 +243,295 @@ ${products.join("\n")}
         </section>`;
 }
 
-function productSection({ info, manual, gettingStarted }, videos) {
-  const own = videos.filter((video) => video.product === info.product);
-  const parts = [
-    `        <section class="help-product" id="${info.product}" aria-labelledby="${info.product}-title">`,
-    `          <h2 id="${info.product}-title">${escapeHtml(info.name)}</h2>`,
-    `          <p><a href="${pageNameOf(manual.url)}">${escapeHtml(manual.title)}</a>, ${manual.sections.length} sections${
-      info.catalogueId ? ` &middot; <a href="${downloadUrl(info.catalogueId)}">Download the ${escapeHtml(info.name)} workbook</a>` : ""
-    }${info.diyaGlPage ? ` &middot; <a href="${DIYA_GL_URL}/${info.diyaGlPage}">${escapeHtml(info.name)} on diya-gl.co.uk</a>` : ""}</p>`,
-  ];
-  if (gettingStarted) {
-    parts.push(
-      `          <p>Getting Started: <a href="${pageNameOf(gettingStarted.url)}">${escapeHtml(gettingStarted.title)}</a>, ${gettingStarted.sections.length} sections</p>`,
-    );
-  }
-  if (own.length) parts.push(`          <h3>Videos</h3>`, `          ${videoList(own)}`);
-  parts.push(`        </section>`);
-  return parts.join("\n");
+// The parts of a manual section and of every section inside it.
+function sectionWithin(sidecar, anchor) {
+  const at = sidecar.sections.findIndex((section) => section.anchor === anchor);
+  if (at < 0) throw new Error(`help-jobs.js names ${anchor}, which is no section of ${pageNameOf(sidecar.url)}`);
+  const inner = sidecar.sections.slice(at + 1);
+  const end = inner.findIndex((section) => section.level <= sidecar.sections[at].level);
+  return [sidecar.sections[at], ...(end < 0 ? inner : inner.slice(0, end))];
+}
+
+// The ladder step a section works its figures on: the one its text names most, the earliest of equals.
+function exampleStep(sections, ladder) {
+  const text = sections.map((section) => section.text).join(" ");
+  const named = ladder.map((step) => ({ step, times: text.match(new RegExp(`\\b${step.step}\\b`, "g"))?.length || 0 }));
+  const most = Math.max(...named.map((one) => one.times));
+  return most ? named.find((one) => one.times === most).step : null;
 }
 
 /**
- * The help page.
- * @param {{manuals: object[], ladder: object[], videos: {product: string, title: string, youtubeId: string}[]}} inputs
+ * The jobs of one product: each with the address of its manual section, the
+ * walk-through's step, the ladder step of its worked example and its video.
+ * Addresses are from guides/.
+ * @param {{info: object, manual: object, gettingStarted: object|null}} entry
+ * @param {{ladder: object[], videos: object[]}} inputs
+ * @returns {{id: string, title: string, main: boolean, href: string, walkThrough: object|null, step: object|null, video: object|null}[]}
+ */
+export function productJobs({ info, manual, gettingStarted }, { ladder, videos }) {
+  return HELP_JOBS.flatMap((job) => {
+    const anchor = job.sections[info.product];
+    const stepAnchor = gettingStarted && job.walkThrough;
+    if (!anchor && !stepAnchor) return [];
+    const link = (sidecar, id) => `${pageNameOf(sidecar.url)}#${id}`;
+    const sections = anchor ? sectionWithin(manual, anchor) : [];
+    const [walk] = stepAnchor ? sectionWithin(gettingStarted, stepAnchor) : [];
+    const shown = sections.flatMap((section) => section.videos);
+    return [
+      {
+        id: job.id,
+        title: job.title,
+        main: Boolean(job.main),
+        href: anchor ? link(manual, anchor) : link(gettingStarted, stepAnchor),
+        walkThrough: walk ? { href: link(gettingStarted, stepAnchor), title: walk.title } : null,
+        step: exampleStep(sections, ladder),
+        video: videos.find((video) => shown.includes(video.youtubeId)) || null,
+      },
+    ];
+  });
+}
+
+// One job on a product's landing page: its section, then the step, the example and the video it has.
+function jobItem(job) {
+  const more = [
+    job.walkThrough &&
+      job.walkThrough.href !== job.href &&
+      `<a href="../${job.walkThrough.href}">Walk-through step ${escapeHtml(job.walkThrough.title)}</a>`,
+    job.step &&
+      `<a href="../${HELP_PAGE}#ladder-${job.step.step.toLowerCase()}">Worked example ${job.step.step}: ${escapeHtml(job.step.title)}</a>`,
+    job.video && `<a href="${youtubeUrl(job.video.youtubeId)}">Video: ${escapeHtml(job.video.title)}</a>`,
+  ].filter(Boolean);
+  const links = more.length ? `\n<ul>${more.map((one) => `<li>${one}</li>`).join("")}</ul>` : "";
+  return `<li><a class="help-job" href="../${job.href}">${escapeHtml(job.title)}</a>${links}</li>`;
+}
+
+/**
+ * A product's landing page, guides/<product>/index.html.
+ * @param {{info: object, manual: object, gettingStarted: object|null}} entry
+ * @param {{ladder: object[], videos: object[]}} inputs
  * @returns {string}
  */
-export function helpPage({ manuals, ladder, videos }) {
-  const published = videos.filter((video) => video.youtubeId);
-  const general = published.filter((video) => video.product === "all");
-  const title = "Help: manuals, examples and videos - DIY Accounting Spreadsheets";
-  const description =
-    "Help with your records: the manual for each spreadsheet, the Getting Started walk-through, the videos, the cheese shop worked examples and the knowledge base search.";
+export function productLandingPage(entry, { ladder, videos }) {
+  const { info, manual, gettingStarted } = entry;
+  const name = escapeHtml(info.name);
+  const own = videos.filter((video) => video.product === info.product && video.youtubeId);
+  const steps = ladder.filter((step) => step.info.product === info.product);
+  const links = [
+    `<a href="../${pageNameOf(manual.url)}">The ${name} manual</a>`,
+    gettingStarted && `<a href="../${pageNameOf(gettingStarted.url)}">Getting Started walk-through</a>`,
+    `<a href="../${downloadUrl(info.catalogueId)}">Download the ${name} package</a>`,
+    info.diyaGlPage && `<a href="${DIYA_GL_URL}/${info.diyaGlPage}">${name} on diya-gl.co.uk</a>`,
+  ].filter(Boolean);
+  const examples = steps.length
+    ? `
+        <section id="examples" aria-labelledby="examples-title">
+          <h3 id="examples-title">Worked examples</h3>
+          <ul>
+${steps
+  .map(
+    (step) =>
+      `            <li><a href="../${HELP_PAGE}#ladder-${step.step.toLowerCase()}">${step.step}: ${escapeHtml(step.title.charAt(0).toUpperCase() + step.title.slice(1))}</a>, ${escapeHtml(step.business)}</li>`,
+  )
+  .join("\n")}
+          </ul>
+        </section>`
+    : "";
+  return guidesPage({
+    title: `${info.name} spreadsheet help: jobs, manual and videos - DIY Accounting Spreadsheets`,
+    description: `Help with the ${info.name} spreadsheet, job by job: each one opens the section of the manual that shows where to type and what to check.`,
+    pageUrl: landingUrl(info.product),
+    trail: [
+      { name: "Help", href: `../${HELP_PAGE}`, url: HELP_URL },
+      { name: info.name, url: landingUrl(info.product) },
+    ],
+    up: "../../",
+    main: `
+      <article class="manual help-landing">
+        <h2>${name} help</h2>
+        <p>${escapeHtml(info.suits)}</p>
+        <p class="manual-links">${links.join(" &middot; ")}</p>
+        <section id="jobs" aria-labelledby="jobs-title">
+          <h3 id="jobs-title">What do you want to do?</h3>
+          <ul class="help-jobs">
+${productJobs(entry, { ladder, videos }).map(jobItem).join("\n")}
+          </ul>
+        </section>${examples}
+        <section id="videos" aria-labelledby="videos-title">
+          <h3 id="videos-title">Videos</h3>
+          ${videoList(own)}
+        </section>
+      </article>`,
+  });
+}
+
+// One job with a link for each product that does it. Addresses are from guides/.
+function jobAcrossProducts(job, products) {
+  const links = products
+    .flatMap(({ info, jobs }) => jobs.filter((one) => one.id === job.id).map((one) => ({ info, href: one.href })))
+    .map(
+      ({ info, href }) =>
+        `<li><a href="${href}" aria-label="${escapeHtml(`${job.title}: ${info.name}`)}">${escapeHtml(info.name)}</a></li>`,
+    );
+  return `<ul class="help-job-products">${links.join("")}</ul>`;
+}
+
+const jobsByProduct = ({ manuals, ladder, videos }) =>
+  manuals.map((entry) => ({ info: entry.info, jobs: productJobs(entry, { ladder, videos }) }));
+
+/**
+ * The task index, guides/tasks.html: every job, with each product's section for it.
+ * @param {{manuals: object[], ladder: object[], videos: object[]}} inputs
+ * @returns {string}
+ */
+export function tasksPage(inputs) {
+  const products = jobsByProduct(inputs);
+  const rows = HELP_JOBS.map(
+    (job) => `            <div id="${job.id}"><dt>${escapeHtml(job.title)}</dt><dd>${jobAcrossProducts(job, products)}</dd></div>`,
+  );
+  return guidesPage({
+    title: "Every task in the spreadsheet manuals - DIY Accounting Spreadsheets",
+    description:
+      "Find a bookkeeping task, such as the VAT return, the year end, fixed assets or the payroll, and open the section of your product's manual that does it.",
+    pageUrl: `${HELP_URL}${TASKS_PAGE}`,
+    trail: [
+      { name: "Help", href: HELP_PAGE, url: HELP_URL },
+      { name: "Every task", url: `${HELP_URL}${TASKS_PAGE}` },
+    ],
+    up: "../",
+    main: `
+      <article class="manual">
+        <h2>Every task</h2>
+        <p>Find the task, then select your product. The link opens the section of its manual that does the task.</p>
+        <dl class="help-tasks">
+${rows.join("\n")}
+        </dl>
+      </article>`,
+  });
+}
+
+// The four jobs most readers come for, ahead of everything else.
+function mainJobs(inputs) {
+  const products = jobsByProduct(inputs);
+  const jobs = HELP_JOBS.filter((job) => job.main).map(
+    (job) => `            <div><dt>${escapeHtml(job.title)}</dt><dd>${jobAcrossProducts(job, products)}</dd></div>`,
+  );
+  return `<section id="jobs" aria-labelledby="jobs-title">
+          <h2 id="jobs-title">What do you want to do?</h2>
+          <dl class="help-tasks">
+${jobs.join("\n")}
+          </dl>
+          <p><a href="${TASKS_PAGE}">Every task, for every product</a></p>
+        </section>`;
+}
+
+// A card for each product. Its id is the address other pages link to.
+function productCards(manuals) {
+  const cards = manuals.map(
+    ({ info, manual }) => `            <li id="${info.product}">
+              <h3><a href="${landingPage(info.product)}">${escapeHtml(info.name)}</a></h3>
+              <p>${escapeHtml(info.suits)}</p>
+              <p><a href="${pageNameOf(manual.url)}" aria-label="The ${escapeHtml(info.name)} manual">Manual</a></p>
+            </li>`,
+  );
+  return `<section id="products" aria-labelledby="products-title">
+          <h2 id="products-title">Help by product</h2>
+          <ul class="help-cards">
+${cards.join("\n")}
+          </ul>
+        </section>`;
+}
+
+function videosSection(manuals, videos) {
+  const groups = manuals
+    .map(({ info }) => ({ info, own: videos.filter((video) => video.product === info.product) }))
+    .filter(({ own }) => own.length)
+    .map(({ info, own }) => `          <h3>${escapeHtml(info.name)}</h3>\n          ${videoList(own)}`);
+  return `<section id="videos" aria-labelledby="videos-title">
+          <h2 id="videos-title">Videos</h2>
+          <h3>Every product</h3>
+          ${videoList(videos.filter((video) => video.product === "all"))}
+${groups.join("\n")}
+        </section>`;
+}
+
+/**
+ * A page of guides/: the site's head, navigation and footer around its text.
+ * @param {{title: string, description: string, pageUrl: string, trail: {name: string, href?: string, url: string}[], up: string, main: string}} page -
+ *   trail is the breadcrumb below the home page, whose last entry is the page itself; up leads from the page to the site's root
+ * @returns {string}
+ */
+function guidesPage({ title, description, pageUrl, trail, up, main }) {
   const breadcrumbs = JSON.stringify({
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
-    "itemListElement": [
-      { "@type": "ListItem", "position": 1, "name": "DIY Accounting Spreadsheets", "item": `${SITE_URL}/` },
-      { "@type": "ListItem", "position": 2, "name": "Help", "item": HELP_URL },
-    ],
+    "itemListElement": [{ name: "DIY Accounting Spreadsheets", url: `${SITE_URL}/` }, ...trail].map((one, index) => ({
+      "@type": "ListItem",
+      "position": index + 1,
+      "name": one.name,
+      "item": one.url,
+    })),
   });
+  const crumbs =
+    trail.length > 1
+      ? `
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <ol>${trail
+          .map((one) =>
+            one.href
+              ? `<li><a href="${one.href}">${escapeHtml(one.name)}</a></li>`
+              : `<li aria-current="page">${escapeHtml(one.name)}</li>`,
+          )
+          .join("")}</ol>
+      </nav>`
+      : "";
   return `<!doctype html>
 <!-- SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0 -->
 <!-- Copyright (C) 2006-2026 DIY Accounting Limited -->
-<!-- Written by app/bin/build-manuals.js through app/lib/help-page.js: edit the manuals, help-videos.json or the ladder, then build. -->
+<!-- Written by app/bin/build-manuals.js through app/lib/help-page.js: edit the manuals, help-jobs.js, help-videos.json or the ladder, then build. -->
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <title>${escapeHtml(title)}</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="${escapeHtml(description)}" />
-    <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
-    <link rel="icon" type="image/x-icon" href="../favicon.ico" />
+    <link rel="icon" type="image/svg+xml" href="${up}favicon.svg" />
+    <link rel="icon" type="image/x-icon" href="${up}favicon.ico" />
     <meta property="og:title" content="${escapeHtml(title)}" />
     <meta property="og:description" content="${escapeHtml(description)}" />
-    <link rel="canonical" href="${HELP_URL}" />
-    <meta property="og:url" content="${HELP_URL}" />
+    <link rel="canonical" href="${pageUrl}" />
+    <meta property="og:url" content="${pageUrl}" />
     <meta property="og:site_name" content="DIY Accounting" />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary" />
-    <link rel="stylesheet" href="../spreadsheets.css" />
+    <link rel="stylesheet" href="${up}spreadsheets.css" />
     <script type="application/ld+json">${breadcrumbs.replaceAll("<", "\\u003c")}</script>
-    <script src="../lib/analytics.js"></script>
-    <script src="../lib/consent-banner.js"></script>
+    <script src="${up}lib/analytics.js"></script>
+    <script src="${up}lib/consent-banner.js"></script>
   </head>
   <body>
     <a href="#mainContent" class="skip-link">Skip to main content</a>
     <nav class="top-nav" aria-label="Main navigation">
-      <a href="../index.html">Products</a>
+      <a href="${up}index.html">Products</a>
       <a href="https://diya-gl.co.uk/">DIYA-GL</a>
-      <a href="../download.html">Download</a>
-      <a href="../knowledge-base.html">Knowledge Base</a>
-      <a href="../community.html">Community</a>
+      <a href="${up}download.html">Download</a>
+      <a href="${up}knowledge-base.html">Knowledge Base</a>
+      <a href="${up}community.html">Community</a>
       <a href="https://submit.diyaccounting.co.uk/?utm_source=spreadsheets&amp;utm_medium=nav">Submit VAT MTD</a>
-      <a href="../donate.html">Donate</a>
-      <a href="index.html" class="nav-current" aria-current="page">Help</a>
+      <a href="${up}donate.html">Donate</a>
+      <a href="${up}guides/index.html" class="nav-current" aria-current="page">Help</a>
     </nav>
     <header>
       <h1>DIY Accounting Spreadsheets</h1>
       <p class="subtitle">Excel bookkeeping and accounting software for UK small businesses</p>
     </header>
-    <main id="mainContent">
-      <article class="manual help">
-        <h1>Help</h1>
-        <p>Help with your records: the manual for each spreadsheet and every section in it, the Getting Started walk-through, the videos, and the cheese shop's worked examples as workbooks and as DIYA-GL books. A DIYA-GL book is your records in the form the DIYA-GL pages on diya-gl.co.uk read and check.</p>
-        <nav class="help-contents" aria-label="On this page">
-          <ul>
-            <li><a href="#search">Search the knowledge base</a></li>
-            <li><a href="#ladder">The cheese shop ladder</a></li>
-            <li><a href="#videos">Videos</a></li>
-            <li><a href="#courses">Courses</a></li>
-${manuals.map(({ info }) => `            <li><a href="#${info.product}">${escapeHtml(info.name)}</a></li>`).join("\n")}
-            <li><a href="#contents">Contents of the manuals</a></li>
-          </ul>
-        </nav>
-        <section id="search" aria-labelledby="search-title">
-          <h2 id="search-title">Search the knowledge base</h2>
-          <p><a href="../knowledge-base.html">Search the knowledge base</a> for articles on bookkeeping, VAT, payroll and tax.</p>
-        </section>
-        <section id="ladder" aria-labelledby="ladder-title">
-          <h2 id="ladder-title">The cheese shop ladder</h2>
-          <p>One business, the Curdwell Cheese Shop, worked through ${ladder.length} steps from a first year as a sole trader to a company with VAT and a payroll. Each step has the workbook to download and a DIYA-GL book that opens on diya-gl.co.uk.</p>
-        ${ladderTable(ladder)}
-        </section>
-        <section id="videos" aria-labelledby="videos-title">
-          <h2 id="videos-title">Videos</h2>
-          <p>For every product:</p>
-          ${videoList(general)}
-          <p>Each product's own videos are with its manual below.</p>
-        </section>
-        ${coursesSection()}
-${manuals.map((entry) => productSection(entry, published)).join("\n")}
-        ${contentsSection(manuals)}
-      </article>
+    <main id="mainContent">${crumbs}
+${main.replace(/^\n/, "")}
     </main>
     <footer>
       <div class="footer-content">
         <div class="footer-left">
           <a href="https://diyaccounting.co.uk">diyaccounting.co.uk</a>
-          <a href="../knowledge-base.html">knowledge base</a>
+          <a href="${up}knowledge-base.html">knowledge base</a>
           <a href="https://submit.diyaccounting.co.uk/privacy.html">privacy</a>
           <a href="https://submit.diyaccounting.co.uk/terms.html">terms</a>
           <a href="https://submit.diyaccounting.co.uk/accessibility.html">accessibility</a>
@@ -337,4 +549,42 @@ ${manuals.map((entry) => productSection(entry, published)).join("\n")}
   </body>
 </html>
 `;
+}
+
+/**
+ * The help page, in the order a reader needs it: the search, the jobs, the
+ * products, the courses, the worked examples, the videos and every section.
+ * @param {{manuals: object[], ladder: object[], videos: {product: string, title: string, youtubeId: string}[]}} inputs
+ * @returns {string}
+ */
+export function helpPage(inputs) {
+  const { manuals, ladder } = inputs;
+  const published = inputs.videos.filter((video) => video.youtubeId);
+  return guidesPage({
+    title: "Help: manuals, examples and videos - DIY Accounting Spreadsheets",
+    description:
+      "Help with your records: the manual for each spreadsheet, the Getting Started walk-through, the videos, the cheese shop worked examples and the knowledge base search.",
+    pageUrl: HELP_URL,
+    trail: [{ name: "Help", url: HELP_URL }],
+    up: "../",
+    main: `
+      <article class="manual help">
+        <h1>Help</h1>
+        <p>Help with your records: what each job needs, the manual for each spreadsheet, the videos, and the cheese shop's worked examples as workbooks and as DIYA-GL books. A DIYA-GL book is your records in the form the DIYA-GL pages on diya-gl.co.uk read and check.</p>
+        <section id="search" aria-labelledby="search-title">
+          <h2 id="search-title">Search the knowledge base</h2>
+          <p><a href="../knowledge-base.html">Search the knowledge base</a> for articles on bookkeeping, VAT, payroll and tax.</p>
+        </section>
+        ${mainJobs(inputs)}
+        ${productCards(manuals)}
+        ${coursesSection()}
+        <section id="ladder" aria-labelledby="ladder-title">
+          <h2 id="ladder-title">The cheese shop ladder</h2>
+          <p>One business, the Curdwell Cheese Shop, worked through ${ladder.length} steps from a first year as a sole trader to a company with VAT and a payroll. Each step has the workbook to download and a DIYA-GL book that opens on diya-gl.co.uk.</p>
+        ${ladderTable(ladder)}
+        </section>
+        ${videosSection(manuals, published)}
+        ${contentsSection(manuals)}
+      </article>`,
+  });
 }

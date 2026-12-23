@@ -6,7 +6,7 @@
 // and a wide table scrolls in its own box, two notes cited together are
 // separated by a comma and a note after text gets none, a picture that
 // arrives late does not move the page, and links are the brand colour. Each
-// manual and the help page pass axe at three widths, in both colour schemes.
+// manual and help page passes axe at three widths, in both colour schemes.
 
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
@@ -139,7 +139,8 @@ test("a manual's cell addresses are the size of its text, and a chapter heading 
   expect(sizes.chapterTop).toBeGreaterThan(sizes.text);
 });
 
-for (const page of [...MANUALS, "index"]) {
+const HELP_PAGES = ["index", "tasks", "bst/index", "se/index", "ltd/index", "taxi/index", "payslip/index"];
+for (const page of [...MANUALS, ...HELP_PAGES]) {
   test(`guides/${page}.html meets WCAG 2.2 AA at 1440, 390 and 320 wide in both colour schemes`, async ({ browser }) => {
     for (const colorScheme of ["light", "dark"]) {
       for (const width of [1440, 390, 320]) {
@@ -151,6 +152,7 @@ for (const page of [...MANUALS, "index"]) {
           .analyze();
         const faults = violations.map((violation) => `${violation.id}: ${violation.nodes[0].html}`);
         expect(faults, `${colorScheme}, ${width} wide`).toEqual([]);
+        expect(await tab.evaluate(() => document.documentElement.scrollWidth), `${width} wide`).toBeLessThanOrEqual(width);
         await context.close();
       }
     }

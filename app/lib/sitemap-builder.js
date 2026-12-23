@@ -52,8 +52,8 @@ export function buildLibrarySitemapXml(siteUrl, pages) {
 // lastmodFor(path) returns the YYYY-MM-DD date for a page path relative to the
 // site root (for example "articles/tax-guide.html"). Without it every URL takes
 // the build date. coursePages are the file names under courses/ (the unit pages
-// and the course index); guidePages are those under guides/ (the help page and
-// the manuals).
+// and the course index); guidePages are those under guides/ (the help page, the
+// manuals and, as "<product>/index.html", the product landing pages).
 export function buildSitemapXml(
   products,
   articles,
@@ -83,9 +83,10 @@ export function buildSitemapXml(
     add(`articles/${art.id}.html`, `${site}/articles/${escapeXml(art.id)}.html`, { priority: "0.7" });
   }
 
-  // The help page, at its canonical guides/, and the manuals
+  // The help page and the product landing pages, each at its folder's address, and the manuals
   for (const page of guidePages) {
-    if (page === "index.html") add("guides/index.html", `${site}/guides/`, { changefreq: "monthly", priority: "0.8" });
+    if (/(^|\/)index\.html$/.test(page))
+      add(`guides/${page}`, `${site}/guides/${escapeXml(page.replace(/index\.html$/, ""))}`, { changefreq: "monthly", priority: "0.8" });
     else add(`guides/${page}`, `${site}/guides/${escapeXml(page)}`, { changefreq: "monthly", priority: "0.7" });
   }
 

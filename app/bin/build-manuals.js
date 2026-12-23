@@ -21,7 +21,8 @@
 //   web/spreadsheets.diyaccounting.co.uk/public/guides/<page>.html (and the screenshots it shows)
 //   web/spreadsheets.diyaccounting.co.uk/public/guides/<page>.index.json
 //   web/spreadsheets.diyaccounting.co.uk/public/docs/manifest.json
-//   web/spreadsheets.diyaccounting.co.uk/public/guides/index.html, the help page (app/lib/help-page.js)
+//   web/spreadsheets.diyaccounting.co.uk/public/guides/index.html, the help page, guides/tasks.html, the
+//     task index, and guides/<product>/index.html, each product's landing page (app/lib/help-page.js)
 // The package PDF is written by app/bin/generate.js through the same app/lib/guide.js.
 
 import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync, copyFileSync } from "fs";
@@ -54,13 +55,18 @@ import {
 } from "../lib/manual.js";
 import {
   HELP_PAGE,
+  TASKS_PAGE,
   downloadUrl,
   helpPage,
+  landingPage,
+  landingUrl,
   manualVideo,
   productInfo,
+  productLandingPage,
   readLadder,
   readManuals,
   readVideos,
+  tasksPage,
   youtubeUrl,
 } from "../lib/help-page.js";
 
@@ -191,7 +197,10 @@ export async function main(argv = process.argv.slice(2)) {
       source,
       description: descriptionOf(body),
       sections: sidecar.sections,
-      trail: isProductManual ? [{ name: info.name }] : [{ name: info.name, href: `${meta.product}.html` }, { name: "Getting Started" }],
+      trail: [
+        { name: info.name, href: landingPage(meta.product), url: landingUrl(meta.product) },
+        { name: isProductManual ? "Manual" : "Getting Started" },
+      ],
       links: [
         { text: "PDF", href: `../docs/${encodeURIComponent(downloads[0].filename)}` },
         { text: "Word file", href: `../docs/${encodeURIComponent(downloads[1].filename)}` },
@@ -209,6 +218,8 @@ export async function main(argv = process.argv.slice(2)) {
   console.log(`Docs manifest: ${manifest.documents.length} documents, ${builtPages.size} built`);
   const help = { manuals: readManuals(GUIDES_DIR), ladder: readLadder(ROOT), videos };
   writeFileSync(join(GUIDES_DIR, HELP_PAGE), helpPage(help));
+  writeFileSync(join(GUIDES_DIR, TASKS_PAGE), tasksPage(help));
+  for (const entry of help.manuals) writeFileSync(join(GUIDES_DIR, landingPage(entry.info.product)), productLandingPage(entry, help));
   console.log(`Help page: ${help.manuals.length} manuals, ${help.ladder.length} ladder steps, ${help.videos.length} videos`);
 }
 

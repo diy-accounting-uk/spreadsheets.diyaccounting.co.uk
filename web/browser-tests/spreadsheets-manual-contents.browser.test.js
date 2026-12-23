@@ -75,10 +75,15 @@ for (const width of [390, 320]) {
     expect((await summary.boundingBox()).y).toBeLessThanOrEqual(1);
 
     const heading = page.locator("#ltd-vat-flat-rate");
-    const before = (await heading.boundingBox()).y;
-    await summary.click();
+    // Where the text starts in the document: Chrome hides a push by correcting the scroll, and Safari does not.
+    const textStart = () => page.evaluate(() => document.querySelector("article.manual").getBoundingClientRect().top + window.scrollY);
+    const before = { heading: (await heading.boundingBox()).y, text: await textStart() };
+    // A locator's click scrolls a sticky element into view first; a reader's click does not.
+    const bar = await summary.boundingBox();
+    await page.mouse.click(bar.x + 40, bar.y + bar.height / 2);
     await expect(contents.locator("nav")).toBeVisible();
-    expect((await heading.boundingBox()).y).toBeCloseTo(before, 0);
+    expect((await heading.boundingBox()).y).toBeCloseTo(before.heading, 0);
+    expect(await textStart()).toBeCloseTo(before.text, 0);
     await page.keyboard.press("Escape");
     await expect(contents).not.toHaveAttribute("open", "");
     await expect(summary).toBeFocused();

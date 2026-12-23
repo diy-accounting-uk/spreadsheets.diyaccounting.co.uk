@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0 -->
 <!-- Copyright (C) 2006-2026 DIY Accounting Limited -->
-<!-- Written by app/bin/build-manuals.js through app/lib/help-page.js: edit the manuals, help-videos.json or the ladder, then build. -->
+<!-- Written by app/bin/build-manuals.js through app/lib/help-page.js: edit the manuals, help-jobs.js, help-videos.json or the ladder, then build. -->
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
@@ -32,7 +32,7 @@
       <a href="../community.html">Community</a>
       <a href="https://submit.diyaccounting.co.uk/?utm_source=spreadsheets&amp;utm_medium=nav">Submit VAT MTD</a>
       <a href="../donate.html">Donate</a>
-      <a href="index.html" class="nav-current" aria-current="page">Help</a>
+      <a href="../guides/index.html" class="nav-current" aria-current="page">Help</a>
     </nav>
     <header>
       <h1>DIY Accounting Spreadsheets</h1>
@@ -41,24 +41,60 @@
     <main id="mainContent">
       <article class="manual help">
         <h1>Help</h1>
-        <p>Help with your records: the manual for each spreadsheet and every section in it, the Getting Started walk-through, the videos, and the cheese shop's worked examples as workbooks and as DIYA-GL books. A DIYA-GL book is your records in the form the DIYA-GL pages on diya-gl.co.uk read and check.</p>
-        <nav class="help-contents" aria-label="On this page">
-          <ul>
-            <li><a href="#search">Search the knowledge base</a></li>
-            <li><a href="#ladder">The cheese shop ladder</a></li>
-            <li><a href="#videos">Videos</a></li>
-            <li><a href="#courses">Courses</a></li>
-            <li><a href="#bst">Basic Sole Trader</a></li>
-            <li><a href="#se">Self Employed</a></li>
-            <li><a href="#ltd">Company</a></li>
-            <li><a href="#taxi">Taxi Driver</a></li>
-            <li><a href="#payslip">Payslip</a></li>
-            <li><a href="#contents">Contents of the manuals</a></li>
-          </ul>
-        </nav>
+        <p>Help with your records: what each job needs, the manual for each spreadsheet, the videos, and the cheese shop's worked examples as workbooks and as DIYA-GL books. A DIYA-GL book is your records in the form the DIYA-GL pages on diya-gl.co.uk read and check.</p>
         <section id="search" aria-labelledby="search-title">
           <h2 id="search-title">Search the knowledge base</h2>
           <p><a href="../knowledge-base.html">Search the knowledge base</a> for articles on bookkeeping, VAT, payroll and tax.</p>
+        </section>
+        <section id="jobs" aria-labelledby="jobs-title">
+          <h2 id="jobs-title">What do you want to do?</h2>
+          <dl class="help-tasks">
+            <div><dt>Record a sale</dt><dd><ul class="help-job-products"><li><a href="bst.html#bst-sales-entry" aria-label="Record a sale: Basic Sole Trader">Basic Sole Trader</a></li><li><a href="se.html#se-sales-entry" aria-label="Record a sale: Self Employed">Self Employed</a></li><li><a href="ltd.html#ltd-sales" aria-label="Record a sale: Company">Company</a></li><li><a href="taxi.html#taxi-sales-entry" aria-label="Record a sale: Taxi Driver">Taxi Driver</a></li></ul></dd></div>
+            <div><dt>Do the VAT return</dt><dd><ul class="help-job-products"><li><a href="se.html#se-vat-filing" aria-label="Do the VAT return: Self Employed">Self Employed</a></li><li><a href="ltd.html#ltd-filing-vat" aria-label="Do the VAT return: Company">Company</a></li></ul></dd></div>
+            <div><dt>Close the year</dt><dd><ul class="help-job-products"><li><a href="bst.html#bst-year-end" aria-label="Close the year: Basic Sole Trader">Basic Sole Trader</a></li><li><a href="se.html#se-year-end" aria-label="Close the year: Self Employed">Self Employed</a></li><li><a href="ltd.html#ltd-year-end" aria-label="Close the year: Company">Company</a></li><li><a href="taxi.html#taxi-year-end" aria-label="Close the year: Taxi Driver">Taxi Driver</a></li><li><a href="payslip.html#payslip-leavers-and-new-year" aria-label="Close the year: Payslip">Payslip</a></li></ul></dd></div>
+            <div><dt>Start next year's workbook</dt><dd><ul class="help-job-products"><li><a href="bst-getting-started.html#bst-start-next-year" aria-label="Start next year's workbook: Basic Sole Trader">Basic Sole Trader</a></li><li><a href="se.html#se-next-year" aria-label="Start next year's workbook: Self Employed">Self Employed</a></li><li><a href="ltd.html#ltd-next-year" aria-label="Start next year's workbook: Company">Company</a></li><li><a href="taxi.html#taxi-next-year" aria-label="Start next year's workbook: Taxi Driver">Taxi Driver</a></li><li><a href="payslip.html#payslip-leavers-and-new-year" aria-label="Start next year's workbook: Payslip">Payslip</a></li></ul></dd></div>
+          </dl>
+          <p><a href="tasks.html">Every task, for every product</a></p>
+        </section>
+        <section id="products" aria-labelledby="products-title">
+          <h2 id="products-title">Help by product</h2>
+          <ul class="help-cards">
+            <li id="bst">
+              <h3><a href="bst/index.html">Basic Sole Trader</a></h3>
+              <p>For a sole trader with no VAT and no employees.</p>
+              <p><a href="bst.html" aria-label="The Basic Sole Trader manual">Manual</a></p>
+            </li>
+            <li id="se">
+              <h3><a href="se/index.html">Self Employed</a></h3>
+              <p>For a sole trader, with or without VAT and employees.</p>
+              <p><a href="se.html" aria-label="The Self Employed manual">Manual</a></p>
+            </li>
+            <li id="ltd">
+              <h3><a href="ltd/index.html">Company</a></h3>
+              <p>For a limited company, with or without VAT and employees.</p>
+              <p><a href="ltd.html" aria-label="The Company manual">Manual</a></p>
+            </li>
+            <li id="taxi">
+              <h3><a href="taxi/index.html">Taxi Driver</a></h3>
+              <p>For a taxi, private hire, van or courier driver.</p>
+              <p><a href="taxi.html" aria-label="The Taxi Driver manual">Manual</a></p>
+            </li>
+            <li id="payslip">
+              <h3><a href="payslip/index.html">Payslip</a></h3>
+              <p>For an employer of up to 5 people who needs payslips.</p>
+              <p><a href="payslip.html" aria-label="The Payslip manual">Manual</a></p>
+            </li>
+          </ul>
+        </section>
+        <section id="courses" aria-labelledby="courses-title">
+          <h2 id="courses-title">Courses</h2>
+          <p>Bookkeeping lessons in 4 units, 23 in all, mapped to AAT learning outcomes and worked in the cheese shop's DIYA-GL book. AAT has not written or approved them. <a href="../courses/index.html">All the courses and their lessons</a>.</p>
+          <ul class="help-courses">
+            <li><a href="../courses/h-618-3583.html">Introduction to Bookkeeping</a>, H/618/3583, AAT Level 2: 5 lessons</li>
+            <li><a href="../courses/k-618-3584.html">Principles of Bookkeeping Controls</a>, K/618/3584, AAT Level 2: 4 lessons</li>
+            <li><a href="../courses/r-618-3580.html">Financial Accounting: Preparing Financial Statements</a>, R/618/3580, AAT Level 3: 9 lessons</li>
+            <li><a href="../courses/y-618-3581.html">Tax Processes for Businesses</a>, Y/618/3581, AAT Level 3: 5 lessons</li>
+          </ul>
         </section>
         <section id="ladder" aria-labelledby="ladder-title">
           <h2 id="ladder-title">The cheese shop ladder</h2>
@@ -122,7 +158,7 @@
         </section>
         <section id="videos" aria-labelledby="videos-title">
           <h2 id="videos-title">Videos</h2>
-          <p>For every product:</p>
+          <h3>Every product</h3>
           <ul class="help-videos">
           <li><a href="https://www.youtube.com/watch?v=eManICcGCfA">Fill in a VAT return from your records, a DIYA-GL book</a></li>
           <li><a href="https://www.youtube.com/watch?v=XWsXAkfo46g">Fill in an MTD quarterly update from your records, a DIYA-GL book</a></li>
@@ -130,59 +166,27 @@
           <li><a href="https://www.youtube.com/watch?v=e7l9xjgvKqM">Bookkeeping spreadsheet in Excel: sales, purchases and profit</a></li>
           <li><a href="https://www.youtube.com/watch?v=BkbVvK4n854">Record a sale and a purchase in an Excel bookkeeping spreadsheet</a></li>
         </ul>
-          <p>Each product's own videos are with its manual below.</p>
-        </section>
-        <section id="courses" aria-labelledby="courses-title">
-          <h2 id="courses-title">Courses</h2>
-          <p>Bookkeeping lessons in 4 units, 23 in all, mapped to AAT learning outcomes and worked in the cheese shop's DIYA-GL book. AAT has not written or approved them. <a href="../courses/index.html">All the courses and their lessons</a>.</p>
-          <ul class="help-courses">
-            <li><a href="../courses/h-618-3583.html">Introduction to Bookkeeping</a>, H/618/3583, AAT Level 2: 5 lessons</li>
-            <li><a href="../courses/k-618-3584.html">Principles of Bookkeeping Controls</a>, K/618/3584, AAT Level 2: 4 lessons</li>
-            <li><a href="../courses/r-618-3580.html">Financial Accounting: Preparing Financial Statements</a>, R/618/3580, AAT Level 3: 9 lessons</li>
-            <li><a href="../courses/y-618-3581.html">Tax Processes for Businesses</a>, Y/618/3581, AAT Level 3: 5 lessons</li>
-          </ul>
-        </section>
-        <section class="help-product" id="bst" aria-labelledby="bst-title">
-          <h2 id="bst-title">Basic Sole Trader</h2>
-          <p><a href="bst.html">DIY Accounting Basic Sole Trader User Guide</a>, 51 sections &middot; <a href="../download.html?product=BasicSoleTrader">Download the Basic Sole Trader workbook</a> &middot; <a href="https://diya-gl.co.uk/bst.html">Basic Sole Trader on diya-gl.co.uk</a></p>
-          <p>Getting Started: <a href="bst-getting-started.html">DIY Accounting Basic Sole Trader - Getting Started</a>, 29 sections</p>
-          <h3>Videos</h3>
+          <h3>Basic Sole Trader</h3>
           <ul class="help-videos">
           <li><a href="https://www.youtube.com/watch?v=R61DoW7r9vE">Basic Sole Trader manual</a></li>
         </ul>
-        </section>
-        <section class="help-product" id="se" aria-labelledby="se-title">
-          <h2 id="se-title">Self Employed</h2>
-          <p><a href="se.html">DIY Accounting Self Employed User Guide</a>, 78 sections &middot; <a href="../download.html?product=SelfEmployed">Download the Self Employed workbook</a> &middot; <a href="https://diya-gl.co.uk/se.html">Self Employed on diya-gl.co.uk</a></p>
-          <h3>Videos</h3>
+          <h3>Self Employed</h3>
           <ul class="help-videos">
           <li><a href="https://www.youtube.com/watch?v=7UVVMSwuTyE">File a VAT return from an Excel spreadsheet, self employed</a></li>
           <li><a href="https://www.youtube.com/watch?v=UquPuaZjw78">Self Employed manual</a></li>
         </ul>
-        </section>
-        <section class="help-product" id="ltd" aria-labelledby="ltd-title">
-          <h2 id="ltd-title">Company</h2>
-          <p><a href="ltd.html">DIY Accounting Company Accounts User Guide</a>, 57 sections &middot; <a href="../download.html?product=Company">Download the Company workbook</a> &middot; <a href="https://diya-gl.co.uk/ltd.html">Company on diya-gl.co.uk</a></p>
-          <h3>Videos</h3>
+          <h3>Company</h3>
           <ul class="help-videos">
           <li><a href="https://www.youtube.com/watch?v=dwOVUKyC2no">Start a limited company's DIYA-GL book from Companies House</a></li>
           <li><a href="https://www.youtube.com/watch?v=JP2YiRIN0p4">File a company VAT return from an Excel spreadsheet</a></li>
           <li><a href="https://www.youtube.com/watch?v=SfDGXi-mZx4">File company accounts and the CT600 from an Excel spreadsheet</a></li>
           <li><a href="https://www.youtube.com/watch?v=yjLk6bHKTII">Company manual</a></li>
         </ul>
-        </section>
-        <section class="help-product" id="taxi" aria-labelledby="taxi-title">
-          <h2 id="taxi-title">Taxi Driver</h2>
-          <p><a href="taxi.html">DIY Accounting Taxi Driver User Guide</a>, 55 sections &middot; <a href="../download.html?product=TaxiDriver">Download the Taxi Driver workbook</a> &middot; <a href="https://diya-gl.co.uk/taxi.html">Taxi Driver on diya-gl.co.uk</a></p>
-          <h3>Videos</h3>
+          <h3>Taxi Driver</h3>
           <ul class="help-videos">
           <li><a href="https://www.youtube.com/watch?v=gd7-XuT3PUg">Taxi Driver manual</a></li>
         </ul>
-        </section>
-        <section class="help-product" id="payslip" aria-labelledby="payslip-title">
-          <h2 id="payslip-title">Payslip</h2>
-          <p><a href="payslip.html">DIY Accounting Payslip User Guide</a>, 21 sections &middot; <a href="../download.html?product=Payslip05">Download the Payslip workbook</a></p>
-          <h3>Videos</h3>
+          <h3>Payslip</h3>
           <ul class="help-videos">
           <li><a href="https://www.youtube.com/watch?v=K7iJlhuR1-o">Payslip manual</a></li>
         </ul>

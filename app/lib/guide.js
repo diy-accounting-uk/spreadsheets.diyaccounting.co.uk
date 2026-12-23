@@ -115,13 +115,14 @@ const xmlText = (text) => String(text).replace(/&/g, "&amp;").replace(/</g, "&lt
 // pandoc fills a Word document's title property only from a title that it
 // also prints above the body, so the manual's title goes into the document's
 // properties after pandoc has written it.
-async function setDocxTitle(docxPath, title) {
-  const zip = await JSZip.loadAsync(readFileSync(docxPath));
+export async function docxWithTitle(bytes, title) {
+  const zip = await JSZip.loadAsync(bytes);
   const core = await zip.file("docProps/core.xml").async("string");
   const titled = core.replace(/<dc:title>[^<]*<\/dc:title>|<dc:title\/>/, `<dc:title>${xmlText(title)}</dc:title>`);
-  if (titled === core) throw new Error(`${docxPath}: docProps/core.xml has no title element`);
-  zip.file("docProps/core.xml", titled);
-  writeFileSync(docxPath, await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" }));
+  if (titled === core) throw new Error("docProps/core.xml has no title element");
+  // The entry keeps pandoc's date and gets no folder entry, which would carry today's, so two builds of one source write the same bytes.
+  zip.file("docProps/core.xml", titled, { date: zip.file("docProps/core.xml").date, createFolders: false });
+  return zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" });
 }
 
 /** The guide as a Word document, with the same metadata as its PDF. */
@@ -132,7 +133,7 @@ export async function generateDocx(markdownPath, outputPath, sourceDateEpoch) {
     sourceDateEpoch,
   );
   const text = readFileSync(markdownPath, "utf8");
-  if (isManual(text)) await setDocxTitle(resolve(outputPath), parseManual(text).meta.title);
+  if (isManual(text)) writeFileSync(outputPath, await docxWithTitle(readFileSync(outputPath), parseManual(text).meta.title));
 }
 
 /** The guide's body as an HTML fragment for its web page, headings keeping their fixed ids. */

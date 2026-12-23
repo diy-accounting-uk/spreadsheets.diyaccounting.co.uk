@@ -4,7 +4,7 @@
 // product-pages.js — Pure functions that render one static page per spreadsheet product.
 
 import { submitPlacementHref } from "./submit-step.js";
-import { HELP_PRODUCTS } from "./help-page.js";
+import { HELP_PRODUCTS, landingPage } from "./help-page.js";
 
 export const SITE = "https://spreadsheets.diyaccounting.co.uk";
 
@@ -185,7 +185,7 @@ export function buildProductPageHtml(product) {
   const title = `${content.title} - DIY Accounting Spreadsheets`;
   const downloadHref = `../download.html?product=${encodeURIComponent(product.id)}`;
   const helpProduct = HELP_PRODUCTS.find((one) => one.catalogueId === product.id);
-  const helpHref = `../guides/index.html${helpProduct ? `#${helpProduct.product}` : ""}`;
+  const helpHref = `../guides/${helpProduct ? landingPage(helpProduct.product) : "index.html"}`;
   const submitHref = `${SUBMIT_URL}?utm_source=spreadsheets&utm_medium=product-page&utm_campaign=${encodeURIComponent(productSlug(product.name))}`;
   const companiesHouseLine = content.companiesHouse
     ? `

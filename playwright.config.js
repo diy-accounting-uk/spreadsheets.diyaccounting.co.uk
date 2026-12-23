@@ -21,6 +21,7 @@ export default defineConfig({
         "**/spreadsheets-content.browser.test.js",
         "**/spreadsheets-courses.browser.test.js",
         "**/spreadsheets-help.browser.test.js",
+        "**/spreadsheets-manual-contents.browser.test.js",
         "**/spreadsheets-manual-look.browser.test.js",
         "**/spreadsheets-navigation.browser.test.js",
         "**/spreadsheets-download-lookup.browser.test.js",

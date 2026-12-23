@@ -723,7 +723,7 @@ export function cellStrips(fragment) {
  * @param {string} fragment - pandoc's HTML of the manual
  * @param {{meta: Object, pageUrl: string, source: string, description: string,
  *   sections: Array<{anchor: string, title: string, level: number}>,
- *   trail: Array<{name: string, href?: string}>, links: Array<{text: string, href: string}>}} context -
+ *   trail: Array<{name: string, href?: string, url?: string}>, links: Array<{text: string, href: string}>}} context -
  *   trail is the breadcrumb after Help, whose last entry is the page itself; links go under the title
  * @returns {string}
  */
@@ -744,7 +744,8 @@ export function manualPage(fragment, { meta, pageUrl, source, description, secti
     "itemListElement": [
       { "@type": "ListItem", "position": 1, "name": "DIY Accounting Spreadsheets", "item": `${SITE_URL}/` },
       { "@type": "ListItem", "position": 2, "name": "Help", "item": `${SITE_URL}/guides/` },
-      { "@type": "ListItem", "position": 3, "name": meta.title, "item": pageUrl },
+      ...trail.slice(0, -1).map((one, index) => ({ "@type": "ListItem", "position": index + 3, "name": one.name, "item": one.url })),
+      { "@type": "ListItem", "position": trail.length + 2, "name": meta.title, "item": pageUrl },
     ],
   });
   return `<!doctype html>

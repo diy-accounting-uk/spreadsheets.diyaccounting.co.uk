@@ -1704,13 +1704,6 @@ html:has(.manual-page) {
 }
 
 /* The help page (guides/index.html) */
-.help-contents ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1.25rem;
-  list-style: none;
-  padding-left: 0;
-}
 .help section {
   border-top: 1px solid #ccd6d6;
   margin-top: 1.5rem;
@@ -1725,6 +1718,83 @@ html:has(.manual-page) {
 }
 .help-ladder th[scope="row"] {
   white-space: nowrap;
+}
+.manual .help-jobs {
+  list-style: none;
+  max-width: none;
+  padding: 0;
+}
+.manual .help-jobs > li {
+  border-top: 1px solid var(--color-border);
+  margin: 0;
+  padding: 0.6rem 0;
+}
+.help-job {
+  display: inline-block;
+  min-height: 1.5rem;
+}
+.manual .help-jobs a {
+  line-height: 1.5rem;
+}
+.help-job,
+.help-tasks dt {
+  font-weight: var(--font-weight-semibold);
+}
+.manual .help-jobs ul,
+.manual .help-job-products {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  list-style: none;
+  margin: 0.35rem 0 0;
+  max-width: none;
+  padding: 0;
+}
+.manual .help-jobs ul li,
+.manual .help-job-products li {
+  margin: 0;
+  min-height: 1.5rem;
+}
+.manual .help-tasks {
+  margin: 1rem 0;
+  max-width: none;
+}
+.help-tasks > div {
+  border-top: 1px solid var(--color-border);
+  padding: 0.6rem 0;
+}
+.help-tasks dd {
+  margin: 0;
+}
+.manual .help-cards {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  list-style: none;
+  max-width: none;
+  padding: 0;
+}
+.manual .help-cards li {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  margin: 0;
+  padding: 0.75rem 1rem;
+}
+.manual .help-cards h3 {
+  margin-top: 0;
+}
+.manual .help-cards p {
+  margin: 0.35rem 0;
+}
+@media (min-width: 700px) {
+  .help-tasks > div {
+    display: grid;
+    gap: 0 1rem;
+    grid-template-columns: 18rem minmax(0, 1fr);
+  }
+  .manual .help-tasks .help-job-products {
+    margin-top: 0;
+  }
 }
 .product-help {
   margin-top: 0.5rem;

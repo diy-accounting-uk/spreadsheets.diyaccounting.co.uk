@@ -85,3 +85,22 @@ test("a manual section link from the help page opens the manual at that section"
   await expect(page).toHaveURL(new RegExp(`/guides/se\\.html#${section.anchor}$`));
   await expect(page.locator(`[id="${section.anchor}"]`)).toBeAttached();
 });
+
+test("a job is two links from the help page: the product's landing page, then the manual's section", async ({ page }) => {
+  await page.goto(`${server.baseUrl}/guides/index.html`, { waitUntil: "load" });
+  await page.locator("#products").getByRole("link", { name: "Company", exact: true }).click();
+  await expect(page).toHaveURL(/\/guides\/ltd\/index\.html$/);
+  await page.getByRole("link", { name: "Do the VAT return", exact: true }).click();
+  await expect(page).toHaveURL(/\/guides\/ltd\.html#ltd-filing-vat$/);
+  await expect(page.locator("#ltd-filing-vat")).toBeInViewport();
+  await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Company" }).click();
+  await expect(page.getByRole("heading", { name: "Company help" })).toBeVisible();
+});
+
+test("the task index leads from a task to the section of the chosen product", async ({ page }) => {
+  await page.goto(`${server.baseUrl}/guides/index.html`, { waitUntil: "load" });
+  await page.getByRole("link", { name: "Every task, for every product" }).click();
+  await page.getByRole("link", { name: "Record fixed assets: Taxi Driver" }).click();
+  await expect(page).toHaveURL(/\/guides\/taxi\.html#taxi-fixed-assets$/);
+  await expect(page.locator("#taxi-fixed-assets")).toBeInViewport();
+});

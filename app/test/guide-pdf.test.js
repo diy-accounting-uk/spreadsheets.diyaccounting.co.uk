@@ -8,9 +8,10 @@ import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync } from "fs";
 import { resolve, dirname, join } from "path";
 import { fileURLToPath } from "url";
+import JSZip from "jszip";
 import { parse as parseTOML } from "smol-toml";
 
-import { pandocArguments } from "../lib/guide.js";
+import { docxWithTitle, pandocArguments } from "../lib/guide.js";
 import { PACKAGE_AUTHOR, PACKAGE_RIGHTS } from "../lib/generator.js";
 
 const APP_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -78,6 +79,18 @@ describe("what a guide says about the terms", () => {
       expect(text).toContain("https://github.com/diy-accounting-uk/spreadsheets.diyaccounting.co.uk");
     });
   }
+});
+
+describe("the Word document's title", () => {
+  it("goes in with pandoc's own date, and adds no entry that carries today's", async () => {
+    const written = new Date("2026-04-01T12:00:00Z");
+    const zip = new JSZip();
+    zip.file("docProps/core.xml", "<p><dc:title></dc:title></p>", { date: written, createFolders: false });
+    const titled = await JSZip.loadAsync(await docxWithTitle(await zip.generateAsync({ type: "nodebuffer" }), "Tea & Cheese"));
+    expect(Object.keys(titled.files)).toEqual(["docProps/core.xml"]);
+    expect(titled.file("docProps/core.xml").date).toEqual(written);
+    expect(await titled.file("docProps/core.xml").async("string")).toContain("<dc:title>Tea &amp; Cheese</dc:title>");
+  });
 });
 
 describe("the mileage rate the guides state", () => {

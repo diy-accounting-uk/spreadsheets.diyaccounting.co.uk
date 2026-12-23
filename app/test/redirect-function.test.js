@@ -51,6 +51,13 @@ describe("the spreadsheets site's redirect function", () => {
     expect(location(request("spreadsheets.diyaccounting.co.uk", "/diya-gl.html"))).toEqual([301, FORMAT_PAGE]);
   });
 
+  it.each(["", "bst/", "se/", "ltd/", "taxi/", "payslip/"])("serves the page of guides/%s at the folder's address", (folder) => {
+    const host = "spreadsheets.diyaccounting.co.uk";
+    expect(request(host, `/guides/${folder}`).uri).toBe(`/guides/${folder}index.html`);
+    expect(location(request(host, `/guides/${folder}`.replace(/\/$/, "")))).toEqual([301, `https://${host}/guides/${folder}`]);
+    expect(request(host, "/guides/bst.html").uri).toBe("/guides/bst.html");
+  });
+
   it("keeps a redirect to another site of the estate on that environment's host", () => {
     expect(location(request("ci-spreadsheets.diyaccounting.co.uk", "/books/bst.html"))).toEqual([301, "https://ci.diya-gl.co.uk/bst.html"]);
   });

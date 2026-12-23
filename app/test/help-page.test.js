@@ -102,7 +102,6 @@ describe("the help page's courses", () => {
     for (const unit of COURSE_UNITS) {
       expect(section).toContain(`<a href="../courses/${unitPageName(unit)}">${unit.title}</a>, ${unit.code}, ${unitLevel(unit)}:`);
     }
-    expect(committed).toContain('<li><a href="#courses">Courses</a></li>');
   });
 });
 

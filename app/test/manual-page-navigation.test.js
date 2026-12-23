@@ -130,7 +130,8 @@ describe.each(PAGES)("guides/%s.html", (page, product, source) => {
     const { name } = HELP_PRODUCTS.find((info) => info.product === product);
     const crumbs = html.match(/<nav class="breadcrumb"[\s\S]*?<\/nav>/)[0].match(/<li[\s\S]*?<\/li>/g);
     expect(crumbs[0]).toBe('<li><a href="index.html">Help</a></li>');
-    expect(crumbs[1]).toBe(page === product ? `<li aria-current="page">${name}</li>` : `<li><a href="${product}.html">${name}</a></li>`);
+    expect(crumbs[1]).toBe(`<li><a href="${product}/index.html">${name}</a></li>`);
+    expect(crumbs[2]).toBe(`<li aria-current="page">${page === product ? "Manual" : "Getting Started"}</li>`);
     const links = html.match(/<p class="manual-links">.*<\/p>/)[0];
     for (const text of ["PDF", "Word file", `Download the ${name} package`]) expect(links).toContain(`>${text}</a>`);
   });
