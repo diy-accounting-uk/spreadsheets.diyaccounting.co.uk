@@ -43,10 +43,18 @@ const BST_MONTH_COLS = {
 // the private use share and L4 = Admin!G5. An addition the book states is a
 // van goes on the Vans & Lorries rows, which claim the AIA as the plant rows
 // do (K103 = IF(E103>0,E103*J103," "), M103 = IF(E103>0,E103-K103," ")).
+// An asset held when the year began sits on the existing rows and claims the
+// main writing down rate on the value it was written down to (L14 =
+// IF(I14>0,I14*L$4," "), M14 = IF(I14>0,I14-L14," ")), a car on its business
+// share alone (L38 = IF(I38>0,I38*L$4*(1-G38)," ")). A land row has neither
+// formula, so land claims nothing and its value is in no total of column M.
 const CAR_ROWS = [97, 98, 99, 100, 101];
 const VAN_ROWS = [103, 104, 105, 106, 107];
 
-function calculateFixedAssetSchedule(additions, taxData) {
+// A land row of the sheet, which claims nothing.
+export const isUnclaimedLand = (asset) => asset.category === "land" && !asset.car && !asset.van;
+
+function calculateFixedAssetSchedule(additions, held, taxData) {
   const aiaRate = taxData.capital_allowances.annual_investment_allowance;
   const wdaRate = taxData.capital_allowances.writing_down_allowance;
   const schedule = { E1: 0, K1: 0, L1: 0, M1: 0, Q1: 0, R1: 0 };
@@ -73,6 +81,14 @@ function calculateFixedAssetSchedule(additions, taxData) {
       schedule.M1 += asset.cost - aia;
       if (plantCount++ === 0) schedule.E67 = asset.cost;
     }
+  }
+  for (const asset of held) {
+    schedule.E1 += asset.cost;
+    if (isUnclaimedLand(asset)) continue;
+    const value = asset.tax_wdv || 0;
+    const wda = value * wdaRate * (asset.car ? 1 - (asset.private_use || 0) : 1);
+    schedule.L1 += wda;
+    schedule.M1 += value - wda;
   }
   return schedule;
 }
@@ -115,19 +131,24 @@ function outstandingTotal(transactions) {
  * @returns {Object} { "SheetName": { "CellRef": value } }
  */
 /**
- * Each fixed asset bought in the year beside the tax written-down value the
- * Fixed Assets sheet carries forward for it: the pool a book rolled forward
- * brings into its next year.
+ * Each fixed asset the year ends with beside the tax written-down value it
+ * takes into the next year: those bought in the year, and those held when it
+ * began. The value is what the asset's row of the Fixed Assets sheet leaves
+ * in column M, or nothing when SE Short!D85 claims all that column M leaves.
+ * Land keeps the value it came with, because its row claims nothing.
  * @param {Object} scenario - diyaGlToScenario's output
  * @param {Object} taxData
- * @returns {Array<{entryNumber: string, cost: number, writtenDownValue: number}>}
+ * @returns {{additions: Array<{entryNumber: string, cost: number, writtenDownValue: number}>, held: Array<{asset: Object, writtenDownValue: number}>}}
  */
-export function bstAdditionsWrittenDown(scenario, taxData) {
-  return fixedAssetAdditions(scenario, "f").map((asset) => ({
-    entryNumber: entryOf(asset),
-    cost: asset.cost,
-    writtenDownValue: calculateFixedAssetSchedule([asset], taxData).M1,
-  }));
+export function bstAssetsWrittenDown(scenario, taxData) {
+  const additions = fixedAssetAdditions(scenario, "f");
+  const held = scenario.opening_fixed_assets || [];
+  const claimsWhatIsLeft = seShortCapitalAllowances(calculateFixedAssetSchedule(additions, held, taxData)).d85 > 0;
+  const left = (bought, heldAsset) => (claimsWhatIsLeft ? 0 : calculateFixedAssetSchedule(bought, heldAsset, taxData).M1);
+  return {
+    additions: additions.map((asset) => ({ entryNumber: entryOf(asset), cost: asset.cost, writtenDownValue: left([asset], []) })),
+    held: held.map((asset) => ({ asset, writtenDownValue: isUnclaimedLand(asset) ? asset.tax_wdv || 0 : left([], [asset]) })),
+  };
 }
 
 export function calculateBstResults(book, lines, taxData, scenario, attribution) {
@@ -198,10 +219,11 @@ export function calculateBstResults(book, lines, taxData, scenario, attribution)
   const netProfit = Math.round(grossProfit - totalExpenses);
 
   // Capital allowances, from the fixed asset register cellWrites registers
-  // on the Fixed Assets sheet (the same additions cellWrites itself derives
-  // via fixedAssetAdditions()).
+  // on the Fixed Assets sheet: the same additions cellWrites itself derives
+  // via fixedAssetAdditions(), and the assets held when the year began.
   const assetAdditions = fixedAssetAdditions(scenario, "f");
-  const fa = calculateFixedAssetSchedule(assetAdditions, taxData);
+  const heldAssets = scenario.opening_fixed_assets || [];
+  const fa = calculateFixedAssetSchedule(assetAdditions, heldAssets, taxData);
   const seShortCA = seShortCapitalAllowances(fa);
   const capitalAllowances = seShortCA.total;
   const taxableProfit = netProfit - capitalAllowances;
@@ -413,7 +435,7 @@ export function calculateBstResults(book, lines, taxData, scenario, attribution)
   ledger.F29 = ledger.F3 + creditorsForYear;
 
   // Fixed Assets schedule
-  if (assetAdditions.length > 0) {
+  if (assetAdditions.length > 0 || heldAssets.length > 0) {
     results["Fixed Assets"].E1 = Math.round(fa.E1 * 100) / 100;
     if (fa.E67 !== undefined) results["Fixed Assets"].E67 = fa.E67;
     for (const row of CAR_ROWS) {

@@ -17,8 +17,8 @@ import { calculateFromDiyaGl } from "./diya-gl-calculator.js";
 import { PARTNERS_ACCOUNTS, isPartnershipBook } from "./calculators/partnership.js";
 import { ltdScheduleRows, ltdIntangibleRows, calculateLtdTrialBalance, ltdProfitAndLossLines } from "./calculators/ltd.js";
 import { seScheduleRegister } from "./calculators/se.js";
-import { bstAdditionsWrittenDown } from "./calculators/bst.js";
-import { taxiAdditionsWrittenDown } from "./calculators/taxi.js";
+import { bstAssetsWrittenDown, isUnclaimedLand } from "./calculators/bst.js";
+import { taxiAssetsWrittenDown } from "./calculators/taxi.js";
 import { BANK_ACCOUNT_FILES, BANK_TRANSFER_CODES, PRIOR_YEAR_PROFIT_AND_LOSS_ROWS, isLtdOpeningBankLine } from "./ltd-layout.js";
 import { averageEmployees } from "./accounts-facts.js";
 import { buildOpeningBalance, toV2OpeningBalances, isOpeningBalanceLine, OPENING_BALANCE_LINES } from "./scenario-extractor.js";
@@ -206,17 +206,27 @@ function seFixedAssets(book, linesByEntry, taxData, scenario) {
   return assets;
 }
 
+const SOLE_TRADER_ASSETS_WRITTEN_DOWN = { bst: bstAssetsWrittenDown, taxi: taxiAssetsWrittenDown };
+
 // BST and Taxi: the sheet keeps no depreciation, only the tax pool, so the
-// register carries each asset's written-down value. Assets brought into the
-// year keep what they carried.
-function soleTraderFixedAssets(book, linesByEntry, additions) {
+// register carries each asset's written-down value after the year's allowance,
+// whether the year bought the asset or began with it. An asset whose value the
+// register does not state stays unstated.
+function soleTraderFixedAssets(book, linesByEntry, { additions, held: heldInYear }) {
   const bought = new Set();
   const assets = additions.map(({ entryNumber, cost, writtenDownValue }) => {
     const source = assetBoughtBy(entryNumber, book, linesByEntry, "plant", bought);
     bought.add(source.assetID);
     return carriedAsset(source, { cost, taxWrittenDownValue: writtenDownValue });
   });
-  const held = (book.fixedAssets || []).filter((asset) => !bought.has(asset.assetID) && !asset.disposedDate).map((asset) => ({ ...asset }));
+  const valueLeft = new Map(heldInYear.map(({ asset, writtenDownValue }) => [bookAssetOf(asset).assetID, writtenDownValue]));
+  const held = (book.fixedAssets || [])
+    .filter((asset) => !bought.has(asset.assetID) && !asset.disposedDate)
+    .map((asset) =>
+      asset.taxWrittenDownValue !== undefined && valueLeft.has(asset.assetID)
+        ? { ...asset, taxWrittenDownValue: roundPence(valueLeft.get(asset.assetID)) }
+        : { ...asset },
+    );
   return [...held, ...assets];
 }
 
@@ -695,8 +705,7 @@ export function rollForward(book, lines, rateData, deps = {}) {
   let fixedAssets;
   if (product === "ltd") fixedAssets = ltdFixedAssets(book, linesByEntry, taxData, scenario);
   else if (product === "se") fixedAssets = seFixedAssets(book, linesByEntry, taxData, scenario);
-  else if (product === "bst") fixedAssets = soleTraderFixedAssets(book, linesByEntry, bstAdditionsWrittenDown(scenario, taxData));
-  else fixedAssets = soleTraderFixedAssets(book, linesByEntry, taxiAdditionsWrittenDown(scenario, taxData));
+  else fixedAssets = soleTraderFixedAssets(book, linesByEntry, SOLE_TRADER_ASSETS_WRITTEN_DOWN[product](scenario, taxData));
   setOrDelete(rolled, "fixedAssets", fixedAssets.length > 0 ? fixedAssets : undefined);
   const intangibleAssets = product === "ltd" ? rolledIntangibleAssets(book, scenario) : [];
   setOrDelete(rolled, "intangibleAssets", intangibleAssets.length > 0 ? intangibleAssets : undefined);
@@ -929,32 +938,37 @@ function bstPairs(prior, rolled, priorBook) {
   ];
 }
 
-// The Basic Sole Trader and Taxi Driver sheets take only the year's
-// additions, so the pool the year carried forward is held on the register:
-// the year's carried forward value plus whatever the assets held before the
-// year already carried.
 const POOL_CARRIED_FORWARD = {
   bst: "section/fixed-assets/total-written-down-tax-value",
   taxi: "section/fixed-assets/written-down-value-carried-forward",
 };
+const SMALL_BALANCE_CLAIMED = "cell/SE Short!D85";
 
+// The register's written-down values against what the year's Fixed Assets
+// sheet leaves unclaimed: its written-down total less the small balance SE
+// Short claims of it. The sheet's total leaves out a Basic Sole Trader's
+// land, which the register keeps, and holds an asset disposed of in the
+// year, which the register drops.
 function poolPair(product, prior, priorBook, priorLines, rolledBook) {
-  const bought = new Set(priorLines.map((line) => line["diya-gl:assetID"]).filter(Boolean));
-  const heldBefore = (priorBook.fixedAssets || []).filter((asset) => !bought.has(asset.assetID) && !asset.disposedDate);
-  const sum = (assets) => assets.reduce((total, asset) => total + (asset.taxWrittenDownValue || 0), 0);
+  const { taxData, scenario } = closingPosition(priorBook, priorLines, product);
+  const { held } = SOLE_TRADER_ASSETS_WRITTEN_DOWN[product](scenario, taxData);
+  const inSheetTotal = ({ asset }) => product === "taxi" || !isUnclaimedLand(asset);
+  const disposed = ({ asset }) => Boolean(bookAssetOf(asset).disposedDate);
+  const sum = (entries) => entries.reduce((total, entry) => total + (entry.writtenDownValue || 0), 0);
+  const landKept = sum(held.filter((entry) => !inSheetTotal(entry) && !disposed(entry)));
+  const disposedOf = sum(held.filter((entry) => inSheetTotal(entry) && disposed(entry)));
   return [
     "fixedAssets.taxWrittenDownValue",
-    (prior.get(POOL_CARRIED_FORWARD[product]) ?? 0) + sum(heldBefore),
-    sum(rolledBook.fixedAssets || []),
+    (prior.get(POOL_CARRIED_FORWARD[product]) ?? 0) - (prior.get(SMALL_BALANCE_CLAIMED) ?? 0) + landKept - disposedOf,
+    (rolledBook.fixedAssets || []).reduce((total, asset) => total + (asset.taxWrittenDownValue || 0), 0),
   ];
 }
 
 /**
  * The roll's own check: each opening figure the next year's report prints
  * against the closing figure the year's report printed for the same balance,
- * and for the two products whose sheets take no pool brought forward, the
- * register's tax written-down value against the pool the year carried
- * forward. The year's published figures carry fractions of a penny the
+ * and for the two products that keep only a tax pool, the register's tax
+ * written-down value against what the year left unclaimed. The year's published figures carry fractions of a penny the
  * opening journal rounds away, so a figure passes within a penny.
  * @param {Object} params
  * @param {Object} params.priorBook - the year's book

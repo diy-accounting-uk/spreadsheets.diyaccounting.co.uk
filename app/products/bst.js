@@ -670,10 +670,18 @@ export function checkCompliance(results, expected, taxData, calculateExpectedTax
   // recomputed independently here from the read-back Admin rate, so this
   // check also stands in as the Admin-echo check for the AIA rate cell.
   const expectedAdditions = fixedAssetAdditions(expected, "f");
-  if (expectedAdditions.length > 0 && results["Fixed Assets"]) {
+  const heldAssets = expected.opening_fixed_assets || [];
+  if ((expectedAdditions.length > 0 || heldAssets.length > 0) && results["Fixed Assets"]) {
     const fa = results["Fixed Assets"];
-    const assetCost = expectedAdditions.reduce((s, a) => s + a.cost, 0);
-    check("Fixed Assets: schedule total cost = asset additions", fa.E1 || 0, expected.fixed_asset_cost ?? assetCost);
+    const costOf = (assets) => assets.reduce((s, a) => s + a.cost, 0);
+    const additionsCost = expected.fixed_asset_cost ?? costOf(expectedAdditions);
+    check(
+      heldAssets.length > 0
+        ? "Fixed Assets: schedule total cost = asset additions plus the assets held when the year began"
+        : "Fixed Assets: schedule total cost = asset additions",
+      fa.E1 || 0,
+      additionsCost + costOf(heldAssets),
+    );
     // A car goes on the Cars rows and claims no AIA, so the cost the AIA is
     // claimed on is the whole cost less the cars'. A van claims the AIA too,
     // on the Vans & Lorries rows, so the plant block's first row holds the
@@ -690,10 +698,32 @@ export function checkCompliance(results, expected, taxData, calculateExpectedTax
       const plantCost = plantAdditions.reduce((s, a) => s + a.cost, 0);
       check("Fixed Assets: AIA claimed = schedule cost x Admin AIA rate", fa.K1 || 0, plantCost * aiaRate);
       const cars = expectedAdditions.filter((asset) => asset.car);
-      if (cars.length > 0) {
-        const wdaRate = results.Admin.G5;
-        const carAllowance = cars.reduce((s, a) => s + a.cost * wdaRate * (1 - (a.private_use || 0)), 0);
+      const wdaRate = results.Admin.G5;
+      const carAllowance = cars.reduce((s, a) => s + a.cost * wdaRate * (1 - (a.private_use || 0)), 0);
+      if (cars.length > 0 && heldAssets.length === 0) {
         check("Fixed Assets: writing down allowance claimed = car cost x Admin main rate x business share", fa.L1 || 0, carAllowance);
+      }
+      // An asset held when the year began claims the main rate on its value
+      // brought forward: a car on its business share alone, any other asset on
+      // the whole, and land not at all.
+      if (heldAssets.length > 0) {
+        const claiming = heldAssets.filter((asset) => existingAssetBlock(asset) !== "land");
+        const businessShare = (asset) => (existingAssetBlock(asset) === "car" ? 1 - (asset.private_use || 0) : 1);
+        const heldAllowance = claiming.reduce((s, a) => s + (a.tax_wdv || 0) * wdaRate * businessShare(a), 0);
+        const costLeft = costOf(cars) - carAllowance + plantCost * (1 - aiaRate);
+        const heldLeft = claiming.reduce((s, a) => s + (a.tax_wdv || 0), 0) - heldAllowance;
+        check(
+          "Fixed Assets: writing down allowance claimed = (car cost + value brought forward) x Admin main rate x business share",
+          fa.L1 || 0,
+          carAllowance + heldAllowance,
+          0.01,
+        );
+        check(
+          "Fixed Assets: written down value = cost and value brought forward less the allowances",
+          fa.M1 || 0,
+          costLeft + heldLeft,
+          0.01,
+        );
       }
     }
 

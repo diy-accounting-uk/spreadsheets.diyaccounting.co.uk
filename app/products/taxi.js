@@ -764,7 +764,8 @@ export function checkCompliance(results, expected, taxData, calculateExpectedTax
   const businessMiles = expected.total_mileage || 0;
   const mileageClaim = taxData ? calculateMileageAllowance(businessMiles, taxData.mileage) : 0;
   const comparison = Math.round((purchases?.I2 || 0) + scheduleAllowance - commercialAllowance(results["Fixed Assets"]));
-  const keepsActualCosts = fixedAssetAdditions(expected, "f").some(onCommercialBlock);
+  const heldAssets = expected.opening_fixed_assets || [];
+  const keepsActualCosts = [...fixedAssetAdditions(expected, "f"), ...heldAssets].some(onCommercialBlock);
   const takesMileageRoute = !keepsActualCosts && Math.round(mileageClaim) > comparison;
   if (taxData && businessMiles && purchases) {
     check("Purchases: business miles carried = the journals' miles", purchases.A1 || 0, businessMiles, 0);
@@ -817,10 +818,12 @@ export function checkCompliance(results, expected, taxData, calculateExpectedTax
   // additions and the read-back Admin rates, so these checks also stand in
   // as the Admin-echo checks for those cells.
   const expectedAdditions = fixedAssetAdditions(expected, "f");
-  if (expectedAdditions.length > 0 && results["Fixed Assets"]) {
+  if ((expectedAdditions.length > 0 || heldAssets.length > 0) && results["Fixed Assets"]) {
     const fa = results["Fixed Assets"];
-    const assetCost = expectedAdditions.reduce((s, a) => s + a.cost, 0);
-    check("Fixed Assets: New asset cost recorded", (fa.D47 || 0) + (fa.D36 || 0), expected.fixed_asset_cost ?? assetCost);
+    if (expectedAdditions.length > 0) {
+      const assetCost = expectedAdditions.reduce((s, a) => s + a.cost, 0);
+      check("Fixed Assets: New asset cost recorded", (fa.D47 || 0) + (fa.D36 || 0), expected.fixed_asset_cost ?? assetCost);
+    }
 
     if (results.Admin) {
       const businessShare = (asset) => 1 - (asset.private_use || 0);
@@ -828,16 +831,32 @@ export function checkCompliance(results, expected, taxData, calculateExpectedTax
       const taxis = expectedAdditions.filter(onCommercialBlock);
       const carRate = (asset) => (asset.special_rate ? results.Admin.G6 : results.Admin.G5);
       const wda = cars.reduce((sum, asset) => sum + asset.cost * carRate(asset) * businessShare(asset), 0);
-      check("Fixed Assets: WDA claimed = cost x Admin WDA rate", fa.J1 || 0, wda);
+      // A vehicle held when the year began claims on its value brought
+      // forward: a commercial one at the main rate, a car at its pool's.
+      const heldValue = (asset) => asset.tax_wdv || 0;
+      const heldRate = (asset) => (onCommercialBlock(asset) ? results.Admin.G5 : carRate(asset));
+      const heldWda = heldAssets.reduce((sum, asset) => sum + heldValue(asset) * heldRate(asset) * businessShare(asset), 0);
+      check(
+        heldAssets.some((asset) => heldValue(asset) > 0)
+          ? "Fixed Assets: WDA claimed = (cost + value brought forward) x Admin WDA rate"
+          : "Fixed Assets: WDA claimed = cost x Admin WDA rate",
+        fa.J1 || 0,
+        wda + heldWda,
+      );
       if (taxis.length > 0) {
         const aia = taxis.reduce((sum, asset) => sum + asset.cost * results.Admin.G4 * businessShare(asset), 0);
         check("Fixed Assets: AIA claimed = plant cost x Admin AIA rate", fa.I1 || 0, aia);
       }
       // A car's pool drops by the allowance it claims; a purpose-built
-      // taxi's by its whole investment allowance, whatever its private use.
+      // taxi's by its whole investment allowance, whatever its private use,
+      // and a commercial vehicle held before by the whole main rate.
       const writtenDown =
         cars.reduce((sum, asset) => sum + asset.cost - asset.cost * carRate(asset) * businessShare(asset), 0) +
-        taxis.reduce((sum, asset) => sum + asset.cost - asset.cost * results.Admin.G4, 0);
+        taxis.reduce((sum, asset) => sum + asset.cost - asset.cost * results.Admin.G4, 0) +
+        heldAssets.reduce(
+          (sum, asset) => sum + heldValue(asset) * (1 - heldRate(asset) * (onCommercialBlock(asset) ? 1 : businessShare(asset))),
+          0,
+        );
       check("Fixed Assets: written-down value = cost less the allowance", fa.K1 || 0, writtenDown, 0.01);
     }
 
