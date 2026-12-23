@@ -1581,7 +1581,23 @@
         return window.DiyaGlLoader.headlinesFor(report, SNAPSHOT.context);
       },
       formatMoney: fmtSummaryMoney,
+      openFirstMonth: openFirstMonth,
     });
+  }
+
+  // The Summary button of a book with no entries: the first month opens with its entries grid, and
+  // the month's own row or card takes the focus that the button had.
+  function openFirstMonth() {
+    var key = SNAPSHOT.months[0].key;
+    state.view = "year";
+    state.openMonth = key;
+    yearState().entriesOpen = true;
+    render();
+    scrollViewToTop();
+    var month = isMobilePortrait()
+      ? els.viewRoot.querySelector('[data-month-card="' + key + '"] > .month-card-head')
+      : els.viewRoot.querySelector('.year-row[data-month="' + key + '"]');
+    if (month) month.focus();
   }
 
   // The header names the business only: the tab strip says which view is

@@ -2443,6 +2443,11 @@ table.kv-table tr.total td {
   --headline-pie-3: var(--c-brand);
   --headline-pie-4: color-mix(in srgb, var(--c-brand) 80%, var(--c-paper));
   --headline-pie-5: color-mix(in srgb, var(--c-brand) 65%, var(--c-paper)); /* smallest slice, and "Other" */
+
+  /* The month chart's bars, 3:1 or better against --paper-raised in both schemes. */
+  --headline-month-turnover: var(--chart-3);
+  --headline-month-costs: var(--chart-2);
+  --headline-month-profit: var(--chart-1);
 }
 
 .headlines-strip {
@@ -2607,6 +2612,7 @@ table.kv-table tr.total td {
 }
 .headline-legend--static {
   display: flex;
+  flex-direction: row;
   flex-wrap: wrap;
   gap: 0.9rem;
   font-size: 0.78rem;
@@ -2718,21 +2724,56 @@ table.kv-table tr.total td {
 .headline-chart-scroll {
   overflow-x: auto;
 }
-/* The monthly columns chart carries twelve categories and stays legible
-   scrolled on a mobile card (min-width holds it at its native size,
-   .headline-chart-scroll gives it a horizontal scrollbar rather than
-   shrinking its labels below 11px) -- the same trade-off the year table
-   makes elsewhere in this app. */
 .headline-chart-svg {
   display: block;
   width: 100%;
-  min-width: 480px;
   height: auto;
+}
+/* Twelve months stay legible scrolled on a mobile card: min-width holds the
+   plot at a readable width, and the pound scale beside it stays in place. */
+.headline-month-chart {
+  display: flex;
+  min-width: 504px;
+}
+.headline-month-scale {
+  flex: none;
+  display: block;
+  position: sticky;
+  left: 0;
+  background: var(--paper-raised);
+}
+.headline-month-plot {
+  display: block;
+  flex: 1 1 0;
+  min-width: 0;
+}
+/* The edge is what tells a pale bar from the card, in either scheme. */
+.headline-month-bar {
+  stroke: var(--pencil);
+  stroke-width: 1;
+}
+.headline-chart-base-line {
+  stroke: var(--pencil);
+  stroke-width: 1;
+}
+.headline-no-entries {
+  margin-top: 1rem;
+  border-top: 1px solid var(--rule-faint);
+  padding-top: 0.75rem;
+}
+.headline-no-entries h3 {
+  font-size: 0.95rem;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--ink);
+  margin: 0 0 0.35rem;
+}
+.headline-no-entries p {
+  margin: 0 0 0.75rem;
 }
 /* The outgoings bar and the cumulative-profit line carry far less per
    row and are sized to fit a mobile card without scrolling at all. */
 .headline-chart-svg--compact {
-  min-width: 0;
   max-width: 420px;
 }
 .headline-chart-label {

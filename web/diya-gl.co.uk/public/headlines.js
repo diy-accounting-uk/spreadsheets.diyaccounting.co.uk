@@ -128,14 +128,20 @@
   }
 
   // Folds every slice past the four largest into one merged "Other" slice,
-  // by value rather than by array position (the outgoings pie's own
-  // "Other" bucket is appended last but is not always the smallest), so
-  // the strip never asks the five-step palette to colour a sixth slice.
+  // so the strip never asks the five-step palette to colour a sixth slice.
+  // The engine's own "Other" group and a product's "Other expenses" line
+  // always go into that slice, however large: two slices with one name tell
+  // the reader nothing.
+  var OTHER_LABEL = /^other( expenses)?$/i;
+
   function capSlicesForPalette(slices) {
     if (slices.length <= PALETTE_SIZE) return slices;
     var ranked = slices
       .map(function (s, i) {
         return i;
+      })
+      .filter(function (i) {
+        return !OTHER_LABEL.test(slices[i].label);
       })
       .sort(function (a, b) {
         return Math.abs(slices[b].value) - Math.abs(slices[a].value);
@@ -380,9 +386,11 @@
 
   function renderSliceTable(id, slices, formatMoney) {
     return (
-      '<table class="headline-pie-table visually-hidden" data-pie-table="' +
+      // A table takes the width its cells need and ignores a width of one
+      // pixel, so it is the box around it that is hidden.
+      '<div class="visually-hidden" data-pie-table="' +
       id +
-      '"><caption class="visually-hidden">' +
+      '"><table class="headline-pie-table"><caption class="visually-hidden">' +
       esc(id) +
       ', as a table</caption><thead><tr><th scope="col">Category</th><th scope="col">Amount</th><th scope="col">Share</th></tr></thead><tbody>' +
       slices
@@ -398,7 +406,7 @@
           );
         })
         .join("") +
-      "</tbody></table>"
+      "</tbody></table></div>"
     );
   }
 
@@ -408,7 +416,22 @@
     return pie.mode === "bar" || pie.slices.length === 2;
   }
 
+  function hasAmounts(slices) {
+    return slices.some(function (slice) {
+      return slice.value !== 0;
+    });
+  }
+
   function renderPieBlock(id, title, pie, formatMoney) {
+    if (!hasAmounts(pie.slices)) {
+      return (
+        '<div class="headline-pie-block" data-pie-block="' +
+        id +
+        '"><h3>' +
+        esc(title) +
+        '</h3><p class="headline-pie-reason">No amounts to show yet.</p></div>'
+      );
+    }
     var slices = capSlicesForPalette(pie.slices);
     var colors = colorsByRank(slices);
     var bar = isBarMode(pie);
@@ -483,15 +506,11 @@
 
   // ============================== through the year ==============================
 
-  // The monthly columns chart carries twelve categories and stays legible
-  // scrolled on a mobile card, matching the year table's own horizontal
-  // scroll elsewhere in this app. The outgoings bar and the cumulative
-  // line carry far less per row, so they fit a mobile card's width
-  // natively -- no scroll, no risk of the value label running past the
+  // The outgoings bar and the cumulative line carry little per row, so they
+  // fit a mobile card's width natively -- no scroll, no risk of the value label running past the
   // canvas edge (the earlier bug here: a value label's x-position tracked
   // its own bar's width, so the widest bar pushed its label straight past
   // the viewBox and it was silently clipped).
-  var CHART_W_WIDE = 480;
   var CHART_W_COMPACT = 300;
 
   var OUTGOINGS_BAR_LEFT_COL = 108;
@@ -504,6 +523,7 @@
   // length-tracking label could.
   function renderOutgoingsBarChart(headlines, formatMoney) {
     var slices = capSlicesForPalette(headlines.pies.outgoings.slices);
+    if (!hasAmounts(slices)) return "";
     var colors = colorsByRank(slices);
     var rowH = 32;
     var height = rowH * slices.length + 8;
@@ -553,71 +573,112 @@
     );
   }
 
-  var MONTH_COLORS = { turnover: "#2f6b4f", costs: "#b3402a", profit: "#93c4ac" };
+  var MONTH_COLORS = {
+    turnover: "var(--headline-month-turnover)",
+    costs: "var(--headline-month-costs)",
+    profit: "var(--headline-month-profit)",
+  };
+
+  // The month chart is drawn at a fixed height and takes the width of its
+  // card: across is in percentages and down is in pixels, with no viewBox,
+  // so no width enlarges its labels. The pound scale is a chart of its own
+  // that sticks to the left of the scrolling box: inside it, so that the
+  // page's scroll hint moves the scale and the bars together.
+  var MONTH_CHART_H = 260;
+  var MONTH_CHART_TOP = 10;
+  var MONTH_CHART_LABEL_H = 26;
+  var MONTH_SCALE_W = 64;
+  var MONTH_SCALE_STEPS = 4;
+
+  // A round step (1, 2, 2.5 or 5 times a power of ten) that covers the
+  // range in about MONTH_SCALE_STEPS steps, and never less than a pound.
+  function niceStep(range) {
+    var raw = range / MONTH_SCALE_STEPS;
+    if (raw <= 1) return 1;
+    var power = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10));
+    var steps = power === 1 ? [1, 2, 5, 10] : [1, 2, 2.5, 5, 10];
+    for (var i = 0; i < steps.length; i++) {
+      if (raw <= steps[i] * power) return steps[i] * power;
+    }
+    return 10 * power;
+  }
+
+  function fmtScalePounds(pounds) {
+    return (pounds < 0 ? "-£" : "£") + Math.abs(pounds).toLocaleString("en-GB");
+  }
 
   function renderMonthlyColumnsChart(snapshot) {
-    var months = snapshot.months;
-    var width = CHART_W_WIDE;
-    var height = 240;
-    var padding = 34;
-    var chartW = width - padding * 2;
-    var chartH = height - padding - 30;
-    var groupW = chartW / months.length;
-    var barW = groupW / 3.6;
-    var maxVal = Math.max.apply(
-      null,
-      months.map(function (m) {
-        var r = snapshot.monthly[m.key];
-        return Math.max(r.sales, r.totalExpenses + r.costOfSales + r.directCosts);
-      }),
-    );
+    var months = snapshot.months.map(function (m) {
+      var r = snapshot.monthly[m.key];
+      return {
+        label: m.label,
+        values: { turnover: r.sales, costs: r.costOfSales + r.directCosts + r.totalExpenses, profit: r.netProfit },
+      };
+    });
+    var highest = 0;
+    var lowest = 0;
+    months.forEach(function (m) {
+      highest = Math.max(highest, m.values.turnover, m.values.costs, m.values.profit);
+      lowest = Math.min(lowest, m.values.turnover, m.values.costs, m.values.profit);
+    });
+    var step = niceStep(highest - lowest);
+    var top = Math.max(Math.ceil(highest / step), 1) * step;
+    var bottom = Math.floor(lowest / step) * step;
+    var plotH = MONTH_CHART_H - MONTH_CHART_TOP - MONTH_CHART_LABEL_H;
+    function yOf(pounds) {
+      return MONTH_CHART_TOP + ((top - pounds) / (top - bottom)) * plotH;
+    }
+
+    var scale = "";
+    var grid = "";
+    for (var pounds = bottom; pounds <= top; pounds += step) {
+      var y = yOf(pounds).toFixed(1);
+      scale +=
+        '<text x="' +
+        (MONTH_SCALE_W - 6) +
+        '" y="' +
+        y +
+        '" dy="4" text-anchor="end" class="headline-chart-label">' +
+        fmtScalePounds(pounds) +
+        "</text>";
+      grid +=
+        '<line x1="0" y1="' +
+        y +
+        '" x2="100%" y2="' +
+        y +
+        '" class="' +
+        (pounds === 0 ? "headline-chart-base-line" : "headline-chart-zero-line") +
+        '"></line>';
+    }
+
+    var groupW = 100 / months.length;
+    var barW = groupW * 0.26;
     var bars = months
       .map(function (m, index) {
-        var r = snapshot.monthly[m.key];
-        var x = padding + index * groupW;
-        var costs = r.costOfSales + r.directCosts + r.totalExpenses;
-        var salesH = maxVal === 0 ? 0 : (r.sales / maxVal) * chartH;
-        var costsH = maxVal === 0 ? 0 : (costs / maxVal) * chartH;
-        var profitH = maxVal === 0 ? 0 : (Math.max(r.netProfit, 0) / maxVal) * chartH;
-        var base = height - padding - 20;
+        var x = index * groupW + groupW * 0.08;
         return (
-          '<rect x="' +
-          x.toFixed(1) +
-          '" y="' +
-          (base - salesH).toFixed(1) +
-          '" width="' +
-          barW.toFixed(1) +
-          '" height="' +
-          salesH.toFixed(1) +
-          '" fill="' +
-          MONTH_COLORS.turnover +
-          '"></rect>' +
-          '<rect x="' +
-          (x + barW + 2).toFixed(1) +
-          '" y="' +
-          (base - costsH).toFixed(1) +
-          '" width="' +
-          barW.toFixed(1) +
-          '" height="' +
-          costsH.toFixed(1) +
-          '" fill="' +
-          MONTH_COLORS.costs +
-          '"></rect>' +
-          '<rect x="' +
-          (x + (barW + 2) * 2).toFixed(1) +
-          '" y="' +
-          (base - profitH).toFixed(1) +
-          '" width="' +
-          barW.toFixed(1) +
-          '" height="' +
-          profitH.toFixed(1) +
-          '" fill="' +
-          MONTH_COLORS.profit +
-          '"></rect>' +
+          ["turnover", "costs", "profit"]
+            .map(function (name, i) {
+              var value = m.values[name];
+              return (
+                '<rect class="headline-month-bar" x="' +
+                (x + i * groupW * 0.28).toFixed(2) +
+                '%" y="' +
+                yOf(Math.max(value, 0)).toFixed(1) +
+                '" width="' +
+                barW.toFixed(2) +
+                '%" height="' +
+                Math.abs(yOf(0) - yOf(value)).toFixed(1) +
+                '" fill="' +
+                MONTH_COLORS[name] +
+                '"></rect>'
+              );
+            })
+            .join("") +
           '<text x="' +
-          (x + groupW / 2).toFixed(1) +
-          '" y="' +
-          (height - 8) +
+          ((index + 0.5) * groupW).toFixed(2) +
+          '%" y="' +
+          (MONTH_CHART_H - 8) +
           '" text-anchor="middle" class="headline-chart-label">' +
           esc(m.label) +
           "</text>"
@@ -625,16 +686,28 @@
       })
       .join("");
     return (
-      '<div class="headline-chart-block"><h4>Turnover, costs and profit by month</h4>' +
+      '<div class="headline-chart-block" data-chart="months"><h4>Turnover, costs and profit by month</h4>' +
       // The one chart wider than a phone card scrolls, so it is a focus
       // stop of its own: a keyboard has to be able to reach and move it.
-      '<div class="headline-chart-scroll" tabindex="0" role="group" aria-label="Monthly turnover, costs and profit, scrollable"><svg viewBox="0 0 ' +
-      width +
-      " " +
-      height +
-      '" class="headline-chart-svg" role="img" aria-label="Monthly turnover, costs and profit">' +
+      '<div class="headline-chart-scroll" tabindex="0" role="group" aria-label="Monthly turnover, costs and profit, scrollable">' +
+      '<div class="headline-month-chart">' +
+      '<svg class="headline-month-scale" width="' +
+      MONTH_SCALE_W +
+      '" height="' +
+      MONTH_CHART_H +
+      '" aria-hidden="true">' +
+      scale +
+      "</svg>" +
+      '<svg class="headline-month-plot" height="' +
+      MONTH_CHART_H +
+      '" role="img" aria-label="Monthly turnover, costs and profit, on a scale from ' +
+      fmtScalePounds(bottom) +
+      " to " +
+      fmtScalePounds(top) +
+      '">' +
+      grid +
       bars +
-      "</svg></div>" +
+      "</svg></div></div>" +
       '<div class="headline-legend headline-legend--static">' +
       '<span><span class="headline-legend-swatch" style="background:' +
       MONTH_COLORS.turnover +
@@ -815,7 +888,29 @@
 
   // ============================== mount ==============================
 
+  function monthInFull(key) {
+    return new Date(key + "-01T00:00:00Z").toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+  }
+
+  function renderNoEntries(snapshot) {
+    return (
+      '<div class="headline-no-entries"><h3>No entries yet</h3>' +
+      "<p>The charts show your sales and costs once your records hold an entry.</p>" +
+      '<button type="button" class="btn btn-primary" data-open-first-month>Open ' +
+      esc(monthInFull(snapshot.months[0].key)) +
+      "</button></div>"
+    );
+  }
+
   function renderStrip(headlines, snapshot, formatMoney) {
+    if (snapshot.lines && snapshot.lines.length === 0) {
+      return (
+        '<section class="headlines-strip" aria-label="Year at a glance">' +
+        renderTiles(headlines, formatMoney) +
+        renderNoEntries(snapshot) +
+        "</section>"
+      );
+    }
     return (
       '<section class="headlines-strip" aria-label="Year at a glance">' +
       renderTiles(headlines, formatMoney) +
@@ -830,7 +925,8 @@
 
   // opts.report is R itself when the caller has it (the page passes the
   // report its snapshot already carries); otherwise the minimal R above is
-  // rebuilt from the snapshot's derived figures.
+  // rebuilt from the snapshot's derived figures. opts.openFirstMonth is what
+  // the button of a book with no lines runs.
   function mountHeadlines(container, opts) {
     var formatMoney = opts.formatMoney;
     function paint(snapshot) {
@@ -838,6 +934,8 @@
       var headlines = opts.headlinesFromReport(report);
       container.innerHTML = renderStrip(headlines, snapshot, formatMoney);
       bindInteractions(container);
+      var openFirstMonth = container.querySelector("[data-open-first-month]");
+      if (openFirstMonth) openFirstMonth.addEventListener("click", opts.openFirstMonth);
       return headlines;
     }
     paint(opts.snapshot);

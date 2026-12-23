@@ -209,6 +209,25 @@ test.describe("DIYA-GL books shell — the mounted manifest drives the page", ()
     expect(tile).toBe(fromReport);
     expect(fromReport).toBeGreaterThan(0);
   });
+
+  for (const width of [1440, 390]) {
+    test(`the Summary of a new book opens its first month, at ${width} wide`, async ({ page }) => {
+      await openEmptyPage(page);
+      await page.setViewportSize({ width, height: 900 });
+      await page.locator("#new-book-btn").click();
+      await page.locator("#new-book-name").fill("Acorn Trading");
+      await page.locator("#new-book-year-end").fill("2026-03-31");
+      await page.getByRole("button", { name: "Create book" }).click();
+      await expect(page.locator("#app-title")).toContainText("Acorn Trading", { timeout: 30_000 });
+      await openView(page, "summary");
+      await expect(page.getByRole("heading", { name: "No entries yet" })).toBeVisible();
+      await page.locator("[data-open-first-month]").click();
+      await expect(page.locator('.tab-btn[aria-current="page"]')).toHaveAttribute("data-view", "year");
+      const month = width === 390 ? '[data-month-card="2025-04"] > .month-card-head' : '.year-row[data-month="2025-04"]';
+      await expect(page.locator(month)).toHaveAttribute("aria-expanded", "true");
+      await expect(page.locator(month)).toBeFocused();
+    });
+  }
 });
 
 test.describe("DIYA-GL books shell — the Book tab holds the book's own actions", () => {
