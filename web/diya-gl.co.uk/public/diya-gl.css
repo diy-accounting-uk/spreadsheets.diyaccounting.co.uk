@@ -1,113 +1,73 @@
 /* SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0 */
 /* Copyright (C) 2006-2026 DIY Accounting Limited */
 
-/* diya-gl/diya-gl.css -- the DIYA-GL books page in the spreadsheets site's own
-   design system: the site's teal palette and Arial type over the background
-   grid, page regions as gently floating white panels (spreadsheets.css is
-   the authority for both). Form fields and the tax-form renders follow the
-   submit repo's HMRC form-field standards (its hmrc-form-field-standards
-   demo and submit.css): block bold labels, hint text, 2px input borders,
-   bold red error messages with a 5px error bar, and the grey pound-prefix
-   cell on money boxes -- with this site's colours, never GOV.UK branding.
+/* diya-gl/diya-gl.css -- the DIYA-GL pages in DIY Accounting Submit's design
+   tokens: its colours, type and focus ring over the background grid, page
+   regions as white panels. css/tokens.css is a copy of Submit's own file
+   (scripts/build-diya-gl-bundle.mjs copies it). Form fields and the tax-form
+   renders follow Submit's HMRC form-field standards: block bold labels, hint
+   text, 2px input borders, bold red error messages with a 5px error bar, and
+   the grey pound-prefix cell on money boxes, never GOV.UK branding.
    The page's semantic token names are kept (the JS references them); their
-   values alias the site system. */
+   values alias Submit's.
+
+   The tokens sit in a cascade layer, so under Submit's /accounting/ the
+   tokens Submit serves replace this copy (embedded.css). */
+
+@import url("css/tokens.css") layer(submit-tokens);
 
 * {
   box-sizing: border-box;
 }
 
 :root {
-  /* Site palette, aliased to the page's semantic names */
-  --paper: #f7fafa; /* --color-background */
-  --paper-raised: #ffffff; /* --color-surface */
-  --ink: #292a2a; /* --color-text-primary */
-  --ink-faint: #555555; /* --color-text-secondary */
-  --pencil: #666666; /* the site's muted grey, one step darker so it also clears 4.5:1 on the teal tint */
-  --rule: #158484; /* --color-brand-primary */
-  --rule-dark: #106868;
-  --on-rule: #ffffff; /* text on a teal fill */
-  --correction: #dc3545; /* submit's error red */
-  --tint: #e6f5f5; /* the site's teal tint */
-  --rule-faint: #d5dede; /* --color-border */
-  --field-border: #7a8686; /* a form control's edge: 3:1 on the paper */
-  --hint: #505a5f; /* submit's hint text */
-  --grid-line: #e8eded; /* the background grid */
-  --prefix-bg: #f3f2f1; /* the pound-prefix cell */
-  --caution: #b54708; /* a warning: advisory, not a failure */
-  --caution-on: #ffffff; /* the glyph on a caution marker */
-  --caution-text: #8a4b08;
-  --caution-tint: #fff7ed;
+  /* Submit's tokens, aliased to the page's semantic names */
+  --paper: var(--c-canvas);
+  --paper-raised: var(--c-paper);
+  --ink: var(--c-ink);
+  --ink-faint: var(--c-ink-muted);
+  --pencil: var(--c-ink-muted);
+  --rule: var(--c-brand);
+  --rule-dark: var(--c-brand-strong);
+  --on-rule: var(--c-on-brand); /* text on a brand fill */
+  --correction: var(--c-error);
+  --correction-tint: var(--c-error-tint);
+  --tint: var(--c-brand-tint);
+  --rule-faint: var(--c-rule-subtle);
+  /* A form control's edge. --c-rule alone is 2.85:1 on the canvas, so a fifth of the ink takes it past 3:1. */
+  --field-border: color-mix(in srgb, var(--c-rule) 80%, var(--c-ink));
+  --hint: var(--c-ink-muted);
+  --grid-line: color-mix(in srgb, var(--c-rule-subtle) 50%, var(--c-canvas)); /* the background grid */
+  --prefix-bg: var(--c-canvas); /* the pound-prefix cell */
+  --caution: var(--c-warn); /* a warning: advisory, not a failure */
+  --caution-on: var(--c-paper); /* the glyph on a caution marker */
+  --caution-text: var(--c-warn);
+  --caution-tint: var(--c-warn-tint);
 
-  --shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  --shadow: var(--shadow-card);
+  /* Submit has no token for these two */
   --scroll-edge: rgba(0, 0, 0, 0.28);
   --shadow-md: 0 2px 10px rgba(0, 0, 0, 0.1);
-  --focus-ring: 0 0 0 3px rgba(21, 132, 132, 0.3);
 
-  --font-ui: Arial, sans-serif;
-  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --font-ui: var(--font-text);
+  --font-mono: var(--font-figures);
 
-  --radius: 6px;
-  --radius-lg: 8px;
+  --radius: var(--radius-control);
+  --radius-lg: var(--radius-card);
   --topbar-h: 3.25rem;
   --tabstrip-h: 2.5rem;
-
-  color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --paper: #101919;
-    --paper-raised: #182424;
-    --ink: #e8efef;
-    --ink-faint: #c2cccc;
-    --pencil: #93a1a1;
-    --rule: #29c0c0;
-    --rule-dark: #35d5d5;
-    --on-rule: #0c1616;
-    --correction: #f1707c;
-    --tint: #16302f;
-    --rule-faint: #2b3a3a;
-    --field-border: #708282;
-    --hint: #9fb0b0;
-    --grid-line: #182323;
-    --prefix-bg: #223030;
-    --caution: #f0a868;
-    --caution-on: #1a1207;
-    --caution-text: #f0a868;
-    --caution-tint: #2a1e0e;
-    --shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
     --scroll-edge: rgba(0, 0, 0, 0.75);
     --shadow-md: 0 2px 10px rgba(0, 0, 0, 0.45);
-    --focus-ring: 0 0 0 3px rgba(41, 192, 192, 0.35);
-    color-scheme: dark;
   }
 }
 
 :root[data-theme="dark"] {
-  --paper: #101919;
-  --paper-raised: #182424;
-  --ink: #e8efef;
-  --ink-faint: #c2cccc;
-  --pencil: #93a1a1;
-  --rule: #29c0c0;
-  --rule-dark: #35d5d5;
-  --on-rule: #0c1616;
-  --correction: #f1707c;
-  --tint: #16302f;
-  --rule-faint: #2b3a3a;
-  --field-border: #708282;
-  --hint: #9fb0b0;
-  --grid-line: #182323;
-  --prefix-bg: #223030;
-  --caution: #f0a868;
-  --caution-on: #1a1207;
-  --caution-text: #f0a868;
-  --caution-tint: #2a1e0e;
-  --shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
   --scroll-edge: rgba(0, 0, 0, 0.75);
   --shadow-md: 0 2px 10px rgba(0, 0, 0, 0.45);
-  --focus-ring: 0 0 0 3px rgba(41, 192, 192, 0.35);
-  color-scheme: dark;
 }
 
 html {
@@ -142,6 +102,11 @@ body.diya-books {
   top: 0.5em;
 }
 
+/* Every figure lines up in its column, in Arial and in the figures face. */
+#app {
+  font-variant-numeric: tabular-nums;
+}
+
 /* Focus visibility, quality floor */
 a:focus-visible,
 button:focus-visible,
@@ -150,9 +115,17 @@ select:focus-visible,
 [tabindex]:focus-visible,
 .year-row:focus-visible,
 .tab-btn:focus-visible {
-  outline: 3px solid var(--rule);
+  outline: 3px solid transparent; /* drawn only where forced colours drop the ring */
   outline-offset: 2px;
   box-shadow: var(--focus-ring);
+}
+/* A row of tabs that scrolls sideways clips what is drawn outside a tab, so the ring goes inside. */
+.tab-btn:focus-visible,
+.journal-switch-btn:focus-visible,
+.account-switch-btn:focus-visible {
+  box-shadow:
+    inset 0 0 0 2px var(--c-focus-ink),
+    inset 0 0 0 5px var(--c-focus);
 }
 
 .mono {
@@ -526,7 +499,7 @@ body[data-default-example] .sheet-tabs.hidden {
   align-items: center;
   min-height: 44px;
   padding: 0.5rem 0.75rem;
-  border: 1px solid var(--hint);
+  border: 1px solid var(--field-border);
   border-radius: var(--radius);
   cursor: pointer;
 }
@@ -629,11 +602,11 @@ body[data-default-example] .sheet-tabs.hidden {
   font-weight: 700;
 }
 .product-switch-btn[aria-pressed="false"] {
-  border-color: var(--hint);
+  border-color: var(--field-border);
   color: var(--ink);
 }
-/* Buttons follow the site's .btn-download shapes: 2px teal border, white
-   surface, semibold; the primary fills teal. 44px minimum tap target per the
+/* Buttons follow the site's .btn-download shapes: 2px brand border, white
+   surface, semibold; the primary fills with the brand colour. 44px minimum tap target per the
    submit form standards. */
 /* The one decision on this card: the filled button. Starting a new book and
    the examples are the quieter way in, and read as such. */
@@ -1055,6 +1028,7 @@ tfoot.year-totals th {
   left: 0;
   width: 100cqw;
   max-width: 100cqw;
+  font-family: var(--font-ui);
   text-align: left;
 }
 
@@ -1348,7 +1322,7 @@ td.entry-actions:has(.entry-delete-ask) {
 }
 
 .entry-row.is-unposted {
-  background: rgba(220, 53, 69, 0.07);
+  background: var(--correction-tint);
 }
 /* The grid's buttons are at least 24px tall, as its fields are. */
 .entry-add-btn,
@@ -1537,8 +1511,7 @@ table.entries-table th.entry-figure-head {
   margin-top: 0.2rem;
 }
 
-/* Small text, so the darker step of the brand teal: the lighter one only
-   clears 4.3:1 at this size. */
+/* Small text, so the stronger step of the brand colour. */
 .entry-add-btn {
   border: 1px solid var(--rule);
   border-radius: 2px;
@@ -1915,9 +1888,7 @@ ul.checks-passing-list {
   box-shadow: inset -22px 0 16px -16px var(--scroll-edge);
 }
 .panel-card.more-right {
-  box-shadow:
-    var(--shadow),
-    inset -22px 0 16px -16px var(--scroll-edge);
+  box-shadow: inset -22px 0 16px -16px var(--scroll-edge); /* a card's own shadow is none in the dark scheme, which no list may hold */
 }
 .scroll-hint {
   position: sticky;
@@ -2499,56 +2470,19 @@ table.kv-table tr.total td {
 }
 
 /* headlines */
-/* books/headlines.js -- the "year at a glance" strip: four stat tiles, two
-   pies and the collapsible "through the year" charts. One hue, the site's
-   teal, stepped light to dark from the largest slice.
-
-   Palette validated with the dataviz skill's validate_palette.js in
-   --ordinal mode (light surface #ffffff, dark surface #182424 -- this
-   page's --paper-raised in each mode), five steps, hue 195:
-
-     light: #034040,#045858,#057676,#079a9a,#08c4c5
-       Lightness monotone  PASS  steps read light -> dark
-       Adjacent DL         PASS  all gaps >= 0.06
-       Light-end contrast  PASS  #08c4c5 at 2.16:1 vs #ffffff
-       Single hue          PASS  hue spread 1deg
-       -> ALL CHECKS PASS
-
-     dark:  #045f5f,#057e7e,#07a3a4,#09cfd0,#1ffcfb
-       Lightness monotone  PASS  steps read light -> dark
-       Adjacent DL         PASS  all gaps >= 0.06
-       Light-end contrast  PASS  #045f5f at 2.13:1 vs #182424
-       Single hue          PASS  hue spread 1deg
-       -> ALL CHECKS PASS
-
-   Six steps failed the dark-mode ramp's adjacent-gap check at this hue (the
-   sRGB gamut for teal narrows sharply below OKLCH L ~0.6, so six steps
-   packed into the reachable range sit too close together) -- the cap
-   dropped to five, and headlines.js folds a sixth outgoings-pie slice into
-   "Other" before assigning colour, per the module's capSlicesForPalette(). */
+/* headlines.js -- the "year at a glance" strip: four stat tiles, two
+   pies and the collapsible "through the year" charts. One hue, the brand
+   colour, stepped by strength from the largest slice: towards the ink above
+   the middle step and towards the paper below it. The ink is dark in the
+   light scheme and light in the dark one, so one ramp serves both. The
+   weakest step is 3:1 or better against --paper-raised in both schemes. */
 
 :root {
-  --headline-pie-1: #034040; /* largest slice */
-  --headline-pie-2: #045858;
-  --headline-pie-3: #057676;
-  --headline-pie-4: #079a9a;
-  --headline-pie-5: #08c4c5; /* smallest slice, and "Other" */
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --headline-pie-1: #045f5f;
-    --headline-pie-2: #057e7e;
-    --headline-pie-3: #07a3a4;
-    --headline-pie-4: #09cfd0;
-    --headline-pie-5: #1ffcfb;
-  }
-}
-:root[data-theme="dark"] {
-  --headline-pie-1: #045f5f;
-  --headline-pie-2: #057e7e;
-  --headline-pie-3: #07a3a4;
-  --headline-pie-4: #09cfd0;
-  --headline-pie-5: #1ffcfb;
+  --headline-pie-1: var(--c-ink); /* largest slice */
+  --headline-pie-2: color-mix(in srgb, var(--c-brand) 50%, var(--c-ink));
+  --headline-pie-3: var(--c-brand);
+  --headline-pie-4: color-mix(in srgb, var(--c-brand) 80%, var(--c-paper));
+  --headline-pie-5: color-mix(in srgb, var(--c-brand) 65%, var(--c-paper)); /* smallest slice, and "Other" */
 }
 
 .headlines-strip {

@@ -425,8 +425,14 @@ test.describe("the VAT quick entry", () => {
       await page.emulateMedia({ colorScheme });
       await openQuickEntry(page);
       const ratio = await page.locator("#summary-name").evaluate((input) => {
+        // A canvas pixel gives the colour in sRGB, whatever form the style reports it in.
+        const context = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d", {
+          willReadFrequently: true,
+        });
         const luminance = (colour) => {
-          const [r, g, b] = colour.match(/[\d.]+/g).map(Number);
+          context.fillStyle = colour;
+          context.fillRect(0, 0, 1, 1);
+          const [r, g, b] = context.getImageData(0, 0, 1, 1).data;
           const channel = (v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
           return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
         };

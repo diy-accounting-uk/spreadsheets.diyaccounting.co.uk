@@ -27,6 +27,10 @@ and the single-file runner, and a runtime dependency of the diya-gl package.
 Ajv and ajv-formats. Copyright (c) 2015-2021 Evgeny Poberezkin. MIT. The schema validator
 compiled into the DIYA-GL bundle is Ajv-generated code and carries the same licence.
 
+The Atkinson Hyperlegible and Arimo fonts. SIL Open Font License 1.1. Served from
+web/diya-gl.co.uk/public/fonts/, where OFL.txt and OFL-Arimo.txt hold their copyright lines
+and licences, and embedded in the single-file runner.
+
 Apache Maven Wrapper (mvnw, mvnw.cmd, .mvn/wrapper/maven-wrapper.properties).
 Copyright the Apache Software Foundation. Apache License 2.0.
 

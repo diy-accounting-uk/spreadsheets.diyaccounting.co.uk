@@ -96,19 +96,12 @@
   }
 
   // ============================== palette ==============================
-  // One hue -- the site's teal -- stepped light to dark from the largest
-  // slice, defined as CSS custom properties (see the /* headlines */
-  // section of bst.css) so dark mode swaps the ramp without this module
-  // knowing which theme is active. Validated with the dataviz skill's
-  // validate_palette.js in --ordinal mode: the check for a single hue
-  // stepped by magnitude, not the categorical checks that exist to keep
-  // unrelated series apart from each other. Running the categorical checks
-  // on a one-hue ramp fails by design and is not a real failure, per the
-  // skill's own color-formula reference. Five steps: six failed the
-  // dark-mode ramp's adjacent-lightness-gap check at this hue (teal's sRGB
-  // gamut narrows sharply below OKLCH L ~0.6), so the cap dropped to five,
-  // and the strip folds a sixth outgoings-pie slice into "Other" before
-  // assigning colour.
+  // One hue, the brand colour, stepped by strength from the largest slice.
+  // The steps are CSS custom properties (the headlines section of
+  // diya-gl.css), so the scheme swaps the ramp without this module knowing
+  // which one is active. Five steps keep each apart from the next, and the
+  // strip folds a sixth outgoings-pie slice into "Other" before assigning
+  // colour.
   var PALETTE_SIZE = 5;
 
   function paletteVar(rank) {

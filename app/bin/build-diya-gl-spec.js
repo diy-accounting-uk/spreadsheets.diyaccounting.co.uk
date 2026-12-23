@@ -16,7 +16,7 @@
 //         app/lib/book-checks.js, run over one example book per product
 //         web/spreadsheets.diyaccounting.co.uk/public/reconciliation/*.json
 //         web/spreadsheets.diyaccounting.co.uk/public/schema/ (copied beside the page)
-//         web/diya-gl.co.uk/public/{diya-gl.css,theme.js,icon.svg} (copied beside the page)
+//         web/diya-gl.co.uk/public/{diya-gl.css,css/,fonts/,theme.js,icon.svg} (copied beside the page)
 // Writes: target/library/, the folder .github/workflows/publish-library.yml puts on GitHub Pages
 //
 // The site is served under a path prefix, so every address on the page is
@@ -26,7 +26,7 @@
 // page cannot claim a field, a box or a check the code does not carry. The
 // prose sits in this file; the numbers in it are counted from the tables.
 
-import { copyFileSync, cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, existsSync, statSync } from "fs";
+import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, existsSync, statSync } from "fs";
 import { resolve, dirname, join } from "path";
 import { fileURLToPath } from "url";
 import { loadDiyaGlData, diyaGlToScenario, extractTaxDataFromBook } from "../lib/diya-gl-loader.js";
@@ -46,7 +46,7 @@ const HMRC_DIR = resolve(ROOT, "app", "data", "hmrc");
 const EXAMPLES_DIR = resolve(ROOT, "examples");
 const OUT_DIR = resolve(ROOT, "target", "library");
 // The files of the diya-gl.co.uk site that the page loads.
-const PAGE_ASSETS = ["diya-gl.css", "theme.js", "icon.svg"];
+const PAGE_ASSETS = ["diya-gl.css", "css", "fonts", "theme.js", "icon.svg"];
 
 const CANONICAL_URL = SPEC_URL;
 const BREADCRUMBS_JSON_LD = JSON.stringify(
@@ -939,7 +939,7 @@ export function writeLibrarySite(outDir) {
   writeFileSync(join(outDir, "index.html"), indexHtml(), "utf8");
   writeFileSync(join(outDir, "sitemap.xml"), buildLibrarySitemapXml(LIBRARY_URL, ["spec.html"]).xml, "utf8");
   cpSync(SCHEMA_DIR, join(outDir, "schema"), { recursive: true });
-  for (const file of PAGE_ASSETS) copyFileSync(resolve(DIYA_GL_DIR, file), join(outDir, file));
+  for (const asset of PAGE_ASSETS) cpSync(resolve(DIYA_GL_DIR, asset), join(outDir, asset), { recursive: true });
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

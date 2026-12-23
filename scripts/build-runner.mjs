@@ -103,13 +103,23 @@ function walkFiles(dir) {
 
 // Resolves a CSS file's @import url(...) chain in place, depth-first, so
 // diya-gl.css's rules land before a product sheet's own -- the same order
-// the browser would apply them in if it fetched each file itself.
+// the browser would apply them in if it fetched each file itself. An import
+// into a cascade layer keeps its layer, and a font becomes a data: URL,
+// because the runner is one file with nothing beside it.
 function inlineCss(cssPath, seen = new Set()) {
   const key = resolve(cssPath);
   if (seen.has(key)) return "";
   seen.add(key);
   const text = readText(cssPath);
-  return text.replace(/@import\s+url\(["']?([^"')]+)["']?\)\s*;?/g, (_match, ref) => inlineCss(resolve(dirname(cssPath), ref), seen));
+  return text
+    .replace(
+      /url\(["']?([^"')]+\.woff2)["']?\)/g,
+      (_match, ref) => `url("data:font/woff2;base64,${toBase64(resolve(dirname(cssPath), ref))}")`,
+    )
+    .replace(/@import\s+url\(["']?([^"')]+)["']?\)(?:\s+layer\(([\w-]+)\))?\s*;/g, (_match, ref, layer) => {
+      const imported = inlineCss(resolve(dirname(cssPath), ref), seen);
+      return layer ? `@layer ${layer} {\n${imported}\n}` : imported;
+    });
 }
 
 function toBase64(path) {

@@ -1,0 +1,17 @@
+{
+  "commit": "36d363cc1b0bd09691c256b5201716dbac68e79f",
+  "copied": {
+    "commit": "36d363cc1b0bd09691c256b5201716dbac68e79f",
+    "sha256": {
+      "css/tokens.css": "ca8d602bb0a1732804ac73f5e1f973ed33ad490040aa9a58f43054b95d37a959",
+      "fonts/OFL-Arimo.txt": "e311dc572aab0c3cc74d05793d6615915da0e57e50d2f057d93e8b90f8306ea5",
+      "fonts/OFL.txt": "18aabf190848725e2576eefb5c29ba06aac1029d02132252a7f312eac2e50cf3",
+      "fonts/arimo-latin-400-italic.woff2": "76ac566105ddc92862d0c22d0774092dda0bd098743b24c843b06179d2b59532",
+      "fonts/arimo-latin-400-normal.woff2": "68424895fb4a632637b23017e3082eebb0f63e835bf0c5488e36ea13a942d859",
+      "fonts/arimo-latin-700-normal.woff2": "28db7a6404613dc5af632ccce10659e25a3d6390c003266b28b92864734873a6",
+      "fonts/atkinson-hyperlegible-latin-400-italic.woff2": "f49625ed0476fc53b74e555391a6e87d61467e4ea28815a97d327480cb0f3f2b",
+      "fonts/atkinson-hyperlegible-latin-400-normal.woff2": "b09653e3ba9d95e26da5c408979f40451990a4573ce5f96abe6982e2fcb09e6c",
+      "fonts/atkinson-hyperlegible-latin-700-normal.woff2": "d8e8b1e0e929651439e25e23ade4b9d6cac073f2444aadb8e8b85431726c2036"
+    }
+  }
+}

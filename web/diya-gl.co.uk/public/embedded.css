@@ -9,9 +9,12 @@
    the DIYA-GL sheets beats, and a second layer above it puts the app's own elements back to
    the browser's defaults, so inside the app only the DIYA-GL sheets speak. An SVG keeps its
    presentation attributes, which a revert would drop. Submit's own parts take the reverse:
-   revert-layer drops every DIYA-GL rule that reaches them. */
+   revert-layer drops every DIYA-GL rule that reaches them.
 
-@layer submit, app-reset;
+   The copy of Submit's design tokens that diya-gl.css imports is the lowest layer, so the
+   tokens Submit serves win, and the app has the colours and type of the page around it. */
+
+@layer submit-tokens, submit, app-reset;
 @import url("/submit.css") layer(submit);
 
 @layer app-reset {
@@ -51,13 +54,12 @@ body:is(.diya-books, #none) {
   margin-bottom: var(--space-3);
 }
 
-/* The app: an island in the DIYA-GL type and colours. */
+/* The app: an island in the DIYA-GL type. */
 #app,
 #toast,
 #consent-banner,
 #submit-handoff,
 #record-filing {
-  color: var(--ink);
   font-family: var(--font-ui);
   font-size: 15px;
   line-height: 1.5;
@@ -65,7 +67,6 @@ body:is(.diya-books, #none) {
 #app {
   flex-shrink: 0;
   position: relative;
-  background: var(--paper);
   border-block: 1px solid var(--rule-faint);
 }
 .app-body {

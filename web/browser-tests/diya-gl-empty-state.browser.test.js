@@ -57,7 +57,7 @@ test.describe("DIYA-GL page — one decision on the card", () => {
       page.locator("#new-book-btn").evaluate((el) => getComputedStyle(el).backgroundColor),
     ]);
     expect(pickerBackground).not.toBe(newBookBackground);
-    expect(pickerBackground).toBe("rgb(21, 132, 132)");
+    expect(pickerBackground).toBe("rgb(44, 90, 160)");
 
     // The card is the drop zone and says so.
     await expect(page.locator(".empty-state #drop-hint")).toContainText("drop");
