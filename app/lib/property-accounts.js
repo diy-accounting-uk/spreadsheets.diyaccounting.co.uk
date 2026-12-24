@@ -69,6 +69,12 @@ const FOREIGN = {
         .filter(([, [, , field]]) => field.startsWith("expenses."))
         .map(([code, [name, welsh, field]]) => [Number(code) + 50, [`${name}, foreign property`, `${welsh}, eiddo tramor`, field]]),
     ),
+    // The income limit on one total is for UK property alone.
+    6558: [
+      "Property expenses (one total), foreign property",
+      "Treuliau eiddo (un cyfanswm), eiddo tramor",
+      "expenses.consolidatedExpenses",
+    ],
     6560: [
       "Replacing domestic items, foreign property",
       "Amnewid eitemau domestig, eiddo tramor",

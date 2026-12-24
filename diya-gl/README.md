@@ -398,11 +398,9 @@ line that names no property, a property the book does not list, or a UK property
 is a property with no HMRC property ID from 2026-27. The message names the entries and what to do.
 
 HMRC takes a property's expenses as single figures or as one total, and one kind for every entry.
-`oneTotalOfExpenses: true` adds the single expenses of each entry up to `consolidatedExpenses`. HMRC
-takes the total only when the foreign property income for the year is under £90,000: `oneTotal` says
-whether it is `offered`, with the `incomeForYear` and the `incomeLimit`, and asking for the total at or
-over the limit is refused. A period that holds both
-a total and single expenses is refused unless one total is asked for. The residential finance costs
+`oneTotalOfExpenses: true` adds the single expenses of each entry up to `consolidatedExpenses`. HMRC's
+£90,000 limit on the one total is for UK property alone, so `oneTotal` is always `offered` here, with the
+`incomeForYear` and an `incomeLimit` of null. A period that holds both a total and single expenses is refused unless one total is asked for. The residential finance costs
 stay beside the total, on their own.
 
 The residential finance costs brought forward from last year have no account, so the caller gives

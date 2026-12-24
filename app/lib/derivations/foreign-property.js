@@ -38,10 +38,6 @@ const INCOME_FIELDS = ["income.rentIncome.rentAmount", "income.premiumsOfLeaseGr
 export const FOREIGN_PERIOD_FIELDS = [...FOREIGN_PROPERTY_FIELDS.filter((field) => !isAnnual(field)), RESIDENTIAL_COST_BROUGHT_FORWARD];
 export const FOREIGN_ANNUAL_FIELDS = FOREIGN_PROPERTY_FIELDS.filter(isAnnual);
 
-// HMRC takes one total of expenses from a property business whose income for
-// the year is under this.
-export const ONE_TOTAL_INCOME_LIMIT = 90000;
-
 export const FOREIGN_PERIOD_LEFT_TO_PAGE = [
   {
     field: "income.foreignTaxCreditRelief",
@@ -242,22 +238,16 @@ const contributionOf = ({ line, field, amount, property }, entryKey, id) => ({
 const isExpense = (field) => field.startsWith("expenses.");
 const isSingleExpense = (field) => isExpense(field) && field !== ONE_TOTAL && field !== RESIDENTIAL_COST;
 
-// Whether every entry sends its expenses as one total. HMRC takes one kind
+// Whether every entry sends its expenses as one total. Any foreign income
+// allows it: "The turnover threshold does not apply to foreign property income"
+// (https://www.gov.uk/guidance/use-making-tax-digital-for-income-tax/create-digital-records). HMRC takes one kind
 // across all the entries, and either residential cost beside the total. The
 // single expenses add up to a total; a total cannot be split into them, so a
 // mix is answered only when the caller asks for the one total.
-function sendsOneTotal(postings, oneTotalOfExpenses, yearIncome) {
+function sendsOneTotal(postings, oneTotalOfExpenses) {
   const totals = postings.filter(({ field }) => field === ONE_TOTAL);
   const singles = postings.filter(({ field }) => isSingleExpense(field));
-  if (oneTotalOfExpenses) {
-    if (yearIncome >= ONE_TOTAL_INCOME_LIMIT) {
-      throw new Error(
-        `foreign property income for the year is ${yearIncome.toFixed(2)}, and HMRC takes one total of expenses only under ` +
-          `${ONE_TOTAL_INCOME_LIMIT.toFixed(2)}. Send each kind of expense on its own`,
-      );
-    }
-    return true;
-  }
+  if (oneTotalOfExpenses) return true;
   if (totals.length > 0 && singles.length > 0) {
     throw new Error(
       `the period holds one total of expenses (${listed(totals.map(({ line }) => line.entryNumber))}) and single expenses ` +
@@ -329,7 +319,7 @@ export function deriveForeignPropertyPeriod(
     ? postingsFrom(update.yearOpened).filter((posting) => posting.line.postingDate >= update.start || waits(posting))
     : inPeriod.filter((posting) => !waits(posting));
 
-  const sendOneTotal = sendsOneTotal(postings, oneTotalOfExpenses, yearIncome);
+  const sendOneTotal = sendsOneTotal(postings, oneTotalOfExpenses);
   const figures = new Map();
   const contributions = postings.map((posting) => {
     const id = resolver.entryIdOf(posting.property);
@@ -349,12 +339,6 @@ export function deriveForeignPropertyPeriod(
     { periodStartDate, periodEndDate },
   );
   if (postings.length === 0 && heldBack.length === 0) warnings.push("no posting on a foreign property account falls in the period");
-  if (sendOneTotal && yearIncome >= ONE_TOTAL_INCOME_LIMIT) {
-    warnings.push(
-      `foreign property income for the year is ${yearIncome.toFixed(2)}, and HMRC takes one total of expenses only under ` +
-        `${ONE_TOTAL_INCOME_LIMIT.toFixed(2)}: post the total to the account of each kind of expense`,
-    );
-  }
   if (heldBack.length > 0) {
     warnings.push(
       `the expenses of ${listed(heldBack.map(({ property }) => property.name))} go with the update that ends the year, ` +
@@ -367,7 +351,7 @@ export function deriveForeignPropertyPeriod(
     periodDates: { periodStartDate, periodEndDate },
     entryKey,
     entries: entriesFrom(figures, resolver, FOREIGN_PERIOD_FIELDS),
-    oneTotal: { offered: yearIncome < ONE_TOTAL_INCOME_LIMIT, incomeForYear: yearIncome, incomeLimit: ONE_TOTAL_INCOME_LIMIT },
+    oneTotal: { offered: true, incomeForYear: yearIncome, incomeLimit: null },
     fieldSlots: FOREIGN_PERIOD_FIELDS,
     omitted: omittedFrom(figures, FOREIGN_PERIOD_FIELDS),
     leftToPage: FOREIGN_PERIOD_LEFT_TO_PAGE,

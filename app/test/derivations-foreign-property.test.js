@@ -159,7 +159,7 @@ describe.each(MODELS)("deriveForeignPropertyPeriod, %s", (_name, { year, key, en
       taxYear,
       entryKey: key,
       periodDates: quarterOf(year),
-      oneTotal: { offered: true, incomeForYear: 2380.5, incomeLimit: 90000 },
+      oneTotal: { offered: true, incomeForYear: 2380.5, incomeLimit: null },
       warnings: [],
     });
     expect(answer.entries).toEqual(entries);
@@ -253,22 +253,13 @@ describe("one kind of expense for every entry", () => {
     expect(entries.map(({ expenses }) => expenses)).toEqual([{ consolidatedExpenses: 400 }, { consolidatedExpenses: 50 }]);
   });
 
-  test.each([
-    [89999.99, true],
-    [90000, false],
-  ])("a year's income of %d offers the total: %s", (income, offered) => {
+  test.each([89999.99, 90000, 250000])("a year's income of %d offers the total, because no limit goes for foreign property", (income) => {
     // The rent after the period counts, and the foreign tax does not.
     const lines = [rent(1000), rent(income - 1000, "2026-01-10"), sale("2025-05-05", "4153", 5000, "gite"), repair()];
-    expect(derive(2025, { lines }).oneTotal).toEqual({ offered, incomeForYear: income, incomeLimit: 90000 });
-    const asked = () => derive(2025, { lines, oneTotalOfExpenses: true });
-    if (offered) expect(asked().entries[1].expenses).toEqual({ consolidatedExpenses: 50 });
-    else expect(asked).toThrow(/is 90000\.00, and HMRC takes one total of expenses only under 90000\.00/);
-  });
-
-  test("a total already posted in a year at the limit is answered with a warning", () => {
-    const answer = derive(2025, { lines: [rent(90000), total()] });
-    expect(answer.entries[0].expenses).toEqual({ consolidatedExpenses: 400 });
-    expect(answer.warnings).toEqual([expect.stringMatching(/post the total to the account of each kind of expense/)]);
+    const answer = derive(2025, { lines, oneTotalOfExpenses: true });
+    expect(answer.oneTotal).toEqual({ offered: true, incomeForYear: income, incomeLimit: null });
+    expect(answer.entries[1].expenses).toEqual({ consolidatedExpenses: 50 });
+    expect(derive(2025, { lines: [...lines.slice(0, 2), total()] }).warnings).toEqual([]);
   });
 });
 

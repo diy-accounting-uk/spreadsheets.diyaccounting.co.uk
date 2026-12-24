@@ -79,8 +79,10 @@ const COST_BROUGHT_FORWARD = "expenses.residentialFinancialCostsCarriedForward";
 // is worked out apart from the profit, and beside no other expense.
 const TAKEN_BESIDE_ONE_TOTAL = ["expenses.residentialFinancialCost", COST_BROUGHT_FORWARD];
 
-// HMRC's service guide gives the one total to a landlord whose UK property
-// income for the year is under this; its API does not check it.
+// HMRC takes one total from a landlord with a "total UK property turnover of
+// less than £90,000", whatever the income from abroad
+// (https://www.gov.uk/guidance/use-making-tax-digital-for-income-tax/create-digital-records).
+// Its API does not check it.
 export const ONE_TOTAL_INCOME_LIMIT = 90000;
 
 // What the landlord receives for letting. Tax taken off the rent is no income.
