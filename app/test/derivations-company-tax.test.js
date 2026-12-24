@@ -124,7 +124,7 @@ describe("an asset sold in the year", () => {
     const answer = await deriveCompanyTax(
       company({ assets: [HELD_VAN, { ...VAN, assetID: "A-2", class: "plantMachinery", cost: 1000, acquiredDate: "2025-06-01" }] }),
       [TURNOVER, sell("2025-09-01", 1000, "A-1"), buy("2025-06-01", 1000, "A-2")],
-      { tradeCeased: true },
+      { tradeCeased: true, marketValues: { "A-2": 0 } },
     );
     const { capitalAllowances, boxes } = only(answer);
     // No annual investment allowance in the last period, so the £1,000 bought is in the pool.
@@ -136,6 +136,52 @@ describe("an asset sold in the year", () => {
       carriedForward: 0,
     });
     expect(boxes[705]).toBe(3000);
+  });
+
+  it("waits for what each asset still owned was worth when the trade ended, before a balancing allowance", async () => {
+    const press = {
+      ...HELD_VAN,
+      class: "plantMachinery",
+      description: "Press",
+      cost: 30000,
+      accumulatedDepreciation: 5000,
+      taxWrittenDownValue: 20000,
+    };
+    const book = company({ assets: [press] });
+    const asked = await deriveCompanyTax(book, [TURNOVER], { tradeCeased: true });
+    expect(asked.assetsToValue).toEqual([{ assetID: "A-1", description: "Press", cost: 30000 }]);
+    expect(only(asked).boxes[705]).toBeUndefined();
+    expect(only(asked).boxes[155]).toBe(100000);
+    expect(asked.poolsCarriedForward.mainPool).toBe(20000);
+
+    const settled = await deriveCompanyTax(book, [TURNOVER], { tradeCeased: true, marketValues: { "A-1": 15000 } });
+    expect(settled.assetsToValue).toEqual([]);
+    expect(only(settled).boxes).toMatchObject({ 155: 95000, 705: 5000 });
+    expect(settled.poolsCarriedForward.mainPool).toBe(0);
+
+    // Worth more than its pool, up to what it cost.
+    const above = await deriveCompanyTax(book, [TURNOVER], { tradeCeased: true, marketValues: { "A-1": 40000 } });
+    expect(only(above).boxes).toMatchObject({ 155: 110000, 710: 10000 });
+  });
+
+  it("settles one pool while the other waits, and refuses a value for an asset that is not owned", async () => {
+    const special = {
+      ...VAN,
+      assetID: "A-2",
+      cost: 9000,
+      accumulatedDepreciation: 0,
+      taxWrittenDownValue: 8000,
+      capitalAllowancePool: "special",
+    };
+    const book = company({ assets: [HELD_VAN, special] });
+    const lines = [TURNOVER, sell("2025-09-01", 1000, "A-1")];
+    const answer = await deriveCompanyTax(book, lines, { tradeCeased: true });
+    expect(answer.assetsToValue.map((asset) => asset.assetID)).toEqual(["A-2"]);
+    expect(only(answer).boxes).toMatchObject({ 705: 2000 });
+    expect(only(answer).boxes[695]).toBeUndefined();
+    await expect(deriveCompanyTax(book, lines, { tradeCeased: true, marketValues: { "A-1": 5 } })).rejects.toThrow("does not own");
+    await expect(deriveCompanyTax(book, lines, { marketValues: { "A-2": 5 } })).rejects.toThrow("tradeCeased");
+    await expect(deriveCompanyTax(book, lines, { tradeCeased: true, marketValues: { "A-2": -1 } })).rejects.toThrow("nil or more");
   });
 
   it("takes land out of the profit and leaves it out of the pools", async () => {

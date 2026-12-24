@@ -79,9 +79,29 @@ function pooledRows(book, lines, rows) {
   return rows
     .filter((row) => row.claimsAllowances)
     .map((row) => {
-      const asset = row.openingAsset ? bookAssetOf(row.openingAsset) : assetsByID.get(assetIDOfLine.get(row.entryNumber));
-      return { ...row, pool: asset?.capitalAllowancePool === "special" ? "specialRatePool" : "mainPool" };
+      const assetID = assetIDOfLine.get(row.entryNumber);
+      const asset = row.openingAsset ? bookAssetOf(row.openingAsset) : assetsByID.get(assetID);
+      return {
+        ...row,
+        pool: asset?.capitalAllowancePool === "special" ? "specialRatePool" : "mainPool",
+        assetID: asset?.assetID ?? row.leaseID ?? assetID ?? row.entryNumber,
+        description: asset?.description ?? row.description,
+      };
     });
+}
+
+// The assets the company still owns when the trade ends. Each comes off its
+// pool at its market value then (CAA 2001 s.61(1)(f) and the Table, item 7), up
+// to what it cost (s.62), and value is undefined until the caller gives it.
+function ownedWhenTheTradeEnds(rows, values) {
+  const owned = new Map();
+  for (const row of rows.filter((candidate) => !candidate.disposed && candidate.cost > 0)) {
+    const held = owned.get(row.assetID) ?? { assetID: row.assetID, description: row.description, pool: row.pool, cost: 0 };
+    owned.set(row.assetID, { ...held, cost: held.cost + row.cost, value: values[row.assetID] });
+  }
+  const unknown = Object.keys(values).filter((assetID) => !owned.has(assetID));
+  if (unknown.length > 0) throw new Error(`marketValues names ${unknown.join(", ")}, which the company does not own when the trade ends`);
+  return [...owned.values()];
 }
 
 // What a sale left in the accounts: the loss, or a gain as a negative one. A
@@ -94,12 +114,13 @@ const isTangibleSale = (row) => row.disposed && !row.noCapitalAllowance;
 const inPeriod = (day, period, { isFirst, isLast }) => (isFirst || day >= period.start) && (isLast || day <= period.end);
 
 // One pool's year (CAA 2001 s.55 and s.56): what the disposal receipts leave
-// of the pool writes down, or is a balancing allowance when the trade ends,
-// and receipts above the pool are a balancing charge.
-function poolMovement({ broughtForward, additions, disposalReceipts, writingDownPercent, ofYear, isFinal }) {
+// of the pool writes down, or is a balancing allowance when the trade ends and
+// every asset of the pool has come off it, and receipts above the pool are a
+// balancing charge.
+function poolMovement({ broughtForward, additions, disposalReceipts, writingDownPercent, ofYear, isFinal, isSettled }) {
   const left = broughtForward + additions - disposalReceipts;
   const balancingCharge = left < 0 ? -left : 0;
-  const balancingAllowance = left > 0 && isFinal ? left : 0;
+  const balancingAllowance = left > 0 && isFinal && isSettled ? left : 0;
   const writingDownAllowance = left > 0 && !isFinal ? (left * writingDownPercent * ofYear) / 100 : 0;
   return {
     broughtForward,
@@ -117,7 +138,7 @@ function poolMovement({ broughtForward, additions, disposalReceipts, writingDown
 // takes the special rate assets first, because what it leaves in that pool
 // writes down the more slowly.
 function capitalAllowancesOf(rows, period, rates, broughtForward, position) {
-  const { isFinal } = position;
+  const { isFinal, stillOwned } = position;
   const bought = rows.filter((row) => row.acquiredInYear && inPeriod(dateFromExcelSerial(row.purchasedOn), period, position));
   const sold = rows.filter((row) => row.disposed && inPeriod(dateFromExcelSerial(row.disposedOn), period, position));
   let limitLeft = isFinal ? 0 : ANNUAL_INVESTMENT_ALLOWANCE_LIMIT * period.ofYear;
@@ -132,16 +153,20 @@ function capitalAllowancesOf(rows, period, rates, broughtForward, position) {
     const allowance = Math.min(qualifying, limitLeft);
     limitLeft -= allowance;
     annualInvestmentAllowance += allowance;
+    const ownedInPool = isFinal ? stillOwned.filter((asset) => asset.pool === pool) : [];
+    const valued = ownedInPool.filter((asset) => asset.value !== undefined);
     const movement = poolMovement({
       broughtForward: broughtForward[pool],
       additions: sumOf(additions, (row) => row.cost) - allowance,
-      disposalReceipts: sumOf(
-        sold.filter((row) => row.pool === pool),
-        (row) => Math.min(row.disposalProceeds, row.cost),
-      ),
+      disposalReceipts:
+        sumOf(
+          sold.filter((row) => row.pool === pool),
+          (row) => Math.min(row.disposalProceeds, row.cost),
+        ) + sumOf(valued, (asset) => Math.min(asset.value, asset.cost)),
       writingDownPercent: rates[pool],
       ofYear: period.ofYear,
       isFinal,
+      isSettled: valued.length === ownedInPool.length,
     });
     pools[pool] = { annualInvestmentAllowance: allowance, ...movement };
   }
@@ -470,11 +495,12 @@ function workbookDifferencesOf(results, accounts, periods, figures, wholeYear, t
  * The Corporation Tax computation of a Company book.
  * @param {Object} book - parsed book.toml
  * @param {Array} lines - parsed lines.jsonl entries
- * @param {{lossesBroughtForward?: number, claimLossAgainstTotalProfits?: boolean, tradeCeased?: boolean,
+ * @param {{lossesBroughtForward?: number, claimLossAgainstTotalProfits?: boolean, tradeCeased?: boolean, marketValues?: Object<string, number>,
  *   associatedCompanies?: number, resources?: Object}} [params] - what a person answers and no book holds:
  *   lossesBroughtForward, the trading losses of earlier years, set against the trading profit;
  *   claimLossAgainstTotalProfits, a claim to set the period's trading loss against its other profits (CTA 2010
- *   s.37); tradeCeased, the trade ended in the last period; associatedCompanies, in place of the book's own
+ *   s.37); tradeCeased, the trade ended in the last period; marketValues, what each asset still owned was worth
+ *   when it did, by assetID; associatedCompanies, in place of the book's own
  *   count. resources is the loader the tax data reads through (defaults to reading app/)
  * @returns {Promise<Object>} { periodStart, periodEnd, accountingPeriods, tax, lossesCarriedForward, poolsCarriedForward,
  *   accounts, soldAboveCost, workbookDifferences }; diya-gl/README.md describes each
@@ -496,6 +522,17 @@ function lossesParam(value = 0) {
     throw new Error("lossesBroughtForward is the trading losses of earlier years, as an amount of nil or more");
   }
   return value;
+}
+
+function marketValuesParam(values = {}, tradeCeased) {
+  if (Object.keys(values).length > 0 && !tradeCeased)
+    throw new Error("marketValues is for a trade that has ended, so tradeCeased goes with it");
+  for (const [assetID, value] of Object.entries(values)) {
+    if (typeof value !== "number" || !Number.isFinite(value) || value < 0) {
+      throw new Error(`marketValues gives ${assetID} what is no amount of nil or more`);
+    }
+  }
+  return values;
 }
 
 function associatedCompaniesParam(value) {
@@ -523,6 +560,9 @@ export async function companyTaxFromResults(book, lines, taxData, results, param
   const allRows = ltdScheduleRows(book, taxData, scenario);
   const rows = pooledRows(book, lines, allRows);
   const specialRows = rows.filter((row) => row.pool === "specialRatePool");
+  const marketValues = marketValuesParam(params.marketValues, tradeCeased);
+  const stillOwned = tradeCeased ? ownedWhenTheTradeEnds(rows, marketValues) : [];
+  const toValue = stillOwned.filter((asset) => asset.value === undefined);
 
   const accounts = {
     // The sheet turns a credit round, so a nil can read as one below nil.
@@ -564,7 +604,7 @@ export async function companyTaxFromResults(book, lines, taxData, results, param
       taxData: periodTaxData,
       associatedCompanies,
       claimLossAgainstTotalProfits,
-      position: { isFirst: index === 0, isLast, isFinal: isLast && tradeCeased },
+      position: { isFirst: index === 0, isLast, isFinal: isLast && tradeCeased, stillOwned },
     });
     accountingPeriods.push(answer);
     carried = {
@@ -588,6 +628,7 @@ export async function companyTaxFromResults(book, lines, taxData, results, param
     lossesCarriedForward: pence(carried.losses),
     poolsCarriedForward: { mainPool: pence(carried.pools.mainPool), specialRatePool: pence(carried.pools.specialRatePool) },
     accounts: figures,
+    assetsToValue: toValue.map(({ assetID, description, cost }) => ({ assetID, description, cost: pence(cost) })),
     soldAboveCost: allRows
       .filter((row) => isTangibleSale(row) && row.disposalProceeds - row.cost >= HALF_PENNY)
       .map((row) => ({

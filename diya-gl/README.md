@@ -294,7 +294,8 @@ The parameters are what a person answers and no book holds. All are optional.
 |---|---|---|
 | `lossesBroughtForward` | 0 | Trading losses of earlier years, set against the trading profit (box 160) |
 | `claimLossAgainstTotalProfits` | `false` | A claim to set the period's trading loss against its other profits, such as interest (box 275) |
-| `tradeCeased` | `false` | The trade ended in the last period, so what is left in each pool is a balancing allowance |
+| `tradeCeased` | `false` | The trade ended in the last period, so what is left in each pool is a balancing allowance once every asset is sold or valued, and no trading loss goes on |
+| `marketValues` | none | With `tradeCeased`: what each asset still owned was worth when the trade ended, as `{ [assetID]: amount }` |
 | `associatedCompanies` | the book's own count | The number of associated companies that share the limits (box 326) |
 | `resources` | reads the package's files | The loader that the tax data reads through |
 
@@ -307,6 +308,7 @@ The answer:
 | `tax` | The Corporation Tax of all the periods |
 | `lossesCarriedForward`, `poolsCarriedForward` | What the next year starts with; the pools are `mainPool` and `specialRatePool` |
 | `accounts` | Each figure of the accounts that the tax reaches, as `{ workbook, amount, difference }`: `corporationTaxCharge`, `taxOnProfit`, `profitAfterTax`, `retainedProfitForTheYear`, `corporationTaxCreditor`, `creditorsWithinOneYear`, `netCurrentAssets`, `totalAssetsLessCurrentLiabilities`, `deferredTaxProvision`, `provisionsForLiabilities`, `netAssets`, `reserves`, `shareholdersFunds` |
+| `assetsToValue` | With `tradeCeased`: each asset still owned that `marketValues` gives no value for, as `{ assetID, description, cost }`. Its pool gives no balancing allowance until it has one |
 | `soldAboveCost` | Assets sold for more than they cost, as `{ description, cost, proceeds }`. A chargeable gain can arise on one, and this computation does not work it out |
 | `workbookDifferences` | Each figure that parts from the Company workbook's own, as `{ figure, workbook, amount, reason }`; empty when none does |
 
