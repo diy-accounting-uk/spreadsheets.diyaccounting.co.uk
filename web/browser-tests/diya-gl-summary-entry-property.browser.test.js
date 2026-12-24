@@ -132,7 +132,7 @@ for (const product of PRODUCTS) {
     await expect(page.locator("#summary-errors")).toHaveText("Flat in Porto: enter the ID that HMRC gave the property, with no spaces.");
     await page.locator("#summary-p2-hmrcPropertyId").fill("c0ffee01");
     await expect(figure(page, "1-profit")).toHaveText("£2,000.00", { timeout: 30_000 });
-    await page.getByLabel("£90,000 or more, or expenses by category").check();
+    await page.getByLabel("By category").check();
     await expect(page.locator("#summary-p1-other-0")).toHaveValue("1200");
     await page.locator("#summary-p2-repairs-0").fill("150");
     await expect(figure(page, "0-profit")).toHaveText("£3,800.00", { timeout: 30_000 });
@@ -286,7 +286,7 @@ for (const colorScheme of ["light", "dark"]) {
           async () => {
             await page.locator(`#summary-${first}income-0`).fill("125000.00");
             await page.locator(`#summary-${first}residential-0`).fill("50");
-            await page.getByLabel("£90,000 or more, or expenses by category").check();
+            await page.getByLabel(isUk ? "£90,000 or more, or expenses by category" : "By category").check();
             await page.locator(`[data-summary-split="${first}repairs"]`).click();
             await expect(figure(page, isUk ? "income" : "0-income")).toHaveText("£125,000.00", { timeout: 30_000 });
           },

@@ -23,7 +23,7 @@ let handoff;
 beforeAll(() => {
   const context = createContext({ TextEncoder, URLSearchParams, Intl, btoa });
   context.window = context;
-  for (const name of ["submit-handoff.js", "summary-entry.js", "summary-entry-itsa.js", "summary-entry-property.js"]) {
+  for (const name of ["line-vat.js", "submit-handoff.js", "summary-entry.js", "summary-entry-itsa.js", "summary-entry-property.js"]) {
     const file = resolve(process.cwd(), "web/diya-gl.co.uk/public", name);
     runInContext(readFileSync(file, "utf8"), context, { filename: file });
   }
@@ -219,6 +219,16 @@ describe("property abroad", () => {
     expect(entries).toEqual([{ countryCode: "FRA", income: { rentIncome: { rentAmount: 700 } } }]);
   });
 
+  it("takes one total of expenses whatever the income", async () => {
+    const form = await entryFor("foreign", "bst", newBook("bst"));
+    Object.assign(form.entry.model.properties[0], GITE);
+    form.type("p1-income", 0, "120000");
+    form.type("p1-expenses", 0, "9000");
+    const { errors, book, lines } = form.save();
+    expect(errors).toEqual([]);
+    expect(engine.deriveForeignPropertyPeriod(book, lines, YEAR_SO_FAR).entries[0].expenses).toEqual({ consolidatedExpenses: 9000 });
+  });
+
   it("offers each country once, by name", () => {
     const countries = plain(property.countryList());
     expect(new Set(countries.map((country) => country.code)).size).toBe(countries.length);
@@ -292,6 +302,27 @@ describe("a book the person already has", () => {
         1,
       ),
     ).toBeNull();
+  });
+
+  it("shows a VAT registered business its own lines without their VAT, as the update counts them", async () => {
+    const line = {
+      entryNumber: "OWN-1",
+      sourceJournalID: "purchases",
+      accountMainID: "6501",
+      amount: 120,
+      postingDate: "2026-05-01",
+      taxCode: "S",
+    };
+    for (const [vatRegistered, amount] of [
+      [true, 100],
+      [false, 120],
+    ]) {
+      const book = newBook("se", { property: ["uk"], vatRegistered });
+      const form = await entryFor("uk", "se", book, [line]);
+      const repairs = form.rows().find((row) => row.id === "repairs");
+      expect(form.entry.kind.heldAt(form.entry, repairs, 0)).toBe(amount);
+      expect(engine.deriveUkPropertyPeriod(book, [line], YEAR_SO_FAR).expenses.repairsAndMaintenance).toBe(amount);
+    }
   });
 });
 
