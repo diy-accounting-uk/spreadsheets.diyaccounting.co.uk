@@ -164,7 +164,7 @@ table.quarterly-table td {
   color: var(--hint);
 }
 
-@media (max-width: 899px) and (orientation: portrait) {
+@container app (width < 720px) {
   .comparison-figures {
     grid-template-columns: repeat(2, 1fr);
   }

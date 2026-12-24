@@ -469,7 +469,7 @@
 
   // A heading with a comparative: this year and last year as two rows under
   // one caption, so each figure keeps its own margin and the pair stacks at
-  // mobile portrait the way the financial-year groups do.
+  // the width of the cards the way the financial-year groups do.
   function twoYearHtml(snap, helpers, row, thisYear) {
     var priorValue = rawValue(snap, row.priorCell);
     var prior = {

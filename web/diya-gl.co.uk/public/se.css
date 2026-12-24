@@ -55,9 +55,9 @@
   margin-left: 0.3rem;
 }
 
-/* On a phone the month opens inside its card, and the journal switch runs
+/* Where the year is cards the month opens inside its card, and the journal switch runs
    edge to edge of that card so its rule reads as the card's own tab row. */
-@media (max-width: 899px) and (orientation: portrait) {
+@container app (width < 720px) {
   .month-card .journal-switch {
     margin-left: -0.85rem;
     margin-right: -0.85rem;

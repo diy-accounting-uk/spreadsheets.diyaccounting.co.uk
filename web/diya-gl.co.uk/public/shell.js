@@ -1903,7 +1903,7 @@
     yearState().entriesOpen = true;
     render();
     scrollViewToTop();
-    var month = isMobilePortrait()
+    var month = showsCards()
       ? els.viewRoot.querySelector('[data-month-card="' + key + '"] > .month-card-head')
       : els.viewRoot.querySelector('.year-row[data-month="' + key + '"]');
     if (month) month.focus();
@@ -3767,11 +3767,11 @@
           "</td>" +
           cells +
           "</tr>";
-        // Mobile portrait shows the month cards instead of this table and
+        // A narrow app shows the month cards instead of this table and
         // opens the detail inside the card, so only one copy of the
         // entries grid is ever in the document.
         var detailRow =
-          isOpen && !isMobilePortrait()
+          isOpen && !showsCards()
             ? '<tr class="month-detail-row"><td colspan="' + (cats.length + 1) + '">' + renderMonthDetail(m.key) + "</td></tr>"
             : "";
         return mainRow + detailRow;
@@ -4108,7 +4108,7 @@
   // journals a switch above the grid shows one journal at a time.
   function renderEntriesTables(entries, monthKey) {
     var journals = gridJournals();
-    var onPhone = isMobilePortrait();
+    var onPhone = showsCards();
     // A phone's own list: a line is its date, its name and its amount, and a press opens the rest.
     function lineList(journal) {
       return (
@@ -4133,17 +4133,17 @@
       return (
         '<table class="entries-table' +
         (entryColumns(journal.id).length > 6 ? " is-wide" : "") +
-        '" data-journal="' +
+        '" role="table" data-journal="' +
         esc(journal.id) +
         '"><caption>' +
         esc(journal.label) +
-        "</caption><thead><tr>" +
+        '</caption><thead role="rowgroup"><tr role="row">' +
         entryColumns(journal.id)
           .map(function (column) {
             return entryHeadCell(journal.id, column);
           })
           .join("") +
-        '<th class="entry-col-actions"><span class="sr-only">Add or remove</span></th></tr></thead><tbody>' +
+        '<th class="entry-col-actions" role="columnheader" data-col="actions"><span class="sr-only">Add or remove</span></th></tr></thead><tbody role="rowgroup">' +
         sortedEntries(entries[journal.id], journal.id)
           .map(function (r) {
             return entryRow(r, journal.id);
@@ -4218,13 +4218,14 @@
 
   function entryHeadCell(journal, column) {
     var className = "entry-col-" + column.id + (column.figure ? " entry-figure-head" : "");
-    if (!SORTS[column.id]) return '<th class="' + className + '">' + esc(column.head) + "</th>";
+    var place = '" role="columnheader" data-col="' + column.id + '"';
+    if (!SORTS[column.id]) return '<th class="' + className + place + ">" + esc(column.head) + "</th>";
     var sort = sortOf(journal);
     var order = sort.column !== column.id ? "" : ' aria-sort="' + (sort.descending ? "descending" : "ascending") + '"';
     return (
       '<th class="' +
       className +
-      '"' +
+      place +
       order +
       '><button type="button" class="entry-sort" data-sort-lines="' +
       column.id +
@@ -4364,7 +4365,7 @@
     year.search = "";
     year.sheet = null;
     if (isInGrid) year.journal = journalId;
-    if (isInGrid && isMobilePortrait()) {
+    if (isInGrid && showsCards()) {
       year.sheet = { monthKey: monthKey, journal: journalId, key: key };
       state.focusAfterSheet = ".line-sheet";
     }
@@ -4383,7 +4384,7 @@
       Array.prototype.forEach.call(found.querySelectorAll("[data-found-line]"), function (press) {
         press.addEventListener("click", function () {
           var journal = press.getAttribute("data-found-journal");
-          var field = isMobilePortrait() ? null : "name";
+          var field = showsCards() ? null : "name";
           // A fare stands on its own card, which has no name box.
           if (journalById(journal).entriesGrid === false) field = "amount";
           openLine(press.getAttribute("data-found-month"), journal, press.getAttribute("data-found-line"), field);
@@ -4585,7 +4586,7 @@
   // empty one. The sheet holds the boxes that the grid holds on a wide screen, one to a row.
   function renderLineSheet(view) {
     var year = yearState();
-    var entries = view.id === "year" && isMobilePortrait() && year.entriesOpen && state.openMonth && SNAPSHOT.entries[state.openMonth];
+    var entries = view.id === "year" && showsCards() && year.entriesOpen && state.openMonth && SNAPSHOT.entries[state.openMonth];
     if (!entries) {
       year.sheet = null;
       return "";
@@ -4946,7 +4947,7 @@
   function entryRow(r, journal) {
     var isPair = r.reverses || r.reversedBy;
     return (
-      '<tr class="entry-row' +
+      '<tr role="row" class="entry-row' +
       (r.posted ? "" : " is-unposted") +
       (isPair ? " is-reversal-pair" : "") +
       '" data-entry="' +
@@ -4954,13 +4955,18 @@
       '">' +
       entryColumns(journal)
         .map(function (column) {
-          return entryCell(r, journal, column);
+          return inColumn(entryCell(r, journal, column), column.id);
         })
         .join("") +
-      entryActionsCell(r) +
+      inColumn(entryActionsCell(r), "actions") +
       "</tr>" +
       (isOpenToEdits(r) && isPayrollJournal(journal) ? payslipChangeRow(r, entryColumns(journal).length + 1) : "")
     );
+  }
+
+  // A cell of the entries table with its role and its column, which the narrow layout places it by.
+  function inColumn(cell, columnId) {
+    return cell.replace("<td", '<td role="cell" data-col="' + columnId + '"');
   }
 
   // A line takes a change where it stands unless it shares its number with another, a reversal
@@ -5353,9 +5359,9 @@
         .join("") +
       "</select></label>";
     return (
-      '<tr class="entry-payslip-row" data-payslip-entry="' +
+      '<tr role="row" class="entry-payslip-row" data-payslip-entry="' +
       esc(r.entryNumber) +
-      '"><td colspan="' +
+      '"><td role="cell" colspan="' +
       columnCount +
       '"><details class="entry-add-payrun entry-payslip"><summary>Change payslip ' +
       esc(r.entryNumber) +
@@ -5463,7 +5469,7 @@
         });
       });
       return (
-        '<tr><td colspan="' +
+        '<tr role="row"><td role="cell" colspan="' +
         (stacked ? 2 : columns.length + 1) +
         '"><details class="entry-add-payrun"' +
         (anyDrafted ? " open" : "") +
@@ -5513,15 +5519,14 @@
       esc(journal) +
       '" data-add-month="' +
       esc(monthKey) +
-      '"><tr>' +
+      '" role="rowgroup"><tr role="row">' +
       columns
         .map(function (column) {
-          return "<td" + (column.figure ? ' class="entry-amount"' : "") + ">" + box(column) + "</td>";
+          return inColumn("<td" + (column.figure ? ' class="entry-amount"' : "") + ">" + box(column) + "</td>", column.id);
         })
         .join("") +
-      '<td class="entry-actions">' +
-      addButton +
-      "</td></tr>" +
+      inColumn('<td class="entry-actions">' + addButton + "</td>", "actions") +
+      "</tr>" +
       payRunRow() +
       "</tfoot>"
     );
@@ -5540,7 +5545,7 @@
   // month's summary and its entries -- the same grid, the same commit
   // route, no navigation away from the list.
   function renderMonthCards() {
-    var portrait = isMobilePortrait();
+    var portrait = showsCards();
     var card = active.yearTable.card;
     var basis = bookIsVatRegistered() ? '<span class="col-basis">, net</span>' : "";
     return (
@@ -5623,8 +5628,21 @@
     );
   }
 
-  function isMobilePortrait() {
-    return window.matchMedia("(max-width: 899px) and (orientation: portrait)").matches;
+  // Whether the year is month cards and not one table. The width is the app's own, which under
+  // Submit is less than the window's, and diya-gl.css draws the line at the same place. The app
+  // has no width while Submit's signed-out panel stands in its place.
+  var CARDS_UNDER = 720;
+
+  function showsCards() {
+    var width = els.app.getBoundingClientRect().width || document.documentElement.clientWidth;
+    return width < CARDS_UNDER;
+  }
+
+  // What stands outside the app has no width of the app to read, so the page carries a mark.
+  function markCards() {
+    var asCards = showsCards();
+    document.documentElement.classList.toggle("shows-cards", asCards);
+    return asCards;
   }
 
   function bindYearView() {
@@ -7308,16 +7326,16 @@
       else undoLastEdit();
     });
 
-    // Only an open book's views have a phone-portrait layout, so a resize redraws the page only
-    // when a book is open and the resize crosses that line. A redraw empties a form being filled
-    // in, and a phone's on-screen keyboard resizes the window as it opens.
-    var drawnPortrait = isMobilePortrait();
-    window.addEventListener("resize", function () {
-      var portrait = isMobilePortrait();
-      if (portrait === drawnPortrait) return;
-      drawnPortrait = portrait;
+    // Only an open book's views have a layout of cards, so a new width redraws the page only when a
+    // book is open and the width crosses that line. A redraw empties a form being filled in, and a
+    // phone's on-screen keyboard resizes the window as it opens.
+    var drawnAsCards = markCards();
+    new ResizeObserver(function () {
+      var asCards = markCards();
+      if (asCards === drawnAsCards) return;
+      drawnAsCards = asCards;
       if (state.loaded) render();
-    });
+    }).observe(els.app);
 
     // A form view draws its cards after its layout arrives, so a card can
     // start to scroll after render() has returned.
@@ -8244,7 +8262,7 @@
     showToast: showToast,
     render: render,
     viewState: viewState,
-    isMobilePortrait: isMobilePortrait,
+    showsCards: showsCards,
     form: form,
     field: field,
     readOnlyField: readOnlyField,
