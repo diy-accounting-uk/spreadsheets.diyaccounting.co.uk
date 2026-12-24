@@ -386,7 +386,7 @@ from a pinned version of this package and does not build the bundle itself:
 
 - `diya-gl-engine.js`, the engine as one ES module, with the schema validators compiled in.
 - `diya-gl-validators.js`, the same validators as a module of their own: `validateBookV2` to
-  `validateBookV4` and `validateLinesV2` to `validateLinesV4`, each checking one book or one line.
+  `validateBookV5` and `validateLinesV2` to `validateLinesV5`, each checking one book or one line.
 - `assets/data/`, the tax year, form layout and filing data the engine reads.
 - `schema/`, the published book and lines schemas.
 
@@ -455,6 +455,13 @@ The published schemas allow no field they do not name, so a version of this pack
   `income.rentARoom.rentsReceived`. Versions 1.2.122 and earlier refuse a book that holds any of these.
 - `consolidatedExpenses` (in `tax.selfEmployment`): whether the business sends its self-employment expenses to HMRC as
   one total, which needs a turnover under the VAT registration threshold. Versions 1.2.122 and earlier refuse a book that holds it.
+
+## Reading format version 5
+
+`diya-gl/5` is `diya-gl/4` with each account named by a long code in place of its four-digit number: `trade-debtors` for a
+company's 1300, `fuel` for a taxi driver's 5100. A long code means the same thing on every chart. This version reads a
+`diya-gl/5` book, gives its accounts their numbers and marks it `diya-gl/4`; it writes `diya-gl/4`. A book in a later format is
+refused with a message that names the format and the latest one this version reads.
 
 ## Format version 4, journal entries and reversal
 

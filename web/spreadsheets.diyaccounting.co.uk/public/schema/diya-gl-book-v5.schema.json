@@ -1,0 +1,2669 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spreadsheets.diyaccounting.co.uk/schema/diya-gl-book-v5.schema.json",
+  "$comment": "SPDX-License-Identifier: Apache-2.0. Copyright (C) 2006-2026 DIY Accounting Limited. Field names adapted from the XBRL International Global Ledger Taxonomy Framework 2015; see http://www.xbrl.org/int/gl/2015-03-25/gl-framework-REC-2015-03-25.html. Source: https://github.com/diy-accounting-uk/spreadsheets.diyaccounting.co.uk",
+  "title": "DIY Accounting GL-aligned Book Configuration (v5)",
+  "description": "Schema for book.toml after parsing. Field names adapted from XBRL Global Ledger Taxonomy Framework 2015 (gl-cor, gl-bus, gl-taf modules). Validates the output of @iarna/toml or similar TOML parsers. Reference: http://www.xbrl.org/int/gl/2015-03-25/gl-framework-REC-2015-03-25.html. v2 adds the tables a book needs to state opening balances, stock, debtors, creditors, the fixed asset register, hire purchase agreements, dividends, the register of members and registered charges. v3 adds each account's class, summary concept and Welsh label, the register of filings made from the book and the bank statement balances. v4 is the format diya-gl/4, whose lines may name the day an accrual or prepayment reverses and carry the pay-run fields; its employees register adds the fields a Full Payment Submission needs, the employee's identity among them, the book adds the register of Employer Payment Summaries, and the opening balances add pension contributions due. v5 is the format diya-gl/5: v4 with each account named by a long code, such as \"trade-debtors\", in place of its four-digit number.",
+  "type": "object",
+  "required": ["documentInfo", "entityInformation", "accounts"],
+  "additionalProperties": false,
+  "properties": {
+    "documentInfo": {
+      "type": "object",
+      "description": "gl-cor:documentInfo \u2014 Metadata about this DIYA-GL book",
+      "required": ["entriesType", "periodCoveredStart", "periodCoveredEnd", "defaultCurrency"],
+      "additionalProperties": false,
+      "properties": {
+        "entriesType": {
+          "type": "string",
+          "enum": [
+            "journal",
+            "entries",
+            "account",
+            "balance",
+            "trial_balance",
+            "assets",
+            "tax_tables",
+            "versioning",
+            "master_file",
+            "trade_documents",
+            "profile_compliant",
+            "other"
+          ],
+          "description": "gl-cor:entriesType \u2014 What kind of data this book contains. Enumeration from GL 2015 specification."
+        },
+        "language": {
+          "type": "string",
+          "pattern": "^[a-z]{2}$",
+          "default": "en",
+          "description": "gl-cor:language \u2014 ISO 639-1 language code"
+        },
+        "creationDate": {
+          "type": "string",
+          "format": "date",
+          "description": "gl-cor:creationDate \u2014 When this book file was created (ISO 8601)"
+        },
+        "periodCoveredStart": {
+          "type": "string",
+          "format": "date",
+          "description": "gl-cor:periodCoveredStart \u2014 First day of the accounting period (ISO 8601)"
+        },
+        "periodCoveredEnd": {
+          "type": "string",
+          "format": "date",
+          "description": "gl-cor:periodCoveredEnd \u2014 Last day of the accounting period (ISO 8601)"
+        },
+        "defaultCurrency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$",
+          "default": "GBP",
+          "description": "gl-muc:defaultCurrency \u2014 ISO 4217 currency code"
+        },
+        "entriesComment": {
+          "type": "string",
+          "description": "gl-cor:entriesComment \u2014 Free text note about this book"
+        },
+        "diya-gl:vatStaggerGroup": {
+          "type": "integer",
+          "enum": [1, 2, 3],
+          "description": "diya-gl: extension \u2014 Which of HMRC's three VAT stagger groups this business's quarters fall on. Group 1 ends Mar/Jun/Sep/Dec, group 2 Apr/Jul/Oct/Jan, group 3 May/Aug/Nov/Feb."
+        },
+        "diya-gl:payrollYearStart": {
+          "type": "string",
+          "format": "date",
+          "description": "diya-gl: extension \u2014 The first day of the payroll calendar the Payslips workbook builds, when it differs from periodCoveredStart."
+        },
+        "diya-gl:formatVersion": {
+          "type": "string",
+          "const": "diya-gl/5",
+          "description": "diya-gl: extension \u2014 The diya-gl format name and version this file is written as. A book this schema validates says \"diya-gl/5\"."
+        },
+        "diya-gl:engineVersion": {
+          "type": "string",
+          "description": "diya-gl: extension \u2014 The npm package version and commit of the engine that wrote this file, e.g. \"1.0.0+3f2a1b9c4d7e\"."
+        },
+        "diya-gl:taxDataHash": {
+          "type": "string",
+          "description": "diya-gl: extension \u2014 A hash over every app/data/*.toml tax-year file, naming which rates this file's figures were calculated from."
+        },
+        "diya-gl:templateHash": {
+          "type": "string",
+          "description": "diya-gl: extension \u2014 A hash over this product's own Excel template files, naming which workbook this file reproduces."
+        },
+        "diya-gl:templateScorecard": {
+          "type": "string",
+          "description": "diya-gl: extension \u2014 The published reconciliation check counts for this product's template, e.g. \"132 passed, 0 warnings, 0 failed\"."
+        },
+        "diya-gl:reconciledCommit": {
+          "type": "string",
+          "description": "diya-gl: extension \u2014 The commit whose CI reconciliation run last passed for this product, the proof this file's figures rest on."
+        }
+      }
+    },
+    "entityInformation": {
+      "type": "object",
+      "description": "gl-cor:entityInformation + gl-bus:organizationIdentifiers \u2014 Who this book belongs to",
+      "required": ["organizationIdentifier"],
+      "additionalProperties": false,
+      "properties": {
+        "organizationIdentifier": {
+          "type": "string",
+          "description": "gl-bus:organizationIdentifier \u2014 Trading name or legal entity name"
+        },
+        "organizationDescription": {
+          "type": "string",
+          "description": "gl-bus:organizationDescription \u2014 Nature of the business"
+        },
+        "organizationAddressLine": {
+          "type": "string",
+          "description": "gl-bus:organizationAddressStreet \u2014 Registered or trading address, first line"
+        },
+        "organizationTown": {
+          "type": "string",
+          "description": "gl-bus:organizationAddressCity \u2014 Registered or trading address town/city"
+        },
+        "organizationPostcode": {
+          "type": "string",
+          "description": "gl-bus:organizationAddressZipOrPostalCode \u2014 Registered or trading address postcode"
+        },
+        "organizationTelephone": {
+          "type": "string",
+          "description": "gl-bus:entityPhoneNumber \u2014 Contact telephone number"
+        },
+        "taxRegistrationNumber": {
+          "type": "string",
+          "description": "diya-gl: extension \u2014 HMRC Unique Taxpayer Reference (UTR)"
+        },
+        "taxAuthorityIdentifier": {
+          "type": "string",
+          "default": "HMRC",
+          "description": "gl-cor:taxAuthority \u2014 Tax authority identifier"
+        },
+        "diya-gl:product": {
+          "type": "string",
+          "enum": ["BasicSoleTrader", "SelfEmployed", "TaxiDriver", "Company", "Payslip05"],
+          "description": "diya-gl: extension \u2014 DIY Accounting product identifier. Determines which schema subset is active."
+        },
+        "diya-gl:businessStructure": {
+          "type": "string",
+          "enum": ["soleTrader", "partnership", "llp"],
+          "description": "diya-gl: extension \u2014 A Self Employed book's business: a sole trader (the default when absent), a partnership or a limited liability partnership. A partnership or LLP book keeps the partners[] register."
+        },
+        "diya-gl:accountsFramework": {
+          "type": "string",
+          "enum": ["frs105", "frs102-section-1a"],
+          "description": "diya-gl: extension \u2014 A Company book's accounts framework: frs105 (the micro-entity standard, the default when absent) or frs102-section-1a. Deferred tax is recognised under FRS 102 Section 1A only."
+        },
+        "diya-gl:vatRegistered": {
+          "type": "boolean",
+          "default": false,
+          "description": "diya-gl: extension \u2014 Whether the business is VAT registered"
+        },
+        "diya-gl:vatFlatRateScheme": {
+          "type": "boolean",
+          "default": false,
+          "description": "diya-gl: extension \u2014 Whether the business uses the VAT Flat Rate Scheme (VAT Notice 733): its VAT return pays diya-gl:vatFlatRatePercent of the VAT-inclusive turnover in box 1, and box 4 reclaims only capital expenditure goods of \u00a32,000 or more including VAT"
+        },
+        "diya-gl:vatFlatRatePercent": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 16.5,
+          "description": "diya-gl: extension \u2014 The flat rate percentage the business applies to its VAT-inclusive turnover, such as 12.5 for 12.5%, after any first-year 1% discount (VAT Notice 733 paragraphs 4.4 and 4.7); 16.5 for a limited cost trader"
+        },
+        "diya-gl:vatFlatRatePeriods": {
+          "type": "array",
+          "minItems": 2,
+          "description": "diya-gl: extension \u2014 The flat rate percentage from each day it changes, for a business that joins or leaves the VAT Flat Rate Scheme in the period or whose first-year 1% discount ends in it. It stands in place of diya-gl:vatFlatRatePercent, which states a percentage that holds for the whole period. Versions 1.2.121 and earlier of the diya-gl package refuse a book that holds this field",
+          "items": {
+            "type": "object",
+            "required": ["from", "percent"],
+            "additionalProperties": false,
+            "properties": {
+              "from": { "type": "string", "format": "date", "description": "The first day the percentage applies" },
+              "percent": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 16.5,
+                "description": "The flat rate percentage from that day; 0 while the business is not on the scheme"
+              }
+            }
+          }
+        },
+        "diya-gl:basisOfAccounting": {
+          "type": "string",
+          "enum": ["cash", "accrual"],
+          "default": "cash",
+          "description": "diya-gl: extension \u2014 Accounting basis. Cash for sole traders, accrual for companies."
+        },
+        "diya-gl:nino": {
+          "type": "string",
+          "pattern": "^([A-Z]{2}[0-9]{6}[A-D])?$",
+          "description": "diya-gl: extension \u2014 National Insurance Number (format: AB123456C)"
+        },
+        "diya-gl:vatNumber": {
+          "type": "string",
+          "pattern": "^([0-9]{9})?$",
+          "description": "diya-gl: extension \u2014 VAT registration number (9 digits)"
+        },
+        "diya-gl:companyNumber": {
+          "type": "string",
+          "pattern": "^([0-9]{8}|[A-Z]{2}[0-9]{6})?$",
+          "description": "diya-gl: extension \u2014 Companies House number (8 digits, or two letters and six digits for a Scottish or Northern Ireland company; Company Accounts only)"
+        },
+        "diya-gl:cisRegistered": {
+          "type": "boolean",
+          "default": false,
+          "description": "diya-gl: extension \u2014 Whether the business is registered under the Construction Industry Scheme (CIS)"
+        },
+        "diya-gl:companiesHouseName": {
+          "type": "string",
+          "description": "diya-gl: extension \u2014 The first director's name as filed at Companies House, for the directors' report and CT600 (Company Accounts only)."
+        },
+        "diya-gl:mileageBasis": {
+          "type": "string",
+          "enum": ["actual", "mileage"],
+          "description": "diya-gl: extension \u2014 Whether the Taxi Driver return claims actual vehicle costs or the HMRC mileage allowance. Where absent, the calculator compares both and claims the higher, matching the shipped workbook's own comparison."
+        }
+      }
+    },
+    "directors": {
+      "type": "array",
+      "description": "diya-gl: extension \u2014 Company directors and their shareholdings (Company Accounts only). Used to populate Companysecretary.xlsx sheets.",
+      "items": {
+        "type": "object",
+        "required": ["name", "role"],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Director's full name"
+          },
+          "role": {
+            "type": "string",
+            "description": "Role title (e.g. Managing Director, Company Secretary, Non-Executive Director)"
+          },
+          "shares": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Number of shares held"
+          },
+          "appointed": {
+            "type": "string",
+            "format": "date",
+            "description": "Date of appointment (ISO 8601)"
+          },
+          "resigned": {
+            "type": "string",
+            "format": "date",
+            "description": "Date of resignation if applicable (ISO 8601)"
+          }
+        }
+      }
+    },
+    "employees": {
+      "type": "array",
+      "description": "diya-gl: extension \u2014 Employees on payroll. Used to populate Payslips.xlsx. Includes directors paid via PAYE.",
+      "items": {
+        "type": "object",
+        "required": ["employeeID", "name", "grossPay", "payFrequency", "taxCode"],
+        "additionalProperties": false,
+        "properties": {
+          "employeeID": {
+            "type": "string",
+            "description": "Unique employee identifier (matches diya-gl:employeeID in lines)"
+          },
+          "name": {
+            "type": "string",
+            "description": "Employee's full name"
+          },
+          "role": {
+            "type": "string",
+            "description": "Job title"
+          },
+          "grossPay": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Gross pay per period (monthly or weekly amount)"
+          },
+          "payFrequency": {
+            "type": "string",
+            "enum": ["weekly", "fortnightly", "four-weekly", "monthly"],
+            "description": "Pay frequency"
+          },
+          "taxCode": {
+            "type": "string",
+            "description": "HMRC tax code (e.g. 1257L)"
+          },
+          "niCategory": {
+            "type": "string",
+            "pattern": "^[A-Z]$",
+            "default": "A",
+            "description": "NI category letter (A=standard, C=over state pension age, H=apprentice under 25, M=under 21)"
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date",
+            "description": "Employment start date (ISO 8601)"
+          },
+          "isDirector": {
+            "type": "boolean",
+            "default": false,
+            "description": "Whether this employee is also a company director"
+          },
+          "nationalInsuranceNumber": {
+            "type": "string",
+            "pattern": "^(?!BG|GB|KN|NK|NT|TN|ZZ)[A-CEGHJ-PR-TW-Z][A-CEGHJ-NPR-TW-Z][0-9]{6}[A-D]$",
+            "description": "The employee's National Insurance number, as HMRC issues it: two prefix letters, six digits and a suffix letter A to D, with no spaces (format: AB123456C). The first letter is not D, F, I, Q, U or V, the second is not D, F, I, O, Q, U or V, and the prefixes BG, GB, KN, NK, NT, TN and ZZ are not allocated"
+          },
+          "dateOfBirth": {
+            "type": "string",
+            "format": "date",
+            "description": "The employee's date of birth (ISO 8601)"
+          },
+          "address": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["lines"],
+            "description": "The employee's home address, as a Full Payment Submission carries it",
+            "properties": {
+              "lines": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 4,
+                "items": { "type": "string", "minLength": 1, "maxLength": 35 },
+                "description": "One to four address lines, each up to 35 characters"
+              },
+              "postcode": {
+                "type": "string",
+                "pattern": "^[A-Z]{1,2}[0-9][0-9A-Z]? [0-9][A-Z]{2}$",
+                "description": "The UK postcode, upper case with one space (format: SW1A 1AA)"
+              },
+              "country": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The country, for an address outside the UK"
+              }
+            }
+          },
+          "gender": {
+            "type": "string",
+            "enum": ["M", "F"],
+            "description": "The gender HMRC holds for the employee, as a Full Payment Submission reports it: M or F"
+          },
+          "leavingDate": {
+            "type": "string",
+            "format": "date",
+            "description": "The last day of employment (ISO 8601). The FPS carries it with the final payment, or in the first FPS of the next tax year when the employee leaves on or after 6 April"
+          },
+          "studentLoanPlan": {
+            "type": "string",
+            "enum": ["1", "2", "4", "5"],
+            "description": "The student loan plan on HMRC's SL1 start notice; absent when no student loan is repaid"
+          },
+          "postgraduateLoan": {
+            "type": "boolean",
+            "description": "Whether a PGL1 postgraduate loan start notice was received"
+          },
+          "pension": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["scheme", "basis"],
+            "description": "The workplace pension scheme the employee is a member of",
+            "properties": {
+              "scheme": { "type": "string", "minLength": 1, "description": "The scheme's name" },
+              "reference": { "type": "string", "description": "The employer's reference with the scheme" },
+              "basis": {
+                "type": "string",
+                "enum": ["net-pay", "relief-at-source"],
+                "description": "Whether the employee's contribution comes off before tax (net pay) or after (relief at source)"
+              },
+              "joined": { "type": "string", "format": "date", "description": "The day the employee joined the scheme" },
+              "left": { "type": "string", "format": "date", "description": "The day the employee left the scheme" }
+            }
+          },
+          "directorNIMethod": {
+            "type": "string",
+            "enum": ["AN", "AL"],
+            "description": "A director's National Insurance method: AN the annual earnings period, AL the alternative arrangement"
+          },
+          "directorAppointed": {
+            "type": "string",
+            "format": "date",
+            "description": "The day a director was appointed, from which a director's pro rata earnings period counts"
+          },
+          "hoursBand": {
+            "type": "string",
+            "enum": ["A", "B", "C", "D", "E"],
+            "description": "HMRC's band for the hours the employee normally works"
+          },
+          "irregularPayment": {
+            "type": "boolean",
+            "description": "The FPS irregular payment pattern indicator"
+          },
+          "starterDeclaration": {
+            "type": "string",
+            "enum": ["A", "B", "C"],
+            "description": "The starter checklist statement, for the employee's first FPS"
+          },
+          "taxYearToDate": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["taxYear"],
+            "description": "The employee's figures for the tax year the book opens in, up to the day before the book's period starts",
+            "properties": {
+              "taxYear": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}$", "description": "The tax year, such as 2027-28" },
+              "taxablePay": { "type": "number", "minimum": 0, "description": "Year to date: taxable pay" },
+              "incomeTax": { "type": "number", "minimum": 0, "description": "Year to date: income tax" },
+              "employeeNI": { "type": "number", "minimum": 0, "description": "Year to date: employee NI" },
+              "employerNI": { "type": "number", "minimum": 0, "description": "Year to date: employer NI" },
+              "studentLoan": { "type": "number", "minimum": 0, "description": "Year to date: student loan repayments" },
+              "postgraduateLoan": { "type": "number", "minimum": 0, "description": "Year to date: postgraduate loan repayments" },
+              "pensionNetPay": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Year to date: pension contributions under net pay arrangements"
+              },
+              "pensionNotNetPay": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Year to date: pension contributions not under net pay arrangements"
+              },
+              "payrolledBenefits": { "type": "number", "minimum": 0, "description": "Year to date: benefits taxed through payroll" },
+              "statutoryMaternityPay": { "type": "number", "minimum": 0, "description": "Year to date: statutory maternity pay" },
+              "statutoryPaternityPay": { "type": "number", "minimum": 0, "description": "Year to date: statutory paternity pay" },
+              "statutorySharedParentalPay": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Year to date: statutory shared parental pay"
+              },
+              "statutoryAdoptionPay": { "type": "number", "minimum": 0, "description": "Year to date: statutory adoption pay" },
+              "statutoryParentalBereavementPay": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Year to date: statutory parental bereavement pay"
+              },
+              "statutoryNeonatalCarePay": { "type": "number", "minimum": 0, "description": "Year to date: statutory neonatal care pay" }
+            }
+          },
+          "benefitsInKind": {
+            "type": "array",
+            "description": "diya-gl: extension \u2014 Benefits in kind provided to the employee and not taxed through payroll, the figures of the P11D. From 6 April 2027 benefits are reported through payroll, so 2026-27 is the last tax year an entry here is filed for",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["taxYear", "section", "description"],
+              "anyOf": [{ "required": ["cost"] }, { "required": ["cashEquivalent"] }],
+              "properties": {
+                "taxYear": {
+                  "type": "string",
+                  "pattern": "^[0-9]{4}-[0-9]{2}$",
+                  "description": "The tax year the benefit was provided in, such as 2026-27"
+                },
+                "section": {
+                  "type": "string",
+                  "enum": ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N"],
+                  "description": "The P11D section: A assets transferred, B payments made on behalf of the employee, C vouchers and credit cards, D living accommodation, E mileage allowance, F cars and car fuel, G vans and van fuel, H loans, I private medical, J relocation, K services supplied, L assets placed at the employee's disposal, M other items, N expenses payments"
+                },
+                "description": { "type": "string", "description": "What the benefit is" },
+                "cost": { "type": "number", "minimum": 0, "description": "Cost to the employer" },
+                "amountMadeGood": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "Amount the employee made good or from which tax was deducted"
+                },
+                "cashEquivalent": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "The cash equivalent the section's rules give, such as a car's list price times its percentage; without it the cash equivalent is cost less amount made good"
+                },
+                "class1A": {
+                  "type": "boolean",
+                  "description": "Whether the benefit is liable to Class 1A NI; without it, as its section is (B, C, E and N are not)"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "employerPaymentSummaries": {
+      "type": "array",
+      "description": "diya-gl: extension \u2014 Each Employer Payment Summary sent to HMRC, in tax month order. Amounts are year to date, as HMRC's fields are; a posting takes the increase over the previous summary of the same tax year.",
+      "items": {
+        "type": "object",
+        "required": ["taxYear", "taxMonth"],
+        "additionalProperties": false,
+        "properties": {
+          "taxYear": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}$", "description": "The tax year, such as 2026-27" },
+          "taxMonth": { "type": "integer", "minimum": 1, "maximum": 12, "description": "The tax month the summary is for" },
+          "statutoryPayRecovered": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "The statutory pay reclaimed so far in the tax year, by kind",
+            "properties": {
+              "smp": { "$ref": "#/$defs/statutoryPayReclaim", "description": "Reclaimed statutory maternity pay" },
+              "spp": { "$ref": "#/$defs/statutoryPayReclaim", "description": "Reclaimed statutory paternity pay" },
+              "shpp": { "$ref": "#/$defs/statutoryPayReclaim", "description": "Reclaimed statutory shared parental pay" },
+              "sap": { "$ref": "#/$defs/statutoryPayReclaim", "description": "Reclaimed statutory adoption pay" },
+              "spbp": { "$ref": "#/$defs/statutoryPayReclaim", "description": "Reclaimed statutory parental bereavement pay" },
+              "sncp": { "$ref": "#/$defs/statutoryPayReclaim", "description": "Reclaimed statutory neonatal care pay" }
+            }
+          },
+          "smallEmployersRelief": {
+            "type": "boolean",
+            "description": "Class 1 NI for the last complete tax year was 45,000 pounds or less, so statutory pay is recovered at 109%; otherwise 92%"
+          },
+          "employmentAllowance": {
+            "type": "boolean",
+            "description": "This summary claims the Employment Allowance for the tax year"
+          },
+          "employmentAllowanceUsedBroughtForward": {
+            "type": "number",
+            "minimum": 0,
+            "description": "The allowance already set against employer NI in the tax year before the book opens; it sits on the book's first summary of a tax year"
+          },
+          "cisDeductionsSuffered": {
+            "type": "number",
+            "minimum": 0,
+            "description": "The year-to-date CIS deductions suffered, for a company"
+          },
+          "noPaymentFrom": { "type": "string", "format": "date", "description": "The first day of a period in which no employee was paid" },
+          "noPaymentTo": { "type": "string", "format": "date", "description": "The last day of a period in which no employee was paid" }
+        }
+      }
+    },
+    "accounts": {
+      "type": "object",
+      "description": "Chart of accounts. Maps to gl-cor:account tuples. Organised by journal for spreadsheet column mapping.",
+      "required": ["sales", "purchases"],
+      "additionalProperties": false,
+      "properties": {
+        "sales": {
+          "type": "object",
+          "description": "Sales/income account codes. Keys are gl-cor:accountMainID values.",
+          "minProperties": 1,
+          "patternProperties": {
+            "^[a-z0-9]+(-[a-z0-9]+)*$": {
+              "$ref": "#/$defs/accountDefinition"
+            }
+          },
+          "additionalProperties": false
+        },
+        "purchases": {
+          "type": "object",
+          "description": "Purchase/expense account codes. Keys are gl-cor:accountMainID values.",
+          "minProperties": 1,
+          "patternProperties": {
+            "^[a-z0-9]+(-[a-z0-9]+)*$": {
+              "$ref": "#/$defs/accountDefinition"
+            }
+          },
+          "additionalProperties": false
+        },
+        "bank": {
+          "type": "object",
+          "description": "Bank/cash account codes (Company Accounts). Keys are gl-cor:accountMainID values.",
+          "patternProperties": {
+            "^[a-z0-9]+(-[a-z0-9]+)*$": {
+              "$ref": "#/$defs/accountDefinition"
+            }
+          },
+          "additionalProperties": false
+        },
+        "capital": {
+          "type": "object",
+          "description": "Capital/equity account codes (Company Accounts). Keys are gl-cor:accountMainID values.",
+          "patternProperties": {
+            "^[a-z0-9]+(-[a-z0-9]+)*$": {
+              "$ref": "#/$defs/accountDefinition"
+            }
+          },
+          "additionalProperties": false
+        },
+        "assets": {
+          "type": "object",
+          "description": "Fixed/current asset account codes (Company Accounts). Keys are gl-cor:accountMainID values.",
+          "patternProperties": {
+            "^[a-z0-9]+(-[a-z0-9]+)*$": {
+              "$ref": "#/$defs/accountDefinition"
+            }
+          },
+          "additionalProperties": false
+        },
+        "liabilities": {
+          "type": "object",
+          "description": "Liability account codes (Company Accounts). Keys are gl-cor:accountMainID values.",
+          "patternProperties": {
+            "^[a-z0-9]+(-[a-z0-9]+)*$": {
+              "$ref": "#/$defs/accountDefinition"
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "openingBalances": {
+      "type": "object",
+      "description": "diya-gl: extension \u2014 The trial balance brought forward, reverse-engineered today from an opening journal by buildOpeningBalance(); this table lets a book state it directly. Every figure is positive except the bank balances, the trade debtors, the trade creditors and the long-term debtors, which a book may state below nil (an overdrawn account, or a payment made before the invoice it settles); the balance sheet applies its own sign.",
+      "additionalProperties": false,
+      "properties": {
+        "fixedAssetCost": {
+          "$ref": "#/$defs/assetClassAmounts"
+        },
+        "fixedAssetDepreciation": {
+          "$ref": "#/$defs/assetClassAmounts"
+        },
+        "stock": {
+          "type": "number",
+          "minimum": 0
+        },
+        "tradeDebtors": {
+          "type": "number"
+        },
+        "tradeCreditors": {
+          "type": "number"
+        },
+        "prepaymentsAccruedIncome": {
+          "type": "number"
+        },
+        "accrualsDeferredIncome": {
+          "type": "number"
+        },
+        "doubtfulDebtsProvision": {
+          "type": "number",
+          "minimum": 0
+        },
+        "longTermDebtors": {
+          "type": "number"
+        },
+        "bankAccounts": {
+          "type": "object",
+          "description": "Opening balance per bank account, keyed by the account code declared in accounts.bank.",
+          "patternProperties": {
+            "^[a-z0-9]+(-[a-z0-9]+)*$": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
+        },
+        "payeDue": {
+          "type": "number"
+        },
+        "vatDue": {
+          "type": "number"
+        },
+        "cisDue": {
+          "type": "number"
+        },
+        "netWagesDue": {
+          "type": "number"
+        },
+        "wageDeductionsDue": {
+          "type": "number"
+        },
+        "pensionContributionsDue": {
+          "type": "number"
+        },
+        "corporationTaxDue": {
+          "type": "number"
+        },
+        "dividendsDue": {
+          "type": "number"
+        },
+        "directorsLoan": {
+          "type": "number"
+        },
+        "shareCapitalNotPaid": {
+          "type": "number",
+          "minimum": 0
+        },
+        "provisionsForLiabilities": {
+          "type": "number"
+        },
+        "deferredTax": {
+          "type": "number",
+          "minimum": 0
+        },
+        "longTermCreditors": {
+          "type": "number"
+        },
+        "financeLeaseLiabilities": {
+          "type": "number",
+          "minimum": 0,
+          "description": "diya-gl: extension \u2014 The lease liabilities at the opening balance sheet date, on 2620 (Company only)."
+        },
+        "loansDueWithinOneYear": {
+          "type": "number",
+          "minimum": 0,
+          "description": "diya-gl: extension \u2014 The part of the loans at the opening balance sheet date that falls due within one year, on 2610 (Company only)."
+        },
+        "shareCapital": {
+          "type": "number",
+          "minimum": 0
+        },
+        "retainedEarnings": {
+          "type": "number"
+        },
+        "capitalReserves": {
+          "type": "number"
+        },
+        "intangibleAssetCost": {
+          "type": "number",
+          "minimum": 0,
+          "description": "diya-gl: extension \u2014 The cost of the intangible assets held at the opening balance sheet date (account 0050, debit; OpenAccounts L13)."
+        },
+        "intangibleAssetAmortisation": {
+          "type": "number",
+          "minimum": 0,
+          "description": "diya-gl: extension \u2014 The accumulated amortisation of the intangible assets held at the opening balance sheet date (account 0050, credit; OpenAccounts R13)."
+        }
+      }
+    },
+    "stock": {
+      "type": "object",
+      "description": "diya-gl: extension \u2014 Opening and closing stock, and the physical count taken at each. materialsPercent is the share of net sales that is direct materials; the Stock sheet's bought and sold columns stay at zero without it.",
+      "additionalProperties": false,
+      "properties": {
+        "openingValue": {
+          "type": "number",
+          "minimum": 0
+        },
+        "closingValue": {
+          "type": "number",
+          "minimum": 0
+        },
+        "openingCount": {
+          "type": "number",
+          "minimum": 0
+        },
+        "closingCount": {
+          "type": "number",
+          "minimum": 0
+        },
+        "materialsPercent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "closingSellingPrice": {
+          "type": "number",
+          "minimum": 0,
+          "description": "diya-gl: extension \u2014 The estimated selling price less costs to complete and sell of the closing stock as counted. When it is below the closing value, stock stands at it (Schedule 1 paragraphs 23 and 24; FRS 105 10.3; FRS 102 13.4)."
+        }
+      }
+    },
+    "debtors": {
+      "type": "array",
+      "description": "diya-gl: extension \u2014 Named trade debtors at the opening or closing balance sheet date.",
+      "items": {
+        "$ref": "#/$defs/ledgerListing"
+      }
+    },
+    "creditors": {
+      "type": "array",
+      "description": "diya-gl: extension \u2014 Named trade creditors at the opening or closing balance sheet date.",
+      "items": {
+        "$ref": "#/$defs/ledgerListing"
+      }
+    },
+    "fixedAssets": {
+      "type": "array",
+      "description": "diya-gl: extension \u2014 The fixed asset register: one entry per asset held at the opening balance sheet date or bought in the year. A capital allowance's balancing allowance on disposal reads taxWrittenDownValue, not accumulatedDepreciation, because the two schedules run at different rates. class is optional: the Basic Sole Trader and Taxi Driver Fixed Assets sheets carry a flat list with no asset-class blocks, unlike the Self Employed and Company Schedule.",
+      "items": {
+        "type": "object",
+        "required": ["assetID", "cost"],
+        "additionalProperties": false,
+        "properties": {
+          "assetID": {
+            "type": "string",
+            "description": "Identifier matched by diya-gl:assetID on the lines that buy or dispose of this asset."
+          },
+          "leaseID": {
+            "type": "string",
+            "description": "diya-gl: extension \u2014 The leases[] entry whose right-of-use or finance lease asset this is. A leased asset claims no capital allowance, so it carries no tax written-down value, unless its lease is a long funding lease."
+          },
+          "class": {
+            "type": "string",
+            "enum": ["landBuildings", "plantMachinery", "fixturesFittings", "computerTechnology", "motorVehicles"],
+            "description": "The Schedule block this asset belongs to (Self Employed and Company only)."
+          },
+          "capitalAllowancePool": {
+            "type": "string",
+            "enum": ["main", "special"],
+            "default": "main",
+            "description": "Which writing down pool the asset's tax written-down value sits in. special is the 6% pool (cars with higher CO2 emissions, integral features, long-life assets), SA103F box 51; the Self Employed Schedule marks the row S in column AB and claims the allowance in column AC. Absent means the main pool, box 50."
+          },
+          "singleAssetPool": {
+            "type": "boolean",
+            "default": false,
+            "description": "The asset's tax written-down value is its own pool: an asset with private use (CAA 2001 s.206) or under a short-life asset election (ss.83-86). Its writing down allowance still prints in SA103F box 50 or 51 by rate, but the API files it as capitalAllowanceSingleAssetPool and the small pools allowance never applies to it. The Self Employed Schedule marks the row P in column AD and carries the allowance and the written-down value in columns AE to AG. Self Employed only."
+          },
+          "car": {
+            "type": "boolean",
+            "default": false,
+            "description": "The asset is a car for capital allowances (CAA 2001 s.268A). On the Company Schedule and the Self Employed Schedule a car bought in the year goes on the Motor Vehicles - Cars rows 97 to 101, and on the Basic Sole Trader Fixed Assets sheet on its rows 97 to 101; each claims the main rate of writing down allowance, never the annual investment allowance. A Company car held at the opening balance sheet date goes on rows 44 to 48. A van, a lorry, a motorcycle and a hackney carriage are not cars. class must be motorVehicles where it is stated. The Taxi Driver workbook already claims the main rate on every vehicle, so a car there changes nothing."
+          },
+          "van": {
+            "type": "boolean",
+            "default": false,
+            "description": "The asset is a van or a lorry: a goods vehicle, which is not a car for capital allowances, so it qualifies for the annual investment allowance. The Basic Sole Trader Fixed Assets sheet puts one bought in the year on its Motor Vehicles - Vans & Lorries rows 103 to 107 instead of the Plant & Machinery rows. class must be motorVehicles where it is stated, and an asset cannot be both a car and a van. The Self Employed and Company Schedules hold a van on their motor vehicle rows already, so a van there changes nothing."
+          },
+          "purposeBuiltTaxi": {
+            "type": "boolean",
+            "default": false,
+            "description": "The asset is a purpose-built taxi (a hackney carriage), which is not a car for capital allowances, so it qualifies for the annual investment allowance. The Taxi Driver Fixed Assets sheet puts it on its Fixed Assets incl Commercial vehicles bought after block (rows 36 to 43) instead of the vehicles block, which claims only the main rate. class must be motorVehicles where it is stated. Taxi Driver only."
+          },
+          "privateUseProportion": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "The share of the asset's use that is not business use, which reduces its writing down and balancing allowances (column M of the Self Employed Schedule, column G of the Basic Sole Trader Fixed Assets sheet, on the car rows). An asset with private use is a single asset pool, so singleAssetPool must be true whenever this is above nil. Self Employed motor vehicles, and a Basic Sole Trader car bought in the year."
+          },
+          "description": {
+            "type": "string"
+          },
+          "cost": {
+            "type": "number",
+            "minimum": 0
+          },
+          "accumulatedDepreciation": {
+            "type": "number",
+            "minimum": 0
+          },
+          "taxWrittenDownValue": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Written down value carried forward on the capital allowances computation, brought forward for an asset already held at the opening balance sheet date."
+          },
+          "acquiredDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "depreciationRate": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "disposedDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "impairment": {
+            "type": "number",
+            "minimum": 0,
+            "description": "diya-gl: extension \u2014 The impairment loss recognised in the year on an asset brought forward (FRS 105 22.5, FRS 102 27.6). The year's depreciation is capped at the carrying amount left after it, and accumulated depreciation takes both."
+          },
+          "disposalProceeds": {
+            "type": "number",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "intangibleAssets": {
+      "type": "array",
+      "description": "diya-gl: extension \u2014 The Company intangible asset register: goodwill and other intangible assets held at the opening balance sheet date or bought in the year, one entry each (Fixedassets.xlsx Intangibles, ten rows). Each is amortised on a straight line over its useful life from the month it is acquired, ten years when the life cannot be estimated reliably (FRS 105 13.15, FRS 102 18.20). A purchase line on 5802 that names an entry with diya-gl:assetID is its cost; one naming no entry stays an expense in the year. Company only.",
+      "items": {
+        "type": "object",
+        "required": ["assetID", "cost", "acquiredDate"],
+        "additionalProperties": false,
+        "properties": {
+          "assetID": {
+            "type": "string",
+            "description": "Identifier matched by diya-gl:assetID on the 5802 purchase lines that buy this asset."
+          },
+          "description": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["goodwill", "other"]
+          },
+          "cost": {
+            "type": "number",
+            "minimum": 0
+          },
+          "accumulatedAmortisation": {
+            "type": "number",
+            "minimum": 0,
+            "description": "The amortisation brought forward at the opening balance sheet date, for an asset already held."
+          },
+          "acquiredDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "usefulLifeYears": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "The useful life the asset is amortised over, in years. Absent means ten."
+          },
+          "disposedDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "disposalProceeds": {
+            "type": "number",
+            "minimum": 0,
+            "description": "What the disposal raised, which a sale line on 4006 also records."
+          }
+        }
+      }
+    },
+    "leases": {
+      "type": "array",
+      "description": "diya-gl: extension \u2014 The Company lease register, one entry a lease (Fixedassets.xlsx Leases, ten rows). Under FRS 105 a finance lease is an asset and a liability at the present value of its payments (15.10, 15.11); under FRS 102 Section 1A every lease is, unless it takes the short-term or low-value exemption (20.45, 20.5). The asset costs the liability at commencement plus the initial direct costs and is depreciated at its class's rate. Each payment splits into interest at the constant rate on the liability and capital (20.63, 15.12). A lease off the balance sheet stays an expense on 5701. Company only.",
+      "items": {
+        "type": "object",
+        "required": ["leaseID", "commencementDate", "termMonths", "payment", "paymentFrequency"],
+        "additionalProperties": false,
+        "properties": {
+          "leaseID": {
+            "type": "string",
+            "description": "Identifier matched by diya-gl:leaseID on the purchase lines that pay the lease."
+          },
+          "description": {
+            "type": "string"
+          },
+          "assetClass": {
+            "type": "string",
+            "enum": ["landBuildings", "plantMachinery", "fixturesFittings", "computerTechnology", "motorVehicles"],
+            "description": "The Schedule class the leased asset joins. Absent means plant and machinery."
+          },
+          "commencementDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "termMonths": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "payment": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Each payment, net of VAT."
+          },
+          "paymentFrequency": {
+            "type": "string",
+            "enum": ["monthly", "quarterly", "annually"]
+          },
+          "paymentTiming": {
+            "type": "string",
+            "enum": ["advance", "arrears"],
+            "description": "Absent means arrears."
+          },
+          "discountRate": {
+            "type": "number",
+            "minimum": 0,
+            "description": "The yearly rate the payments are discounted at: the rate implicit in the lease, or else the lessee's incremental borrowing rate, as a fraction (0.06 for 6%)."
+          },
+          "initialDirectCosts": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Costs of setting up the lease, paid on a purchase line on 5701, added to the asset's cost in the year the lease commences."
+          },
+          "classification": {
+            "type": "string",
+            "enum": ["finance", "operating"],
+            "description": "FRS 105 15.6: a finance lease is on the balance sheet, an operating lease is not. Read under frs105."
+          },
+          "exemption": {
+            "type": "string",
+            "enum": ["short-term", "low-value"],
+            "description": "FRS 102 20.5: a lease the company keeps off the balance sheet. Read under frs102-section-1a."
+          },
+          "longFunding": {
+            "type": "boolean",
+            "description": "A long funding lease (CAA 2001 s.70G, BLM20000): the lessee claims the capital allowances and the depreciation is added back. Absent means false: the lessee claims no allowances and the depreciation and finance charge are allowable (SP3/91, BLM00010). Fixedassets.xlsx Leases column AF."
+          },
+          "ownershipPasses": {
+            "type": "boolean",
+            "description": "Ownership of the asset is reasonably certain to pass to the company at the end of the lease (FRS 102 20.53, FRS 105 15.13): the asset depreciates over its useful life. Absent means false: it depreciates over the shorter of the lease term and its useful life. Fixedassets.xlsx Leases column AG."
+          }
+        }
+      }
+    },
+    "loans": {
+      "type": "array",
+      "description": "diya-gl: extension \u2014 The Company loan register, one entry a loan the company has taken. Each loan stands at amortised cost: under FRS 102 Section 1A the amount received less the arrangement fees grows at the effective interest rate and falls by each payment (11.15, 11.16); under FRS 105 the principal grows at the contractual rate and falls by each payment, with the fees spread on a straight line over the term (9.14(b), 9.15). The year end writes the loan's journals: the fee onto the loan, the interest charge less the interest paid onto the loan, and the part due within one year from 2600 to 2610. Company only.",
+      "items": {
+        "type": "object",
+        "required": ["loanID", "principal", "startDate", "termMonths", "annualRate"],
+        "additionalProperties": false,
+        "properties": {
+          "loanID": {
+            "type": "string",
+            "description": "Identifier matched by diya-gl:loanID on the bank lines that draw and repay the loan and the purchase line that pays its arrangement fee."
+          },
+          "lender": {
+            "type": "string"
+          },
+          "principal": {
+            "type": "number",
+            "minimum": 0,
+            "description": "The amount drawn, received on a bank line coded LCR naming the loan."
+          },
+          "arrangementFees": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Fees paid to take the loan out, on a purchase line naming the loan. A loan arrangement fee is exempt from VAT (VATA 1994 Sch 9 Group 5, VATFIN3000), so the line is coded E and its whole amount is the fee. The year end moves them onto the loan's carrying amount. Fixedassets.xlsx Loans column E."
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date",
+            "description": "The day the loan is drawn. Payments fall due each payment interval after it."
+          },
+          "termMonths": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "annualRate": {
+            "type": "number",
+            "minimum": 0,
+            "description": "The contractual yearly interest rate, as a fraction (0.06 for 6%)."
+          },
+          "repayment": {
+            "type": "string",
+            "enum": ["amortising", "interest-only", "bullet"],
+            "description": "amortising: level payments of capital and interest. interest-only: the interest each payment, the principal with the last. bullet: one payment at the end of the principal and the interest compounded on it. Absent means amortising."
+          },
+          "paymentFrequency": {
+            "type": "string",
+            "enum": ["monthly", "quarterly", "annually"],
+            "description": "Absent means monthly. Payments are made in arrears."
+          }
+        }
+      }
+    },
+    "diya-gl:priorYear": {
+      "type": "object",
+      "description": "diya-gl: extension \u2014 The previous year, which a Company's accounts compare this year with (Companies Act 2006 Schedule 1 paragraph 7, FRS 105 3.7, FRS 102 1A.10): its period, where its figures came from, its average number of employees, and its profit and loss account line by line as the previous year's block on OpenAccounts holds it (rows 43 to 84), which the published profit and loss account's column B reads. A roll forward writes it from the year rolled; a book started from the register takes the filed figures. The block's closing stock is this year's opening stock. Company only.",
+      "required": ["periodStart", "periodEnd", "source"],
+      "additionalProperties": false,
+      "properties": {
+        "periodStart": {
+          "type": "string",
+          "format": "date",
+          "description": "First day of the previous year (ISO 8601)."
+        },
+        "periodEnd": {
+          "type": "string",
+          "format": "date",
+          "description": "Last day of the previous year, the day before this book's period starts (ISO 8601)."
+        },
+        "source": {
+          "type": "string",
+          "enum": ["rolled", "filed", "entered"],
+          "description": "Where the figures came from: rolled from the previous year's book, read from the filed accounts, or entered by the person."
+        },
+        "averageEmployees": {
+          "type": "number",
+          "minimum": 0,
+          "description": "The average number of employees in the previous year, directors included."
+        },
+        "profitAndLoss": {
+          "type": "object",
+          "description": "The previous year's profit and loss account, each line positive as the published profit and loss account prints it.",
+          "additionalProperties": false,
+          "properties": {
+            "salesTurnover": {
+              "type": "number",
+              "description": "Sales turnover (OpenAccounts E43)."
+            },
+            "investmentGrants": {
+              "type": "number",
+              "description": "Investment grants received (E44)."
+            },
+            "openingStock": {
+              "type": "number",
+              "description": "Opening stock (E46)."
+            },
+            "purchases": {
+              "type": "number",
+              "description": "Purchases (E47)."
+            },
+            "subcontractors": {
+              "type": "number",
+              "description": "Subcontractors (E49)."
+            },
+            "wagesAndSalaries": {
+              "type": "number",
+              "description": "Wages and salaries (E54)."
+            },
+            "directorsWages": {
+              "type": "number",
+              "description": "Directors' wages (E55)."
+            },
+            "nationalInsurance": {
+              "type": "number",
+              "description": "National Insurance (E56)."
+            },
+            "premisesRentRates": {
+              "type": "number",
+              "description": "Premises rent and rates (E57)."
+            },
+            "premisesLightHeating": {
+              "type": "number",
+              "description": "Premises light and heating (E58)."
+            },
+            "distributionTransportCosts": {
+              "type": "number",
+              "description": "Distribution and transport costs (E59)."
+            },
+            "equipmentToolsPlantHire": {
+              "type": "number",
+              "description": "Equipment, tools and plant hire (E60)."
+            },
+            "repairsMaintenance": {
+              "type": "number",
+              "description": "Repairs and maintenance (E61)."
+            },
+            "consumableMaterials": {
+              "type": "number",
+              "description": "Consumable materials (E62)."
+            },
+            "advertisingPromotion": {
+              "type": "number",
+              "description": "Advertising, promotion and entertainment (E63)."
+            },
+            "telephonePostageStationery": {
+              "type": "number",
+              "description": "Telephone, postage and stationery (E64)."
+            },
+            "travelHotelExpenses": {
+              "type": "number",
+              "description": "Travel and hotel expenses (E65)."
+            },
+            "motorVehicleExpenses": {
+              "type": "number",
+              "description": "Motor vehicle expenses (E66)."
+            },
+            "insuranceCosts": {
+              "type": "number",
+              "description": "Insurance costs (E67)."
+            },
+            "leasingCharges": {
+              "type": "number",
+              "description": "Leasing charges (E68)."
+            },
+            "legalProfessionalFees": {
+              "type": "number",
+              "description": "Legal and professional fees (E69)."
+            },
+            "badDebtsWrittenOff": {
+              "type": "number",
+              "description": "Bad and doubtful debts (E70)."
+            },
+            "bankInterestPaid": {
+              "type": "number",
+              "description": "Bank interest paid (E71)."
+            },
+            "bankCharges": {
+              "type": "number",
+              "description": "Bank charges and exchange differences (E72)."
+            },
+            "charitableDonations": {
+              "type": "number",
+              "description": "Charitable donations (E73)."
+            },
+            "goodwillWrittenOff": {
+              "type": "number",
+              "description": "Amortisation of intangible assets and goodwill (E74)."
+            },
+            "lossOnDisposalOfAssets": {
+              "type": "number",
+              "description": "Loss on disposal of assets (E75)."
+            },
+            "depreciation": {
+              "type": "number",
+              "description": "Depreciation (E76)."
+            },
+            "otherIncome": {
+              "type": "number",
+              "description": "Other income (E80)."
+            },
+            "corporationTax": {
+              "type": "number",
+              "description": "Tax on profit (E82)."
+            },
+            "dividends": {
+              "type": "number",
+              "description": "Dividends (E84)."
+            }
+          }
+        }
+      }
+    },
+    "hpAgreements": {
+      "type": "array",
+      "description": "diya-gl: extension \u2014 Hire purchase agreements financing an asset over a fixed term. The HPfinance sheet works out its own monthly payment, capital and interest split from these fields.",
+      "items": {
+        "type": "object",
+        "required": ["agreementID", "amountFinanced", "adminCharges", "totalInterest", "termMonths", "startDate"],
+        "additionalProperties": false,
+        "properties": {
+          "agreementID": {
+            "type": "string",
+            "description": "Identifier matched by diya-gl:hpAgreement on the purchase line the agreement finances."
+          },
+          "description": {
+            "type": "string"
+          },
+          "financeCompany": {
+            "type": "string"
+          },
+          "supplier": {
+            "type": "string"
+          },
+          "amountFinanced": {
+            "type": "number",
+            "minimum": 0
+          },
+          "adminCharges": {
+            "type": "number",
+            "minimum": 0
+          },
+          "totalInterest": {
+            "type": "number",
+            "minimum": 0
+          },
+          "termMonths": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      }
+    },
+    "dividends": {
+      "type": "array",
+      "description": "diya-gl: extension \u2014 Dividends the board declared (Company Accounts only). The directors' report and the trial balance both read the declaration; the bank pays it in one or more instalments.",
+      "items": {
+        "type": "object",
+        "required": ["boardMeetingDate", "amount"],
+        "additionalProperties": false,
+        "properties": {
+          "declaredDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "boardMeetingDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "amount": {
+            "type": "number",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "members": {
+      "type": "array",
+      "description": "diya-gl: extension \u2014 The register of members (Company Accounts only). A member is not always a director; directors[] holds the officers.",
+      "items": {
+        "type": "object",
+        "required": ["memberID", "name", "shares"],
+        "additionalProperties": false,
+        "properties": {
+          "memberID": {
+            "type": "string",
+            "description": "Identifier matched by diya-gl:memberID on the dividend payment lines this member receives."
+          },
+          "name": {
+            "type": "string"
+          },
+          "shares": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "nominalValue": {
+            "type": "number",
+            "minimum": 0,
+            "description": "diya-gl: extension \u2014 Nominal value per share, in pounds. Required on every member of a book whose diya-gl:formatVersion is diya-gl/2 or later; a book that predates it, or carries no format marker, reads as 1. The members sheet carries one nominal value, so every member of a book states the same figure."
+          },
+          "acquiredDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "amountUnpaid": {
+            "type": "number",
+            "minimum": 0,
+            "description": "diya-gl: extension \u2014 Pounds still to be paid on the member's shares. The members' total is the company's called up share capital not paid (account 1500)."
+          }
+        }
+      }
+    },
+    "partners": {
+      "type": "array",
+      "description": "diya-gl: extension \u2014 The partners of a partnership, or the members of an LLP (a Self Employed book whose diya-gl:businessStructure is partnership or llp). A DL bank line names its partner in diya-gl:partnerID.",
+      "items": {
+        "type": "object",
+        "required": ["partnerID", "name", "profitShare"],
+        "additionalProperties": false,
+        "properties": {
+          "partnerID": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Identifier matched by diya-gl:partnerID on the partner's drawings and capital lines."
+          },
+          "name": { "type": "string", "minLength": 1 },
+          "profitShare": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "The partner's percentage of the profit left after salaries and interest on capital."
+          },
+          "salary": {
+            "type": "number",
+            "minimum": 0,
+            "description": "The partner's prior share of the profit for the whole period, in pounds."
+          },
+          "interestOnCapitalRate": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Percent a year paid on capitalOpening as a prior share of the profit."
+          },
+          "capitalOpening": { "type": "number", "description": "The capital account at the start of the period, in pounds." },
+          "currentOpening": {
+            "type": "number",
+            "description": "The current account at the start of the period, in pounds; negative when the partner owes the business."
+          },
+          "appointedDate": { "type": "string", "format": "date", "description": "The day the partner joined, when inside the period." },
+          "ceasedDate": { "type": "string", "format": "date", "description": "The day the partner left, when inside the period." },
+          "utr": { "type": "string", "pattern": "^[0-9]{10}$", "description": "The partner's own Unique Taxpayer Reference." },
+          "nino": {
+            "type": "string",
+            "pattern": "^(?!BG|GB|KN|NK|NT|TN|ZZ)[A-CEGHJ-PR-TW-Z][A-CEGHJ-NPR-TW-Z][0-9]{6}[A-D]$",
+            "description": "The partner's National Insurance number (format: AB123456C)."
+          },
+          "addressLine": { "type": "string", "description": "The partner's address, for the Partnership Statement." },
+          "postcode": { "type": "string", "description": "The partner's postcode, for the Partnership Statement." },
+          "designatedMember": { "type": "boolean", "description": "An LLP's designated member." },
+          "capitalClass": {
+            "type": "string",
+            "enum": ["debt", "equity"],
+            "default": "debt",
+            "description": "An LLP member's capital: debt (loans and other debts due to members, the default) or equity (members' other interests)."
+          }
+        }
+      }
+    },
+    "charges": {
+      "type": "array",
+      "description": "diya-gl: extension \u2014 Charges and debentures registered over the company's assets (Company Accounts only). Each secures a creditor falling due after more than one year.",
+      "items": {
+        "type": "object",
+        "required": ["valuation"],
+        "additionalProperties": false,
+        "properties": {
+          "chargeDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "description": {
+            "type": "string",
+            "description": "The charged asset, as it reads on the register (e.g. 'Motor vehicles, being the company's delivery van')."
+          },
+          "valuation": {
+            "type": "number",
+            "minimum": 0
+          },
+          "holder": {
+            "type": "string"
+          },
+          "terms": {
+            "type": "string"
+          },
+          "boardMeetingDate": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      }
+    },
+    "diya-gl:filings": {
+      "type": "array",
+      "description": "diya-gl: extension \u2014 The register of returns and accounts filed from this book: what was filed, for which period, when, the reference it was given, and the figures filed.",
+      "items": {
+        "type": "object",
+        "required": ["kind", "periodStart", "periodEnd", "filedDate"],
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["vat", "accounts", "ct600", "selfAssessment", "partnershipReturn", "confirmationStatement"],
+            "description": "What was filed: a VAT return, the annual accounts, a CT600 company tax return, a Self Assessment return (SA100) for a tax year, a partnership return (SA800) for a tax year, or a confirmation statement for its review period."
+          },
+          "periodStart": {
+            "type": "string",
+            "format": "date",
+            "description": "First day of the period the filing covers (ISO 8601)."
+          },
+          "periodEnd": {
+            "type": "string",
+            "format": "date",
+            "description": "Last day of the period the filing covers (ISO 8601)."
+          },
+          "filedDate": {
+            "type": "string",
+            "format": "date",
+            "description": "The day the filing was made (ISO 8601)."
+          },
+          "reference": {
+            "type": "string",
+            "description": "The reference the receiving body gave the filing, e.g. HMRC's form bundle number."
+          },
+          "figures": {
+            "type": "object",
+            "description": "The figures filed, keyed by their name on the filing: box1 to box9 of a VAT return; for accounts, the lines of the regime filed (accountsFacts' frs105 or frs102), e.g. turnover, fixedAssets.",
+            "patternProperties": {
+              "^[A-Za-z][A-Za-z0-9]*$": {
+                "type": "number"
+              }
+            },
+            "additionalProperties": false
+          },
+          "revises": {
+            "type": "object",
+            "description": "Set on revised accounts or an amended Company Tax Return: the filing of the same kind and period that this one revises, named by its filed date and, when it had one, its reference.",
+            "required": ["filedDate"],
+            "additionalProperties": false,
+            "properties": {
+              "filedDate": { "type": "string", "format": "date", "description": "The filed date of the filing revised (ISO 8601)." },
+              "reference": { "type": "string", "description": "The reference of the filing revised." }
+            }
+          }
+        }
+      }
+    },
+    "diya-gl:payments": {
+      "type": "array",
+      "description": "diya-gl: extension — The register of tax payments made: what was paid, for which period, when and how much. The deadline list reads a payment here as Paid.",
+      "items": {
+        "type": "object",
+        "required": ["kind", "periodEnd", "paidDate", "amount"],
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["vat", "corporationTax", "selfAssessment", "paymentOnAccount1", "paymentOnAccount2"],
+            "description": "What was paid: a VAT return's payment, Corporation Tax for an accounting period, a Self Assessment balancing payment, or the first or second payment on account of a tax year."
+          },
+          "periodEnd": {
+            "type": "string",
+            "format": "date",
+            "description": "Last day of the period the payment is for (ISO 8601): the VAT return's period, the company's accounting period, or the tax year (5 April) for Self Assessment and its payments on account."
+          },
+          "paidDate": {
+            "type": "string",
+            "format": "date",
+            "description": "The day the payment was made (ISO 8601)."
+          },
+          "amount": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "The amount paid, in the book's currency."
+          },
+          "reference": {
+            "type": "string",
+            "description": "The payment reference used, e.g. the VAT number or the Corporation Tax payslip reference."
+          }
+        }
+      }
+    },
+    "diya-gl:statementBalances": {
+      "type": "object",
+      "description": "diya-gl: extension \u2014 The balances the bank's own statements show, keyed by the account code declared in accounts.bank, or bank in a book with no bank journal.",
+      "patternProperties": {
+        "^[a-z0-9]+(-[a-z0-9]+)*$": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["date", "balance"],
+            "additionalProperties": false,
+            "properties": {
+              "date": {
+                "type": "string",
+                "format": "date",
+                "description": "The statement date the balance is shown at (ISO 8601)."
+              },
+              "balance": {
+                "type": "number",
+                "description": "The balance the statement shows at the end of that date."
+              }
+            }
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "diya-gl:checkAnswers": {
+      "type": "array",
+      "description": "diya-gl: extension \u2014 The owner's answers to the book's checks that do not pass: \"I have checked this\", with the day and an optional note. An answer holds only while the lines behind the check are as they were when it was given: linesBehind is the SHA-256 digest of what the check reported and of each line it named, and a change to any of them clears the answer. One answer per check; a rolled book starts without them.",
+      "items": {
+        "type": "object",
+        "required": ["checkId", "answeredOn", "linesBehind"],
+        "additionalProperties": false,
+        "properties": {
+          "checkId": { "type": "string", "minLength": 1, "description": "The id of the check answered, as runBookChecks gives it." },
+          "answeredOn": { "type": "string", "format": "date", "description": "The day the owner answered (ISO 8601)." },
+          "note": { "type": "string", "description": "What the owner checked, in their own words." },
+          "linesBehind": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "The SHA-256 digest, as 64 lower-case hex digits, of the check's result and the lines it named when the answer was given."
+          }
+        }
+      }
+    },
+    "diya-gl:paymentTerms": {
+      "type": "object",
+      "description": "diya-gl: extension \u2014 The days after an invoice that a sale or purchase with no due date of its own is due. Absent, each is 30 days, the period the Late Payment of Commercial Debts (Interest) Act 1998 sets when none is agreed.",
+      "additionalProperties": false,
+      "properties": {
+        "salesDays": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Days after a sale's postingDate that the customer is to pay."
+        },
+        "purchasesDays": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Days after a purchase's postingDate that the business is to pay."
+        }
+      }
+    },
+    "diya-gl:properties": {
+      "type": "array",
+      "description": "diya-gl: extension \u2014 The property register: each property the person lets, which a line names with diya-gl:propertyRef. Versions 1.2.122 and earlier of the diya-gl package refuse a book that holds this field",
+      "items": {
+        "type": "object",
+        "required": ["propertyRef", "name", "location"],
+        "additionalProperties": false,
+        "properties": {
+          "propertyRef": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Identifier matched by diya-gl:propertyRef on the lines that belong to the property."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 105,
+            "description": "The property's name, such as its address. HMRC takes up to 105 characters."
+          },
+          "location": {
+            "type": "string",
+            "enum": ["uk", "foreign"]
+          },
+          "countryCode": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$",
+            "description": "The country of a foreign property, as its ISO 3166 alpha-3 code, such as FRA."
+          },
+          "hmrcPropertyId": {
+            "type": "string",
+            "pattern": "^\\S{1,50}$",
+            "description": "The ID HMRC gives a foreign property when its details are sent. The returns from 2026-27 name each foreign property by it."
+          },
+          "jointlyLet": {
+            "type": "boolean",
+            "description": "Whether the person lets the property with someone else."
+          },
+          "expensesAtYearEnd": {
+            "type": "boolean",
+            "description": "For a jointly let property: whether its expenses go to HMRC with the fourth quarterly update and not with each one."
+          },
+          "share": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 1,
+            "description": "The person's share of a jointly let property, as a fraction: 0.5 for half. The lines hold the person's own share already, so no figure is worked out from it."
+          }
+        },
+        "allOf": [
+          {
+            "if": { "required": ["location"], "properties": { "location": { "const": "foreign" } } },
+            "then": { "required": ["countryCode"] },
+            "else": { "properties": { "countryCode": false, "hmrcPropertyId": false } }
+          },
+          {
+            "if": { "required": ["jointlyLet"], "properties": { "jointlyLet": { "const": true } } },
+            "else": { "properties": { "expensesAtYearEnd": false, "share": false } }
+          }
+        ]
+      }
+    },
+    "projects": {
+      "type": "array",
+      "description": "diya-gl: extension \u2014 The project register: each grant-funded project or research and development claim whose income, costs and staff time the lines tag with diya-gl:projectID, so the project's costs can be listed for the funder or HMRC.",
+      "items": {
+        "type": "object",
+        "required": ["projectID", "name"],
+        "additionalProperties": false,
+        "properties": {
+          "projectID": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Identifier matched by diya-gl:projectID on the lines that belong to the project."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["grant", "research-and-development", "other"],
+            "description": "What the project's costs are claimed for. Absent means other."
+          },
+          "funder": {
+            "type": "string",
+            "description": "Who funds a grant, or HMRC for a research and development claim."
+          },
+          "reference": {
+            "type": "string",
+            "description": "The funder's grant or claim reference."
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      }
+    },
+    "budget": {
+      "type": "array",
+      "description": "diya-gl: extension \u2014 The budget or forecast the book holds: one row for a profit and loss account in a month, as the profit and loss account shows it (income and expense both positive), so the management report can set it against what the lines posted.",
+      "items": {
+        "type": "object",
+        "required": ["accountMainID", "month", "amount"],
+        "additionalProperties": false,
+        "properties": {
+          "accountMainID": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The profit and loss account the row is for."
+          },
+          "month": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$",
+            "description": "The calendar month, YYYY-MM."
+          },
+          "amount": {
+            "type": "number"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["budget", "forecast"],
+            "description": "Absent means budget. Each account, month and kind has one row."
+          }
+        }
+      }
+    },
+    "diya-gl:keepUntil": {
+      "type": "object",
+      "description": "diya-gl: extension \u2014 A day later than the law's to keep the book until, and why: an HMRC enquiry still open, a grant's conditions, a loss still carried forward. The book is kept until the later of this day and the day the law asks for each record kind it holds.",
+      "required": ["date", "reason"],
+      "additionalProperties": false,
+      "properties": {
+        "date": {
+          "type": "string",
+          "format": "date",
+          "description": "The day to keep the book until (ISO 8601)."
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Why the book is kept that long."
+        }
+      }
+    },
+    "diya-gl:matchRules": {
+      "type": "array",
+      "description": "diya-gl: extension \u2014 The person's saved rules for bank lines, such as \"SHELL is fuel\": a bank line whose description contains a rule's text is suggested that rule's cost kind and account.",
+      "items": {
+        "type": "object",
+        "required": ["ruleID", "contains", "costKind"],
+        "additionalProperties": false,
+        "properties": {
+          "ruleID": {
+            "type": "string",
+            "description": "The rule's own identifier, unique in the book."
+          },
+          "contains": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The text a bank line's detailComment or lineItemComment contains for the rule to apply, compared without regard to case."
+          },
+          "direction": {
+            "type": "string",
+            "enum": ["in", "out"],
+            "description": "in: the rule applies to money in only (debitCreditCode D); out: to money out only (C). Absent, it applies to both."
+          },
+          "costKind": {
+            "type": "string",
+            "enum": [
+              "Stock and materials",
+              "Tools and equipment",
+              "Travel and fuel",
+              "Phone and internet",
+              "Premises",
+              "Professional fees",
+              "Something else"
+            ],
+            "description": "The kind of cost or income the rule names, in the one list of words the pages and the assistant share."
+          },
+          "accountMainID": {
+            "type": "string",
+            "description": "gl-cor:accountMainID \u2014 The account in the book's own chart the rule posts to."
+          },
+          "detailComment": {
+            "type": "string",
+            "description": "gl-cor:detailComment \u2014 The customer or supplier name the rule gives the line."
+          }
+        }
+      }
+    },
+    "diya-gl:importLog": {
+      "type": "array",
+      "description": "diya-gl: extension \u2014 The book's record of each bank statement or file read into it, one entry per import, in the order they were made: the file's SHA-256 digest, how many rows it held and how many were new, the dates it covers and the balance check.",
+      "items": {
+        "type": "object",
+        "required": [
+          "importID",
+          "importedAt",
+          "format",
+          "hash",
+          "rowCount",
+          "newRowCount",
+          "alreadyInBookCount",
+          "fromDate",
+          "toDate",
+          "balanceCheck",
+          "accepted"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "importID": {
+            "type": "string",
+            "pattern": "^IMP-[0-9]{4,}$",
+            "description": "The import's own identifier, IMP- and a number, unique in the book."
+          },
+          "importedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the file was read, as an ISO 8601 UTC date and time."
+          },
+          "bankAccountID": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "description": "The bank account in accounts.bank the statement's lines were read onto. Every import but the mailbox's names one."
+          },
+          "fileName": {
+            "type": "string",
+            "description": "The file's name as the person gave it."
+          },
+          "format": {
+            "type": "string",
+            "enum": ["csv", "xlsx", "ofx", "qif", "camt053", "mt940", "pdf", "image", "stripe", "paypal", "mailbox"],
+            "description": "The format the file was read as: a bank's CSV export, an Excel workbook, OFX, QIF, camt.053, MT940, a PDF's text or a scanned page's words; or the source a connector read: Stripe's or PayPal's balance records, or supplier bills from the person's mailbox."
+          },
+          "preset": {
+            "type": "string",
+            "description": "The bank preset the file was read with, when one was."
+          },
+          "hash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "The SHA-256 digest of the file's bytes, as 64 lower-case hex digits. A file read from its text is hashed as that text's UTF-8 bytes."
+          },
+          "rowCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The statement rows the file held."
+          },
+          "newRowCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The rows the book did not already hold."
+          },
+          "alreadyInBookCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The rows the book already held from an overlapping statement, left out."
+          },
+          "fromDate": {
+            "type": "string",
+            "format": "date",
+            "description": "The statement's first day (ISO 8601)."
+          },
+          "toDate": {
+            "type": "string",
+            "format": "date",
+            "description": "The statement's last day (ISO 8601)."
+          },
+          "balanceCheck": {
+            "type": "string",
+            "enum": ["agrees", "differs", "unknown"],
+            "description": "agrees: the opening balance plus the lines came to the closing balance; differs: they did not; unknown: the opening or closing balance was missing."
+          },
+          "openingBalance": {
+            "type": "number",
+            "description": "The opening balance the check started from."
+          },
+          "closingBalance": {
+            "type": "number",
+            "description": "The closing balance the check compared with."
+          },
+          "difference": {
+            "type": "number",
+            "description": "The closing balance less the opening balance and the lines, when the check differs."
+          },
+          "openingSource": {
+            "type": "string",
+            "description": "Where the opening balance came from: statement (its own opening balance), runningBalance (the first row's running balance less its amount), given (entered by the person), or the book's recorded statement balance of a day."
+          },
+          "accepted": {
+            "type": "boolean",
+            "description": "true when the balance check agreed and the new rows were added as proposed bank lines."
+          },
+          "entryNumbers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The entryNumber of each line the import added."
+          },
+          "repeatOf": {
+            "type": "string",
+            "description": "The importID of an earlier import of a file with the same digest on the same bank account."
+          }
+        }
+      }
+    },
+    "tax": {
+      "type": "object",
+      "description": "Tax rates and thresholds. Values from HMRC published rates for the period. Used by validate and generate commands. Derived from gl-taf tax concepts.",
+      "additionalProperties": false,
+      "properties": {
+        "incomeTax": {
+          "type": "object",
+          "description": "HMRC income tax rates and thresholds (England/Wales/NI)",
+          "additionalProperties": false,
+          "properties": {
+            "personalAllowance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "personalAllowanceTaperThreshold": {
+              "type": "number",
+              "minimum": 0
+            },
+            "basicRate": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "basicRateLimit": {
+              "type": "number",
+              "minimum": 0
+            },
+            "higherRate": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "higherRateThreshold": {
+              "type": "number",
+              "minimum": 0
+            },
+            "additionalRate": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "additionalRateThreshold": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        },
+        "nationalInsurance": {
+          "type": "object",
+          "description": "HMRC National Insurance rates (self-employed Class 2 + 4, employed Class 1)",
+          "additionalProperties": false,
+          "properties": {
+            "class2WeeklyRate": {
+              "type": "number",
+              "minimum": 0
+            },
+            "class2SmallProfitsThreshold": {
+              "type": "number",
+              "minimum": 0
+            },
+            "class4MainRate": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "class4UpperRate": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "class4LowerProfits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "class4UpperProfits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "class1EmployeeMainRate": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "class1EmployeeUpperRate": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "class1EmployeePrimaryThreshold": {
+              "type": "number",
+              "minimum": 0
+            },
+            "class1EmployeeUpperEarningsLimit": {
+              "type": "number",
+              "minimum": 0
+            },
+            "class1EmployerRate": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "class1EmployerSecondaryThreshold": {
+              "type": "number",
+              "minimum": 0
+            },
+            "employmentAllowance": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        },
+        "vat": {
+          "type": "object",
+          "description": "HMRC VAT rates and thresholds",
+          "additionalProperties": false,
+          "properties": {
+            "standardRate": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "reducedRate": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "registrationThreshold": {
+              "type": "number",
+              "minimum": 0
+            },
+            "flatRateScheme": {
+              "type": "boolean",
+              "default": false
+            },
+            "flatRatePercentage": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "staggerGroup": {
+              "type": "integer",
+              "enum": [1, 2, 3],
+              "description": "Which of HMRC's three VAT stagger groups this business's quarters fall on."
+            },
+            "firstPeriodEnd": {
+              "type": "string",
+              "format": "date",
+              "description": "The end date of the first VAT return period the book's data covers, so the return cycle is data rather than inferred from the sheet's own dates."
+            }
+          }
+        },
+        "corporationTax": {
+          "type": "object",
+          "description": "HMRC Corporation Tax rates (Company Accounts only)",
+          "additionalProperties": false,
+          "properties": {
+            "smallProfitsRate": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "smallProfitsLimit": {
+              "type": "number",
+              "minimum": 0
+            },
+            "mainRate": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "mainRateThreshold": {
+              "type": "number",
+              "minimum": 0
+            },
+            "associatedCompanies": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            },
+            "frankedInvestmentIncome": {
+              "type": "number",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        },
+        "selfEmployment": {
+          "type": "object",
+          "description": "The trader's own self-assessment inputs, none of them a rate any year file carries. The number fields other than lossesBroughtForward are the disallowable proportion of each expense category -- private use or otherwise not allowable -- behind SA103F boxes 32 to 45, entered on the package's VitalTax sheet. Business entertainment and depreciation take no proportion: they are wholly disallowable and have their own boxes. allowances and adjustments hold the annual figures the trader states by hand on the SE Full sheet, keyed by HMRC's own Self Employment Business API field names.",
+          "additionalProperties": false,
+          "properties": {
+            "consolidatedExpenses": {
+              "type": "boolean",
+              "description": "Whether the business sends its self-employment expenses to HMRC as one total. HMRC takes one total only from a business whose turnover for the year is under the VAT registration threshold. Versions 1.2.122 and earlier of the diya-gl package refuse a book that holds this field."
+            },
+            "allowances": {
+              "type": "object",
+              "description": "Capital allowance claims the fixed asset schedule does not compute, written to the SA103F boxes the trader would otherwise fill by hand: box 52 (zeroEmissionsGoodsVehicleAllowance, SE Full!D150), box 52.1 (zeroEmissionsCarAllowance, D152), box 53 (structuredBuildingAllowance[], the Schedule's SBA block sums into D156) and box 53.1 (enhancedStructuredBuildingAllowance[], D160) and box 54 (electricChargePointAllowance, O139). Box 57 totals them. HMRC's schema dropped the box 52 and box 54 fields from 2025-26; the sheet still totals a stated figure, and the derivation warns.",
+              "additionalProperties": false,
+              "properties": {
+                "zeroEmissionsGoodsVehicleAllowance": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "zeroEmissionsCarAllowance": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "structuredBuildingAllowance": {
+                  "type": "array",
+                  "items": { "$ref": "#/$defs/structuresBuildingsAllowanceClaim" }
+                },
+                "enhancedStructuredBuildingAllowance": {
+                  "type": "array",
+                  "items": { "$ref": "#/$defs/structuresBuildingsAllowanceClaim" }
+                },
+                "electricChargePointAllowance": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              }
+            },
+            "adjustments": {
+              "type": "object",
+              "description": "Adjustments to the net profit the book does not compute: box 60 goods and services for own use (goodsAndServicesOwnUse, Business Details!O50, read by SE Full!D169 and SE Short!D94), box 62 income included but not taxable as business profits (includedNonTaxableProfits, SE Full!D179) and box 71 adjustment for change of accounting practice (accountingAdjustment, SE Full!D210; the sheet carries it into box 77 only, so the derivation warns when it is set).",
+              "additionalProperties": false,
+              "properties": {
+                "goodsAndServicesOwnUse": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "includedNonTaxableProfits": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "accountingAdjustment": {
+                  "type": "number"
+                }
+              }
+            },
+            "basisPeriod": {
+              "type": "object",
+              "description": "The basis period record behind SA103F boxes 68, 69 and 73.3, for a book whose accounting date is not 31 March to 5 April. overlapProfitBroughtForward is deducted in full on the 2023-24 return (box 69). transitionProfitBroughtForward is the 2023-24 transition profit left after every amount already treated as arising; each year 1/(years left, this one included) of it is treated as arising (box 73.3), unless transitionProfitAccelerationAmount elects an additional amount that year. followingPeriodProfit is the profit (a loss negative) of the accounting period after this one, read only when box 9 is outside 31 March to 5 April, and feeds the box 68 apportionment.",
+              "additionalProperties": false,
+              "properties": {
+                "overlapProfitBroughtForward": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "transitionProfitBroughtForward": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "transitionProfitAccelerationAmount": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "followingPeriodProfit": {
+                  "type": "number"
+                }
+              }
+            },
+            "lossesBroughtForward": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Trading losses from earlier years not yet used (Business Details!D50, SA103F box 74 and SA103S box 31 read it). The year sets it off against this year's profit; what is left, with this year's loss, is the loss carried forward (box 80), which the roll forward writes as the next year's lossesBroughtForward."
+            },
+            "costOfGoods": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "paymentsToSubcontractors": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "wagesAndStaffCosts": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "carVanTravelExpenses": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "premisesRunningCosts": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "maintenanceCosts": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "adminCosts": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "advertisingCosts": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "interestOnBankOtherLoans": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "financeCharges": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "irrecoverableDebts": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "professionalFees": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "otherExpenses": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          }
+        },
+        "capitalAllowances": {
+          "type": "object",
+          "description": "HMRC capital allowance rates",
+          "additionalProperties": false,
+          "properties": {
+            "annualInvestmentAllowance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "mainRateWDA": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "specialRateWDA": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "structuresAndBuildingsAllowance": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "structuresAndBuildingsAllowanceEnhanced": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "firstYearAllowanceRate": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          }
+        },
+        "mileage": {
+          "type": "object",
+          "description": "HMRC approved mileage rates (Taxi Driver / Self Employed)",
+          "additionalProperties": false,
+          "properties": {
+            "carFirst10000": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Rate per mile, first 10,000 miles"
+            },
+            "carOver10000": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Rate per mile, above 10,000 miles"
+            },
+            "motorcycle": {
+              "type": "number",
+              "minimum": 0
+            },
+            "bicycle": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        },
+        "dividends": {
+          "type": "object",
+          "description": "Dividend tax rates (Company Accounts \u2014 director extraction)",
+          "additionalProperties": false,
+          "properties": {
+            "allowance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "basicRate": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "higherRate": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "additionalRate": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          }
+        }
+      }
+    },
+    "diya-gl:bankReconciliations": {
+      "type": "array",
+      "description": "diya-gl: extension \u2014 The bank reconciliations signed off, one for each account and month: the statement balance, the book's balance, the open items between them, who signed it off and when. Signing off closes the month.",
+      "items": {
+        "type": "object",
+        "required": ["account", "date", "statementBalance", "ledgerBalance", "openItems", "signedOffBy", "signedOffDate"],
+        "additionalProperties": false,
+        "properties": {
+          "account": {
+            "type": "string",
+            "description": "The bank account: one the chart declares under accounts.bank, or bank for a book with no bank journal."
+          },
+          "date": { "type": "string", "format": "date", "description": "The month's last day, the statement's day." },
+          "statementBalance": { "type": "number", "description": "The balance the statement shows." },
+          "ledgerBalance": { "type": "number", "description": "The book's balance of the account at the day." },
+          "openItems": {
+            "type": "array",
+            "description": "The lines the statement had not cleared by the day, with the money each moves (in positive, out negative).",
+            "items": {
+              "type": "object",
+              "required": ["entryNumber", "amount"],
+              "additionalProperties": false,
+              "properties": { "entryNumber": { "type": "string" }, "amount": { "type": "number" } }
+            }
+          },
+          "signedOffBy": { "type": "string" },
+          "signedOffDate": { "type": "string", "format": "date" }
+        }
+      }
+    },
+    "diya-gl:periodCloses": {
+      "type": "array",
+      "description": "diya-gl: extension — The periods the owner has closed. A close locks every line dated in it, as a filing locks its period, until it is reopened; the history keeps each close and reopen.",
+      "items": {
+        "type": "object",
+        "required": ["periodStart", "periodEnd", "closedDate", "reason"],
+        "additionalProperties": false,
+        "properties": {
+          "periodStart": {
+            "type": "string",
+            "format": "date",
+            "description": "The first day the close covers (ISO 8601)."
+          },
+          "periodEnd": {
+            "type": "string",
+            "format": "date",
+            "description": "The last day the close covers (ISO 8601)."
+          },
+          "closedDate": {
+            "type": "string",
+            "format": "date",
+            "description": "The day the period was closed (ISO 8601)."
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Why the period was closed."
+          }
+        }
+      }
+    },
+    "diya-gl:controls": {
+      "type": "object",
+      "description": "diya-gl: extension — The book's own controls over its entries.",
+      "additionalProperties": false,
+      "properties": {
+        "approvalThreshold": {
+          "type": "number",
+          "minimum": 0,
+          "description": "The amount at and above which a journal entry (its total debits) or a bank payment needs an approval mark (diya-gl:approvedBy on its lines). Absent, no entry needs one."
+        }
+      }
+    },
+    "diya-gl:history": {
+      "type": "array",
+      "description": "diya-gl: extension — The book's audit history: one event for each change to the book or its lines, oldest first, each with when, who, through what, the edit and its reason, and the fields before and after. The engine appends an event for every edit it records; the last table of book.toml, so a new event adds to the end of the file.",
+      "items": {
+        "type": "object",
+        "required": ["seq", "at", "by", "via", "op"],
+        "additionalProperties": false,
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The event's number: the one before it plus one."
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the change was made, as an ISO 8601 UTC date and time."
+          },
+          "by": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Who made the change: a name, or a role such as account owner or practice."
+          },
+          "via": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Where the change was made: books-page, mcp, cli, or hosted: and the connector's client kind."
+          },
+          "op": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The edit: the engine edit's name (addSaleLine, setDividend, closePeriod), restore for an undo, or the books page's name for the change."
+          },
+          "tool": {
+            "type": "string",
+            "description": "The MCP tool the change came through."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why the change was made. Required for a reversal, a removed line, a period close and a reopen."
+          },
+          "lines": {
+            "type": "array",
+            "description": "The lines the change touched. added: the line is in lines.jsonl; changed: the changed fields before and after; removed: the whole line in before, with its enteredBy and enteredDate. An added line's enteredBy and enteredDate are left out, because at and by record them; a changed line carries them in before and after only when the change restamped it.",
+            "items": {
+              "type": "object",
+              "required": ["entryNumber", "change"],
+              "additionalProperties": false,
+              "properties": {
+                "entryNumber": { "type": "string" },
+                "change": { "type": "string", "enum": ["added", "changed", "removed"] },
+                "index": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "A removed line's place among the lines before the change, from 0."
+                },
+                "before": { "type": "object" },
+                "after": { "type": "object" }
+              }
+            }
+          },
+          "book": {
+            "type": "array",
+            "description": "The book fields the change touched, each by its JSON Pointer path, with its value before and after; an absent value is left out. The history itself and the provenance stamps are left out.",
+            "items": {
+              "type": "object",
+              "required": ["path"],
+              "additionalProperties": false,
+              "properties": {
+                "path": { "type": "string" },
+                "before": {},
+                "after": {}
+              }
+            }
+          },
+          "restoredVersion": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The saved version of the book an undo restored."
+          },
+          "undoes": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The seq of the event an undo from the history put back."
+          }
+        }
+      }
+    },
+    "diya-gl:sample": {
+      "type": "object",
+      "description": "diya-gl: extension \u2014 Marks a sample book the engine made for a tutorial, a test or a demo: the scenario it was made from and the day it stands at. A sample book is not a business's own records, so no live filing is made from it.",
+      "required": ["scenario", "asOf"],
+      "additionalProperties": false,
+      "properties": {
+        "scenario": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "description": "The sample scenario's name, such as marlow-joinery or priya-shah-photography."
+        },
+        "asOf": {
+          "type": "string",
+          "format": "date",
+          "description": "The day the sample book stands at (ISO 8601): it holds the scenario's lines up to and including this day. After a roll forward it names the day of the year before that the sample was made from."
+        }
+      }
+    }
+  },
+  "$defs": {
+    "statutoryPayReclaim": {
+      "type": "object",
+      "description": "One kind of statutory pay reclaimed so far in the tax year",
+      "additionalProperties": false,
+      "properties": {
+        "reclaimed": { "type": "number", "minimum": 0, "description": "The amount reclaimed so far in the tax year" },
+        "compensation": {
+          "type": "number",
+          "minimum": 0,
+          "description": "The National Insurance compensation under Small Employers' Relief so far in the tax year"
+        }
+      }
+    },
+    "accountDefinition": {
+      "type": "object",
+      "description": "Definition of a single account in the chart of accounts. Maps to gl-cor:account tuple.",
+      "required": ["accountMainDescription"],
+      "additionalProperties": false,
+      "properties": {
+        "accountMainDescription": {
+          "type": "string",
+          "description": "gl-cor:accountMainDescription \u2014 Human-readable account name"
+        },
+        "accountType": {
+          "type": "string",
+          "enum": ["account", "bank", "customer", "vendor", "employee", "job", "statistical", "measurable", "other"],
+          "default": "account",
+          "description": "gl-cor:accountType \u2014 GL account type enumeration"
+        },
+        "diya-gl:column": {
+          "type": "string",
+          "pattern": "^[A-Z]{1,2}$",
+          "description": "diya-gl: extension \u2014 Excel column letter(s) for this account in the workbook"
+        },
+        "diya-gl:sa103sBox": {
+          "type": "string",
+          "pattern": "^box[0-9]{1,2}$",
+          "description": "diya-gl: extension \u2014 SA103S box reference this account maps to (e.g. 'box10')"
+        },
+        "diya-gl:ct600Box": {
+          "type": "string",
+          "description": "diya-gl: extension \u2014 CT600 box reference (Company Accounts only)"
+        },
+        "diya-gl:vatBox": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9,
+          "description": "diya-gl: extension \u2014 VAT return box number (1-9) this account contributes to"
+        },
+        "diya-gl:ukPropertyField": {
+          "type": "string",
+          "enum": [
+            "income.periodAmount",
+            "income.premiumsOfLeaseGrant",
+            "income.reversePremiums",
+            "income.otherIncome",
+            "income.taxDeducted",
+            "income.rentARoom.rentsReceived",
+            "expenses.premisesRunningCosts",
+            "expenses.repairsAndMaintenance",
+            "expenses.financialCosts",
+            "expenses.professionalFees",
+            "expenses.costOfServices",
+            "expenses.other",
+            "expenses.residentialFinancialCost",
+            "expenses.travelCosts",
+            "expenses.consolidatedExpenses",
+            "adjustments.balancingCharge",
+            "adjustments.privateUseAdjustment",
+            "adjustments.businessPremisesRenovationAllowanceBalancingCharges",
+            "allowances.annualInvestmentAllowance",
+            "allowances.businessPremisesRenovationAllowance",
+            "allowances.otherCapitalAllowance",
+            "allowances.costOfReplacingDomesticItems",
+            "allowances.zeroEmissionsCarAllowance"
+          ],
+          "description": "diya-gl: extension \u2014 the HMRC UK property field (Property Business API names) this sales or purchases account feeds, so deriveUkPropertyPeriod and deriveUkPropertyAnnual can sum its postings. The account is one of the UK property accounts, 4100 to 4107 and 6500 to 6512"
+        },
+        "diya-gl:foreignPropertyField": {
+          "type": "string",
+          "enum": [
+            "income.rentIncome.rentAmount",
+            "income.premiumsOfLeaseGrant",
+            "income.otherPropertyIncome",
+            "income.foreignTaxPaidOrDeducted",
+            "income.specialWithholdingTaxOrUkTaxPaid",
+            "expenses.premisesRunningCosts",
+            "expenses.repairsAndMaintenance",
+            "expenses.financialCosts",
+            "expenses.residentialFinancialCost",
+            "expenses.professionalFees",
+            "expenses.costOfServices",
+            "expenses.travelCosts",
+            "expenses.other",
+            "expenses.consolidatedExpenses",
+            "allowances.costOfReplacingDomesticItems"
+          ],
+          "description": "diya-gl: extension \u2014 the HMRC foreign property field (Property Business API names) this sales or purchases account feeds. The account is one of the foreign property accounts, 4150 to 4154 and 6550 to 6560, and each line on it names its property with diya-gl:propertyRef. Versions 1.2.122 and earlier of the diya-gl package refuse a book that holds this field"
+        },
+        "diya-gl:accountClass": {
+          "type": "string",
+          "enum": ["asset", "liability", "equity", "income", "expense"],
+          "description": "diya-gl: extension \u2014 The class of the account, in the words of XBRL GL's gl-cor:mainAccountType."
+        },
+        "diya-gl:summaryConcept": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Za-z0-9]*$",
+          "description": "diya-gl: extension \u2014 The local name of the FRC taxonomy concept of the filed accounts this account feeds, e.g. \"TurnoverRevenue\"."
+        },
+        "diya-gl:noStatement": {
+          "type": "boolean",
+          "description": "diya-gl: extension \u2014 For a bank account: true when it takes no statement, as a cash box does, so the month-end checks never ask for one; false when it takes one though its name says cash. Absent, an account named as cash takes none."
+        },
+        "diya-gl:labels": {
+          "type": "object",
+          "description": "diya-gl: extension \u2014 The account's name in other languages, keyed by ISO 639-1 code. accountMainDescription is the English name.",
+          "additionalProperties": false,
+          "properties": {
+            "cy": {
+              "type": "string",
+              "description": "The account's name in Welsh."
+            }
+          }
+        }
+      }
+    },
+    "assetClassAmounts": {
+      "type": "object",
+      "description": "An amount per fixed asset class.",
+      "additionalProperties": false,
+      "properties": {
+        "landBuildings": {
+          "type": "number",
+          "minimum": 0
+        },
+        "plantMachinery": {
+          "type": "number",
+          "minimum": 0
+        },
+        "fixturesFittings": {
+          "type": "number",
+          "minimum": 0
+        },
+        "computerTechnology": {
+          "type": "number",
+          "minimum": 0
+        },
+        "motorVehicles": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "structuresBuildingsAllowanceClaim": {
+      "type": "object",
+      "description": "One Structures and Buildings Allowance claim (CAA 2001 s.270AA onwards), SA103F boxes 53 and 53.1. The Self Employed Schedule computes the year's allowance from these inputs at the year file's rate (3%, or 10% for a Freeport or Investment Zone tax site in the enhanced array) over the days of the chargeable period the claim covers -- a stated amount is never carried here.",
+      "required": ["qualifyingAmountExpenditure", "qualifyingDate", "building"],
+      "additionalProperties": false,
+      "properties": {
+        "qualifyingDate": {
+          "type": "string",
+          "format": "date",
+          "description": "The later of the building's first qualifying use and the qualifying expenditure being incurred."
+        },
+        "qualifyingAmountExpenditure": {
+          "type": "number",
+          "minimum": 0
+        },
+        "ceasedDate": {
+          "type": "string",
+          "format": "date",
+          "description": "The day qualifying use or the claimant's relevant interest ended, when it did so within the allowance's period."
+        },
+        "building": {
+          "type": "object",
+          "required": ["postcode"],
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "number": {
+              "type": "string"
+            },
+            "postcode": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "ledgerListing": {
+      "type": "object",
+      "description": "One named debtor or creditor balance.",
+      "required": ["counterparty", "amount", "timing"],
+      "additionalProperties": false,
+      "properties": {
+        "counterparty": {
+          "type": "string"
+        },
+        "invoice": {
+          "type": "string"
+        },
+        "amount": {
+          "type": "number",
+          "minimum": 0
+        },
+        "timing": {
+          "type": "string",
+          "enum": ["opening", "closing"]
+        }
+      }
+    }
+  }
+}

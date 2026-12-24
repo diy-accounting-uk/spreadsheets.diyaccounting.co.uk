@@ -17,6 +17,7 @@ import { buildSheetMap, readCellValue, loadSharedStrings } from "../lib/spreadsh
 import { loadDiyaGlData, diyaGlToScenario, extractTaxDataFromBook } from "../lib/diya-gl-loader.js";
 import { calculateFromDiyaGl } from "../lib/diya-gl-calculator.js";
 import { calculateExpectedTax } from "../lib/tax/income-tax.js";
+import { JOURNAL_CODES } from "../lib/journal-codes.js";
 import { journalTrialBalanceRow } from "../lib/calculators/ltd.js";
 import { REGISTER_OWNED_ACCOUNTS, inYearJournalRows } from "../lib/journal-accounts.js";
 import { LOAN_JOURNAL_ACCOUNTS } from "../lib/loans.js";
@@ -192,6 +193,79 @@ describe("a package with journals, read back by the package reader", () => {
     const source = await readBookSource(zip, filename, { products: PRODUCTS });
     const shape = (row) => [row.date, row.account, row.debit, row.credit, row.reference, row.reason, row.reverse_on];
     expect(inYearJournalRows(source.lines).map(shape)).toEqual(inYearJournalRows(lines).map(shape));
+  }, 60000);
+});
+
+// The sheet with its headings fourteen rows further down, as the monthly
+// totals above them push it, and column C giving short codes for the numbers.
+async function withShortCodes(packageZip) {
+  const outer = await JSZip.loadAsync(packageZip);
+  const path = Object.keys(outer.files).find((name) => name.endsWith("Financialaccounts.xlsx"));
+  const zip = await JSZip.loadAsync(await outer.file(path).async("uint8array"));
+  const sheet = (await buildSheetMap(zip)).get(JOURNALS_SHEET);
+  const codeOf = new Map(JOURNAL_CODES.map(({ code, account }) => [account, code]));
+  const down = (row) => (Number(row) < JOURNALS_FIRST_ROW - 1 ? row : Number(row) + 14);
+  const xml = (await zip.file(sheet).async("string"))
+    .replace(/<c r="C(\d+)"[^>]*?><v>(\d+)<\/v><\/c>/g, (cell, row, account) =>
+      Number(row) < JOURNALS_FIRST_ROW ? cell : `<c r="C${row}" t="inlineStr"><is><t>${codeOf.get(account)}</t></is></c>`,
+    )
+    .replace(/<row r="(\d+)"/g, (_, row) => `<row r="${down(row)}"`)
+    .replace(/<c r="([A-Z]+)(\d+)"/g, (_, column, row) => `<c r="${column}${down(row)}"`);
+  zip.file(sheet, xml);
+  outer.file(path, await zip.generateAsync({ type: "uint8array" }));
+  return { zip: await outer.generateAsync({ type: "uint8array" }), xml };
+}
+
+describe("a Journals sheet that names each account by its short code, under headings further down", () => {
+  it("reads as the same lines as the sheet that names them by number, one journal on every account", async () => {
+    const { book, lines } = loadDiyaGlData(ACCRUALS_DIR);
+    const numbered = JOURNAL_CODES.filter(({ account }) => /^\d+$/.test(account) && !LOAN_JOURNAL_ACCOUNTS.slice(1).includes(account));
+    const accounts = { ...book.accounts, sales: { ...book.accounts.sales }, purchases: { ...book.accounts.purchases } };
+    const entries = numbered.flatMap(({ account, name }, index) => {
+      const table = Object.keys(LTD_SALES_CODE_MAP).includes(account) || account === "4900" ? "sales" : "purchases";
+      if (!Object.values(accounts).some((declared) => declared[account])) accounts[table][account] = { accountMainDescription: name };
+      const line = (accountMainID, debitCreditCode) => ({
+        entryNumber: `EVERY-${index}`,
+        sourceJournalID: "journal",
+        postingDate: "2025-06-30",
+        accountMainID,
+        debitCreditCode,
+        amount: 10 + index,
+        documentReference: `JNL-EVERY-${index}`,
+        detailComment: name,
+        documentType: "journal",
+        taxCode: "OS",
+        taxRate: 0,
+      });
+      return [line(account, "D"), line(account === "1350" ? "2350" : "1350", "C")];
+    });
+    expect(entries).toHaveLength(94);
+    const { zip, filename } = await savePackageZip({ ...book, accounts }, [...lines, ...entries]);
+    const later = await withShortCodes(zip);
+    expect(later.xml).toContain("<t>PRV</t>");
+    const today = await readBookSource(zip, filename, { products: PRODUCTS });
+    const read = await readBookSource(later.zip, filename, { products: PRODUCTS });
+    expect(inYearJournalRows(today.lines)).toHaveLength(100);
+    expect(read.lines).toEqual(today.lines);
+  }, 60000);
+
+  it("is refused by the row for a text that is no journal code", async () => {
+    const { book, lines } = loadDiyaGlData(ACCRUALS_DIR);
+    const { zip, filename } = await savePackageZip(book, lines);
+    const outer = await JSZip.loadAsync(zip);
+    const path = Object.keys(outer.files).find((name) => name.endsWith("Financialaccounts.xlsx"));
+    const inner = await JSZip.loadAsync(await outer.file(path).async("uint8array"));
+    const sheet = (await buildSheetMap(inner)).get(JOURNALS_SHEET);
+    const xml = await inner.file(sheet).async("string");
+    const cell = `C${JOURNALS_FIRST_ROW}`;
+    const pasted = xml.replace(new RegExp(`<c r="${cell}"[^>]*?><v>\\d+</v></c>`), `<c r="${cell}" t="inlineStr"><is><t>ZZ</t></is></c>`);
+    expect(pasted).not.toBe(xml);
+    inner.file(sheet, pasted);
+    outer.file(path, await inner.generateAsync({ type: "uint8array" }));
+    const bytes = await outer.generateAsync({ type: "uint8array" });
+    await expect(readBookSource(bytes, filename, { products: PRODUCTS })).rejects.toThrow(
+      `Journals row ${JOURNALS_FIRST_ROW} names "ZZ", which is not a journal code`,
+    );
   }, 60000);
 });
 

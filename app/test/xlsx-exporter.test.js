@@ -561,6 +561,7 @@ describe("extractJournalEntries — the Ltd year-end stock count", () => {
         OpenAccounts: openAccounts,
         Stock: { AB30: 6000 },
         Journals: {
+          A4: "Date",
           A5: 46112,
           B5: "JNL-001",
           C5: "5800",

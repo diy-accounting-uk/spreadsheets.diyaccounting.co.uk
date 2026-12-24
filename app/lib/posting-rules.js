@@ -178,7 +178,7 @@ const POUNDS_STERLING = "GBP";
 // paid); every other code reaches one account whichever block it lands in.
 // PN pays the pension scheme what pension contributions due (2170) holds,
 // once a bank workbook has a column for it.
-const BANK_CODE_ACCOUNTS = {
+export const BANK_CODE_ACCOUNTS = {
   DR: { receipt: TRADE_DEBTORS, payment: TRADE_DEBTORS },
   CR: { receipt: TRADE_CREDITORS, payment: TRADE_CREDITORS },
   K: { receipt: "interest-received", payment: "interest-received" },

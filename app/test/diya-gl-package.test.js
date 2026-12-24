@@ -387,7 +387,16 @@ describe("the packed diya-gl package imported by name", () => {
       bookValid: true,
       lines: 528,
       resultKeys: 9,
-      validators: ["validateBookV2", "validateBookV3", "validateBookV4", "validateLinesV2", "validateLinesV3", "validateLinesV4"],
+      validators: [
+        "validateBookV2",
+        "validateBookV3",
+        "validateBookV4",
+        "validateBookV5",
+        "validateLinesV2",
+        "validateLinesV3",
+        "validateLinesV4",
+        "validateLinesV5",
+      ],
       linesValid: true,
     });
   });

@@ -172,13 +172,14 @@ describe("diya-gl schema, proved breakable", () => {
 // ajv.compile() reaches `new Function`, which the production CSP forbids.
 // This proves that path agrees with the runtime-compiled one it replaces:
 // same verdict, same errors, on a book and lines fixture that pass and on
-// one crafted to fail, for a v2, a v3 and a v4 book.
+// one crafted to fail, for a v2, a v3, a v4 and a v5 book.
 describe("diya-gl schema, the standalone-generated validators agree with the runtime-compiled ones", () => {
   const readSchema = (name) => JSON.parse(readFileSync(join(SCHEMA_DIR, name), "utf8"));
   const schemas = {
     v2: { book: readSchema("diya-gl-book-v2.schema.json"), lines: readSchema("diya-gl-lines-v2.schema.json") },
     v3: { book: readSchema("diya-gl-book-v3.schema.json"), lines: readSchema("diya-gl-lines-v3.schema.json") },
     v4: { book: readSchema("diya-gl-book-v4.schema.json"), lines: readSchema("diya-gl-lines-v4.schema.json") },
+    v5: { book: readSchema("diya-gl-book-v5.schema.json"), lines: readSchema("diya-gl-lines-v5.schema.json") },
   };
   const fullDir = join(EXAMPLES_DIR, "precision-code-ltd", "full");
   const v2Book = readBook(fullDir);
@@ -191,6 +192,11 @@ describe("diya-gl schema, the standalone-generated validators agree with the run
   const v3Lines = v2Lines.map((line) => ({ ...line, entryType: "standard" }));
   const v4Book = { ...v3Book, documentInfo: { ...v3Book.documentInfo, "diya-gl:formatVersion": "diya-gl/4" } };
   const v4Lines = v3Lines.map((line) => (line.documentReference === "JNL-001" ? { ...line, "diya-gl:reverseOn": "2026-04-01" } : line));
+  const v5Book = {
+    ...v4Book,
+    "documentInfo": { ...v4Book.documentInfo, "diya-gl:formatVersion": "diya-gl/5" },
+    "diya-gl:statementBalances": { "current-account": [{ date: "2025-04-30", balance: 100 }] },
+  };
 
   // generateStandaloneValidatorSource() emits a module with a bare
   // require("ajv-formats/dist/formats") for its format checks - the same
@@ -228,6 +234,7 @@ describe("diya-gl schema, the standalone-generated validators agree with the run
       [v2Book, v2Lines],
       [v3Book, v3Lines],
       [v4Book, v4Lines],
+      [v5Book, v4Lines],
     ].map(([book, lines]) => ({
       validBook: validateBook(book),
       validLines: validateLines(lines, book),
@@ -236,13 +243,13 @@ describe("diya-gl schema, the standalone-generated validators agree with the run
     }));
   }
 
-  it.each(["v2", "v3", "v4"])("the generator exports the %s validators", async (version) => {
+  it.each(["v2", "v3", "v4", "v5"])("the generator exports the %s validators", async (version) => {
     const generated = await loadGeneratedValidators();
     expect(typeof generated[version].book).toBe("function");
     expect(typeof generated[version].lines).toBe("function");
   });
 
-  it("validates a v2, a v3 and a v4 book and their lines identically through both paths", async () => {
+  it("validates a v2, a v3, a v4 and a v5 book and their lines identically through both paths", async () => {
     useSchemas(schemas);
     const runtime = verdicts();
 
@@ -253,7 +260,7 @@ describe("diya-gl schema, the standalone-generated validators agree with the run
     // (and any test file sharing this worker) validates with it.
     useSchemas(schemas);
 
-    for (const [index, version] of ["v2", "v3", "v4"].entries()) {
+    for (const [index, version] of ["v2", "v3", "v4", "v5"].entries()) {
       expect(runtime[index].validBook.errors, `the ${version} fixture book validates`).toEqual([]);
       expect(runtime[index].validLines.errors, `the ${version} fixture lines validate`).toEqual([]);
       expect(runtime[index].invalidBook.valid, `the crafted ${version} book fails`).toBe(false);
@@ -265,6 +272,7 @@ describe("diya-gl schema, the standalone-generated validators agree with the run
   it("refuses schemas that leave a version out", () => {
     expect(() => useSchemas({ v2: schemas.v2 })).toThrow("v3 is missing");
     expect(() => useSchemas({ v2: schemas.v2, v3: schemas.v3 })).toThrow("v4 is missing");
+    expect(() => useSchemas({ v2: schemas.v2, v3: schemas.v3, v4: schemas.v4 })).toThrow("v5 is missing");
     expect(() => generateStandaloneValidatorSource({ v3: schemas.v3 })).toThrow("v2 is missing");
   });
 });

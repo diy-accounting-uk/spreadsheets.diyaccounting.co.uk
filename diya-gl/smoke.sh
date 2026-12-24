@@ -70,6 +70,6 @@ BROWSER=$(node "$DIYA_GL_DIR/scripts/browser-engine-smoke.mjs" "$BROWSER_DIR" "$
 echo "$BROWSER"
 echo "$BROWSER" | node -e '
   const r = JSON.parse(require("fs").readFileSync(0, "utf8"));
-  if (!r.bookValid || !r.linesValid || r.resultKeys === 0 || r.validators.length !== 6) process.exit(1);'
+  if (!r.bookValid || !r.linesValid || r.resultKeys === 0 || r.validators.length !== 8) process.exit(1);'
 
 echo "=== all four bins and the browser engine ran from the packed tarball ==="

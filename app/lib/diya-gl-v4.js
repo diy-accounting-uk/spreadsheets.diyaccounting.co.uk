@@ -10,7 +10,9 @@
 // earlier version holds no reverseOn line, and v3's own migration
 // (diya-gl-v3.js) changes none either.
 
+import { schemaVersionOf } from "./app-resources.js";
 import { bookAsV3, migrateToV3, withAccountClasses } from "./diya-gl-v3.js";
+import { withAccountNumbers } from "./diya-gl-v5.js";
 import { stampBook } from "./provenance.js";
 
 export const FORMAT_VERSION_V4 = "diya-gl/4";
@@ -21,14 +23,19 @@ function markedV4(book) {
 
 /**
  * The book and lines as diya-gl/4. A book already marked diya-gl/4 is
- * returned as it is; any other book takes v3's migration and is marked
- * diya-gl/4.
+ * returned as it is. A diya-gl/5 book takes the account numbers in place of
+ * its long codes. Any other book takes v3's migration. A format later than
+ * the engine reads is refused.
  * @param {Object} book
  * @param {Array} lines
  * @returns {{ book: Object, lines: Array }}
  */
 export function migrateToV4(book, lines) {
   if (book?.documentInfo?.["diya-gl:formatVersion"] === FORMAT_VERSION_V4) return { book, lines };
+  if (schemaVersionOf(book) === "v5") {
+    const v5 = withAccountNumbers(book, lines);
+    return { book: markedV4(v5.book), lines: v5.lines };
+  }
   const v3 = migrateToV3(book, lines);
   return { book: markedV4(v3.book), lines: v3.lines };
 }

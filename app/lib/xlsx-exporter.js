@@ -19,6 +19,7 @@ import {
 import { calculateMileageAllowance } from "./tax/mileage.js";
 import { flatRateFieldsOfMarkers, isMarkerSet } from "./flat-rate-scheme.js";
 import { accountClassesOfBook } from "./account-classes.js";
+import { accountOfJournalCell } from "./journal-codes.js";
 import { everyLeaseOnBalanceSheet, leaseAt } from "./leases.js";
 import { LOAN_JOURNAL_REFERENCE_PREFIX } from "./loans.js";
 import { bookAsV4 } from "./diya-gl-v4.js";
@@ -1859,6 +1860,19 @@ function splitCellRef(cellRef) {
   return { col: match[1], row: Number(match[2]) };
 }
 
+const JOURNAL_ROWS = JOURNALS_LAST_ROW - JOURNALS_FIRST_ROW + 1;
+const JOURNALS_DATE_HEADING = "Date";
+
+// The row of the Journals sheet's column headings, which the entries follow.
+function journalHeadingRow({ xml, sharedStrings }) {
+  for (let row = 1; row <= JOURNALS_LAST_ROW; row++) {
+    if (readCellValue(xml, `${JOURNALS_COLUMNS.date}${row}`, sharedStrings) === JOURNALS_DATE_HEADING) return row;
+  }
+  throw new Error(
+    `The Journals sheet has no "${JOURNALS_DATE_HEADING}" heading in column ${JOURNALS_COLUMNS.date}, so its entries cannot be found`,
+  );
+}
+
 /**
  * Extract journal entries: the opening balances -- Ltd from the OpenAccounts
  * sheet, SE from the Fixedassets.xlsx Schedule's existing-asset rows -- and,
@@ -1962,10 +1976,13 @@ export async function extractJournalEntries(set, product, period, extractionMap)
     // A loan's year-end journals are worked out from the Loans register, so
     // with the register read back they are left for the book to rebuild.
     const rebuildsLoanJournals = (await loanRegisterFrom(set, product)).length > 0;
-    for (let row = JOURNALS_FIRST_ROW; row <= JOURNALS_LAST_ROW; row++) {
+    const headings = journalHeadingRow(journalsSheet);
+    for (let row = headings + 1; row <= headings + JOURNAL_ROWS; row++) {
       const at = (column) => readCellValue(journalsSheet.xml, `${column}${row}`, journalsSheet.sharedStrings);
-      const account = at(JOURNALS_COLUMNS.account);
-      if (account === null || account === "") continue;
+      const named = at(JOURNALS_COLUMNS.account);
+      if (named === null || named === "") continue;
+      const account = accountOfJournalCell(named);
+      if (account === undefined) throw new Error(`Journals row ${row} names "${named}", which is not a journal code`);
       if (rebuildsLoanJournals && String(at(JOURNALS_COLUMNS.reference) ?? "").startsWith(LOAN_JOURNAL_REFERENCE_PREFIX)) continue;
       const debit = Number(at(JOURNALS_COLUMNS.debit) || 0);
       const credit = Number(at(JOURNALS_COLUMNS.credit) || 0);
@@ -1974,7 +1991,7 @@ export async function extractJournalEntries(set, product, period, extractionMap)
       const line = {
         sourceJournalID: "journal",
         postingDate: excelSerialToDate(date),
-        accountMainID: String(account),
+        accountMainID: account,
         debitCreditCode: debit - credit >= 0 ? "D" : "C",
         amount: Math.abs(debit - credit),
         documentType: "journal",
