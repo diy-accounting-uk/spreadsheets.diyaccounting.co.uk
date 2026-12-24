@@ -22,11 +22,8 @@ import {
   PROPERTY_REF_FIELD,
   propertyAccount,
 } from "../property-accounts.js";
-import { netAmountIn } from "./property-lines.js";
+import { amountsWithNoField, groupedBy, isAnnualField, netAmountIn, refuseMisplacedLines, refuseTotalsUnderNil } from "./property-lines.js";
 import { linesBetweenYearEnds, propertyUpdate, propertyYear } from "./property-year.js";
-
-const ANNUAL_SECTIONS = ["adjustments.", "allowances."];
-const isAnnual = (field) => ANNUAL_SECTIONS.some((section) => field.startsWith(section));
 
 const ONE_TOTAL = "expenses.consolidatedExpenses";
 const RESIDENTIAL_COST = "expenses.residentialFinancialCost";
@@ -35,8 +32,11 @@ const RESIDENTIAL_COST_BROUGHT_FORWARD = "expenses.broughtFwdResidentialFinancia
 // The foreign tax and the UK tax taken off are not income.
 const INCOME_FIELDS = ["income.rentIncome.rentAmount", "income.premiumsOfLeaseGrant", "income.otherPropertyIncome"];
 
-export const FOREIGN_PERIOD_FIELDS = [...FOREIGN_PROPERTY_FIELDS.filter((field) => !isAnnual(field)), RESIDENTIAL_COST_BROUGHT_FORWARD];
-export const FOREIGN_ANNUAL_FIELDS = FOREIGN_PROPERTY_FIELDS.filter(isAnnual);
+export const FOREIGN_PERIOD_FIELDS = [
+  ...FOREIGN_PROPERTY_FIELDS.filter((field) => !isAnnualField(field)),
+  RESIDENTIAL_COST_BROUGHT_FORWARD,
+];
+export const FOREIGN_ANNUAL_FIELDS = FOREIGN_PROPERTY_FIELDS.filter(isAnnualField);
 
 export const FOREIGN_PERIOD_LEFT_TO_PAGE = [
   {
@@ -154,13 +154,6 @@ function withProperties(book, postings) {
         `(${listed(unknown.map(({ line }) => line[PROPERTY_REF_FIELD]))}). Add it to ${PROPERTIES_FIELD}, or name a property that is there`,
     );
   }
-  const inUk = postings.filter(({ line }) => register.get(line[PROPERTY_REF_FIELD]).location !== "foreign");
-  if (inUk.length > 0) {
-    throw new Error(
-      `foreign property entries name a UK property: ${entriesOf(inUk)}. ` +
-        "Post them to the UK property accounts, or name the foreign property they belong to",
-    );
-  }
   return postings.map((posting) => ({ ...posting, property: register.get(posting.line[PROPERTY_REF_FIELD]) }));
 }
 
@@ -213,6 +206,20 @@ function entriesFrom(figures, { entryKey, properties }, fieldsWanted) {
       for (const field of fieldsWanted) if (totals.has(field)) setPath(entry, field, round2(totals.get(field)));
       return entry;
     });
+}
+
+// Refuses an entry's total that HMRC would refuse, before any reaches the answer.
+function refuseEntriesUnderNil(contributions, entryKey, startYear) {
+  const byTotal = groupedBy(contributions, (entry) => `${entry[entryKey]} ${entry.field}`);
+  refuseTotalsUnderNil(
+    [...byTotal].map(([field, lines]) => ({
+      name: field,
+      field: lines[0].field,
+      total: round2(lines.reduce((sum, { amount }) => sum + amount, 0)),
+      lines,
+    })),
+    startYear,
+  );
 }
 
 function addTo(figures, id, field, amount) {
@@ -297,6 +304,7 @@ export function deriveForeignPropertyPeriod(
   requirePropertyBook(book, lines, "deriveForeignPropertyPeriod");
   const update = propertyUpdate(book, { periodStartDate, periodEndDate });
   const { taxYear, year } = update;
+  refuseMisplacedLines(book, lines, "foreign", update.closesYear ? update.yearOpened : update.start, update.end);
 
   const resolver = entryResolver(book, update.startYear, taxYear);
   const { entryKey } = resolver;
@@ -327,17 +335,21 @@ export function deriveForeignPropertyPeriod(
     addTo(figures, id, field, posting.amount);
     return contributionOf({ ...posting, field }, entryKey, id);
   });
+  refuseEntriesUnderNil(contributions, entryKey, update.startYear);
   for (const [id, amount] of broughtForwardCosts(residentialFinancialCostsBroughtForward, resolver)) {
     addTo(figures, id, RESIDENTIAL_COST_BROUGHT_FORWARD, amount);
   }
 
-  const warnings = linesBetweenYearEnds(
-    postings
-      .filter((posting) => !(waits(posting) && posting.line.postingDate < periodStartDate))
-      .map(({ line }) => ({ entryNumber: line.entryNumber, date: line.postingDate })),
-    update,
-    { periodStartDate, periodEndDate },
-  );
+  const warnings = [
+    ...amountsWithNoField(book, lines, "foreign", { start: update.start, end: update.end, annual: false }),
+    ...linesBetweenYearEnds(
+      postings
+        .filter((posting) => !(waits(posting) && posting.line.postingDate < periodStartDate))
+        .map(({ line }) => ({ entryNumber: line.entryNumber, date: line.postingDate })),
+      update,
+      { periodStartDate, periodEndDate },
+    ),
+  ];
   if (postings.length === 0 && heldBack.length === 0) warnings.push("no posting on a foreign property account falls in the period");
   if (heldBack.length > 0) {
     warnings.push(
@@ -372,6 +384,7 @@ export function deriveForeignPropertyPeriod(
 export function deriveForeignPropertyAnnual(book, lines, { taxYear } = {}) {
   requirePropertyBook(book, lines, "deriveForeignPropertyAnnual");
   const year = propertyYear(book, taxYear);
+  refuseMisplacedLines(book, lines, "foreign", year.start, year.end);
 
   const resolver = entryResolver(book, year.startYear, year.taxYear);
   const { entryKey } = resolver;
@@ -385,6 +398,7 @@ export function deriveForeignPropertyAnnual(book, lines, { taxYear } = {}) {
     addTo(figures, id, posting.field, posting.amount);
     return contributionOf(posting, entryKey, id);
   });
+  refuseEntriesUnderNil(contributions, entryKey, year.startYear);
 
   return {
     taxYear: year.taxYear,
@@ -394,6 +408,9 @@ export function deriveForeignPropertyAnnual(book, lines, { taxYear } = {}) {
     omitted: omittedFrom(figures, FOREIGN_ANNUAL_FIELDS),
     leftToPage: FOREIGN_ANNUAL_LEFT_TO_PAGE,
     lines: contributions,
-    warnings: contributions.length === 0 ? ["no posting on a foreign property allowance account falls in the tax year"] : [],
+    warnings: [
+      ...amountsWithNoField(book, lines, "foreign", { start: year.start, end: year.end, annual: true }),
+      ...(contributions.length === 0 ? ["no posting on a foreign property allowance account falls in the tax year"] : []),
+    ],
   };
 }

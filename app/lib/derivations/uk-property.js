@@ -20,7 +20,7 @@
 import { postedLines } from "../posting-status.js";
 import { productOf } from "../product-workbook.js";
 import { PROPERTIES_FIELD, PROPERTY_REF_FIELD, UK_PROPERTY_ACCOUNT_FIELD, propertyAccount } from "../property-accounts.js";
-import { netAmountIn } from "./property-lines.js";
+import { amountsWithNoField, netAmountIn, refuseMisplacedLines, refuseTotalsUnderNil } from "./property-lines.js";
 import { linesBetweenYearEnds, propertyUpdate, propertyYear } from "./property-year.js";
 
 export const PERIOD_INCOME_FIELDS = [
@@ -169,10 +169,15 @@ function listed(contributions) {
   return contributions.map(({ net, ...entry }) => ({ ...entry, amount: round2(net) }));
 }
 
-function figuresOf(contributions, fieldsWanted) {
-  const present = fieldsWanted.filter((field) => contributions.some((entry) => entry.field === field));
+function figuresOf(contributions, fieldsWanted, startYear) {
+  const totals = fieldsWanted
+    .map((field) => ({ field, lines: contributions.filter((entry) => entry.field === field) }))
+    .filter(({ lines }) => lines.length > 0)
+    .map(({ field, lines }) => ({ name: field, field, lines, total: sumOf(lines) }));
+  refuseTotalsUnderNil(totals, startYear);
+  const present = totals.map(({ field }) => field);
   const figures = {};
-  for (const field of present) setPath(figures, field, sumOf(contributions.filter((entry) => entry.field === field)));
+  for (const { field, total } of totals) setPath(figures, field, total);
   return { figures, present };
 }
 
@@ -219,6 +224,7 @@ export function deriveUkPropertyPeriod(
 ) {
   requirePropertyBook(book, lines, "deriveUkPropertyPeriod");
   const update = propertyUpdate(book, { periodStartDate, periodEndDate });
+  refuseMisplacedLines(book, lines, "uk", update.closesYear ? update.yearOpened : update.start, update.end);
   if (costBroughtForward !== undefined && !(Number.isFinite(costBroughtForward) && costBroughtForward >= 0)) {
     throw new Error(`residentialFinancialCostsCarriedForward must be an amount of nil or more, not "${costBroughtForward}"`);
   }
@@ -233,7 +239,7 @@ export function deriveUkPropertyPeriod(
       )
     : inPeriod.filter((entry) => !waits(entry));
 
-  const { figures, present } = figuresOf(contributions, PERIOD_FIELDS);
+  const { figures, present } = figuresOf(contributions, PERIOD_FIELDS, update.startYear);
   if (costBroughtForward !== undefined) {
     setPath(figures, COST_BROUGHT_FORWARD, round2(costBroughtForward));
     present.push(COST_BROUGHT_FORWARD);
@@ -253,11 +259,14 @@ export function deriveUkPropertyPeriod(
   const incomeForYear = sumOf(contributionsBetween(book, lines, RECEIPT_FIELDS, start, end));
   const offered = incomeForYear < ONE_TOTAL_INCOME_LIMIT;
 
-  const warnings = linesBetweenYearEnds(
-    contributions.filter((entry) => !(waits(entry) && entry.date < periodStartDate)),
-    update,
-    { periodStartDate, periodEndDate },
-  );
+  const warnings = [
+    ...amountsWithNoField(book, lines, "uk", { start: update.start, end: update.end, annual: false }),
+    ...linesBetweenYearEnds(
+      contributions.filter((entry) => !(waits(entry) && entry.date < periodStartDate)),
+      update,
+      { periodStartDate, periodEndDate },
+    ),
+  ];
   if (contributions.length === 0 && heldToYearEnd.length === 0) warnings.push("no posting on a UK property account falls in the period");
   for (const [propertyRef, { name }] of atYearEnd) {
     const held = heldToYearEnd.filter((entry) => entry.propertyRef === propertyRef);
@@ -295,10 +304,11 @@ export function deriveUkPropertyPeriod(
  */
 export function deriveUkPropertyAnnual(book, lines, { taxYear } = {}) {
   requirePropertyBook(book, lines, "deriveUkPropertyAnnual");
-  const { taxYear: label, start, end } = propertyYear(book, taxYear);
+  const { taxYear: label, startYear, start, end } = propertyYear(book, taxYear);
+  refuseMisplacedLines(book, lines, "uk", start, end);
 
   const contributions = contributionsBetween(book, lines, ANNUAL_FIELDS, start, end);
-  const { figures, present } = figuresOf(contributions, ANNUAL_FIELDS);
+  const { figures, present } = figuresOf(contributions, ANNUAL_FIELDS, startYear);
   return {
     taxYear: label,
     adjustments: figures.adjustments ?? {},
@@ -307,6 +317,9 @@ export function deriveUkPropertyAnnual(book, lines, { taxYear } = {}) {
     omitted: ANNUAL_FIELDS.filter((field) => !present.includes(field)),
     leftToPage: ANNUAL_LEFT_TO_PAGE,
     lines: listed(contributions),
-    warnings: contributions.length === 0 ? ["no posting on a UK property account falls in the tax year"] : [],
+    warnings: [
+      ...amountsWithNoField(book, lines, "uk", { start, end, annual: true }),
+      ...(contributions.length === 0 ? ["no posting on a UK property account falls in the tax year"] : []),
+    ],
   };
 }

@@ -24,7 +24,7 @@ import { isPosted } from "./posting-status.js";
 import { payeByTaxMonth } from "./paye-report.js";
 import { describeFiling, openRevisionsOf } from "./diya-gl-filings.js";
 import { payrollWarnings } from "./book-checks/payroll.js";
-import { netAmountIn } from "./derivations/property-lines.js";
+import { namesNoField, netAmountIn, propertyOnOtherSide } from "./derivations/property-lines.js";
 import { REGISTER_OWNED_ACCOUNTS, isInYearJournalLine, journalEntryRegister } from "./journal-accounts.js";
 import { markAnswers, withCheckAnswer } from "./check-answers.js";
 import {
@@ -1063,9 +1063,77 @@ function propertyRefMissingCheck(ctx) {
   };
 }
 
+function propertyLines(ctx) {
+  return ctx.lines.filter(function (line) {
+    return (line.sourceJournalID === "sales" || line.sourceJournalID === "purchases") && propertyAccount(line.accountMainID) !== undefined;
+  });
+}
+
+// A line on an account outside the chart is the accounts-in-chart check's.
+function propertyFieldMissingCheck(ctx) {
+  const offenders = propertyLines(ctx)
+    .filter(function (line) {
+      const table = ((ctx.book.accounts || {})[propertyAccount(line.accountMainID).table] || {})[line.accountMainID];
+      return table !== undefined && namesNoField(ctx.book, line.accountMainID);
+    })
+    .sort(byEntryNumber);
+  const total = offenders.reduce(function (sum, line) {
+    return sum + signedAmount(line);
+  }, 0);
+  const accounts = [
+    ...new Set(
+      offenders.map(function (line) {
+        return String(line.accountMainID);
+      }),
+    ),
+  ].sort();
+  const fail = offenders.length > 0;
+  return {
+    id: "book-property-field-missing",
+    tier: "check",
+    label: "Every property entry is on an account that names its HMRC field",
+    result: fail ? "fail" : "pass",
+    actual: offenders.length,
+    consequence: fail
+      ? formatMoney(round2(total)) +
+        " on account " +
+        accounts.join(", ") +
+        " reaches no property return, because the account names no HMRC field. " +
+        "Give the account its field (" +
+        UK_PROPERTY_ACCOUNT_FIELD +
+        " for UK property, " +
+        FOREIGN_PROPERTY_ACCOUNT_FIELD +
+        " for property abroad)."
+      : null,
+    offenders: offenders.map(offenderOf),
+  };
+}
+
+function propertyOnOtherSideCheck(ctx) {
+  const offenders = propertyLines(ctx)
+    .filter(function (line) {
+      return propertyOnOtherSide(ctx.book, line) !== undefined;
+    })
+    .sort(byEntryNumber);
+  const fail = offenders.length > 0;
+  return {
+    id: "book-property-on-other-side",
+    tier: "check",
+    label: "Every property entry names a property where its account is: in the UK, or abroad",
+    result: fail ? "fail" : "pass",
+    actual: offenders.length,
+    consequence: fail
+      ? "HMRC takes UK property and foreign property in two returns, and no return is worked out while an entry names a property of the other one. " +
+        "Post the entry to the accounts of its property, or name the property it belongs to."
+      : null,
+    offenders: offenders.map(offenderOf),
+  };
+}
+
 function propertyChecks(ctx) {
   const tagged = taggedAccounts(ctx.book);
-  return tagged.length === 0 ? [] : [propertyTagOnTradeCodeCheck(tagged), propertyRefMissingCheck(ctx)];
+  if (tagged.length === 0 && propertyLines(ctx).length === 0) return [];
+  return [propertyTagOnTradeCodeCheck(tagged), propertyRefMissingCheck(ctx), propertyFieldMissingCheck(ctx), propertyOnOtherSideCheck(ctx)];
 }
 
 // ============================== one total of expenses ==============================

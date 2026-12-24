@@ -345,7 +345,13 @@ without its VAT, by the line's own tax code, rate and stated VAT; a book that is
 amount. It leaves out proposed and cancelled
 lines, and rounds each field once, on its total. The answer carries `income`,
 `expenses`, `omitted` (the fields with no figure; they are left out of the body, never sent as
-zero), `lines` and `warnings`, and these:
+zero), `lines` and `warnings`, and the two below.
+
+A line that would put a wrong amount in the figures stops the answer, with its entry number: a rent in the
+purchases journal or a cost in the sales journal, an entry that names a foreign property, and a total under
+nil where HMRC takes none (an income, a residential finance cost, an adjustment, an allowance, and any
+expense up to 2023-24). An account of the property range with no HMRC field is named in `warnings` with the
+amount on it.
 
 - `heldToYearEnd`: the expense lines of a jointly let property that wait for the fourth update. A
   property in `diya-gl:properties` with `jointlyLet` and `expensesAtYearEnd` keeps its expenses out
