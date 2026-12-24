@@ -329,8 +329,36 @@ function percentsOf(lines, scheme) {
 // paragraph 15.2), posted to the fixed asset purchases account.
 const FLAT_RATE_CAPITAL_GOODS_THRESHOLD = 2000;
 
-function isFlatRateCapitalGoods(line, vatProduct) {
-  return vatProduct.purchaseCodeMap[line.accountMainID] === "fa" && Math.abs(line.amount) >= FLAT_RATE_CAPITAL_GOODS_THRESHOLD;
+// A line's amount with its VAT. An acquisition's leaves out the VAT that the
+// business accounts for itself.
+function amountWithVat(line, rates) {
+  const selfAccounted = treatmentOf(line) === "eu-acquisition" ? boxesOfLine(line, rates).box2 : 0;
+  return Math.abs(line.amount) + Math.abs(selfAccounted);
+}
+
+/**
+ * The lines of a quarter that are part of a single purchase of capital
+ * expenditure goods of £2,000 or more. The purchase is the measure and not the
+ * line: goods "from one supplier at one time ... count as one purchase of
+ * capital expenditure goods" (VAT Notice 733 paragraph 15.3). Lines are one
+ * purchase when they have the same supplier, day and invoice.
+ * @param {Array} lines
+ * @param {{standard: number, reduced: number|undefined}} rates
+ * @param {Object} vatProduct
+ * @returns {Set<Object>}
+ */
+function flatRateCapitalGoods(lines, rates, vatProduct) {
+  const purchases = new Map();
+  for (const line of lines) {
+    if (line.sourceJournalID !== "purchases" || vatProduct.purchaseCodeMap[line.accountMainID] !== "fa") continue;
+    const supplier = line.detailComment?.trim();
+    // A line that names no supplier is with no other.
+    const key = supplier ? JSON.stringify([supplier, isoDate(line.postingDate), line.documentReference ?? "", takesOff(line)]) : line;
+    purchases.set(key, [...(purchases.get(key) ?? []), line]);
+  }
+  const isLargeEnough = (purchase) =>
+    purchase.reduce((total, line) => total + amountWithVat(line, rates), 0) >= FLAT_RATE_CAPITAL_GOODS_THRESHOLD - HALF_PENNY;
+  return new Set([...purchases.values()].filter(isLargeEnough).flat());
 }
 
 /**
@@ -352,10 +380,10 @@ function isFlatRateCapitalGoods(line, vatProduct) {
  * @param {Object} line
  * @param {{standard: number, reduced: number|undefined}} rates
  * @param {number} flatPercent
- * @param {Object} vatProduct
+ * @param {Set<Object>} capitalGoods - from flatRateCapitalGoods
  * @returns {Object} box -> contribution
  */
-function flatRateBoxesOfLine(line, rates, flatPercent, vatProduct) {
+function flatRateBoxesOfLine(line, rates, flatPercent, capitalGoods) {
   const gross = signedAmount(line);
   const code = taxCodeOf(line);
   const standard = boxesOfLine(line, rates);
@@ -369,17 +397,14 @@ function flatRateBoxesOfLine(line, rates, flatPercent, vatProduct) {
   if (code === "RC") {
     const treatment = treatmentOf(line);
     if (treatment === "eu-acquisition") {
-      // The line's amount leaves out the VAT that the business accounts for itself.
-      const withVat = Math.abs(gross) + Math.abs(standard.box2);
-      const isCapitalGoods = vatProduct.purchaseCodeMap[line.accountMainID] === "fa" && withVat >= FLAT_RATE_CAPITAL_GOODS_THRESHOLD;
-      if (isCapitalGoods) return standard;
+      if (capitalGoods.has(line)) return standard;
       const { box4: _notRecovered, ...due } = standard;
       return due;
     }
     if (treatment === "postponed-import") return { box1: standard.box1, box7: standard.box7 };
     return { box1: standard.box1, box4: standard.box4, box7: standard.box7 };
   }
-  if (!isFlatRateCapitalGoods(line, vatProduct)) return {};
+  if (!capitalGoods.has(line)) return {};
   const boxes = {};
   if (standard.box4 !== undefined) boxes.box4 = standard.box4;
   if (standard.box7 !== undefined) boxes.box7 = standard.box7;
@@ -890,9 +915,10 @@ export function vatReturnFromResults(book, lines, taxData, results, { periodEnd,
   };
 
   const rates = ratesOf(taxData);
+  const capitalGoods = flatScheme ? flatRateCapitalGoods(quarterLines, rates, vatProduct) : new Set();
   const treated = quarterLines.map((line) => {
     const flatPercent = flatScheme ? flatScheme.percentOn(line.postingDate) : 0;
-    return { line, boxes: flatPercent > 0 ? flatRateBoxesOfLine(line, rates, flatPercent, vatProduct) : boxesOfLine(line, rates) };
+    return { line, boxes: flatPercent > 0 ? flatRateBoxesOfLine(line, rates, flatPercent, capitalGoods) : boxesOfLine(line, rates) };
   });
   const departing = quarterLines.filter((line) => !isStandardRated(line, rates));
   const followsTaxCodes =

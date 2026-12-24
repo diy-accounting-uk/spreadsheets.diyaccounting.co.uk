@@ -377,3 +377,27 @@ test("every year's tax data states the reduced rate of VAT, for a sole trader an
   expect(files.length).toBeGreaterThan(10);
   for (const name of files) expect(parseTOML(readFileSync(resolve(TAX_DATA_DIR, name), "utf8")).vat.reduced_rate, name).toBe(0.05);
 });
+
+describe.each(PRODUCTS)("capital goods of a %s book on the Flat Rate Scheme", (product, yearEnd) => {
+  const boxesFor = async (lines) => {
+    const book = bookOf(product, yearEnd);
+    Object.assign(book.entityInformation, { "diya-gl:vatFlatRateScheme": true, "diya-gl:vatFlatRatePercent": 12.5 });
+    return (await vatOf(book, [sale("2025-05-10", 1200), ...lines])).boxes;
+  };
+  const part = (amount, more) =>
+    buy("2025-05-10", amount, { accountMainID: "5900", detailComment: "Oven Ltd", documentReference: "INV-77", ...more });
+
+  test("reclaim the VAT of one invoice of £2,000 or more, on one line or on several", async () => {
+    expect(await boxesFor([part(2400)])).toMatchObject({ box4: 400, box7: 2000 });
+    expect(await boxesFor([part(1200), part(1200)])).toMatchObject({ box1: 150, box4: 400, box7: 2000 });
+    expect(await boxesFor([part(666.67), part(666.67), part(666.66)])).toMatchObject({ box4: 333.33, box7: 1667 });
+  });
+
+  test("reclaim none for two purchases that are each under it", async () => {
+    for (const other of [{ detailComment: "Fridge Ltd" }, { documentReference: "INV-78" }, { postingDate: "2025-05-11" }]) {
+      expect(await boxesFor([part(1200), part(1200, other)])).toMatchObject({ box4: 0, box7: 0 });
+    }
+    const unnamed = { detailComment: undefined, documentReference: undefined };
+    expect(await boxesFor([part(1200, unnamed), part(1200, unnamed)])).toMatchObject({ box4: 0, box7: 0 });
+  });
+});
