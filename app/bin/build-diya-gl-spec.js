@@ -303,6 +303,9 @@ const CHECK_DESCRIPTIONS = {
   "book-history-sequence": "The book's history counts its events 1, 2, 3 with no gap or repeat, each made no earlier than the one before.",
   "book-property-tag-on-trade-code":
     "A book that keeps a landlord's rents: every account that feeds a property return is a property account, so no line is in the trade's profit as well.",
+  "book-property-field-missing": "A book that keeps a landlord's rents: every property entry is on an account that names its HMRC field.",
+  "book-property-on-other-side":
+    "A book that keeps a landlord's rents: every property entry names a property where its account is, in the UK or abroad.",
   "book-property-ref-missing":
     "A book that keeps a landlord's rents: every foreign property entry names its property with diya-gl:propertyRef.",
   "book-one-total-of-expenses":

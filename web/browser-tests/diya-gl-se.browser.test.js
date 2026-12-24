@@ -15,6 +15,7 @@
 import { test, expect } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
+import { submitTakes } from "./submit-answer.js";
 import { startStaticServer } from "./serve.js";
 import { s2 } from "./r-sources.js";
 import { BANK_LAYOUTS } from "../../app/products/se.js";
@@ -408,6 +409,7 @@ test.describe("DIYA-GL books — the Self Employed page", () => {
 
   test("the new-book form creates an empty VAT-registered Self Employed book", async ({ page }) => {
     const errors = watchForErrors(page);
+    await submitTakes(page, "https://submit.diyaccounting.co.uk", ["vat"]);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(seUrl(), { waitUntil: "domcontentloaded" });
     await expect(page.locator(".empty-state")).toBeVisible();
