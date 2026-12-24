@@ -701,12 +701,12 @@ function selfEmploymentQuarters(book, lines, taxData, options, year) {
   const oneTotal = asksForOneTotalOfExpenses(book);
   if (oneTotal) refuseOneTotalFromThreshold(seFull.D55, taxData);
   // One total is of allowable expenses, as SA103S box 20 is: HMRC takes no
-  // field with it for the part that is not allowable, depreciation included.
+  // field with it for the part that is not allowable. Depreciation and a loss
+  // or profit on disposal are in no part of it; capital allowances and
+  // balancing charges take their place in the annual submission.
+  const allowableKeys = Object.keys(expenseField).filter((key) => key !== "depreciation");
   const allowableTotal = [0, 1, 2, 3].map((quarter) =>
-    round2(
-      Object.keys(expenseField).reduce((total, key) => total + quarters[key][quarter] - (disallowable[key]?.[quarter] ?? 0), 0) -
-        quarters.depreciationDisallowable[quarter],
-    ),
+    round2(allowableKeys.reduce((total, key) => total + quarters[key][quarter] - (disallowable[key]?.[quarter] ?? 0), 0)),
   );
 
   const isRunningTotal = loadMapping().api.years[taxYearLabel(taxData, book)]?.quarterly === "cumulative-period-summary";
@@ -746,7 +746,7 @@ function selfEmploymentQuarters(book, lines, taxData, options, year) {
       warnings.push({
         field: CONSOLIDATED_EXPENSES_FIELD,
         reason:
-          "the one total of expenses includes a loss on disposal (Profit & Loss Account row 33), which is not an allowable deduction.",
+          "the one total of expenses leaves out the loss or profit on disposal (Profit & Loss Account row 33), because capital allowances and balancing charges take its place.",
         handComputed: round2(pl.B33),
       });
     }

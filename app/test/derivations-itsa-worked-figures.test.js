@@ -76,3 +76,34 @@ describe("business entertainment beside a share of advertising", () => {
     expect(across(await answerWith({ advertisingCosts: 1, consolidatedExpenses: true }), ONE_TOTAL)).toEqual([0, 0, 0, 0]);
   });
 });
+
+describe("one total of expenses and an asset sold in the year", () => {
+  // Bought for 1,000 with 200 written off, and 100 more in the year.
+  const asset = {
+    assetID: "A-1",
+    class: "plantMachinery",
+    description: "Saw",
+    cost: 1000,
+    accumulatedDepreciation: 200,
+    taxWrittenDownValue: 500,
+    acquiredDate: "2023-05-01",
+  };
+  const answerFor = (proceeds) =>
+    update(bookOf("se", { shares: { consolidatedExpenses: true }, fixedAssets: [asset] }), [
+      cost("2025-04-10", 40, "5801"),
+      sale("2025-07-10", proceeds, "4006", { "diya-gl:assetID": "A-1" }),
+    ]);
+
+  test.each([
+    ["a loss", 100, 600],
+    ["a profit", 900, -200],
+  ])("leaves %s out of every period, and says so", async (_name, proceeds, outcome) => {
+    const answer = await answerFor(proceeds);
+    expect(across(answer, ONE_TOTAL)).toEqual([40, 40, 40, 40]);
+    expect(answer.warnings).toContainEqual({
+      field: ONE_TOTAL,
+      reason: expect.stringMatching(/leaves out the loss or profit on disposal/),
+      handComputed: outcome,
+    });
+  });
+});
