@@ -52,16 +52,16 @@ function stubHelpers(opts = {}) {
       if (!bags[id]) bags[id] = { ...init };
       return bags[id];
     },
-    isMobilePortrait: () => !!opts.mobilePortrait,
+    showsCards: () => !!opts.showsCards,
     showToast: (m) => calls.toasts.push(m),
     commit: (fn, label, toast) => calls.commits.push({ fn, label, toast }),
     render: () => calls.renders++,
   };
 }
 
-function render(fixture, monthKey, { bag = {}, state = {}, mobilePortrait = false } = {}) {
+function render(fixture, monthKey, { bag = {}, state = {}, showsCards = false } = {}) {
   globalThis.DIYA_GL_SNAPSHOT = { takings: fixture.takings, lines: fixture.lines, vehicle: { route: fixture.route } };
-  const helpers = stubHelpers({ mobilePortrait });
+  const helpers = stubHelpers({ showsCards });
   Object.assign(helpers.viewState("taxi-takings", { openWeek: null, openDay: null, draft: null, pendingFocus: null }), bag);
   const html = view.renderMonthDetail(monthKey, { focusEntry: null, focusField: null, ...state }, helpers);
   return { html, helpers };
@@ -291,8 +291,8 @@ describe("the takings view", () => {
     expect(basicHtml).toMatch(/<p class="takings-summary">Miles 0 · \d+ days traded<\/p>/);
   });
 
-  it("mobile portrait renders week cards, day cards and one copy of every control", () => {
-    const opts = { bag: { openWeek: SECOND_WEEK, openDay: ONE_FARE_DAY }, mobilePortrait: true };
+  it("a narrow app renders week cards, day cards and one copy of every control", () => {
+    const opts = { bag: { openWeek: SECOND_WEEK, openDay: ONE_FARE_DAY }, showsCards: true };
     const html = render(basic, APRIL, opts).html;
     expect(html).not.toContain("<table");
     expect(count(html, 'data-week-card="')).toBe(basic.takings.months[APRIL].weeks.length);
@@ -313,7 +313,7 @@ describe("the takings view", () => {
     expect(html).toContain('class="week-card-figures"');
     expect(count(html, '<span class="figure-value">')).toBeGreaterThanOrEqual(4 * basic.takings.months[APRIL].weeks.length);
 
-    const closedDay = render(basic, APRIL, { bag: { openWeek: SECOND_WEEK }, mobilePortrait: true }).html;
+    const closedDay = render(basic, APRIL, { bag: { openWeek: SECOND_WEEK }, showsCards: true }).html;
     expect(closedDay).not.toContain("data-amount-entry");
     expect(closedDay).toContain(`data-day-toggle="${TWO_FARE_DAY}" aria-expanded="false"`);
     expect(closedDay).toContain(`data-day-card="2025-04-13" data-lines="0"`);
