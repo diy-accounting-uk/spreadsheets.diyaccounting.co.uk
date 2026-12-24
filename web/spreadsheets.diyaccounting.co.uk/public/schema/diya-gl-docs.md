@@ -579,6 +579,7 @@ metadata needed for the spreadsheet mapping:
 | `diya-gl:ct600Box`           | CT600 box reference                          | book.toml |
 | `diya-gl:vatBox`             | VAT return box number (1-9)                  | book.toml |
 | `diya-gl:ukPropertyField`   | HMRC UK property field this account feeds    | book.toml |
+| `diya-gl:foreignPropertyField` | HMRC foreign property field this account feeds | book.toml |
 | `diya-gl:bankCode`           | Bank receipt/payment code (DR/CR/W/RP/RV...) | .jsonl    |
 | `diya-gl:bankAccountID`      | Bank account code from chart of accounts     | .jsonl    |
 | `diya-gl:employeeID`         | Employee identifier (matches employees[])    | .jsonl    |
@@ -1277,6 +1278,8 @@ fields, v3 is v2.
 | book | `diya-gl:paymentTerms` | `{ salesDays, purchasesDays }`: the days after an invoice it falls due when the line gives no day (section 20) |
 | book | `diya-gl:keepUntil` | `{ date, reason }`: a day later than the law's to keep the book until (section 21) |
 | book | `diya-gl:importLog[]` | each bank statement, file or source pull read into the book: its SHA-256 digest, rows, dates and balance check (section 30) |
+| book | `diya-gl:properties[]` | the property register: `propertyRef`, `name`, `location`, `countryCode`, `hmrcPropertyId`, `jointlyLet`, `expensesAtYearEnd`, `share` |
+| sales or purchase line | `diya-gl:propertyRef` | the `diya-gl:properties[]` entry the line's rent or cost belongs to |
 | any line | `diya-gl:projectID` | the `projects[]` entry the line's income, cost or staff time belongs to (section 22) |
 | book | `budget[]` | the budget or forecast rows: `accountMainID`, `month`, `amount`, `kind` (section 36) |
 | book | `projects[]` | the project register: `projectID`, `name`, `kind`, `funder`, `reference`, `startDate`, `endDate` (section 22) |

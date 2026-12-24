@@ -12,6 +12,7 @@ import { fileURLToPath } from "url";
 import { parse as parseTOML } from "smol-toml";
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
 import { runBookChecks, bookChecksJson, previewHelper, applyHelper } from "../lib/book-checks.js";
+import { buildNewBook } from "../lib/diya-gl-new-book.js";
 import { buildFileReportDocument } from "../bin/export.js";
 import { productModule } from "../lib/products.js";
 
@@ -759,5 +760,57 @@ describe("bookChecksJson", () => {
     const jsonB = bookChecksJson(runBookChecks(fixtureB).results);
 
     expect(jsonA).toBe(jsonB);
+  });
+});
+
+// ============================== property accounts ==============================
+
+describe("a landlord's property accounts", () => {
+  const TAG = "book-property-tag-on-trade-code";
+  const REF = "book-property-ref-missing";
+  const landlord = () => {
+    const book = buildNewBook({ product: "se", businessName: "Lark Lane", yearEnd: "2026-04-05", property: ["uk", "foreign"] });
+    book["diya-gl:properties"] = [{ propertyRef: "gite", name: "Le Gite", location: "foreign", countryCode: "FRA" }];
+    const line = (entryNumber, sourceJournalID, accountMainID, extra) => ({
+      entryNumber,
+      sourceJournalID,
+      postingDate: "2025-05-05",
+      accountMainID,
+      amount: 100,
+      detailComment: "Tenant",
+      documentReference: entryNumber,
+      ...extra,
+    });
+    const lines = [
+      line("P-1", "sales", "4100"),
+      line("P-2", "sales", "4150", { "diya-gl:propertyRef": "gite" }),
+      line("P-3", "purchases", "6551", { "diya-gl:propertyRef": "gite" }),
+    ];
+    return { book, lines };
+  };
+
+  it("run for a book that holds property accounts, and for no other", () => {
+    const { results, summary } = runBookChecks(landlord());
+    expect(resultFor(results, TAG)).toMatchObject({ tier: "check", result: "pass", actual: 0 });
+    expect(resultFor(results, REF)).toMatchObject({ tier: "check", result: "pass", actual: 0 });
+    expect(summary.fail).toBe(0);
+    const trader = runBookChecks({ book: buildNewBook({ product: "se", businessName: "Lark Lane", yearEnd: "2026-04-05" }), lines: [] });
+    expect(trader.results.filter((result) => result.id.startsWith("book-property"))).toEqual([]);
+  });
+
+  it.each(["diya-gl:ukPropertyField", "diya-gl:foreignPropertyField"])("a trade account with %s fails the tag check alone", (tag) => {
+    const { book, lines } = landlord();
+    book.accounts.sales[4000][tag] = "income.premiumsOfLeaseGrant";
+    const { results } = runBookChecks({ book, lines });
+    expect(results.filter((result) => result.result === "fail").map((result) => result.id)).toEqual([TAG]);
+    expect(resultFor(results, TAG).offenders.map((offender) => offender.accountMainID)).toEqual(["4000"]);
+  });
+
+  it("a foreign entry with no property fails its check alone, and a UK entry needs none", () => {
+    const { book, lines } = landlord();
+    delete lines[2]["diya-gl:propertyRef"];
+    const { results } = runBookChecks({ book, lines });
+    expect(results.filter((result) => result.result === "fail").map((result) => result.id)).toEqual([REF]);
+    expect(resultFor(results, REF).offenders.map((offender) => offender.entryNumber)).toEqual(["P-3"]);
   });
 });

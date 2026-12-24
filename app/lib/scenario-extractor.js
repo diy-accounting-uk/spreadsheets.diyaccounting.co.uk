@@ -8,6 +8,7 @@ import { totalBusinessMiles, calculateMileageAllowance, FIXTURE_CAR_MILEAGE_RATE
 import { generateTaxYearWeeks, groupWeeksIntoMonths } from "./generator.js";
 import { tagEntry, entryOf, tagFieldEntries } from "./entry-attribution.js";
 import { VAT_RATE } from "./product-sheets/vat-rate.js";
+import { propertyAccount } from "./property-accounts.js";
 
 // ============================================================================
 // Account-to-code mappings
@@ -172,7 +173,8 @@ function purchaseCodeMapCoversChart(declaredAccounts, purchaseCodeMap) {
  * @returns {Object} accountMainID -> BST code letter
  */
 export function resolveBstPurchaseCodeMap(book) {
-  const declaredAccounts = Object.keys(book.accounts?.purchases || {});
+  // A property account is on no trade chart, so it says nothing about which one the book is kept on.
+  const declaredAccounts = Object.keys(book.accounts?.purchases || {}).filter((account) => !propertyAccount(account));
   if (declaredAccounts.length === 0) return BST_PURCHASE_CODE_MAP;
   const match = BST_PURCHASE_CODE_MAP_CANDIDATES.find((map) => purchaseCodeMapCoversChart(declaredAccounts, map));
   return match || BST_PURCHASE_CODE_MAP;

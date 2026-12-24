@@ -414,6 +414,9 @@ The published schemas allow no field they do not name, so a version of this pack
 - `diya-gl:vatFlatRatePeriods` (in `entityInformation`): the VAT Flat Rate Scheme percentage from each day it changes, for a business that
   joins or leaves the scheme in the period or whose first-year discount ends in it. It stands in place of `diya-gl:vatFlatRatePercent`.
   Versions 1.2.121 and earlier refuse a book that holds it.
+- `diya-gl:properties`, `diya-gl:propertyRef` (on a line) and `diya-gl:foreignPropertyField` (on an account): the properties a person
+  lets, the property a line belongs to, and the HMRC foreign property field an account feeds. `diya-gl:ukPropertyField` also takes
+  `income.rentARoom.rentsReceived`. Versions 1.2.123 and earlier refuse a book that holds any of these.
 
 ## Format version 4, journal entries and reversal
 

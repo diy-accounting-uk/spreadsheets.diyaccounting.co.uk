@@ -32,6 +32,7 @@ import { fileURLToPath } from "url";
 import { loadDiyaGlData, diyaGlToScenario, extractTaxDataFromBook } from "../lib/diya-gl-loader.js";
 import { calculateFromDiyaGl } from "../lib/diya-gl-calculator.js";
 import { runBookChecks } from "../lib/book-checks.js";
+import { PROPERTY_CHARTS } from "../lib/property-accounts.js";
 import { submitPlacementHref } from "../lib/submit-step.js";
 import { shareTags } from "../lib/share-tags.js";
 import { LIBRARY_URL, SPEC_URL } from "../lib/library-site.js";
@@ -300,6 +301,10 @@ const CHECK_DESCRIPTIONS = {
   "book-revision-left-open":
     "No filed accounts period stays open for revision: correcting lines that name a filing are followed by the revised accounts recorded against it.",
   "book-history-sequence": "The book's history counts its events 1, 2, 3 with no gap or repeat, each made no earlier than the one before.",
+  "book-property-tag-on-trade-code":
+    "A book that keeps a landlord's rents: every account that feeds a property return is a property account, so no line is in the trade's profit as well.",
+  "book-property-ref-missing":
+    "A book that keeps a landlord's rents: every foreign property entry names its property with diya-gl:propertyRef.",
   "book-large-unapproved":
     "With an approval threshold set, every journal entry whose debits reach it, and every bank payment that reaches it, carries an approval.",
   "book-employee-identity-for-rti":
@@ -390,11 +395,26 @@ function exampleBooksByProduct() {
   return found;
 }
 
+// An example book with what the checks on property accounts wait for: a book
+// that holds none runs none of them.
+function withOptionalChecks(book) {
+  const accounts = structuredClone(book.accounts);
+  for (const chart of Object.values(PROPERTY_CHARTS)) {
+    for (const [table, declared] of Object.entries(chart)) Object.assign(accounts[table], declared);
+  }
+  return {
+    ...book,
+    accounts,
+  };
+}
+
 function checkCatalogue() {
   const byProduct = exampleBooksByProduct();
   const catalogue = new Map();
   for (const packageName of PRODUCT_ORDER) {
-    const { book, lines } = loadDiyaGlData(byProduct[packageName]);
+    const example = loadDiyaGlData(byProduct[packageName]);
+    const book = packageName === "ltd" ? example.book : withOptionalChecks(example.book);
+    const { lines } = example;
     const taxData = extractTaxDataFromBook(book, packageName);
     const scenario = diyaGlToScenario(book, lines, packageName);
     const results = calculateFromDiyaGl(book, lines, packageName, taxData, scenario);

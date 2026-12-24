@@ -1536,6 +1536,67 @@
         }
       }
     },
+    "diya-gl:properties": {
+      "type": "array",
+      "description": "diya-gl: extension \u2014 The property register: each property the person lets, which a line names with diya-gl:propertyRef. Versions 1.2.123 and earlier of the diya-gl package refuse a book that holds this field",
+      "items": {
+        "type": "object",
+        "required": ["propertyRef", "name", "location"],
+        "additionalProperties": false,
+        "properties": {
+          "propertyRef": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Identifier matched by diya-gl:propertyRef on the lines that belong to the property."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 105,
+            "description": "The property's name, such as its address. HMRC takes up to 105 characters."
+          },
+          "location": {
+            "type": "string",
+            "enum": ["uk", "foreign"]
+          },
+          "countryCode": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$",
+            "description": "The country of a foreign property, as its ISO 3166 alpha-3 code, such as FRA."
+          },
+          "hmrcPropertyId": {
+            "type": "string",
+            "pattern": "^\\S{1,50}$",
+            "description": "The ID HMRC gives a foreign property when its details are sent. The returns from 2026-27 name each foreign property by it."
+          },
+          "jointlyLet": {
+            "type": "boolean",
+            "description": "Whether the person lets the property with someone else."
+          },
+          "expensesAtYearEnd": {
+            "type": "boolean",
+            "description": "For a jointly let property: whether its expenses go to HMRC with the fourth quarterly update and not with each one."
+          },
+          "share": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 1,
+            "description": "The person's share of a jointly let property, as a fraction: 0.5 for half. The lines hold the person's own share already, so no figure is worked out from it."
+          }
+        },
+        "allOf": [
+          {
+            "if": { "required": ["location"], "properties": { "location": { "const": "foreign" } } },
+            "then": { "required": ["countryCode"] },
+            "else": { "properties": { "countryCode": false, "hmrcPropertyId": false } }
+          },
+          {
+            "if": { "required": ["jointlyLet"], "properties": { "jointlyLet": { "const": true } } },
+            "else": { "properties": { "expensesAtYearEnd": false, "share": false } }
+          }
+        ]
+      }
+    },
     "projects": {
       "type": "array",
       "description": "diya-gl: extension \u2014 The project register: each grant-funded project or research and development claim whose income, costs and staff time the lines tag with diya-gl:projectID, so the project's costs can be listed for the funder or HMRC.",
@@ -2444,6 +2505,7 @@
             "income.reversePremiums",
             "income.otherIncome",
             "income.taxDeducted",
+            "income.rentARoom.rentsReceived",
             "expenses.premisesRunningCosts",
             "expenses.repairsAndMaintenance",
             "expenses.financialCosts",
@@ -2462,7 +2524,28 @@
             "allowances.costOfReplacingDomesticItems",
             "allowances.zeroEmissionsCarAllowance"
           ],
-          "description": "diya-gl: extension \u2014 the HMRC UK property field (Property Business API names) this sales or purchases account feeds, so deriveUkPropertyPeriod and deriveUkPropertyAnnual can sum its postings"
+          "description": "diya-gl: extension \u2014 the HMRC UK property field (Property Business API names) this sales or purchases account feeds, so deriveUkPropertyPeriod and deriveUkPropertyAnnual can sum its postings. The account is one of the UK property accounts, 4100 to 4107 and 6500 to 6512"
+        },
+        "diya-gl:foreignPropertyField": {
+          "type": "string",
+          "enum": [
+            "income.rentIncome.rentAmount",
+            "income.premiumsOfLeaseGrant",
+            "income.otherPropertyIncome",
+            "income.foreignTaxPaidOrDeducted",
+            "income.specialWithholdingTaxOrUkTaxPaid",
+            "expenses.premisesRunningCosts",
+            "expenses.repairsAndMaintenance",
+            "expenses.financialCosts",
+            "expenses.residentialFinancialCost",
+            "expenses.professionalFees",
+            "expenses.costOfServices",
+            "expenses.travelCosts",
+            "expenses.other",
+            "expenses.consolidatedExpenses",
+            "allowances.costOfReplacingDomesticItems"
+          ],
+          "description": "diya-gl: extension \u2014 the HMRC foreign property field (Property Business API names) this sales or purchases account feeds. The account is one of the foreign property accounts, 4150 to 4154 and 6550 to 6560, and each line on it names its property with diya-gl:propertyRef. Versions 1.2.123 and earlier of the diya-gl package refuse a book that holds this field"
         },
         "diya-gl:accountClass": {
           "type": "string",

@@ -43,6 +43,7 @@ import {
 import { BANK_ACCOUNT_FILES } from "./ltd-layout.js";
 import { MAPPING_TABLE } from "./ixbrl-accounts.js";
 import { POSTING_ACCOUNTS } from "./posting-rules.js";
+import { PROPERTY_ACCOUNT_WELSH_NAMES, PROPERTY_CHARTS } from "./property-accounts.js";
 
 /** XBRL GL mainAccountType words, the five a trial balance sorts into. */
 export const ACCOUNT_CLASSES = ["asset", "liability", "equity", "income", "expense"];
@@ -317,6 +318,15 @@ function purchaseEntry(product, purchaseCodeMap, account) {
   return { account, accountClass, normalSide: "D", chartTable: "purchases" };
 }
 
+// The property accounts of a sole trader's chart. A purchase on one is an
+// expense, plant and cars among them, because no asset schedule reads it.
+function propertyEntries() {
+  return Object.values(PROPERTY_CHARTS).flatMap(({ sales, purchases }) => [
+    ...Object.keys(sales).map(salesEntry),
+    ...Object.keys(purchases).map((account) => ({ account, accountClass: "expense", normalSide: "D", chartTable: "purchases" })),
+  ]);
+}
+
 // A balance sheet account's class from its side and what it feeds: a debit
 // balance is an asset, a credit balance a liability, unless it is equity.
 function balanceSheetEntry(account, normalSide, chartTable, frs102) {
@@ -354,7 +364,10 @@ function build(product, purchaseCodeMap) {
   }
   for (const account of tablesOf().sales[product]) add(salesEntry(account));
   for (const account of Object.keys(purchaseCodeMap)) add(purchaseEntry(product, purchaseCodeMap, account));
-  if (product !== "ltd") return entries;
+  if (product !== "ltd") {
+    for (const entry of propertyEntries()) add(entry);
+    return entries;
+  }
 
   add(salesEntry(EXCHANGE_DIFFERENCES));
   for (const account of Object.keys(POSTING_ACCOUNTS)) {
@@ -478,7 +491,8 @@ export const STANDARD_CHART_WELSH_NAMES = {
 };
 
 /**
- * The Welsh name of an account of a product's starting chart.
+ * The Welsh name of an account of a product's starting chart, or of a
+ * property account, which a sole trader's chart adds.
  * @param {string} product - bst, taxi, se or ltd
  * @param {string} account
  * @returns {string|undefined} undefined for an account the starting chart does not carry
@@ -487,7 +501,7 @@ export function standardChartWelshName(product, account) {
   if (!STANDARD_CHART_WELSH_NAMES[product]) {
     throw new Error(`Unknown product "${product}"; Welsh chart names cover ${Object.keys(STANDARD_CHART_WELSH_NAMES).join(", ")}`);
   }
-  return STANDARD_CHART_WELSH_NAMES[product][account];
+  return STANDARD_CHART_WELSH_NAMES[product][account] ?? (product === "ltd" ? undefined : PROPERTY_ACCOUNT_WELSH_NAMES[account]);
 }
 
 /**

@@ -382,3 +382,36 @@ describe("a partnership or LLP book's partners register", () => {
     ]);
   });
 });
+
+describe("the property register", () => {
+  const params = { product: "se", businessName: "Lark Lane", yearEnd: "2027-04-05", property: ["foreign"] };
+  const withProperties = (...properties) => ({ ...buildNewBook(params), "diya-gl:properties": properties });
+  const gite = { propertyRef: "gite", name: "Le Gite", location: "foreign", countryCode: "FRA" };
+  const flat = { propertyRef: "flat", name: "Flat 2", location: "uk", jointlyLet: true, expensesAtYearEnd: true, share: 0.5 };
+
+  it("takes a UK and a foreign property, and a line that names one", () => {
+    const book = withProperties({ ...gite, hmrcPropertyId: "8e8b8450-dc1b-4360-8109-7067337b42cb" }, flat);
+    expect(validateBook(book)).toMatchObject({ valid: true });
+    const line = { entryNumber: "P-1", sourceJournalID: "sales", postingDate: "2026-05-01", accountMainID: "4150", amount: 10 };
+    expect(validateLines([{ ...line, "diya-gl:propertyRef": "gite" }], book).errors).toEqual([]);
+    expect(validateLines([{ ...line, "diya-gl:propertyRef": "villa" }], book).errors).toEqual([
+      'line 1 (P-1): diya-gl:propertyRef "villa" does not match any diya-gl:properties[].propertyRef in book.toml',
+    ]);
+  });
+
+  it.each([
+    ["a foreign property with no country", { ...gite, countryCode: undefined }],
+    ["a country that is not three letters", { ...gite, countryCode: "FR" }],
+    ["a UK property with a country", { ...flat, countryCode: "GBR" }],
+    ["a share of a property let alone", { ...flat, jointlyLet: false }],
+    ["a share over the whole", { ...flat, share: 1.5 }],
+  ])("refuses %s", (_, property) => {
+    expect(validateBook(withProperties(JSON.parse(JSON.stringify(property)))).valid).toBe(false);
+  });
+
+  it("refuses one propertyRef for two properties", () => {
+    expect(validateBook(withProperties(gite, { ...gite, name: "Second" })).errors).toEqual([
+      'diya-gl:properties: propertyRef "gite" is declared more than once',
+    ]);
+  });
+});

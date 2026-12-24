@@ -26,6 +26,13 @@ import { describeFiling, openRevisionsOf } from "./diya-gl-filings.js";
 import { payrollWarnings } from "./book-checks/payroll.js";
 import { REGISTER_OWNED_ACCOUNTS, isInYearJournalLine, journalEntryRegister } from "./journal-accounts.js";
 import { markAnswers, withCheckAnswer } from "./check-answers.js";
+import {
+  FOREIGN_PROPERTY_ACCOUNT_FIELD,
+  PROPERTIES_FIELD,
+  PROPERTY_REF_FIELD,
+  UK_PROPERTY_ACCOUNT_FIELD,
+  propertyAccount,
+} from "./property-accounts.js";
 
 const REVERSE_ON_FIELD = "diya-gl:reverseOn";
 
@@ -931,6 +938,72 @@ function historySequenceCheck(ctx) {
   };
 }
 
+// ============================== a landlord's property accounts ==============================
+// Run only for a book that holds property accounts, so a trader's results
+// name nothing about property.
+
+function taggedAccounts(book) {
+  const accounts = (book && book.accounts) || {};
+  return ["sales", "purchases"].flatMap(function (table) {
+    return Object.entries(accounts[table] || {}).filter(function ([, account]) {
+      return account[UK_PROPERTY_ACCOUNT_FIELD] !== undefined || account[FOREIGN_PROPERTY_ACCOUNT_FIELD] !== undefined;
+    });
+  });
+}
+
+function propertyTagOnTradeCodeCheck(tagged) {
+  const offenders = tagged
+    .filter(function ([code]) {
+      return !propertyAccount(code);
+    })
+    .map(function ([code, account]) {
+      return { entryNumber: "", postingDate: "", accountMainID: code, detail: account.accountMainDescription, amount: 0 };
+    });
+  const fail = offenders.length > 0;
+  return {
+    id: "book-property-tag-on-trade-code",
+    tier: "check",
+    label: "Every account that feeds a property return is a property account",
+    result: fail ? "fail" : "pass",
+    actual: offenders.length,
+    consequence: fail
+      ? "A trade account that names a property field puts the same lines in the trade's profit and in the property return. " +
+        "Post the rents and the property costs to the property accounts."
+      : null,
+    offenders: offenders,
+  };
+}
+
+function propertyRefMissingCheck(ctx) {
+  const offenders = ctx.lines
+    .filter(function (line) {
+      if (line.sourceJournalID !== "sales" && line.sourceJournalID !== "purchases") return false;
+      const account = propertyAccount(line.accountMainID);
+      return account !== undefined && account.location === "foreign" && !line[PROPERTY_REF_FIELD];
+    })
+    .sort(byEntryNumber);
+  const fail = offenders.length > 0;
+  return {
+    id: "book-property-ref-missing",
+    tier: "check",
+    label: "Every foreign property entry names its property",
+    result: fail ? "fail" : "pass",
+    actual: offenders.length,
+    consequence: fail
+      ? "HMRC takes foreign property by country or by property, so an entry that names no property reaches no part of the return. " +
+        "Name one of the properties the book lists (" +
+        PROPERTIES_FIELD +
+        ")."
+      : null,
+    offenders: offenders.map(offenderOf),
+  };
+}
+
+function propertyChecks(ctx) {
+  const tagged = taggedAccounts(ctx.book);
+  return tagged.length === 0 ? [] : [propertyTagOnTradeCodeCheck(tagged), propertyRefMissingCheck(ctx)];
+}
+
 // With an approval threshold set, each journal entry whose debits reach it
 // and each bank payment that reaches it carries an approval mark. The opening
 // journal (an OB- reference) is the roll forward's, not an entry anyone made.
@@ -1129,7 +1202,7 @@ function runWarnings(ctx, taxData, results) {
  */
 export function runBookChecks({ book, lines, taxData, results }) {
   const ctx = contextOf(book, lines);
-  const checkResults = runChecks(ctx).concat([historySequenceCheck(ctx)], runWarnings(ctx, taxData, results));
+  const checkResults = runChecks(ctx).concat([historySequenceCheck(ctx)], propertyChecks(ctx), runWarnings(ctx, taxData, results));
   markAnswers(book, lines, checkResults);
   const summary = { pass: 0, warn: 0, fail: 0 };
   for (const result of checkResults) summary[result.result]++;

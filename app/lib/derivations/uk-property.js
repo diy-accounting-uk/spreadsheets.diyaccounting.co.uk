@@ -16,13 +16,17 @@
 // ledger; they are listed under leftToPage.
 
 import { productOf } from "../product-workbook.js";
+import { UK_PROPERTY_ACCOUNT_FIELD } from "../property-accounts.js";
 import { signedAmount } from "../scenario-extractor.js";
 
-export const UK_PROPERTY_ACCOUNT_FIELD = "diya-gl:ukPropertyField";
-
-export const PERIOD_INCOME_FIELDS = ["periodAmount", "premiumsOfLeaseGrant", "reversePremiums", "otherIncome", "taxDeducted"].map(
-  (name) => `income.${name}`,
-);
+export const PERIOD_INCOME_FIELDS = [
+  "periodAmount",
+  "premiumsOfLeaseGrant",
+  "reversePremiums",
+  "otherIncome",
+  "taxDeducted",
+  "rentARoom.rentsReceived",
+].map((name) => `income.${name}`);
 
 export const PERIOD_EXPENSE_FIELDS = [
   "premisesRunningCosts",

@@ -15,10 +15,15 @@ import { fileURLToPath } from "url";
 import { parse as parseTOML } from "smol-toml";
 
 import { createMethods } from "../lib/mcp/server.js";
-import { NEW_BOOK_CHARTS } from "../lib/diya-gl-new-book.js";
+import { NEW_BOOK_CHARTS, buildNewBook } from "../lib/diya-gl-new-book.js";
+import { canonicalBookToml } from "../lib/diya-gl-canonical.js";
+import { PURCHASE_CODE_MAPS, parseDiyaGlData } from "../lib/diya-gl-loader.js";
+import { LTD_SALES_CODE_MAP } from "../lib/scenario-extractor.js";
+import { PROPERTY_CHARTS } from "../lib/property-accounts.js";
 import { taxTablesForProduct } from "../lib/xlsx-exporter.js";
 import { validateBook } from "../lib/diya-gl-schema.js";
-import { accountClasses } from "../lib/account-classes.js";
+import { accountClasses, standardChartWelshName } from "../lib/account-classes.js";
+import { runBookChecks } from "../lib/book-checks.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..", "..");
@@ -223,6 +228,81 @@ describe("new_book", () => {
     const tool = tools.find((entry) => entry.name === "new_book");
     expect(tool.description).toMatch(/Answers: .+\?/);
     expect(tool.inputSchema.required).toEqual(["product", "businessName", "yearEnd"]);
+  });
+});
+
+describe("a new book with property accounts", () => {
+  const params = { businessName: "Lark Lane", yearEnd: "2027-04-05" };
+  const codesOf = (accounts) => Object.keys(accounts).map(Number);
+
+  it.each(["bst", "taxi", "se"])("adds the accounts asked for to a %s book, each with its class and its HMRC field", (product) => {
+    const book = buildNewBook({ product, ...params, property: ["uk", "foreign"] });
+    const trade = newBookAccounts(product);
+    expect(codesOf(book.accounts.sales)).toEqual([
+      ...codesOf(trade.sales),
+      4100,
+      4101,
+      4102,
+      4103,
+      4104,
+      4105,
+      4106,
+      4107,
+      4150,
+      4151,
+      4152,
+      4153,
+      4154,
+    ]);
+    expect(codesOf(book.accounts.purchases).filter((code) => code >= 6500 && code < 6600)).toEqual([
+      6500, 6501, 6502, 6503, 6504, 6505, 6506, 6507, 6508, 6510, 6511, 6512, 6550, 6551, 6552, 6553, 6554, 6555, 6556, 6557, 6558, 6560,
+    ]);
+    expect(book.accounts.sales[4100]).toEqual({
+      "accountMainDescription": "Total rent",
+      "diya-gl:ukPropertyField": "income.periodAmount",
+      "diya-gl:accountClass": "income",
+    });
+    expect(book.accounts.purchases[6551]).toEqual({
+      "accountMainDescription": "Property repairs and maintenance, foreign property",
+      "diya-gl:foreignPropertyField": "expenses.repairsAndMaintenance",
+      "diya-gl:accountClass": "expense",
+    });
+    expect(validateBook(book)).toMatchObject({ valid: true });
+    expect(runBookChecks({ book, lines: [] }).summary.fail).toBe(0);
+    const reread = parseDiyaGlData(canonicalBookToml(book), "");
+    expect(reread.book.accounts).toEqual(book.accounts);
+    for (const chart of Object.values(PROPERTY_CHARTS)) {
+      for (const code of [...Object.keys(chart.sales), ...Object.keys(chart.purchases)]) {
+        expect(standardChartWelshName(product, code), code).toBeTruthy();
+      }
+    }
+  });
+
+  it("adds one location's accounts alone, and none when none is asked for", () => {
+    const uk = buildNewBook({ product: "se", ...params, property: ["uk"] });
+    expect(uk.accounts.sales[4100]).toBeDefined();
+    expect(uk.accounts.sales[4150]).toBeUndefined();
+    expect(buildNewBook({ product: "se", ...params, property: [] })).toEqual(buildNewBook({ product: "se", ...params }));
+    expect(newBookAccounts("se").sales[4100]).toBeUndefined();
+  });
+
+  it("refuses a Company book and a location that is neither", () => {
+    expect(() => buildNewBook({ product: "ltd", ...params, property: ["uk"] })).toThrow(/A Company book takes no property accounts/);
+    expect(() => buildNewBook({ product: "se", ...params, property: ["france"] })).toThrow(
+      /property is a list of uk, foreign; got "france"/,
+    );
+    expect(standardChartWelshName("ltd", "4100")).toBeUndefined();
+  });
+
+  function newBookAccounts(product) {
+    return buildNewBook({ product, ...params }).accounts;
+  }
+
+  it("uses codes that no trade chart maps", () => {
+    const property = Object.values(PROPERTY_CHARTS).flatMap(({ sales, purchases }) => [...Object.keys(sales), ...Object.keys(purchases)]);
+    const mapped = new Set([LTD_SALES_CODE_MAP, ...Object.values(PURCHASE_CODE_MAPS)].flatMap(Object.keys));
+    expect(property).toHaveLength(35);
+    expect(property.filter((code) => mapped.has(code))).toEqual([]);
   });
 });
 

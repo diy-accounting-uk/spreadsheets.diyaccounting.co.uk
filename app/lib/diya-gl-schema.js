@@ -24,6 +24,7 @@ import { SCHEMA_RESOURCES, SCHEMA_VERSIONS, nodeResourceLoader, resourcePathWith
 import { matchFaults, MATCH_RULES_FIELD } from "./diya-gl-match.js";
 import { retention, KEEP_UNTIL_FIELD } from "./diya-gl-retention.js";
 import { importLogFaults } from "./diya-gl-import-log.js";
+import { PROPERTIES_FIELD, PROPERTY_REF_FIELD } from "./property-accounts.js";
 
 // The published schemas compile once, on the first validation rather than
 // on import. A caller that cannot read files — the books page — hands them in
@@ -237,6 +238,7 @@ export function validateBook(book) {
   errors.push(...keepUntilFaults(book));
   errors.push(...importLogFaults(book));
   errors.push(...projectFaults(book));
+  errors.push(...propertyFaults(book));
   errors.push(...partnerFaults(book));
   errors.push(...budgetFaults(book));
   return { valid: errors.length === 0, errors };
@@ -307,6 +309,14 @@ function projectFaults(book) {
     if (start && end && end < start) faults.push(`projects: ${project.projectID} ends on ${end}, before it starts on ${start}`);
   }
   return faults;
+}
+
+// Each property once in the register.
+function propertyFaults(book) {
+  const refs = (Array.isArray(book?.[PROPERTIES_FIELD]) ? book[PROPERTIES_FIELD] : []).map((property) => property.propertyRef);
+  return [...new Set(refs.filter((ref, index) => refs.indexOf(ref) !== index))].map(
+    (ref) => `${PROPERTIES_FIELD}: propertyRef "${ref}" is declared more than once`,
+  );
 }
 
 // A stated keep-until day only lengthens how long the book is kept.
@@ -387,7 +397,8 @@ function declaredIDs(entries, idField) {
  * entry on the book's own hpAgreements / fixedAssets / members / leases / loans register. A register the book does
  * not declare is not checked, because a product subset with no such
  * register carries no lines that could name one either. A diya-gl:projectID
- * has to name a projects[] entry, since any book may tag a line with one.
+ * has to name a projects[] entry, since any book may tag a line with one, and a
+ * diya-gl:propertyRef a diya-gl:properties[] entry.
  * @param {Array} lines - parsed lines.jsonl entries
  * @param {Object} book - parsed book.toml, for the referential checks
  * @returns {{valid: boolean, errors: string[]}}
@@ -404,6 +415,7 @@ export function validateLines(lines, book) {
   const leaseIDs = book?.leases ? declaredIDs(book.leases, "leaseID") : null;
   const loanIDs = book?.loans ? declaredIDs(book.loans, "loanID") : null;
   const projectIDs = declaredIDs(book?.projects || [], "projectID");
+  const propertyRefs = declaredIDs(book?.[PROPERTIES_FIELD] || [], "propertyRef");
 
   lines.forEach((line, index) => {
     const label = `line ${index + 1} (${line.entryNumber || "no entryNumber"})`;
@@ -432,6 +444,11 @@ export function validateLines(lines, book) {
     }
     if (loanIDs && line["diya-gl:loanID"] !== undefined && !loanIDs.has(line["diya-gl:loanID"])) {
       errors.push(`${label}: diya-gl:loanID "${line["diya-gl:loanID"]}" does not match any loans[].loanID in book.toml`);
+    }
+    if (line[PROPERTY_REF_FIELD] !== undefined && !propertyRefs.has(line[PROPERTY_REF_FIELD])) {
+      errors.push(
+        `${label}: ${PROPERTY_REF_FIELD} "${line[PROPERTY_REF_FIELD]}" does not match any ${PROPERTIES_FIELD}[].propertyRef in book.toml`,
+      );
     }
     if (line["diya-gl:projectID"] !== undefined && !projectIDs.has(line["diya-gl:projectID"])) {
       errors.push(`${label}: diya-gl:projectID "${line["diya-gl:projectID"]}" does not match any projects[].projectID in book.toml`);
