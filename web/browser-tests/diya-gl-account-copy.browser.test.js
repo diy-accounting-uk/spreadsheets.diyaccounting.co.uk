@@ -50,9 +50,9 @@ async function accountFor(context, { savesItself = true, entitlement = PRO } = {
     const bookId = new URL(request.url()).pathname.split("/books/")[1].split("/")[0];
     const kept = account.books.get(bookId);
     if (request.method() === "GET") return kept ? json(route, 200, kept) : json(route, 404, { code: "not-found" });
-    const { zipBase64, automatic, restoredVersion, ...details } = request.postDataJSON();
+    const { zipBase64, automatic, change, ...details } = request.postDataJSON();
     const named = request.headers()["if-match"] ?? null;
-    account.puts.push({ bookId, automatic, restoredVersion, named });
+    account.puts.push({ bookId, automatic, change, named });
     if (account.refusal) return json(route, account.refusal.status, account.refusal);
     if (automatic && !named) return json(route, 400, { code: "invalid-request", message: "no If-Match" });
     if (named !== (kept ? `"${kept.metadata.latestETag}"` : null)) return json(route, 412, { code: "etag-mismatch" });
@@ -167,7 +167,7 @@ test("a book in the account saves itself 60 seconds after the last change, on to
   expect(account.puts).toEqual([]);
   expect(await aMinutePasses(page), "one timer, started again by the second change").toBe(1);
   await expect(status(page)).toHaveText(IN_ACCOUNT, { timeout: 30_000 });
-  expect(account.puts).toEqual([{ bookId: BOOK_ID, automatic: true, restoredVersion: undefined, named: '"v1"' }]);
+  expect(account.puts).toEqual([{ bookId: BOOK_ID, automatic: true, change: undefined, named: '"v1"' }]);
   expect([version(account), await linesHeld(account)]).toEqual([2, LINES + 2]);
   expect(await page.evaluate((id) => window.DiyaGlAutosave.noteOf(id).account.version, BOOK_ID)).toBe(2);
 
@@ -182,7 +182,7 @@ test("a change saves when the page is hidden", async ({ context }) => {
   await addLines(page, 3);
   await hide(page);
   await expect.poll(() => version(account), { timeout: 30_000 }).toBe(2);
-  expect(account.puts).toEqual([{ bookId: BOOK_ID, automatic: true, restoredVersion: undefined, named: '"v1"' }]);
+  expect(account.puts).toEqual([{ bookId: BOOK_ID, automatic: true, change: undefined, named: '"v1"' }]);
   expect(await linesHeld(account)).toBe(LINES + 3);
   await aMinutePasses(page);
   expect(account.puts).toHaveLength(1);
@@ -273,9 +273,9 @@ test("the account's copy goes on when chosen, and the browser's is an earlier ve
   await question(page).getByRole("region", { name: "In your account" }).getByRole("button", { name: "Use this copy" }).click();
   await expect(status(page)).toHaveText(IN_ACCOUNT, { timeout: 30_000 });
   await expect(page.locator("#toast")).toContainText("This browser has your account's copy.");
-  expect(account.puts.map(({ named, restoredVersion }) => [named, restoredVersion])).toEqual([
+  expect(account.puts.map(({ named, change }) => [named, change])).toEqual([
     ['"v2"', undefined],
-    ['"v3"', 2],
+    ['"v3"', { tool: "undo_book_change", restoredVersion: 2 }],
   ]);
   expect([version(account), await linesHeld(account)]).toEqual([4, LINES - 5]);
   await expect.poll(() => keptLines(page)).toBe(LINES - 5);

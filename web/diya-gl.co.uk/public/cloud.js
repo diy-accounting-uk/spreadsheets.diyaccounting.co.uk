@@ -1002,7 +1002,7 @@
       zipBase64: zipBase64,
     };
     if (how.automatic) payload.automatic = true;
-    if (how.restoredVersion) payload.restoredVersion = how.restoredVersion;
+    if (how.restoredVersion) payload.change = { tool: "undo_book_change", restoredVersion: how.restoredVersion };
     var headers = { "Content-Type": "application/json" };
     if (ifMatch) headers["If-Match"] = '"' + ifMatch + '"';
     return apiFetch("/books/" + encodeURIComponent(bookId), {
