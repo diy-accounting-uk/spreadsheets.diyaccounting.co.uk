@@ -4082,6 +4082,146 @@ html.shows-cards #consent-banner {
   background: var(--tint);
   font-size: 0.9rem;
 }
+/* summary-entry-itsa.js: a column for each quarter so far, which wrap where the page is narrow. */
+.summary-band-hint {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--ink-faint);
+  font-size: 0.9rem;
+}
+.summary-quarters-note,
+.summary-reading {
+  max-width: 46rem;
+  margin: 0 0 0.75rem;
+}
+.summary-structure a:not(:only-of-type) {
+  display: block;
+  margin: 0.4rem 0 0;
+}
+.summary-quarters-box {
+  container: quarters / inline-size;
+}
+/* summary-entry-property.js: a block of rows for each property that stands on its own. */
+.summary-block-name,
+.summary-property h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+  color: var(--ink);
+  text-transform: none;
+  letter-spacing: normal;
+}
+.summary-property {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 2px solid var(--rule);
+}
+.summary-property-details {
+  max-width: 32rem;
+}
+.summary-property-details .summary-place {
+  margin-top: 0.75rem;
+}
+.summary-property > .btn-small,
+.summary-add-property {
+  margin-top: 0.75rem;
+}
+.summary-add-property p {
+  margin: 0 0 0.5rem;
+}
+.summary-boxes h4 {
+  margin: 0.75rem 0 0.2rem;
+  font-size: 0.95rem;
+}
+.summary-boxes > div > .summary-box-note {
+  margin: 0.6rem 0 0;
+  color: var(--ink-faint);
+  font-size: 0.85rem;
+}
+.summary-row-top {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+.summary-row-top h3,
+.summary-row-top .summary-row-hint {
+  margin: 0;
+}
+.summary-row-top .btn-small {
+  flex: none;
+}
+.summary-quarter-cells {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(8.5rem, 100%), 1fr));
+  gap: 0.5rem 0.75rem;
+  align-items: end;
+}
+.summary-quarter .editable-field {
+  margin: 0;
+}
+.summary-quarter-name,
+.summary-quarter .editable-field label {
+  font-size: 0.85rem;
+}
+.summary-quarter-name {
+  display: block;
+  font-weight: 700;
+}
+.summary-held {
+  min-height: 44px;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.summary-held-note {
+  display: block;
+  color: var(--ink-faint);
+  font-size: 0.8rem;
+}
+.summary-share input {
+  text-align: right;
+}
+.summary-held-lines {
+  margin-top: 0.75rem;
+}
+.summary-held-lines summary {
+  min-height: 24px;
+  cursor: pointer;
+}
+.summary-held-lines table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+.summary-held-lines th,
+.summary-held-lines td {
+  padding: 0.25rem 0.5rem 0.25rem 0;
+  border-bottom: 1px solid var(--rule-faint);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.summary-held-lines td:first-child {
+  white-space: nowrap;
+}
+.summary-held-lines th:last-child,
+.summary-held-lines td:last-child {
+  padding-right: 0;
+  text-align: right;
+  white-space: nowrap;
+}
+.summary-answer-period {
+  margin: 0 0 0.3rem;
+  font-weight: 700;
+}
+@container quarters (min-width: 680px) {
+  .summary-quarter-cells {
+    grid-template-columns: repeat(var(--quarters), minmax(0, 12rem));
+  }
+  [data-shares] .summary-quarter-cells {
+    grid-template-columns: repeat(var(--quarters), minmax(0, 12rem)) 6.5rem;
+  }
+}
 .summary-flat-note {
   max-width: 46rem;
   margin: 0 0 1rem;

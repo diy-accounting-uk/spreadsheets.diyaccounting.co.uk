@@ -285,11 +285,17 @@
     });
   }
 
+  /** The property accounts a new book takes, from the new-book form's own boxes. */
+  function propertyOf(values) {
+    return [values.ukProperty ? "uk" : null, values.foreignProperty ? "foreign" : null].filter(Boolean);
+  }
+
   global.DiyaGlEntryForms = {
     assetsHeldAtStart: assetsHeldAtStart,
     bookWithEmployee: bookWithEmployee,
     employeeBox: employeeBox,
     wayIn: wayIn,
+    propertyOf: propertyOf,
     wholeMonthPeriod: wholeMonthPeriod,
     accountingPeriod: accountingPeriod,
     stockField: stockField,

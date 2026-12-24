@@ -377,6 +377,7 @@ export {
   vatReturnBox,
   formatVatBox,
 } from "./derivations/index.js";
+export { quarterlyUpdateTaxYears } from "./derivations/itsa.js";
 export { PROVENANCE_DATA } from "./provenance-data.js";
 
 // What Submit charges, for the page's filing dialog.

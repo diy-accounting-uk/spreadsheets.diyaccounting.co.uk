@@ -836,7 +836,12 @@
   // ============================== new book and upload ==============================
 
   function buildNewBook(values, ctx) {
-    return ctx.engine.buildNewBook({ product: "bst", businessName: values.businessName, yearEnd: values.yearEnd });
+    return ctx.engine.buildNewBook({
+      product: "bst",
+      businessName: values.businessName,
+      yearEnd: values.yearEnd,
+      property: global.DiyaGlEntryForms.propertyOf(values),
+    });
   }
 
   // Basic Sole Trader is one workbook, so the set an upload opens holds one
@@ -894,7 +899,7 @@
     page: "bst.html",
     stylesheet: "bst.css",
     multiFile: false,
-    submitActivities: ["itsa-quarterly", "itsa-annual"],
+    submitActivities: ["itsa-quarterly", "itsa-annual", "uk-property", "foreign-property"],
     views: [
       { id: "year", label: "Months and entries", sheets: "SalesApr–Mar, PurchasesApr–Mar", shared: "year" },
       { id: "profit-loss", label: "P&L", sheets: plSheetOf, render: renderProfitLoss },
@@ -968,6 +973,14 @@
       fields: [
         { id: "new-book-name", name: "businessName", label: "Business name", type: "text", required: "Enter a business name." },
         { id: "new-book-year-end", name: "yearEnd", label: "Year end (5 April)", type: "date", required: "Enter a real year-end date." },
+        { id: "new-book-uk-property", name: "ukProperty", label: "I let property in the UK", type: "checkbox", kind: "uk-property" },
+        {
+          id: "new-book-foreign-property",
+          name: "foreignProperty",
+          label: "I let property abroad",
+          type: "checkbox",
+          kind: "foreign-property",
+        },
       ],
       build: buildNewBook,
       label: function (values) {

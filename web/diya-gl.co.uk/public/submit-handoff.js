@@ -15,11 +15,16 @@
 //   kind "itsa-quarterly"  period { taxYear, periodStartDate, periodEndDate }
 //                          figures { periodIncome, periodExpenses, periodDisallowableExpenses }
 //   kind "itsa-annual"     period { taxYear }, figures { allowances, adjustments }
+//   kind "uk-property"     period as itsa-quarterly, from 6 April
+//                          figures { income, expenses }, in the field names of HMRC's Property Business API
+//   kind "foreign-property"  period as itsa-quarterly, from 6 April
+//                          figures { entryKey, entries: [{ countryCode or propertyId, income, expenses }] }
+//                          entryKey is "countryCode" up to 2025-26 and "propertyId" from 2026-27
 //   kinds "micro-entity-accounts" and "ct600"  period { periodStart, periodEnd }, and no figures:
 //                          Submit's form works them out from the book, and sends accounts that are
 //                          too big for the micro-entity form on to the small company one
 // A handoff can name the route the figures came by, which Submit records: "summary-entry" for
-// the VAT quick entry's quarter totals (summary-entry.js).
+// a quick entry's quarter totals (summary-entry.js).
 // The book travels with the figures in three more fields, each optional and each one Submit
 // validates on its own:
 //   bookId   the id the book is kept under in this browser (autosave.js newBookId),
@@ -90,6 +95,20 @@
       path: "/hmrc/itsa/annualSubmission.html",
       button: "File the Income Tax annual submission",
       onPreview: true,
+    },
+    "uk-property": {
+      label: "UK property quarterly update",
+      path: "/hmrc/itsa/ukPropertyPeriod.html",
+      button: "File a UK property update",
+      onPreview: true,
+      accountField: "diya-gl:ukPropertyField",
+    },
+    "foreign-property": {
+      label: "foreign property quarterly update",
+      path: "/hmrc/itsa/foreignPropertyPeriod.html",
+      button: "File a foreign property update",
+      onPreview: true,
+      accountField: "diya-gl:foreignPropertyField",
     },
   };
 
@@ -171,13 +190,51 @@
     return copy;
   }
 
-  // The kinds this book can file: the ones the product's manifest names and Submit takes, and VAT
-  // only for a book that declares itself VAT registered.
+  // The figures of a property update keep their shape: numbers in named groups, and a list of entries.
+  function numbersWithin(source, label) {
+    var copy = {};
+    Object.keys(source || {}).forEach(function (name) {
+      if (source[name] && typeof source[name] === "object") copy[name] = numbersWithin(source[name], label + " " + name);
+      else Object.assign(copy, numbersOnly({ [name]: source[name] }, label));
+    });
+    return copy;
+  }
+
+  // The first year of the tax year that a day falls in.
+  function taxYearStart(iso) {
+    return Number(iso.slice(0, 4)) - (iso.slice(5) < "04-06" ? 1 : 0);
+  }
+
+  // HMRC's four quarters of a tax year, each with the days it runs from and to.
+  function taxYearQuarters(start) {
+    var next = start + 1;
+    return [
+      { from: start + "-04-06", to: start + "-07-05" },
+      { from: start + "-07-06", to: start + "-10-05" },
+      { from: start + "-10-06", to: next + "-01-05" },
+      { from: next + "-01-06", to: next + "-04-05" },
+    ];
+  }
+
+  function hasAccountsFor(kind, book) {
+    var field = ACTIVITIES[kind].accountField;
+    if (!field) return true;
+    var accounts = (book && book.accounts) || {};
+    return ["sales", "purchases"].some(function (table) {
+      return Object.keys(accounts[table] || {}).some(function (id) {
+        return accounts[table][id][field] !== undefined;
+      });
+    });
+  }
+
+  // The kinds this book can file: the ones the product's manifest names and Submit takes, VAT only
+  // for a book that declares itself VAT registered, and a property update only for a book with the
+  // accounts of that property.
   function activitiesFor(manifest, book, takenKinds) {
     var named = (manifest && manifest.submitActivities) || [];
     var vatRegistered = !!(book && book.entityInformation && book.entityInformation["diya-gl:vatRegistered"] === true);
     return named.filter(function (kind) {
-      return takenKinds.indexOf(kind) !== -1 && (kind !== "vat" || vatRegistered);
+      return takenKinds.indexOf(kind) !== -1 && (kind !== "vat" || vatRegistered) && hasAccountsFor(kind, book);
     });
   }
 
@@ -198,6 +255,12 @@
           value: period.periodDates.periodEndDate,
           label: periodInWords(period.periodDates.periodStartDate, period.periodDates.periodEndDate),
         };
+      });
+    }
+    if (ACTIVITIES[kind].accountField) {
+      var start = taxYearStart(isoDay(book.documentInfo.periodCoveredEnd));
+      return taxYearQuarters(start).map(function (quarter) {
+        return { value: quarter.to, label: periodInWords(start + "-04-06", quarter.to) };
       });
     }
     var annual = await engine.deriveItsaAnnualSubmission(book, lines, { resources: resources });
@@ -267,6 +330,33 @@
           periodExpenses: numbersOnly(period.periodExpenses, "the expense figure"),
           periodDisallowableExpenses: numbersOnly(period.periodDisallowableExpenses, "the disallowable expense figure"),
         },
+      });
+    }
+    if (ACTIVITIES[kind] && ACTIVITIES[kind].accountField) {
+      var firstYear = taxYearStart(choice);
+      var updated = { periodStartDate: firstYear + "-04-06", periodEndDate: choice };
+      var property =
+        kind === "uk-property"
+          ? engine.deriveUkPropertyPeriod(book, lines, updated)
+          : engine.deriveForeignPropertyPeriod(book, lines, updated);
+      return Object.assign(head, {
+        period: Object.assign({ taxYear: firstYear + "-" + String(firstYear + 1).slice(-2) }, updated),
+        figures:
+          kind === "uk-property"
+            ? {
+                income: numbersWithin(property.income, "the property income figure"),
+                expenses: numbersWithin(property.expenses, "the property expense figure"),
+              }
+            : {
+                entryKey: property.entryKey,
+                entries: property.entries.map(function (entry) {
+                  return {
+                    [property.entryKey]: entry[property.entryKey],
+                    income: numbersWithin(entry.income, "the foreign income figure"),
+                    expenses: numbersWithin(entry.expenses, "the foreign expense figure"),
+                  };
+                }),
+              },
       });
     }
     if (kind === "itsa-annual") {
@@ -366,6 +456,7 @@
     submitUrl: submitUrl,
     returnFromParams: returnFromParams,
     periodInWords: periodInWords,
+    taxYearQuarters: taxYearQuarters,
     dateInWords: dateInWords,
   };
 })(typeof window !== "undefined" ? window : globalThis);

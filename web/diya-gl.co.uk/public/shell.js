@@ -110,7 +110,7 @@
     autosaveDone: null, // the last autosave, resolved once the browser has answered
     // The download being made, { format, startedAt }, which its button shows until it ends.
     makingDownload: null,
-    // The VAT quick entry (summary-entry.js) the address opened, until the reader opens the book.
+    // The quick entry (summary-entry.js) the address opened, until the reader opens the book.
     summaryEntry: null,
     // The address's ?summary= link when it could not be read: the start page says why.
     summaryEntryError: null,
@@ -223,7 +223,11 @@
     }
     state.openingFromLink = !deepLink.summary && !!(namesBook || (deepLink.company && deepLink.company.yearEnd));
     if (deepLink.summary) {
-      bootSummaryEntry(deepLink.summary, deepLink.book, deepLink.open);
+      window.DiyaGlSummaryEntry.whenOffered(deepLink.summary, function (offered) {
+        if (state.loaded) return;
+        if (offered) bootSummaryEntry(deepLink.summary, deepLink.book, deepLink.open);
+        else bootLink(Object.assign({}, deepLink, { summary: null }));
+      });
     } else if (deepLink.open !== null) {
       bootFromOpenLink(deepLink);
     } else if (deepLink.book !== null) {
@@ -537,8 +541,7 @@
       newBook: params.get("new") === "1" ? { yearEnd: parseRealDate(params.get("yearEnd") || "") } : null,
       open: params.get("open"),
       product: params.get("product"),
-      summary:
-        active && active.vatQuickEntry && window.DiyaGlSummaryEntry ? window.DiyaGlSummaryEntry.parseParams(window.location.search) : null,
+      summary: active && window.DiyaGlSummaryEntry ? window.DiyaGlSummaryEntry.parseParams(window.location.search, active) : null,
       returnTo: window.DiyaGlSubmitHandoff.returnFromParams(window.location.search),
       filing: filingFromLinkParams(params),
     };
@@ -1277,8 +1280,9 @@
     return !!link.example && showsUnchangedExample() && link.example === SNAPSHOT.source.label;
   }
 
-  // ============================== the VAT quick entry ==============================
-  // ?summary=vat&from=&to= opens summary-entry.js's three screens in place of the start page.
+  // ============================== the quick entry ==============================
+  // ?summary=vat&from=&to=, or ?summary=itsa-quarterly&taxYear=&to= (uk-property and foreign-property
+  // too), opens summary-entry.js's three screens in place of the start page.
   // The shell lends it the ways in and out that every other route uses: the loader, the
   // autosave, the downloads and the handoff to Submit.
 
@@ -1318,7 +1322,7 @@
 
   // The { book, lines, bookId } the quick entry takes, read without loading it as the live book.
   function openedForSummary(kept) {
-    if (!kept) throw new Error("This browser no longer holds the DIYA-GL book to take the VAT totals.");
+    if (!kept) throw new Error("This browser no longer holds the DIYA-GL book to take the totals.");
     return window.DiyaGlLoader.productIdOfBook(kept.book).then(function (productId) {
       if (productId !== active.id) {
         throw new Error("The book link carries a " + productId + " book, and this page enters " + active.id + " totals.");
@@ -1331,7 +1335,7 @@
 
   function renderSummaryEntry() {
     document.body.classList.remove("is-loaded");
-    els.topbarTitle.textContent = "VAT quick entry";
+    els.topbarTitle.textContent = state.summaryEntry.title;
     els.sheetTabs.innerHTML = "";
     els.sheetTabs.classList.add("hidden");
     renderUndoControls();
@@ -1396,7 +1400,7 @@
           .then(function (loaded) {
             return handoff.buildHandoff(
               loaded.engine,
-              "vat",
+              period.kind,
               current.book,
               current.lines,
               period.to,
@@ -1410,12 +1414,12 @@
           })
           .then(withBookFields)
           .then(function (built) {
-            var url = handoff.submitUrl(config.submitOrigin, "vat", handoff.encodeFragment(built), {
+            var url = handoff.submitUrl(config.submitOrigin, period.kind, handoff.encodeFragment(built), {
               medium: "summary-entry",
               campaign: active.id,
             });
             // The person came from Submit's form for this period in this tab, so it goes back there.
-            var returning = state.returnTo && state.returnTo.to === period.to;
+            var returning = state.returnTo && state.returnTo.kind === period.kind && state.returnTo.to === period.to;
             if (returning) window.location.assign(url);
             else window.open(url, "_blank", "noopener");
             return { sameTab: !!returning };
@@ -1445,7 +1449,7 @@
   // A return=vat link keeps its period, which the book's return band names.
   function clearSummaryFromQuery() {
     var params = new URLSearchParams(window.location.search);
-    (params.get("return") === "vat" ? ["summary"] : ["summary", "from", "to"]).forEach(function (key) {
+    (params.get("return") === "vat" ? ["summary"] : ["summary", "taxYear", "from", "to"]).forEach(function (key) {
       params.delete(key);
     });
     var rest = params.toString();
@@ -2770,10 +2774,31 @@
   // The manifest's own short form -- a business name and a year end for a
   // sole trader -- that builds an empty but valid book and loads it into the
   // same state path an upload or example uses.
+  // The form's fields. One that names a kind of filing shows when Submit takes that kind.
+  function newBookFields(manifest) {
+    var taken = window.DiyaGlSubmitFilings.taken().kinds;
+    return manifest.newBook.fields.filter(function (field) {
+      return !field.kind || taken.indexOf(field.kind) !== -1;
+    });
+  }
+
+  // Submit's answer can come after the form is drawn: the fields it brings join the end.
+  function askForNewBookFields(form, manifest) {
+    var shown = newBookFields(manifest);
+    if (shown.length === manifest.newBook.fields.length) return;
+    window.DiyaGlSubmitFilings.ask().then(function () {
+      if (!form.isConnected) return;
+      var added = newBookFields(manifest).filter(function (field) {
+        return !document.getElementById(field.id);
+      });
+      document.getElementById("new-book-error").insertAdjacentHTML("beforebegin", added.map(renderNewBookField).join(""));
+    });
+  }
+
   function renderNewBookForm(manifest) {
     return (
       '<form id="new-book-form" class="new-book-form" novalidate>' +
-      manifest.newBook.fields.map(renderNewBookField).join("") +
+      newBookFields(manifest).map(renderNewBookField).join("") +
       '<p id="new-book-error" class="upload-error hidden" role="alert"></p>' +
       '<div class="new-book-form-actions">' +
       '<button type="submit" class="btn btn-primary">Create book</button>' +
@@ -2788,7 +2813,7 @@
     var manifest = startManifest();
     var draft = Object.assign({}, state.newBookDraft);
     if (!manifest) return draft;
-    manifest.newBook.fields.forEach(function (field) {
+    newBookFields(manifest).forEach(function (field) {
       var input = document.getElementById(field.id);
       if (input) draft[field.name] = field.type === "checkbox" ? input.checked : input.value;
     });
@@ -3074,6 +3099,7 @@
           return field.wholeMonths;
         })
         .forEach(bindWholeMonths);
+      askForNewBookFields(newBookForm, startManifest());
       newBookForm.addEventListener("submit", function (e) {
         e.preventDefault();
         handleCreateNewBook();
@@ -3163,7 +3189,7 @@
     var errorEl = document.getElementById("new-book-error");
     var values = {};
     var errors = [];
-    manifest.newBook.fields.forEach(function (field) {
+    newBookFields(manifest).forEach(function (field) {
       var input = document.getElementById(field.id);
       if (field.type === "checkbox") {
         values[field.name] = !!input.checked;

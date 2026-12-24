@@ -3,6 +3,10 @@
 
 // web/diya-gl.co.uk/public/summary-entry.js
 //
+// The quick entry's screens, which each kind of return shares, and the VAT kind. A kind is an object
+// with its address, its rows, its figures and its words (VAT_KIND below); summary-entry-itsa.js adds
+// the Income Tax one with addKind.
+//
 // The VAT quick entry: se.html?summary=vat&from=YYYY-MM-DD&to=YYYY-MM-DD (and ltd.html), for a
 // person who has a quarter's totals and no spreadsheet. Three screens:
 //   1. the business: a new DIYA-GL book (name, year end, VAT registered), or one already kept
@@ -70,22 +74,45 @@
     return parts[2] + " " + MONTHS[parts[1] - 1];
   }
 
+  // The kinds of quick entry, by the name the address gives in summary=.
+  var KINDS = {};
+
+  function addKind(kind) {
+    KINDS[kind.id] = kind;
+  }
+
   /**
-   * The quick entry the address asks for, or null when it asks for none.
+   * The quick entry the address asks for, or null when it asks for none or this page has none.
    * @param {string} search - location.search
-   * @returns {null|{kind: string, from: string, to: string}|{error: string}}
+   * @param {Object} manifest - the page's product
+   * @returns {null|{kind: string, from: string, to: string}|{kind: string, error: string}}
    */
-  function parseParams(search) {
+  function parseParams(search, manifest) {
     var params = new URLSearchParams(search);
-    var kind = params.get("summary");
-    if (kind === null) return null;
-    if (kind !== "vat") return { error: 'This page enters VAT quarter totals only (summary=vat), not "' + kind + '".' };
+    var id = params.get("summary");
+    if (id === null) return null;
+    var kind = KINDS[id];
+    if (kind && kind.takes(manifest)) return Object.assign({ kind: id }, kind.parse(params));
+    return manifest.vatQuickEntry ? { kind: id, error: 'This page enters VAT quarter totals only (summary=vat), not "' + id + '".' } : null;
+  }
+
+  /**
+   * Calls back with whether the quick entry can open: at once, or when Submit has said what it
+   * takes for a kind that its public file has to name.
+   */
+  function whenOffered(summary, then) {
+    var kind = KINDS[summary.kind];
+    if (!kind || !kind.offered) then(true);
+    else kind.offered().then(then);
+  }
+
+  function parseVatPeriod(params) {
     var from = params.get("from");
     var to = params.get("to");
     if (!isRealDate(from) || !isRealDate(to) || from > to) {
       return { error: "The link names no VAT period: it needs from= and to= dates, such as from=2026-04-01&to=2026-06-30." };
     }
-    return { kind: kind, from: from, to: to };
+    return { from: from, to: to };
   }
 
   /**
@@ -378,9 +405,143 @@
 
   // ============================== the page ==============================
 
+  function radio(name, value, label, checked) {
+    var id = name + "-" + value;
+    return (
+      '<label class="summary-radio" for="' +
+      id +
+      '"><input type="radio" id="' +
+      id +
+      '" name="' +
+      name +
+      '" value="' +
+      value +
+      '"' +
+      (checked ? " checked" : "") +
+      " /> " +
+      esc(label) +
+      "</label>"
+    );
+  }
+
+  // An amount of money in pounds, with its label. input names the row and the part that typing changes.
+  function amountField(id, label, value, input) {
+    return (
+      '<div class="editable-field summary-amount"><label for="' +
+      id +
+      '">' +
+      esc(label) +
+      "</label>" +
+      '<span class="summary-money"><span class="summary-pound" aria-hidden="true">£</span>' +
+      '<input type="text" inputmode="decimal" autocomplete="off" id="' +
+      id +
+      '" data-summary-input="' +
+      input.row +
+      '" data-summary-part="' +
+      input.part +
+      '" value="' +
+      esc(value) +
+      '" /></span></div>'
+    );
+  }
+
+  /**
+   * A row split into invoice lines: a date, an invoice number and the kind's amounts for each.
+   * @param {{id: string, label: string}} row
+   * @param {{items: Array}} entry
+   * @param {Object} kind - its splitParts are the amounts, and words.join the way back to totals
+   * @param {string} totals - the lines' total in words
+   */
+  function splitTable(row, entry, kind, totals) {
+    var parts = [
+      { part: "date", label: "Date", spoken: "date", input: 'type="date"' },
+      { part: "reference", label: "Invoice", spoken: "invoice number", input: 'type="text" autocomplete="off"' },
+    ].concat(
+      kind.splitParts.map(function (amount) {
+        return Object.assign({ input: 'type="text" inputmode="decimal" autocomplete="off"' }, amount);
+      }),
+    );
+    function cell(item, index, part) {
+      return (
+        '<td data-label="' +
+        part.label +
+        '"><input ' +
+        part.input +
+        ' id="summary-' +
+        row.id +
+        "-" +
+        index +
+        "-" +
+        part.part +
+        '" aria-label="Line ' +
+        (index + 1) +
+        " " +
+        part.spoken +
+        '" data-summary-item="' +
+        row.id +
+        '" data-summary-index="' +
+        index +
+        '" data-summary-part="' +
+        part.part +
+        '" value="' +
+        esc(item[part.part]) +
+        '" /></td>'
+      );
+    }
+    return (
+      '<div class="summary-split">' +
+      '<table class="summary-split-table"><caption class="visually-hidden">' +
+      esc(row.label) +
+      ", one line per invoice</caption><thead><tr>" +
+      parts
+        .map(function (part) {
+          return '<th scope="col">' + part.label + "</th>";
+        })
+        .join("") +
+      '<th scope="col"><span class="visually-hidden">Remove</span></th></tr></thead><tbody>' +
+      entry.items
+        .map(function (item, index) {
+          return (
+            "<tr>" +
+            parts
+              .map(function (part) {
+                return cell(item, index, part);
+              })
+              .join("") +
+            '<td><button type="button" class="btn btn-small" data-summary-remove="' +
+            row.id +
+            '" data-summary-index="' +
+            index +
+            '" aria-label="Remove line ' +
+            (index + 1) +
+            " of " +
+            esc(row.label) +
+            '">Remove</button></td></tr>'
+          );
+        })
+        .join("") +
+      "</tbody></table>" +
+      '<p class="summary-split-total" aria-live="polite" id="summary-' +
+      row.id +
+      '-total">' +
+      esc(totals) +
+      "</p>" +
+      '<div class="summary-split-actions">' +
+      '<button type="button" class="btn btn-small" data-summary-add-line="' +
+      row.id +
+      '">Add another line</button>' +
+      '<button type="button" class="btn btn-small" data-summary-unsplit="' +
+      row.id +
+      '">' +
+      esc(kind.words.join) +
+      "</button>" +
+      "</div></div>"
+    );
+  }
+
   /**
    * One quick entry on the page.
-   * @param {{kind: string, from: string, to: string}} period
+   * @param {{kind: string, from: string, to: string}} summary - as parseParams gives it
    * @param {Object} host - what the shell lends: manifest, savedBooks(), loadEngine(),
    *   loadSavedBook(bookId), keepBook(book, lines, label, bookId), download(format),
    *   fileWithSubmit(period), openBook(), saveStatus(), residentProPrice, bundlesUrl,
@@ -388,24 +549,31 @@
    * @param {{book: Object, lines: Array, bookId: string|null}} [opened] - a book the address
    *   carried, whose summary lines for the period fill the rows
    */
-  function create(period, host, opened) {
+  function create(summary, host, opened) {
+    var kind = KINDS[summary.kind];
     var product = host.manifest.id;
-    var model = {
-      screen: "business",
-      base: null, // { book, lines, bookId, label } once screen 1 is answered
-      entries: {},
-      place: { trade: "gb", euCosts: "goods" },
-      boxes: null,
-      boxesError: null,
-      engine: null,
-      errors: [],
-      saving: false,
-      openedError: null, // why the book the address carried cannot take the period
-      refusal: null, // once the period is known not to fit: { id, reason, quarters or null, own }
+    // What a kind reads and changes. Its own state is in the model beside the shared fields.
+    var entry = {
+      kind: kind,
+      product: product,
+      period: summary,
+      model: Object.assign(
+        {
+          screen: "business",
+          base: null, // { book, lines, bookId, label } once screen 1 is answered
+          entries: {}, // each row's typed text, in the kind's own shape
+          answer: null, // the figures of the return, in the kind's own shape
+          answerError: null,
+          engine: null,
+          errors: [],
+          saving: false,
+          openedError: null, // why the book the address carried cannot take the period
+          refusal: null, // once the period is known not to fit: { id, reason, advice, quarters or null, own }
+        },
+        kind.blank(product),
+      ),
     };
-    ROWS.forEach(function (row) {
-      model.entries[row.id] = { net: "", vat: "" };
-    });
+    var model = entry.model;
     var root = null;
     var refresh = 0;
     var periodChecked = checkPeriod();
@@ -417,14 +585,17 @@
       return import("./bundle-resources.js")
         .then(function (resources) {
           return resources
-            .coveredYearsOf(product)
+            .coveredYearsOf(product === "ltd" ? "ltd" : "se")
             .catch(function (failure) {
               console.error("summary-entry.js: " + failure.message);
               return null;
             })
             .then(function (covered) {
-              model.refusal = periodRefusal(product, period, covered, resources.noRatesMessage);
-              if (model.refusal) rerender();
+              return kind.refusal(product, entry.period, covered, resources.noRatesMessage, host);
+            })
+            .then(function (refusal) {
+              model.refusal = refusal;
+              if (refusal) rerender();
             });
         })
         .catch(function (failure) {
@@ -435,35 +606,12 @@
     // Screen 2 for a book: the rows hold the period's summary lines, which saving replaces.
     // Returns why the book cannot take the period, or null.
     function openWithBook(book) {
-      var problem = bookProblem(book.book);
+      var problem = kind.bookProblem(book.book, entry.period);
       if (problem) return problem;
-      var read = summaryFromLines(book.lines, period, product);
-      model.base = { book: book.book, lines: read.others, bookId: book.bookId, label: book.book.entityInformation.organizationIdentifier };
-      model.entries = read.entries;
-      model.place = read.place;
+      model.base = { book: book.book, lines: [], bookId: book.bookId, label: book.book.entityInformation.organizationIdentifier };
+      model.base.lines = kind.read(entry, book.lines);
       model.screen = "figures";
-      refreshBoxes();
-      return null;
-    }
-
-    // Why a book cannot take this period's totals, or null when it can.
-    function bookProblem(book) {
-      var info = book.documentInfo || {};
-      var name = book.entityInformation.organizationIdentifier;
-      if (book.entityInformation["diya-gl:vatRegistered"] !== true)
-        return name + "'s book is not VAT registered, so it makes no VAT return.";
-      if (period.to < info.periodCoveredStart || period.to > info.periodCoveredEnd) {
-        return (
-          name +
-          "'s book covers " +
-          longDate(info.periodCoveredStart) +
-          " to " +
-          longDate(info.periodCoveredEnd) +
-          ", which does not hold the VAT period ending " +
-          longDate(period.to) +
-          "."
-        );
-      }
+      refreshAnswer();
       return null;
     }
 
@@ -493,25 +641,13 @@
     }
 
     function heading() {
-      var entity = model.base ? model.base.book.entityInformation : {};
-      var flat =
-        entity["diya-gl:vatFlatRateScheme"] === true
-          ? '<p class="summary-flat-note">Flat Rate Scheme at ' +
-            esc(
-              entity["diya-gl:vatFlatRatePercent"] === undefined
-                ? "the percentage your records hold for each date"
-                : entity["diya-gl:vatFlatRatePercent"] + "%",
-            ) +
-            ": box 1 is that percentage of your sales including VAT, and box 4 holds only equipment bought for £2,000 or more including VAT.</p>"
-          : "";
       return (
-        '<p class="summary-period">VAT period ' +
-        esc(longDate(period.from)) +
-        " to " +
-        esc(longDate(period.to)) +
+        '<p class="summary-period">' +
+        esc(kind.periodLine(entry.period)) +
+        '</p><p class="summary-intro">' +
+        esc(kind.intro) +
         "</p>" +
-        "<p class=\"summary-intro\">Enter this quarter's totals. Each total becomes a line in a DIYA-GL book: one business's sales, purchases and bank lines. This browser keeps the book once you save it.</p>" +
-        flat
+        kind.note(entry)
       );
     }
 
@@ -521,19 +657,18 @@
       return (
         '<div class="summary-entry" id="' +
         refusal.id +
-        '">' +
-        '<h2 id="summary-heading" tabindex="-1">Your VAT return from your totals</h2>' +
-        '<p class="summary-period">VAT period ' +
-        esc(longDate(period.from)) +
-        " to " +
-        esc(longDate(period.to)) +
-        "</p>" +
-        '<div role="alert"><p>' +
+        '"><h2 id="summary-heading" tabindex="-1">' +
+        esc(kind.heading) +
+        '</h2><p class="summary-period">' +
+        esc(kind.periodLine(entry.period)) +
+        '</p><div role="alert"><p>' +
         esc(refusal.reason) +
         "</p><p>" +
-        (refusal.quarters
-          ? "Choose the three months you want to enter:"
-          : "File this period from the spreadsheet that holds your records for it.") +
+        esc(
+          refusal.quarters
+            ? kind.words.chooseQuarter
+            : refusal.advice || "File this period from the spreadsheet that holds your records for it.",
+        ) +
         "</p></div>" +
         (refusal.quarters
           ? renderQuarters(refusal.quarters) +
@@ -541,7 +676,7 @@
             esc(refusal.own) +
             ", file it from the spreadsheet that holds your records for it.</p>"
           : "") +
-        renderSpreadsheetLink() +
+        kind.spreadsheetLink(product) +
         "</div>"
       );
     }
@@ -569,23 +704,16 @@
     // Goes on with a quarter in place of the period the address named: in the address too, so a
     // reload keeps it, and with the book the address carried.
     function useQuarter(quarter) {
-      period = { kind: period.kind, from: quarter.from, to: quarter.to };
+      entry.period = Object.assign({}, entry.period, quarter);
       var params = new URLSearchParams(global.location.search);
-      params.set("from", quarter.from);
-      params.set("to", quarter.to);
+      var address = kind.address(entry.period);
+      Object.keys(address).forEach(function (name) {
+        params.set(name, address[name]);
+      });
       global.history.replaceState(global.history.state, "", global.location.pathname + "?" + params.toString() + global.location.hash);
       model.refusal = null;
       if (opened) model.openedError = openWithBook(opened);
       rerender("summary-heading");
-    }
-
-    function renderSpreadsheetLink() {
-      var submitOrigin = global.DIYA_GL_CLOUD_CONFIG.submitOrigin;
-      return (
-        '<p><a href="' +
-        esc(submitOrigin + "/vat-return-from-a-spreadsheet.html?utm_source=diya-gl&utm_medium=summary-entry&utm_campaign=" + product) +
-        '">How to file a VAT return from a spreadsheet</a></p>'
-      );
     }
 
     // ---------------- screen 1: the business ----------------
@@ -596,14 +724,18 @@
       });
     }
 
+    function renderOtherPage(other) {
+      var query = new URLSearchParams(Object.assign({ summary: kind.id }, kind.address(entry.period)));
+      return ' <a href="' + esc(other.page + "?" + query.toString()) + '">' + esc(other.words) + "</a>";
+    }
+
     function renderBusiness() {
       var offers = sameProductBooks();
-      var structure = product === "se" ? "Sole trader (Self Employed)" : "Limited company";
-      var other = product === "se" ? "ltd.html" : "se.html";
-      var otherWords = product === "se" ? "A limited company? Use the Company page." : "A sole trader? Use the Self Employed page.";
       return (
         '<div class="summary-entry">' +
-        '<h2 id="summary-heading" tabindex="-1">Your VAT return from your totals</h2>' +
+        '<h2 id="summary-heading" tabindex="-1">' +
+        esc(kind.heading) +
+        "</h2>" +
         renderSaveLine() +
         heading() +
         (offers.length
@@ -629,28 +761,21 @@
         "<h3>" +
         (offers.length ? "Or start a new DIYA-GL book" : "Start a DIYA-GL book") +
         "</h3>" +
-        '<div class="editable-field"><label for="summary-name">Business name</label>' +
+        '<div class="editable-field"><label for="summary-name">' +
+        esc(kind.words.name) +
+        "</label>" +
         '<input type="text" id="summary-name" name="businessName" autocomplete="organization" /></div>' +
         '<div class="editable-field"><span class="summary-field-label">Kind of business</span>' +
         '<p class="summary-structure">' +
-        esc(structure) +
-        ' <a href="' +
-        esc(other + "?summary=vat&from=" + period.from + "&to=" + period.to) +
-        '">' +
-        esc(otherWords) +
-        "</a></p></div>" +
+        esc(kind.structures[product]) +
+        kind.otherPages(product).map(renderOtherPage).join("") +
+        "</p></div>" +
         '<div class="editable-field"><label for="summary-year-end">Year end</label>' +
         '<p class="field-hint" id="summary-year-end-hint">The last day of the business\'s accounting year.</p>' +
         '<input type="date" id="summary-year-end" name="yearEnd" aria-describedby="summary-year-end-hint" value="' +
-        esc(defaultYearEnd(product, period.to)) +
+        esc(kind.yearEnd(product, entry.period)) +
         '" /></div>' +
-        '<div class="editable-field editable-field-checkbox"><label for="summary-vat-registered">' +
-        '<input type="checkbox" id="summary-vat-registered" name="vatRegistered" checked /> VAT registered</label></div>' +
-        '<div class="editable-field editable-field-checkbox"><label for="summary-flat-rate">' +
-        '<input type="checkbox" id="summary-flat-rate" name="vatFlatRateScheme" /> I use the Flat Rate Scheme</label></div>' +
-        '<div class="editable-field" id="summary-flat-rate-percent-field" hidden><label for="summary-flat-rate-percent">Flat rate percentage</label>' +
-        '<p class="field-hint" id="summary-flat-rate-percent-hint">Only for the Flat Rate Scheme: the percentage HMRC gave the business, such as 12.5. In the first year of VAT registration, take 1 off it.</p>' +
-        '<input type="text" inputmode="decimal" autocomplete="off" id="summary-flat-rate-percent" name="vatFlatRatePercent" aria-describedby="summary-flat-rate-percent-hint" /></div>' +
+        kind.businessFields() +
         '<p id="summary-business-error" class="upload-error" role="alert"></p>' +
         '<div class="summary-actions"><button type="submit" class="btn btn-primary">Continue to the figures</button></div>' +
         "</form>" +
@@ -661,14 +786,10 @@
     function startNewBook(form) {
       var name = form.querySelector("#summary-name").value.trim();
       var yearEnd = form.querySelector("#summary-year-end").value;
-      var registered = form.querySelector("#summary-vat-registered").checked;
-      var flatRate = form.querySelector("#summary-flat-rate").checked;
-      var flatPercent = flatRatePercent(form.querySelector("#summary-flat-rate-percent").value);
       var problems = [];
       if (!name) problems.push("Enter the business name.");
       if (!isRealDate(yearEnd)) problems.push("Enter a real year-end date.");
-      if (!registered) problems.push("A VAT return is for a VAT registered business: tick VAT registered.");
-      if (flatRate && flatPercent === null) problems.push("Enter the flat rate percentage, such as 12.5, up to 16.5.");
+      problems = problems.concat(kind.businessProblems(form));
       var error = form.querySelector("#summary-business-error");
       if (problems.length) {
         error.textContent = problems.join(" ");
@@ -678,21 +799,13 @@
       host
         .loadEngine()
         .then(function (loaded) {
-          var book = loaded.engine.buildNewBook({ product: product, businessName: name, yearEnd: yearEnd, vatRegistered: true });
-          if (flatRate) {
-            book.entityInformation["diya-gl:vatFlatRateScheme"] = true;
-            book.entityInformation["diya-gl:vatFlatRatePercent"] = flatPercent;
-          }
-          var start = book.documentInfo.periodCoveredStart;
-          if (period.to < start || period.to > yearEnd) {
-            throw new Error(
-              "The VAT period ends " + longDate(period.to) + ", outside a year from " + longDate(start) + " to " + longDate(yearEnd) + ".",
-            );
-          }
+          var book = kind.newBook(loaded.engine, { product: product, businessName: name, yearEnd: yearEnd }, form);
+          var problem = kind.yearProblem(book.documentInfo.periodCoveredStart, yearEnd, entry.period);
+          if (problem) throw new Error(problem);
           model.base = { book: book, lines: [], bookId: null, label: name };
           model.screen = "figures";
           rerender("summary-heading");
-          refreshBoxes();
+          refreshAnswer();
         })
         .catch(function (failure) {
           error.textContent = failure && failure.message ? failure.message : String(failure);
@@ -723,15 +836,15 @@
       return (
         '<div class="summary-entry summary-entry-figures">' +
         '<h2 id="summary-heading" tabindex="-1">' +
-        (saved ? savedHeading(business) : esc(business) + ": this quarter's totals") +
+        (saved ? savedHeading(business) : esc(business) + ": " + esc(kind.words.figures)) +
         "</h2>" +
         renderSaveLine() +
         (saved ? "" : heading()) +
         '<div class="summary-columns">' +
         '<div class="summary-main">' +
-        (saved ? renderSaved(business) : renderRows()) +
+        (saved ? renderSaved(business) : renderForm()) +
         "</div>" +
-        renderBoxesPanel() +
+        renderPanel() +
         "</div>" +
         "</div>"
       );
@@ -746,45 +859,15 @@
       return host.saveStatus().saved ? "Saved in this browser" : esc(business) + ": this browser did not keep the book";
     }
 
-    function renderPlace() {
-      var place = model.place;
-      return (
-        '<fieldset class="summary-place"><legend>Where the business trades</legend>' +
-        radio("summary-trade", "gb", "Great Britain (England, Scotland, Wales)", place.trade === "gb") +
-        radio("summary-trade", "ni", "Northern Ireland, with goods to and from the EU", place.trade === "ni") +
-        "</fieldset>"
-      );
-    }
-
-    function radio(name, value, label, checked) {
-      var id = name + "-" + value;
-      return (
-        '<label class="summary-radio" for="' +
-        id +
-        '"><input type="radio" id="' +
-        id +
-        '" name="' +
-        name +
-        '" value="' +
-        value +
-        '"' +
-        (checked ? " checked" : "") +
-        " /> " +
-        esc(label) +
-        "</label>"
-      );
-    }
-
-    function renderRows() {
+    function renderForm() {
       return (
         '<form id="summary-figures" class="summary-figures" novalidate>' +
-        renderPlace() +
-        '<div class="summary-rows">' +
-        ROWS.map(renderRow).join("") +
-        "</div>" +
-        '<p class="summary-records">HMRC asks for a record of each sale and each purchase. Add a line for each invoice when you have them.</p>' +
+        kind.renderRows(entry) +
+        '<p class="summary-records">' +
+        esc(kind.words.records) +
+        "</p>" +
         (model.errors.length
-          ? '<ul id="summary-errors" class="summary-errors" role="alert">' +
+          ? '<ul id="summary-errors" class="summary-errors" role="alert" tabindex="-1">' +
             model.errors
               .map(function (e) {
                 return "<li>" + esc(e) + "</li>";
@@ -802,219 +885,25 @@
       );
     }
 
-    function renderRow(row) {
-      var entry = model.entries[row.id];
-      var euCosts =
-        row.id === "eu-costs" && model.place.trade === "gb"
-          ? '<div class="editable-field summary-eu-kind"><label for="summary-eu-costs-kind">What the EU costs are</label>' +
-            '<select id="summary-eu-costs-kind">' +
-            '<option value="goods"' +
-            (model.place.euCosts === "goods" ? " selected" : "") +
-            ">Goods, import VAT postponed</option>" +
-            '<option value="services"' +
-            (model.place.euCosts === "services" ? " selected" : "") +
-            ">Services, reverse charge</option>" +
-            "</select></div>"
-          : "";
-      var totals = entry.split ? splitTotals(entry) : null;
-      return (
-        '<section class="summary-row" aria-labelledby="summary-' +
-        row.id +
-        '-heading" data-summary-row="' +
-        row.id +
-        '">' +
-        '<h3 id="summary-' +
-        row.id +
-        '-heading">' +
-        esc(row.label) +
-        "</h3>" +
-        '<p class="summary-row-hint">' +
-        esc(rowHint(row)) +
-        "</p>" +
-        euCosts +
-        (entry.split
-          ? renderSplit(row, entry, totals)
-          : '<div class="summary-amounts">' +
-            amountField("summary-" + row.id + "-net", "Net total, without VAT", entry.net, row.id, "net") +
-            amountField("summary-" + row.id + "-vat", vatLabel(row), entry.vat, row.id, "vat") +
-            "</div>" +
-            '<button type="button" class="btn btn-small" data-summary-split="' +
-            row.id +
-            '">Add lines</button>') +
-        "</section>"
-      );
-    }
-
-    function rowHint(row) {
-      var gb = model.place.trade === "gb";
-      if (row.id === "eu-sales") return gb ? row.hint + " Zero rated: box 6 only." : row.hint + " Goods dispatched: boxes 6 and 8.";
-      if (row.id === "eu-costs") {
-        if (!gb) return row.hint + " Goods acquired: the VAT in boxes 2 and 4, the value in boxes 7 and 9.";
-        return model.place.euCosts === "goods"
-          ? row.hint + " Import VAT postponed: the VAT in boxes 1 and 4, the value in box 7."
-          : row.hint + " Reverse charge: the VAT in boxes 1 and 4, the value in boxes 6 and 7.";
-      }
-      return row.hint;
-    }
-
-    function vatLabel(row) {
-      return row.id === "eu-costs" ? "VAT you account for" : "VAT total";
-    }
-
-    function amountField(id, label, value, rowId, part) {
-      return (
-        '<div class="editable-field summary-amount"><label for="' +
-        id +
-        '">' +
-        esc(label) +
-        "</label>" +
-        '<span class="summary-money"><span class="summary-pound" aria-hidden="true">£</span>' +
-        '<input type="text" inputmode="decimal" autocomplete="off" id="' +
-        id +
-        '" data-summary-input="' +
-        rowId +
-        '" data-summary-part="' +
-        part +
-        '" value="' +
-        esc(value) +
-        '" /></span></div>'
-      );
-    }
-
-    function renderSplit(row, entry, totals) {
-      return (
-        '<div class="summary-split">' +
-        '<table class="summary-split-table"><caption class="visually-hidden">' +
-        esc(row.label) +
-        ", one line per invoice</caption>" +
-        '<thead><tr><th scope="col">Date</th><th scope="col">Invoice</th><th scope="col">Net</th><th scope="col">VAT</th><th scope="col"><span class="visually-hidden">Remove</span></th></tr></thead><tbody>' +
-        entry.items
-          .map(function (item, index) {
-            var base = "summary-" + row.id + "-" + index;
-            var n = index + 1;
-            return (
-              "<tr>" +
-              '<td data-label="Date"><input type="date" id="' +
-              base +
-              '-date" aria-label="Line ' +
-              n +
-              ' date" data-summary-item="' +
-              row.id +
-              '" data-summary-index="' +
-              index +
-              '" data-summary-part="date" value="' +
-              esc(item.date) +
-              '" /></td>' +
-              '<td data-label="Invoice"><input type="text" autocomplete="off" id="' +
-              base +
-              '-reference" aria-label="Line ' +
-              n +
-              ' invoice number" data-summary-item="' +
-              row.id +
-              '" data-summary-index="' +
-              index +
-              '" data-summary-part="reference" value="' +
-              esc(item.reference) +
-              '" /></td>' +
-              '<td data-label="Net"><input type="text" inputmode="decimal" autocomplete="off" id="' +
-              base +
-              '-net" aria-label="Line ' +
-              n +
-              ' net" data-summary-item="' +
-              row.id +
-              '" data-summary-index="' +
-              index +
-              '" data-summary-part="net" value="' +
-              esc(item.net) +
-              '" /></td>' +
-              '<td data-label="VAT"><input type="text" inputmode="decimal" autocomplete="off" id="' +
-              base +
-              '-vat" aria-label="Line ' +
-              n +
-              ' VAT" data-summary-item="' +
-              row.id +
-              '" data-summary-index="' +
-              index +
-              '" data-summary-part="vat" value="' +
-              esc(item.vat) +
-              '" /></td>' +
-              '<td><button type="button" class="btn btn-small" data-summary-remove="' +
-              row.id +
-              '" data-summary-index="' +
-              index +
-              '" aria-label="Remove line ' +
-              n +
-              " of " +
-              esc(row.label) +
-              '">Remove</button></td>' +
-              "</tr>"
-            );
-          })
-          .join("") +
-        "</tbody></table>" +
-        '<p class="summary-split-total" aria-live="polite" id="summary-' +
-        row.id +
-        '-total">' +
-        (totals
-          ? "Lines total: £" + money(pounds(totals.net)) + " net, £" + money(pounds(totals.vat)) + " VAT"
-          : "Lines total: check each amount") +
-        "</p>" +
-        '<div class="summary-split-actions">' +
-        '<button type="button" class="btn btn-small" data-summary-add-line="' +
-        row.id +
-        '">Add another line</button>' +
-        '<button type="button" class="btn btn-small" data-summary-unsplit="' +
-        row.id +
-        '">Enter one total instead</button>' +
-        "</div></div>"
-      );
-    }
-
-    function renderBoxesPanel() {
-      var boxes = model.boxes;
+    function renderPanel() {
       return (
         '<aside class="summary-boxes" aria-labelledby="summary-boxes-heading">' +
-        '<h3 id="summary-boxes-heading">Your VAT return</h3>' +
+        '<h3 id="summary-boxes-heading">' +
+        esc(kind.words.panel) +
+        "</h3>" +
         '<p class="summary-boxes-lede">' +
-        (model.screen === "saved" ? "The return the book gives for this period." : "Worked out from the figures as you type them.") +
+        esc(model.screen === "saved" ? kind.words.panelSaved : "Worked out from the figures as you type them.") +
         "</p>" +
         '<div id="summary-boxes-body" aria-live="polite">' +
-        renderBoxesBody(boxes) +
+        renderPanelBody() +
         "</div></aside>"
       );
     }
 
-    // Under the Flat Rate Scheme box 7 holds only capital goods and EU purchases (VAT Notice
-    // 700/12 section 4.1). The quick entry has no capital goods row, so box 7 says where one goes.
-    var FLAT_RATE_BOX7_NOTE =
-      "On the Flat Rate Scheme, box 7 counts only EU purchases and capital goods: enter equipment bought for £2,000 or more including VAT as a line of the book.";
-
-    function renderBoxesBody(boxes) {
-      if (model.boxesError) return '<p class="summary-boxes-error">' + esc(model.boxesError) + "</p>";
-      if (!model.engine) return '<p class="summary-boxes-lede">Working out the boxes…</p>';
-      var entity = model.base ? model.base.book.entityInformation : {};
-      var flatRate = entity["diya-gl:vatFlatRateScheme"] === true;
-      return (
-        '<dl class="summary-box-list">' +
-        model.engine.VAT_RETURN_BOXES.map(function (b) {
-          return (
-            '<div class="summary-box' +
-            (b.box === 5 ? " summary-box-net" : "") +
-            '" data-box="' +
-            b.box +
-            '"><dt><span class="box-chip">' +
-            b.box +
-            "</span> " +
-            esc(b.label) +
-            '</dt><dd class="summary-box-amount">' +
-            esc(model.engine.formatVatBox(b.box, boxes ? boxes[b.name] : 0)) +
-            "</dd>" +
-            (flatRate && b.box === 7 ? '<dd class="summary-box-note">' + esc(FLAT_RATE_BOX7_NOTE) + "</dd>" : "") +
-            "</div>"
-          );
-        }).join("") +
-        "</dl>"
-      );
+    function renderPanelBody() {
+      if (model.answerError) return '<p class="summary-boxes-error">' + esc(model.answerError) + "</p>";
+      if (!model.engine) return '<p class="summary-boxes-lede">' + esc(kind.words.panelWaits) + "</p>";
+      return kind.renderAnswer(entry);
     }
 
     function renderSaved(business) {
@@ -1029,10 +918,8 @@
         (kept ? "" : "<p>Download the book before you close this page.</p>") +
         "<p>" +
         esc(business) +
-        "'s DIYA-GL book holds the VAT period " +
-        esc(longDate(period.from)) +
-        " to " +
-        esc(longDate(period.to)) +
+        "'s DIYA-GL book holds the " +
+        esc((kind.periodInSentence || kind.periodLine)(entry.period)) +
         ".</p>" +
         '<div class="summary-saved-actions">' +
         (kept ? file + bookDownload : bookDownload + file) +
@@ -1058,11 +945,7 @@
           event.preventDefault();
           startNewBook(business);
         });
-        // The percentage is asked for only once the business says it uses the scheme.
-        var flatRate = business.querySelector("#summary-flat-rate");
-        flatRate.addEventListener("change", function () {
-          business.querySelector("#summary-flat-rate-percent-field").hidden = !flatRate.checked;
-        });
+        kind.bindBusiness(business);
       }
       root.querySelectorAll("[data-summary-add-to]").forEach(function (button) {
         button.addEventListener("click", function () {
@@ -1091,13 +974,14 @@
       if (file) {
         file.addEventListener("click", function () {
           var message = root.querySelector("#summary-file-message");
+          var filing = kind.words.filing;
           message.textContent = host.onSubmit ? "Working out the figures…" : "Working out the figures for Submit…";
-          host.fileWithSubmit(period).then(
+          host.fileWithSubmit(entry.period).then(
             function (opening) {
               if (opening && opening.sameTab) {
-                message.textContent = host.onSubmit ? "Opening your VAT return…" : "Opening your VAT return on Submit…";
+                message.textContent = "Opening your " + filing + (host.onSubmit ? "…" : " on Submit…");
               } else {
-                message.textContent = (host.onSubmit ? "The VAT return" : "Submit") + " opened in a new tab with these figures.";
+                message.textContent = (host.onSubmit ? "The " + filing : "Submit") + " opened in a new tab with these figures.";
               }
             },
             function (failure) {
@@ -1124,27 +1008,16 @@
       else if (itemRow) {
         model.entries[itemRow].items[Number(target.getAttribute("data-summary-index"))][part] = target.value;
         var total = root.querySelector("#summary-" + itemRow + "-total");
-        var totals = splitTotals(model.entries[itemRow]);
-        if (total) {
-          total.textContent = totals
-            ? "Lines total: £" + money(pounds(totals.net)) + " net, £" + money(pounds(totals.vat)) + " VAT"
-            : "Lines total: check each amount";
-        }
-      } else return;
-      refreshBoxes();
+        if (total) total.textContent = kind.splitTotal(model.entries[itemRow]);
+        if (kind.paintSplit) kind.paintSplit(entry, itemRow, root);
+      } else if (!kind.input || !kind.input(entry, target)) return;
+      refreshAnswer();
     }
 
     function onChange(event) {
-      var target = event.target;
-      if (target.name === "summary-trade") {
-        model.place.trade = target.value;
-        rerender(target.id);
-        refreshBoxes();
-      } else if (target.id === "summary-eu-costs-kind") {
-        model.place.euCosts = target.value;
-        rerender(target.id);
-        refreshBoxes();
-      }
+      if (!kind.change(entry, event.target)) return;
+      rerender(event.target.id);
+      refreshAnswer();
     }
 
     function onClick(event) {
@@ -1154,79 +1027,79 @@
       var add = button.getAttribute("data-summary-add-line");
       var remove = button.getAttribute("data-summary-remove");
       var unsplit = button.getAttribute("data-summary-unsplit");
-      if (split) {
-        var entry = model.entries[split];
-        model.entries[split] = { split: true, items: [{ date: period.to, reference: "", net: entry.net, vat: entry.vat }] };
+      var amount = kind.splitParts[0].part;
+      if (kind.press && kind.press(entry, button)) {
+        rerender(kind.focusAfterPress(entry, button));
+      } else if (split) {
+        model.entries[split] = kind.splitEntry(entry, split);
         rerender("summary-" + split + "-0-reference");
       } else if (add) {
         var items = model.entries[add].items;
-        items.push({ date: period.to, reference: "", net: "", vat: "" });
+        items.push(kind.newItem(entry));
         rerender("summary-" + add + "-" + (items.length - 1) + "-date");
       } else if (remove) {
         var list = model.entries[remove].items;
         list.splice(Number(button.getAttribute("data-summary-index")), 1);
-        if (list.length === 0) model.entries[remove] = { net: "", vat: "" };
-        rerender(list.length ? "summary-" + remove + "-" + (list.length - 1) + "-net" : "summary-" + remove + "-net");
+        if (list.length === 0) model.entries[remove] = kind.joinEntry(entry, remove);
+        rerender(list.length ? "summary-" + remove + "-" + (list.length - 1) + "-" + amount : kind.firstField(entry, remove));
       } else if (unsplit) {
-        var totals = splitTotals(model.entries[unsplit]) || { net: 0, vat: 0 };
-        model.entries[unsplit] = {
-          net: totals.net ? money(pounds(totals.net)).replace(/,/g, "") : "",
-          vat: totals.vat ? money(pounds(totals.vat)).replace(/,/g, "") : "",
-        };
-        rerender("summary-" + unsplit + "-net");
+        model.entries[unsplit] = kind.joinEntry(entry, unsplit);
+        rerender(kind.firstField(entry, unsplit));
       } else return;
-      refreshBoxes();
+      refreshAnswer();
     }
 
-    function currentLines() {
-      return linesFromRows(model.entries, model.place, period, product, model.base.lines);
-    }
-
-    // The boxes from deriveVatReturn over the book as saving would write it. A later refresh
-    // supersedes an earlier one still working.
-    function refreshBoxes() {
+    // The figures over the book as saving would write it. A later refresh supersedes an earlier one
+    // still working. A kind that shows what the book already holds reads it first (prepare).
+    function refreshAnswer() {
       if (!model.base) return Promise.resolve();
       var mine = ++refresh;
-      var built = currentLines();
       return periodChecked
         .then(function () {
           return model.refusal ? null : host.loadEngine();
         })
         .then(function (loaded) {
-          if (!loaded) return null;
+          if (!loaded || !model.base) return null;
           model.engine = loaded.engine;
-          if (built.errors.length) return null;
-          return loaded.engine.deriveVatReturn(model.base.book, model.base.lines.concat(built.lines), {
-            periodEnd: period.to,
-            periodStart: period.from,
-            resources: loaded.resources,
+          if (!kind.prepare) return loaded;
+          return kind.prepare(entry, loaded).then(function (changed) {
+            if (changed && model.screen === "figures") rerender(document.activeElement && document.activeElement.id);
+            return loaded;
           });
+        })
+        .then(function (loaded) {
+          if (!loaded || !model.base || mine !== refresh) return null;
+          var built = kind.lines(entry);
+          model.answerError = built.errors.length ? kind.words.panelStops : null;
+          if (built.errors.length) return null;
+          return kind.derive(entry, loaded, kind.bookToKeep(entry), model.base.lines.concat(built.lines));
         })
         .then(
           function (answer) {
             if (mine !== refresh) return;
-            model.boxesError = built.errors.length ? "The boxes show once each amount is in pounds and pence." : null;
-            model.boxes = answer ? answer.boxes : model.boxes;
-            paintBoxes();
+            model.answer = answer || model.answer;
+            paintPanel();
           },
           function (failure) {
             if (mine !== refresh) return;
-            model.boxesError = failure && failure.message ? failure.message : String(failure);
-            paintBoxes();
+            model.answerError = failure && failure.message ? failure.message : String(failure);
+            paintPanel();
           },
         );
     }
 
-    function paintBoxes() {
+    function paintPanel() {
       var body = root && root.querySelector("#summary-boxes-body");
-      if (body) body.innerHTML = renderBoxesBody(model.boxes);
-      if (root) root.setAttribute("data-summary-boxes", model.boxesError ? "error" : model.boxes ? "ready" : "empty");
+      if (body) body.innerHTML = renderPanelBody();
+      if (root) root.setAttribute("data-summary-boxes", model.answerError ? "error" : model.answer ? "ready" : "empty");
     }
 
     function save() {
-      var built = currentLines();
+      var built = kind.lines(entry);
       model.errors = built.errors.slice();
-      if (!model.errors.length && built.lines.length === 0) model.errors.push("Enter at least one figure.");
+      if (!model.errors.length && built.lines.length === 0 && !(kind.holdsFigures && kind.holdsFigures(entry))) {
+        model.errors.push("Enter at least one figure.");
+      }
       if (model.errors.length) {
         rerender();
         var list = root.querySelector("#summary-errors");
@@ -1236,7 +1109,7 @@
       model.saving = true;
       var lines = model.base.lines.concat(built.lines);
       rerender();
-      host.keepBook(model.base.book, lines, model.base.label, model.base.bookId).then(onKept, function (failure) {
+      host.keepBook(kind.bookToKeep(entry), lines, model.base.label, model.base.bookId).then(onKept, function (failure) {
         model.saving = false;
         model.errors = [failure && failure.message ? failure.message : String(failure)];
         rerender();
@@ -1244,27 +1117,339 @@
       function onKept(kept) {
         model.saving = false;
         model.base = { book: kept.book, lines: kept.lines, bookId: kept.bookId, label: model.base.label };
-        model.entries = {};
-        ROWS.forEach(function (row) {
-          model.entries[row.id] = { net: "", vat: "" };
-        });
+        model.entries = kind.blank(product).entries;
         model.screen = "saved";
         rerender("summary-heading");
-        // The boxes of the book as it is now kept: the period's lines are the base lines.
-        refreshBoxes();
+        // The figures of the book as it is now kept: the period's lines are the base lines.
+        refreshAnswer();
       }
     }
 
-    return { render: render, period: period };
+    return { title: kind.title, render: render };
   }
+
+  // ============================== the VAT kind ==============================
+
+  function vatBlankEntries() {
+    var entries = {};
+    ROWS.forEach(function (row) {
+      entries[row.id] = { net: "", vat: "" };
+    });
+    return entries;
+  }
+
+  function renderPlace(place) {
+    return (
+      '<fieldset class="summary-place"><legend>Where the business trades</legend>' +
+      radio("summary-trade", "gb", "Great Britain (England, Scotland, Wales)", place.trade === "gb") +
+      radio("summary-trade", "ni", "Northern Ireland, with goods to and from the EU", place.trade === "ni") +
+      "</fieldset>"
+    );
+  }
+
+  function renderVatRow(model, row) {
+    var entry = model.entries[row.id];
+    var euCosts =
+      row.id === "eu-costs" && model.place.trade === "gb"
+        ? '<div class="editable-field summary-eu-kind"><label for="summary-eu-costs-kind">What the EU costs are</label>' +
+          '<select id="summary-eu-costs-kind">' +
+          '<option value="goods"' +
+          (model.place.euCosts === "goods" ? " selected" : "") +
+          ">Goods, import VAT postponed</option>" +
+          '<option value="services"' +
+          (model.place.euCosts === "services" ? " selected" : "") +
+          ">Services, reverse charge</option>" +
+          "</select></div>"
+        : "";
+    return (
+      '<section class="summary-row" aria-labelledby="summary-' +
+      row.id +
+      '-heading" data-summary-row="' +
+      row.id +
+      '">' +
+      '<h3 id="summary-' +
+      row.id +
+      '-heading">' +
+      esc(row.label) +
+      "</h3>" +
+      '<p class="summary-row-hint">' +
+      esc(rowHint(model.place, row)) +
+      "</p>" +
+      euCosts +
+      (entry.split
+        ? splitTable(row, entry, VAT_KIND, vatSplitTotal(entry))
+        : '<div class="summary-amounts">' +
+          amountField("summary-" + row.id + "-net", "Net total, without VAT", entry.net, { row: row.id, part: "net" }) +
+          amountField("summary-" + row.id + "-vat", vatLabel(row), entry.vat, { row: row.id, part: "vat" }) +
+          "</div>" +
+          '<button type="button" class="btn btn-small" data-summary-split="' +
+          row.id +
+          '">Add lines</button>') +
+      "</section>"
+    );
+  }
+
+  function rowHint(place, row) {
+    var gb = place.trade === "gb";
+    if (row.id === "eu-sales") return gb ? row.hint + " Zero rated: box 6 only." : row.hint + " Goods dispatched: boxes 6 and 8.";
+    if (row.id === "eu-costs") {
+      if (!gb) return row.hint + " Goods acquired: the VAT in boxes 2 and 4, the value in boxes 7 and 9.";
+      return place.euCosts === "goods"
+        ? row.hint + " Import VAT postponed: the VAT in boxes 1 and 4, the value in box 7."
+        : row.hint + " Reverse charge: the VAT in boxes 1 and 4, the value in boxes 6 and 7.";
+    }
+    return row.hint;
+  }
+
+  function vatLabel(row) {
+    return row.id === "eu-costs" ? "VAT you account for" : "VAT total";
+  }
+
+  function vatSplitTotal(entry) {
+    var totals = splitTotals(entry);
+    return totals
+      ? "Lines total: £" + money(pounds(totals.net)) + " net, £" + money(pounds(totals.vat)) + " VAT"
+      : "Lines total: check each amount";
+  }
+
+  // Under the Flat Rate Scheme box 7 holds only capital goods and EU purchases (VAT Notice
+  // 700/12 section 4.1). The quick entry has no capital goods row, so box 7 says where one goes.
+  var FLAT_RATE_BOX7_NOTE =
+    "On the Flat Rate Scheme, box 7 counts only EU purchases and capital goods: enter equipment bought for £2,000 or more including VAT as a line of the book.";
+
+  var VAT_KIND = {
+    id: "vat",
+    title: "VAT quick entry",
+    heading: "Your VAT return from your totals",
+    intro:
+      "Enter this quarter's totals. Each total becomes a line in a DIYA-GL book: one business's sales, purchases and bank lines. This browser keeps the book once you save it.",
+    words: {
+      figures: "this quarter's totals",
+      chooseQuarter: "Choose the three months you want to enter:",
+      panel: "Your VAT return",
+      panelSaved: "The return the book gives for this period.",
+      panelWaits: "Working out the boxes…",
+      panelStops: "The boxes show once each amount is in pounds and pence.",
+      filing: "VAT return",
+      join: "Enter one total instead",
+      name: "Business name",
+      records: "HMRC asks for a record of each sale and each purchase. Add a line for each invoice when you have them.",
+    },
+    structures: { se: "Sole trader (Self Employed)", ltd: "Limited company" },
+    splitParts: [
+      { part: "net", label: "Net", spoken: "net" },
+      { part: "vat", label: "VAT", spoken: "VAT" },
+    ],
+    takes: function (manifest) {
+      return manifest.vatQuickEntry === true;
+    },
+    parse: parseVatPeriod,
+    address: function (period) {
+      return { from: period.from, to: period.to };
+    },
+    periodLine: function (period) {
+      return "VAT period " + longDate(period.from) + " to " + longDate(period.to);
+    },
+    note: function (entry) {
+      var entity = entry.model.base ? entry.model.base.book.entityInformation : {};
+      if (entity["diya-gl:vatFlatRateScheme"] !== true) return "";
+      var percent = entity["diya-gl:vatFlatRatePercent"];
+      return (
+        '<p class="summary-flat-note">Flat Rate Scheme at ' +
+        esc(percent === undefined ? "the percentage your records hold for each date" : percent + "%") +
+        ": box 1 is that percentage of your sales including VAT, and box 4 holds only equipment bought for £2,000 or more including VAT.</p>"
+      );
+    },
+    refusal: periodRefusal,
+    spreadsheetLink: function (product) {
+      return (
+        '<p><a href="' +
+        esc(
+          global.DIYA_GL_CLOUD_CONFIG.submitOrigin +
+            "/vat-return-from-a-spreadsheet.html?utm_source=diya-gl&utm_medium=summary-entry&utm_campaign=" +
+            product,
+        ) +
+        '">How to file a VAT return from a spreadsheet</a></p>'
+      );
+    },
+    otherPages: function (product) {
+      return product === "se"
+        ? [{ page: "ltd.html", words: "A limited company? Use the Company page." }]
+        : [{ page: "se.html", words: "A sole trader? Use the Self Employed page." }];
+    },
+    yearEnd: function (product, period) {
+      return defaultYearEnd(product, period.to);
+    },
+    businessFields: function () {
+      return (
+        '<div class="editable-field editable-field-checkbox"><label for="summary-vat-registered">' +
+        '<input type="checkbox" id="summary-vat-registered" name="vatRegistered" checked /> VAT registered</label></div>' +
+        '<div class="editable-field editable-field-checkbox"><label for="summary-flat-rate">' +
+        '<input type="checkbox" id="summary-flat-rate" name="vatFlatRateScheme" /> I use the Flat Rate Scheme</label></div>' +
+        '<div class="editable-field" id="summary-flat-rate-percent-field" hidden><label for="summary-flat-rate-percent">Flat rate percentage</label>' +
+        '<p class="field-hint" id="summary-flat-rate-percent-hint">Only for the Flat Rate Scheme: the percentage HMRC gave the business, such as 12.5. In the first year of VAT registration, take 1 off it.</p>' +
+        '<input type="text" inputmode="decimal" autocomplete="off" id="summary-flat-rate-percent" name="vatFlatRatePercent" aria-describedby="summary-flat-rate-percent-hint" /></div>'
+      );
+    },
+    // The percentage is asked for only once the business says it uses the scheme.
+    bindBusiness: function (form) {
+      var flatRate = form.querySelector("#summary-flat-rate");
+      flatRate.addEventListener("change", function () {
+        form.querySelector("#summary-flat-rate-percent-field").hidden = !flatRate.checked;
+      });
+    },
+    businessProblems: function (form) {
+      var problems = [];
+      if (!form.querySelector("#summary-vat-registered").checked) {
+        problems.push("A VAT return is for a VAT registered business: tick VAT registered.");
+      }
+      if (
+        form.querySelector("#summary-flat-rate").checked &&
+        flatRatePercent(form.querySelector("#summary-flat-rate-percent").value) === null
+      ) {
+        problems.push("Enter the flat rate percentage, such as 12.5, up to 16.5.");
+      }
+      return problems;
+    },
+    newBook: function (engine, business, form) {
+      var book = engine.buildNewBook(Object.assign({ vatRegistered: true }, business));
+      if (form.querySelector("#summary-flat-rate").checked) {
+        book.entityInformation["diya-gl:vatFlatRateScheme"] = true;
+        book.entityInformation["diya-gl:vatFlatRatePercent"] = flatRatePercent(form.querySelector("#summary-flat-rate-percent").value);
+      }
+      return book;
+    },
+    yearProblem: function (start, yearEnd, period) {
+      if (period.to >= start && period.to <= yearEnd) return null;
+      return "The VAT period ends " + longDate(period.to) + ", outside a year from " + longDate(start) + " to " + longDate(yearEnd) + ".";
+    },
+    // Why a book cannot take this period's totals, or null when it can.
+    bookProblem: function (book, period) {
+      var info = book.documentInfo || {};
+      var name = book.entityInformation.organizationIdentifier;
+      if (book.entityInformation["diya-gl:vatRegistered"] !== true) {
+        return name + "'s book is not VAT registered, so it makes no VAT return.";
+      }
+      if (period.to >= info.periodCoveredStart && period.to <= info.periodCoveredEnd) return null;
+      return (
+        name +
+        "'s book covers " +
+        longDate(info.periodCoveredStart) +
+        " to " +
+        longDate(info.periodCoveredEnd) +
+        ", which does not hold the VAT period ending " +
+        longDate(period.to) +
+        "."
+      );
+    },
+    blank: function () {
+      return { entries: vatBlankEntries(), place: { trade: "gb", euCosts: "goods" } };
+    },
+    // Fills the rows from the period's summary lines, and gives the book's other lines.
+    read: function (entry, lines) {
+      var read = summaryFromLines(lines, entry.period, entry.product);
+      entry.model.entries = read.entries;
+      entry.model.place = read.place;
+      return read.others;
+    },
+    renderRows: function (entry) {
+      return (
+        renderPlace(entry.model.place) +
+        '<div class="summary-rows">' +
+        ROWS.map(function (row) {
+          return renderVatRow(entry.model, row);
+        }).join("") +
+        "</div>"
+      );
+    },
+    lines: function (entry) {
+      return linesFromRows(entry.model.entries, entry.model.place, entry.period, entry.product, entry.model.base.lines);
+    },
+    bookToKeep: function (entry) {
+      return entry.model.base.book;
+    },
+    derive: function (entry, loaded, book, lines) {
+      return loaded.engine
+        .deriveVatReturn(book, lines, { periodEnd: entry.period.to, periodStart: entry.period.from, resources: loaded.resources })
+        .then(function (answer) {
+          return answer.boxes;
+        });
+    },
+    renderAnswer: function (entry) {
+      var engine = entry.model.engine;
+      var boxes = entry.model.answer;
+      var entity = entry.model.base ? entry.model.base.book.entityInformation : {};
+      var flatRate = entity["diya-gl:vatFlatRateScheme"] === true;
+      return (
+        '<dl class="summary-box-list">' +
+        engine.VAT_RETURN_BOXES.map(function (b) {
+          return (
+            '<div class="summary-box' +
+            (b.box === 5 ? " summary-box-net" : "") +
+            '" data-box="' +
+            b.box +
+            '"><dt><span class="box-chip">' +
+            b.box +
+            "</span> " +
+            esc(b.label) +
+            '</dt><dd class="summary-box-amount">' +
+            esc(engine.formatVatBox(b.box, boxes ? boxes[b.name] : 0)) +
+            "</dd>" +
+            (flatRate && b.box === 7 ? '<dd class="summary-box-note">' + esc(FLAT_RATE_BOX7_NOTE) + "</dd>" : "") +
+            "</div>"
+          );
+        }).join("") +
+        "</dl>"
+      );
+    },
+    change: function (entry, target) {
+      if (target.name === "summary-trade") entry.model.place.trade = target.value;
+      else if (target.id === "summary-eu-costs-kind") entry.model.place.euCosts = target.value;
+      else return false;
+      return true;
+    },
+    splitTotal: vatSplitTotal,
+    splitEntry: function (entry, rowId) {
+      var typed = entry.model.entries[rowId];
+      return { split: true, items: [{ date: entry.period.to, reference: "", net: typed.net, vat: typed.vat }] };
+    },
+    newItem: function (entry) {
+      return { date: entry.period.to, reference: "", net: "", vat: "" };
+    },
+    joinEntry: function (entry, rowId) {
+      var totals = splitTotals(entry.model.entries[rowId]) || { net: 0, vat: 0 };
+      return { net: amountText(totals.net), vat: amountText(totals.vat) };
+    },
+    firstField: function (entry, rowId) {
+      return "summary-" + rowId + "-net";
+    },
+  };
+  addKind(VAT_KIND);
 
   global.DiyaGlSummaryEntry = {
     ROWS: ROWS,
+    addKind: addKind,
     parseParams: parseParams,
+    whenOffered: whenOffered,
     defaultYearEnd: defaultYearEnd,
     linesFromRows: linesFromRows,
     summaryFromLines: summaryFromLines,
     periodRefusal: periodRefusal,
     create: create,
+    // What a kind in a file of its own is written with.
+    parts: {
+      esc: esc,
+      isRealDate: isRealDate,
+      longDate: longDate,
+      shortDate: shortDate,
+      periodWords: periodWords,
+      pence: pence,
+      pounds: pounds,
+      money: money,
+      amountText: amountText,
+      radio: radio,
+      amountField: amountField,
+      splitTable: splitTable,
+    },
   };
 })(typeof window !== "undefined" ? window : globalThis);

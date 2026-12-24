@@ -83,6 +83,14 @@ async function taxDataFor(book, taxYear, resources) {
   return taxData;
 }
 
+/**
+ * The tax years whose quarterly field set the mapping carries, the first one first.
+ * @returns {string[]} labels such as "2025-26"
+ */
+export function quarterlyUpdateTaxYears() {
+  return Object.keys(loadMapping().api.years);
+}
+
 function boxesOnRoute(route) {
   return loadMapping().boxes.filter((entry) => entry.form === "SA103F" && entry.route === route && entry.field);
 }
