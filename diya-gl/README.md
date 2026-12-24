@@ -285,8 +285,20 @@ A Self Employed book can state the share of each expense that is not allowable, 
 table (`carVanTravelExpenses = 0.2` for a fifth of it). The answer then carries that part of each
 expense in `periodDisallowableExpenses`, the figures of the workbook's VitalTax sheet. Business
 entertainment is inside `advertisingCosts`, and all of it is inside `advertisingCostsDisallowable`.
-The Basic Sole Trader and Taxi Driver packages have no such column, so their answers have no
-`periodDisallowableExpenses`.
+The Basic Sole Trader and Taxi Driver packages have no such column, so their answers have
+`periodDisallowableExpenses` for business entertainment alone (account 5502).
+
+Each line counts by its own date. `calendar` quarters run from 1 April to 31 March; HMRC opens the
+first one of 2025-26 on 6 April. A book whose year ends on another day than 31 March to 5 April
+answers the updates that its dates cover in full. The others are in `notAnswered`, each with its
+`periodDates` and `reason`, and a call that names one of them throws the reason. So does an update
+with turnover or other income below nil, which HMRC does not take. A partnership's or an LLP's book
+is refused.
+
+A period can carry two lists. `leftOut` names each line that no figure holds, with its
+`entryNumber`, `date`, `account`, `amount` and `reason`: a line dated outside the year, or other
+business income that goes in the annual submission. `workbookDifferences` names each `field` whose
+`figure` is not the `workbookFigure`, with the entries and the reason under `causes`.
 
 ```js
 import { deriveItsaQuarterlyUpdate } from "@diy-accounting-uk/diya-gl";

@@ -33,6 +33,8 @@ import {
 } from "../calculators/single-file-derivations.js";
 import { businessStructureOf } from "../calculators/partnership.js";
 import { loadTaxDataForBook, productOf } from "../product-workbook.js";
+import { postedLines } from "../posting-status.js";
+import { signedAmount } from "../scenario-extractor.js";
 
 export const QUARTERLY_PERIOD_TYPES = ["standard", "calendar"];
 
@@ -183,7 +185,10 @@ function periodLabel(period) {
  * @param {{periodEndDate?: string, quarterlyPeriodType?: "standard"|"calendar", taxYear?: string}} [params] -
  *   resources is the loader the tax data reads through (defaults to reading app/); quarterlyPeriodType defaults to standard (6 April quarters); taxYear (as 2025-26) overrides the year the
  *   book's dates imply
- * @returns {Promise<Object>} { taxYear, shape, quarterlyPeriodType, fieldSlots, periods, warnings }
+ * @returns {Promise<Object>} { taxYear, shape, quarterlyPeriodType, fieldSlots, periods, notAnswered, warnings }. A
+ *   period can carry leftOut (each line that no figure holds, with its amount and the reason) and workbookDifferences
+ *   (each figure that parts from the workbook's, with the entries and the reason). notAnswered holds the periods that
+ *   the book cannot answer, with the reason, which a call that names the period throws instead
  */
 export async function deriveItsaQuarterlyUpdate(book, lines, { periodEndDate, quarterlyPeriodType, taxYear, resources } = {}) {
   const product = requireSoleTraderBook(book, lines, "deriveItsaQuarterlyUpdate");
@@ -213,21 +218,34 @@ export async function deriveItsaQuarterlyUpdate(book, lines, { periodEndDate, qu
     wanted = [periods[index]];
   }
 
-  const answers = wanted.map((period) => {
+  const isRunningTotal = shape === "cumulative-period-summary";
+  const answers = [];
+  const notAnswered = [];
+  for (const period of wanted) {
     const index = periods.indexOf(period);
-    const covered = shape === "cumulative-period-summary" ? periods.slice(0, index + 1) : [period];
-    const figures = shape === "cumulative-period-summary" ? sumPeriods(covered, slots) : period;
+    const from = isRunningTotal ? 0 : index;
+    const covered = periods.slice(from, index + 1);
+    const periodDates = { periodStartDate: covered[0].periodDates.periodStartDate, periodEndDate: period.periodDates.periodEndDate };
+    const figures = isRunningTotal ? sumPeriods(covered, slots) : period;
+    const reason = period.notCovered ?? belowNil(figures, book, lines, periodDates);
+    if (reason) {
+      if (periodEndDate) throw new Error(reason);
+      notAnswered.push({ periodDates, reason });
+      continue;
+    }
     const { kept, omitted } = restrictToSlots(figures, slots);
-    return {
-      periodDates: {
-        periodStartDate: covered[0].periodDates.periodStartDate,
-        periodEndDate: period.periodDates.periodEndDate,
-      },
+    const isInPeriod = ({ quarter }) => quarter === undefined || (quarter >= from && quarter <= index);
+    answers.push({
+      periodDates,
       ...kept,
       omitted,
       covers: covered.map(periodLabel),
-    };
-  });
+      ...(derived.leftOut.some(isInPeriod) && {
+        leftOut: derived.leftOut.filter(isInPeriod).map(({ quarter: _quarter, ...line }) => line),
+      }),
+      ...workbookDifferences(kept, derived, slots, isInPeriod, from, index),
+    });
+  }
 
   return {
     taxYear: label,
@@ -235,8 +253,57 @@ export async function deriveItsaQuarterlyUpdate(book, lines, { periodEndDate, qu
     quarterlyPeriodType: periodType,
     fieldSlots: slots,
     periods: answers,
+    notAnswered,
     warnings: derived.warnings,
   };
+}
+
+// HMRC takes no turnover and no other income below nil, and takes every
+// expense either way (its schemas for the updates of 2023-24 on).
+const FIELDS_FROM_NIL_UP = ["periodIncome.turnover", "periodIncome.other"];
+
+function belowNil(figures, book, lines, { periodStartDate, periodEndDate }) {
+  const field = FIELDS_FROM_NIL_UP.find((slot) => readPath(figures, slot) < 0);
+  if (!field) return null;
+  const given = postedLines(lines).filter((line) => line.sourceJournalID === "sales" && signedAmount(line) < 0);
+  const inPeriod = given.filter((line) => {
+    const day = String(line.postingDate).slice(0, 10);
+    return day >= periodStartDate && day <= periodEndDate;
+  });
+  const entries = (inPeriod.length > 0 ? inPeriod : given).map((line) => line.entryNumber).join(", ");
+  return (
+    `The ${field === "periodIncome.turnover" ? "turnover" : "other income"} from ${periodStartDate} to ${periodEndDate} is ` +
+    `-£${Math.abs(readPath(figures, field)).toFixed(2)}, because money given back is more than the income, and HMRC takes no amount below nil. ` +
+    `Look at ${entries}.`
+  );
+}
+
+const expenseFieldOf = (slot) => slot.replace("periodDisallowableExpenses.", "periodExpenses.").replace(/Disallowable$/, "");
+
+// Each figure that parts from the one the workbook works out from the same
+// lines, with the entries that part them and why.
+function workbookDifferences(kept, { workbook, causes }, slots, isInPeriod, from, to) {
+  if (!workbook) return {};
+  const theirs = sumPeriods(workbook.slice(from, to + 1), slots);
+  const inPeriod = causes.filter(isInPeriod);
+  const differences = differencesBetween(kept, theirs, slots, (slot) =>
+    slot === CONSOLIDATED_EXPENSES_FIELD
+      ? inPeriod.filter(({ field }) => field.startsWith("periodExpenses."))
+      : inPeriod.filter(({ field }) => field === expenseFieldOf(slot)),
+  );
+  return differences.length > 0 ? { workbookDifferences: differences } : {};
+}
+
+function differencesBetween(ours, theirs, slots, causesOf) {
+  const differences = [];
+  for (const slot of slots) {
+    const [figure, workbookFigure] = [readPath(ours, slot), readPath(theirs, slot)].map((value) => (typeof value === "number" ? value : 0));
+    if (round2(figure - workbookFigure) === 0) continue;
+    const byReason = new Map();
+    for (const { reason, entry } of causesOf(slot)) byReason.set(reason, [...(byReason.get(reason) ?? []), entry]);
+    differences.push({ field: slot, figure, workbookFigure, causes: [...byReason].map(([reason, entries]) => ({ reason, entries })) });
+  }
+  return differences;
 }
 
 /**
@@ -246,7 +313,7 @@ export async function deriveItsaQuarterlyUpdate(book, lines, { periodEndDate, qu
  * @param {Object} book - parsed book.toml
  * @param {Array} lines - parsed lines.jsonl entries
  * @param {{taxYear?: string}} [params] - taxYear (as 2025-26) overrides the year the book's dates imply
- * @returns {Promise<Object>} { taxYear, fieldSlots, allowances, adjustments, omitted, warnings }
+ * @returns {Promise<Object>} { taxYear, fieldSlots, allowances, adjustments, omitted, leftOut?, warnings }
  */
 export async function deriveItsaAnnualSubmission(book, lines, { taxYear, resources } = {}) {
   const product = requireSoleTraderBook(book, lines, "deriveItsaAnnualSubmission");
@@ -265,6 +332,7 @@ export async function deriveItsaAnnualSubmission(book, lines, { taxYear, resourc
     fieldSlots: slots,
     ...kept,
     omitted,
+    ...(derived.leftOut.length > 0 && { leftOut: derived.leftOut }),
     warnings: derived.warnings,
   };
 }
