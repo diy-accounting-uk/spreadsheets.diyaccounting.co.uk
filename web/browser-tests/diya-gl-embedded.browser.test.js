@@ -243,8 +243,18 @@ test.describe("the addresses under /accounting/", () => {
         product: "se",
         yearEnd: "2026-03-31",
         savedAt: expect.any(String),
+        account: null,
+        download: null,
       },
-      { bookId: BOOK_ID, name: "Marlow Brickwork", product: "se", yearEnd: "2026-03-31", savedAt: expect.any(String) },
+      {
+        bookId: BOOK_ID,
+        name: "Marlow Brickwork",
+        product: "se",
+        yearEnd: "2026-03-31",
+        savedAt: expect.any(String),
+        account: null,
+        download: null,
+      },
     ]);
   });
 });

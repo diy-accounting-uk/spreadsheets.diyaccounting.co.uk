@@ -8093,11 +8093,13 @@
 
   // notice { message, label, onClick } takes the place of the "Saved ..." toast.
   function runSave(current, format, notice) {
+    var bookId = state.bookId;
     showToast("Generating " + saveFormatLabel(format) + "...");
     setMakingDownload(format);
     buildSaveArtifactFor(current, format)
       .then(function (built) {
         built.saveModule.downloadArtifact(built.artifact);
+        if (bookId) window.DiyaGlAutosave.noteDownload(bookId, current, format);
         setMakingDownload(null);
         sendBookSavedEvent(active.id, format);
         if (notice) showToast(notice.message, notice);

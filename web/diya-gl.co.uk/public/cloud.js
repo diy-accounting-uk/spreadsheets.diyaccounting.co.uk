@@ -661,9 +661,17 @@
       if (chosen.copy !== "account") return chosen.copy;
       return window.DiyaGlPage.loadFile(fetched.file, { bookId: bookId, skipAutosave: chosen.asked }).then(function (snapshot) {
         if (!snapshot) return "browser";
-        if (chosen.asked) window.DiyaGlAutosave.keepCopyAside(bookId);
-        else window.DiyaGlAutosave.noteInAccount(bookId, window.DiyaGlPage.currentBook());
         var metadata = fetched.body.metadata;
+        var opened = window.DiyaGlPage.currentBook();
+        var noteOpened = function () {
+          window.DiyaGlAutosave.noteInAccount(bookId, opened, {
+            version: Number(version) || metadata.latestVersion,
+            savedAt: versionSavedAt(metadata, version),
+          });
+        };
+        // The note is of the copy this browser keeps, which is the other one until it moves aside.
+        if (chosen.asked) window.DiyaGlAutosave.keepCopyAside(bookId, noteOpened);
+        else noteOpened();
         setLink({ bookId: metadata.bookId, latestETag: metadata.latestETag, latestVersion: metadata.latestVersion }, openBookKey());
         sendCloudOpenEvent(version ? "revision" : "latest");
         return "account";
@@ -1064,7 +1072,11 @@
               pageBook,
             );
           }
-          window.DiyaGlAutosave.noteInAccount(bookId, save.copy);
+          window.DiyaGlAutosave.noteInAccount(
+            bookId,
+            save.copy,
+            metadata && { version: metadata.latestVersion, savedAt: metadata.updatedAt },
+          );
           sendSaveEvent(product, save.isNew ? "created" : "updated");
           fetchBooksList();
         } catch (afterSaveError) {

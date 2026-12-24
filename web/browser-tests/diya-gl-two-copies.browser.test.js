@@ -173,6 +173,65 @@ test.describe("a link to a DIYA-GL book that the account and this browser both h
     expect(kept.find(([id]) => id !== BOOK_ID)[1]).toBe(LINES - 2);
   });
 
+  test("notes the account's version at each save and opening, and the last download, and the list of books gives both", async ({
+    page,
+    context,
+  }) => {
+    const account = new Map();
+    const noted = () =>
+      page.evaluate(async (id) => {
+        const store = window.DiyaGlAutosave;
+        const listed = (await store.listBooks()).find((each) => each.bookId === id);
+        const now = await store.fingerprintOf(await store.loadBook(id));
+        const { account: taken, download } = listed;
+        return {
+          taken: taken && [taken.version, taken.savedAt, taken.fingerprint === now],
+          download: download && [download.format, download.fingerprint === now, Date.now() - Date.parse(download.at) < 60_000],
+          text: localStorage.getItem("diya-gl.bookNotes"),
+        };
+      }, BOOK_ID);
+    const downloadAs = async (name) => {
+      await openView(page, "book");
+      const button = page.locator("#view-root .book-downloads").getByRole("button", { name, exact: true });
+      await Promise.all([page.waitForEvent("download"), button.click()]);
+    };
+    const savedAt = "2026-12-21T12:00:00.000Z";
+
+    await holdTwoCopies(page, context, account, 0);
+    await expect.poll(async () => (await noted()).taken).toEqual([1, savedAt, true]);
+    expect((await noted()).download).toBeNull();
+
+    await downloadAs("DIYA-GL book (.zip)");
+    await expect.poll(async () => (await noted()).download).toEqual(["diya-gl-zip", true, true]);
+    await changeLines(page, 1);
+    expect(await noted()).toMatchObject({ taken: [1, savedAt, false], download: ["diya-gl-zip", false, true] });
+    await downloadAs("Spreadsheet package (.zip)");
+    await expect.poll(async () => (await noted()).download).toEqual(["package", true, true]);
+    await saveToAccount(page);
+    await expect.poll(async () => (await noted()).taken).toEqual([2, savedAt, true]);
+    expect((await noted()).text).not.toContain(NAME);
+
+    // A browser with no note of the book makes one when it opens the account's copy.
+    await page.evaluate(() => localStorage.removeItem("diya-gl.bookNotes"));
+    expect(await noted()).toMatchObject({ taken: null, download: null });
+    await openTheLink(page);
+    await expect(title(page)).toContainText(NAME, { timeout: 30_000 });
+    await expect.poll(async () => (await noted()).taken).toEqual([2, savedAt, true]);
+  });
+
+  test("the note stays with the copy this browser keeps until the account's takes its place", async ({ page, context }) => {
+    const account = new Map();
+    await holdTwoCopies(page, context, account, 2);
+    account.get(BOOK_ID).metadata.latestVersion = 7;
+    const version = () => page.evaluate((id) => window.DiyaGlAutosave.noteOf(id).account.version, BOOK_ID);
+    await openTheLink(page);
+    await question(page).getByRole("button", { name: "Open the account's copy" }).click();
+    await expect(title(page)).toContainText(NAME, { timeout: 30_000 });
+    expect(await version()).toBe(1);
+    await changeLines(page, 1);
+    await expect.poll(version).toBe(7);
+  });
+
   test("says so when both copies have the same number of lines", async ({ page, context }) => {
     await holdTwoCopies(page, context, new Map(), 0);
     await page.evaluate(() => {
