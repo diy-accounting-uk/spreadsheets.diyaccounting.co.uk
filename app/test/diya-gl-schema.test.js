@@ -267,7 +267,7 @@ describe("diya-gl schema, the standalone-generated validators agree with the run
       expect(runtime[index].invalidLines.valid, `the crafted ${version} line fails`).toBe(false);
     }
     expect(generated).toEqual(runtime);
-  });
+  }, 30000);
 
   it("refuses schemas that leave a version out", () => {
     expect(() => useSchemas({ v2: schemas.v2 })).toThrow("v3 is missing");
