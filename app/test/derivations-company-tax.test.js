@@ -359,6 +359,15 @@ describe("a donation in a period of account over twelve months", () => {
 });
 
 describe("associated companies", () => {
+  it("are answered at nil too, and by financial year where the limits changed inside the period", async () => {
+    expect(await boxesOf(company(), [sale("2025-05-01", 40000)])).toMatchObject({ 326: 0 });
+    // The limits began on 1 April 2023.
+    const across = await boxesOf(company({ yearEnd: "2023-12-31", tax: { associatedCompanies: 2 } }), [sale("2023-05-01", 40000)]);
+    expect([across[326], across[327], across[328]]).toEqual([undefined, 2, 2]);
+    const later = await boxesOf(company({ yearEnd: "2025-12-31" }), [sale("2025-05-01", 40000)]);
+    expect([later[326], later[327], later[328]]).toEqual([0, undefined, undefined]);
+  });
+
   it("share the limits: £40,000 with one of them", async () => {
     // Limits of £25,000 and £125,000: £10,000 less 3/200 of £85,000.
     const own = await deriveCompanyTax(company({ tax: { associatedCompanies: 1 } }), [sale("2025-05-01", 40000)]);

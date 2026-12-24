@@ -170,7 +170,10 @@ function chargeOf(taxableTotalProfits, frankedInvestmentIncome, period, taxData,
   // The last year takes the penny that rounding each year alone would lose, so that the years add up to the tax.
   const last = financialYears[financialYears.length - 1];
   last.tax = pence(taxBeforeRelief - sumOf(financialYears.slice(0, -1), (year) => year.tax));
-  return { financialYears, taxBeforeRelief, marginalRelief: pence(taxBeforeRelief - tax), tax };
+  // Whether the limits changed between the period's two financial years, as they did on 1 April 2023.
+  const [first, second] = perYear;
+  const limitsChange = financialYears.length > 1 && (first.lowerLimit !== second.lowerLimit || first.upperLimit !== second.upperLimit);
+  return { financialYears, limitsChange, taxBeforeRelief, marginalRelief: pence(taxBeforeRelief - tax), tax };
 }
 
 // All that a pool allows, for its box: HMRC's guide to the return puts the annual
@@ -194,7 +197,6 @@ function boxesOf(period) {
     300: Math.max(profits.totalProfits - losses.setAgainstTotalProfits, 0),
     305: profits.qualifyingDonations,
     315: profits.taxableTotalProfits,
-    326: period.associatedCompanies,
     330: first.year,
     335: first.profit,
     340: first.ratePercent,
@@ -210,8 +212,11 @@ function boxesOf(period) {
     710: allowances.mainPool.balancingCharge,
     780: losses.lossOfThePeriod,
   };
+  // Boxes 327 and 328 take the place of 326 where the limits changed inside the period, by HMRC's guide to the return.
+  if (charge.limitsChange) Object.assign(boxes, { 327: period.associatedCompanies, 328: period.associatedCompanies });
+  else boxes[326] = period.associatedCompanies;
   if (second) Object.assign(boxes, { 380: second.year, 385: second.profit, 390: second.ratePercent, 395: second.tax });
-  const optional = new Set([160, 170, 275, 295, 305, 326, 435, 620, 690, 695, 700, 705, 710, 780]);
+  const optional = new Set([160, 170, 275, 295, 305, 435, 620, 690, 695, 700, 705, 710, 780]);
   return Object.fromEntries(
     Object.entries(boxes)
       .map(([box, value]) => [box, pence(value)])
