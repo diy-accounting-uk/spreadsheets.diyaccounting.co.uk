@@ -1250,14 +1250,6 @@ export function extractTaxDataFromBook(book, product, yearFiles) {
   const tax = book.tax || {};
   const it = tax.incomeTax || {};
   const ni = tax.nationalInsurance || {};
-  // Class 2 is the self-employed rate: a Company book's own tax-year file
-  // (app/data/ltd-*.toml) carries no [national_insurance] table at all, only
-  // [employer_ni] (see taxTablesFromRateData's own comment in
-  // xlsx-exporter.js), so a freshly extracted Ltd book never carries this
-  // field and the guard below would otherwise refuse every one of them.
-  if (product !== "ltd" && ni.class2WeeklyRate === undefined) {
-    throw new Error("book.toml has no tax.nationalInsurance.class2WeeklyRate, so its Class 2 NI rate is unknown");
-  }
   const ca = tax.capitalAllowances || {};
   const mi = tax.mileage || {};
   const ct = tax.corporationTax || {};
@@ -1276,10 +1268,12 @@ export function extractTaxDataFromBook(book, product, yearFiles) {
     return yearValue;
   };
   const income = (bookValue, key, bookField) => stated(bookValue, selfEmploymentYearFile, "income_tax", key, `tax.incomeTax.${bookField}`);
-  const class4 = (bookValue, key, bookField) =>
+  const selfEmployedNi = (bookValue, key, bookField) =>
     stated(bookValue, selfEmploymentYearFile, "national_insurance", key, `tax.nationalInsurance.${bookField}`);
   const regimeStated = (bookValue, section, key, bookField) => stated(bookValue, taxYearFile, section, key, bookField);
   const basicRateLimit = income(it.basicRateLimit, "basic_band_end", "basicRateLimit");
+
+  const class2WeeklyRate = selfEmployedNi(ni.class2WeeklyRate, "class2_weekly_rate", "class2WeeklyRate");
 
   const baseTaxData = {
     income_tax: {
@@ -1303,13 +1297,17 @@ export function extractTaxDataFromBook(book, product, yearFiles) {
       // employees at all (a sole trader with no payroll) declares only
       // these and none of the class1* employer/employee fields, so the
       // class1* fields are never a fallback for them.
-      class2_rate: ni.class2WeeklyRate,
-      class2_weekly_rate: ni.class2WeeklyRate,
-      class2_small_profits_threshold: ni.class2SmallProfitsThreshold,
-      class4_lower_rate: class4(ni.class4MainRate, "class4_lower_rate", "class4MainRate"),
-      class4_lower_limit: class4(ni.class4LowerProfits, "class4_lower_limit", "class4LowerProfits"),
-      class4_upper_rate: class4(ni.class4UpperRate, "class4_upper_rate", "class4UpperRate"),
-      class4_upper_limit: class4(ni.class4UpperProfits, "class4_upper_limit", "class4UpperProfits"),
+      class2_rate: class2WeeklyRate,
+      class2_weekly_rate: class2WeeklyRate,
+      class2_small_profits_threshold: selfEmployedNi(
+        ni.class2SmallProfitsThreshold,
+        "class2_small_profits_threshold",
+        "class2SmallProfitsThreshold",
+      ),
+      class4_lower_rate: selfEmployedNi(ni.class4MainRate, "class4_lower_rate", "class4MainRate"),
+      class4_lower_limit: selfEmployedNi(ni.class4LowerProfits, "class4_lower_limit", "class4LowerProfits"),
+      class4_upper_rate: selfEmployedNi(ni.class4UpperRate, "class4_upper_rate", "class4UpperRate"),
+      class4_upper_limit: selfEmployedNi(ni.class4UpperProfits, "class4_upper_limit", "class4UpperProfits"),
     },
     mileage: {
       higher_rate_limit: regimeStated(undefined, "mileage", "higher_rate_limit", "mileage.higher_rate_limit"),

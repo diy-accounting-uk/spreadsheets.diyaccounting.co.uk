@@ -8,10 +8,11 @@
 
 import { describe, it, expect } from "vitest";
 import { execFileSync } from "child_process";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import { dirname, join, resolve } from "path";
 import { fileURLToPath } from "url";
+import JSZip from "jszip";
 import { parse as parseTOML } from "smol-toml";
 
 import { createMethods } from "../lib/mcp/server.js";
@@ -304,6 +305,52 @@ describe("a new book with property accounts", () => {
     expect(property).toHaveLength(35);
     expect(property.filter((code) => mapped.has(code))).toEqual([]);
   });
+});
+
+describe("a new book that states no tax rates", () => {
+  // The books pages start a book this way, and the year's own rates stand for the ones it does not state.
+  it.each(["bst", "taxi", "se"])(
+    "gives a report from the command line and from the MCP server for %s",
+    async (product) => {
+      const dir = mkdtempSync(join(tmpdir(), "diya-gl-no-rates-"));
+      try {
+        const book = buildNewBook({ product, businessName: "Lark Lane", yearEnd: "2027-04-05" });
+        expect(book.tax).toBeUndefined();
+        const sale = {
+          entryNumber: "TXN-0001",
+          sourceJournalID: "sales",
+          postingDate: "2026-05-01",
+          accountMainID: "4000",
+          amount: 40000,
+          documentType: "invoice",
+          documentReference: "INV-1",
+          detailComment: "Work",
+          taxCode: "NA",
+          taxRate: 0,
+        };
+        const input = join(dir, "book.zip");
+        const zip = new JSZip();
+        zip.file("book.toml", canonicalBookToml(book));
+        zip.file("lines.jsonl", `${JSON.stringify(sale)}\n`);
+        writeFileSync(input, await zip.generateAsync({ type: "nodebuffer" }));
+        execFileSync(process.execPath, [resolve(ROOT, "app", "bin", "export.js"), "--file", input, "--output-dir", dir], {
+          encoding: "utf8",
+        });
+        const written = JSON.parse(readFileSync(join(dir, "report.json"), "utf8"));
+
+        const methods = createMethods();
+        await callTool(methods, "extract_book", { path: input });
+        const answered = await callTool(methods, "report", {});
+        const valueOf = (report, name) => report.values.find((entry) => entry.key === name)?.value;
+        const rateKey = { bst: "cell/Admin!L17", taxi: "cell/Admin!L16", se: "cell/Financialaccounts.xlsx!Admin!L16" }[product];
+        expect(valueOf(written, rateKey)).toBe("3.65");
+        expect(valueOf(answered.report ?? answered, rateKey)).toBe("3.65");
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    },
+    60000,
+  );
 });
 
 describe("diya-gl new-book", () => {
