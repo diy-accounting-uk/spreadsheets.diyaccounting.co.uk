@@ -8,3 +8,4 @@ export { deriveVatReturn } from "./vat-return.js";
 export { VAT_RETURN_BOXES, vatReturnBox, formatVatBox } from "./vat-boxes.js";
 export { deriveItsaQuarterlyUpdate, deriveItsaAnnualSubmission } from "./itsa.js";
 export { deriveUkPropertyPeriod, deriveUkPropertyAnnual } from "./uk-property.js";
+export { deriveForeignPropertyPeriod, deriveForeignPropertyAnnual } from "./foreign-property.js";

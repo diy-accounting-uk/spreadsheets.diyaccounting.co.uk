@@ -203,9 +203,9 @@ Each subcommand is also its own command, if you only want one on your `PATH`:
 
 ## API
 
-The package root exports five functions that turn a book into the figures HMRC's MTD APIs
+The package root exports seven functions that turn a book into the figures HMRC's MTD APIs
 take. Each takes the parsed book, its lines and a parameters object. The VAT and self-employment
-functions return a promise; the two UK property functions return their answer directly.
+functions return a promise; the four property functions return their answer directly.
 Nothing is sent anywhere: the answer is the request body to send, plus what fed it.
 
 Load a book first:
@@ -372,6 +372,55 @@ the book's period end falls in). The property income allowance, `nonResidentLand
 `rentARoom.jointlyLet` are choices and facts about the landlord, not ledger figures; the answer
 lists them under `leftToPage`.
 
+### `deriveForeignPropertyPeriod(book, lines, { periodStartDate, periodEndDate, oneTotalOfExpenses?, residentialFinancialCostsBroughtForward? })`
+
+One period of HMRC's Property Business API (foreign property) from a sole trader book. The
+book's chart names the HMRC field each foreign property account feeds with
+`diya-gl:foreignPropertyField`. Each line on those accounts names its property with
+`diya-gl:propertyRef`, and the book lists its properties under `diya-gl:properties`.
+
+HMRC takes a list of entries, and the tax year the period ends in decides their kind:
+
+- Up to 2025-26, one entry for each country, under `countryCode`.
+- From 2026-27, one entry for each property, under `propertyId`, which is the property's `hmrcPropertyId`.
+
+The answer carries `entries` (each with `income` and `expenses` in HMRC's names), `entryKey`,
+`omitted`, `leftToPage` (whether foreign tax credit relief is claimed), `lines` and `warnings`. A
+line that names no property, a property the book does not list, or a UK property is refused, and so
+is a property with no HMRC property ID from 2026-27. The message names the entries and what to do.
+
+HMRC takes a property's expenses as single figures or as one total, and one kind for every entry.
+`oneTotalOfExpenses: true` adds the single expenses of each entry up to `consolidatedExpenses`. HMRC
+takes the total only when the foreign property income for the year is under £90,000: `oneTotal` says
+whether it is `offered`, with the `incomeForYear` and the `incomeLimit`, and asking for the total at or
+over the limit is refused. A period that holds both
+a total and single expenses is refused unless one total is asked for. The residential finance costs
+stay beside the total, on their own.
+
+The residential finance costs brought forward from last year have no account, so the caller gives
+them, by country code up to 2025-26 and by HMRC property ID from 2026-27. A jointly let property
+marked `expensesAtYearEnd` keeps its expenses back until the period that ends the year, and a warning
+names them.
+
+```js
+import { deriveForeignPropertyPeriod } from "@diy-accounting-uk/diya-gl";
+
+const { book, lines } = loadBook("my-landlord-book");
+const { entries } = deriveForeignPropertyPeriod(book, lines, {
+  periodStartDate: "2025-04-06",
+  periodEndDate: "2025-07-05",
+  residentialFinancialCostsBroughtForward: { FRA: 846.13 },
+});
+console.log(entries[0].countryCode, entries[0].income.rentIncome.rentAmount);
+```
+
+### `deriveForeignPropertyAnnual(book, lines, { taxYear? })`
+
+The year's cost of replacing domestic items for each country or property, in the same `entries`,
+for the tax year `taxYear` (as `2025-26`; the default is the year the book's period end falls in).
+The property income allowance is the landlord's choice, and the foreign property accounts hold no
+adjustment and no capital allowance; the answer lists them under `leftToPage`.
+
 ### `accountsFacts(results)`
 
 Exported from `@diy-accounting-uk/diya-gl/dist/app/lib/diya-gl-engine.js`, beside
@@ -396,7 +445,8 @@ against that closing reserve.
 `dist/browser/` holds the engine the books page at diya-gl.co.uk runs, for a site that copies it
 from a pinned version of this package and does not build the bundle itself:
 
-- `diya-gl-engine.js`, the engine as one ES module, with the schema validators compiled in.
+- `diya-gl-engine.js`, the engine as one ES module, with the schema validators compiled in. It exports the
+  filing functions of [the API](#api) too: the VAT return, the two self-employment answers and the four property answers.
 - `diya-gl-validators.js`, the same validators as a module of their own: `validateBookV2` to
   `validateBookV5` and `validateLinesV2` to `validateLinesV5`, each checking one book or one line.
 - `assets/data/`, the tax year, form layout and filing data the engine reads.
