@@ -21,10 +21,12 @@ import {
   vatRowLayout,
   vatShortLabel,
   vatShotName,
+  withColumnWidths,
 } from "../bin/build-workbook-screenshots.js";
 import { QUARTERLY_PROFIT_AND_LOSS_ROWS } from "../lib/calculators/se-derivations.js";
 
 const TEMPLATES = resolve(dirname(fileURLToPath(import.meta.url)), "..", "templates");
+const EXAMPLES = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "examples");
 const VAT_SHOTS = [
   ["vat-se", "se/Vat.xlsx", 7],
   ["vat-ltd", "ltd/Vatreturns.xlsx", 9],
@@ -164,6 +166,36 @@ describe("the Income Tax shots", () => {
       }
     });
   }
+
+  for (const [product, income] of INCOME_TAX_SHOTS) {
+    it(`${product} prints the total and the first quarter alone, with every row a quarterly figure comes from`, async () => {
+      const { examples, file, sheets, printArea, columnWidths } = WORKBOOK_SHOTS[product];
+      const [, firstRow, lastColumn, lastRow] = /^\$A\$(\d+):\$([A-Z])\$(\d+)$/.exec(printArea);
+      const { quarterly } = incomeTaxCells(income);
+      const rows = quarterly.rows
+        ? Object.values(quarterly.rows).flat()
+        : quarterly.fields.flatMap(({ cells }) => cells.map((cell) => Number(cell.slice(1))));
+      expect(Math.min(...rows)).toBeGreaterThan(Number(firstRow));
+      expect(Math.max(...rows)).toBeLessThanOrEqual(Number(lastRow));
+
+      const zip = await JSZip.loadAsync(readFileSync(resolve(EXAMPLES, examples, file)));
+      const sheet = await zip.file((await buildSheetMap(zip)).get(sheets[0])).async("string");
+      const headingRow = income === "bst" ? 1 : 2;
+      const monthOf = (column) => {
+        const serial = readCellValue(sheet, `${column}${headingRow}`, []);
+        return new Date(Date.UTC(1899, 11, 30) + serial * 86400000).getUTCMonth();
+      };
+      const letter = lastColumn.charCodeAt(0);
+      expect([letter - 2, letter - 1, letter].map((code) => monthOf(String.fromCharCode(code)))).toEqual([3, 4, 5]);
+      expect(() => withColumnWidths(sheet, columnWidths)).not.toThrow();
+    });
+  }
+
+  it("sets the width of the column range that starts at the column named, and refuses a column that starts none", () => {
+    const cols = '<cols><col max="1" min="1" width="30.82"/><col max="14" min="3" width="8.49"/></cols>';
+    expect(withColumnWidths(cols, { 3: 7 })).toBe('<cols><col max="1" min="1" width="30.82"/><col max="14" min="3" width="7"/></cols>');
+    expect(() => withColumnWidths(cols, { 4: 7 })).toThrow("No column range starts at column 4");
+  });
 
   it("reads a Self Employed quarter off the profit and loss rows the derivation sums", () => {
     const { quarterly } = incomeTaxCells("se");

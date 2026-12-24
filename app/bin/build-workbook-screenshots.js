@@ -95,16 +95,33 @@ export const WORKBOOK_SHOTS = {
     printArea: "$B$9:$G$36",
     boxes: { 1: "G9", 2: "G11", 3: "G13", 4: "G15", 5: "G17", 6: "G21", 7: "G23", 8: "G34", 9: "G36" },
   },
-  "itsa-se": { examples: "se-latest", file: "Financialaccounts.xlsx", income: "se", sheets: ["Profit & Loss Account"] },
-  // The print area leaves out the VitalTax summary to the right of the profit and loss block.
+  // Each print area holds the labels, the year's total and the three months of the first quarter, from
+  // the headings to the profit. It leaves out the later months, the forecast under the profit, the
+  // VitalTax summary on the Basic Sole Trader tab and the vehicle cost notice on the Taxi Driver tab.
+  "itsa-se": {
+    examples: "se-latest",
+    file: "Financialaccounts.xlsx",
+    income: "se",
+    sheets: ["Profit & Loss Account"],
+    printArea: "$A$2:$E$39",
+    columnWidths: { 1: 27.5, 2: 8, 3: 6.8 },
+  },
   "itsa-bst": {
     examples: "bst-latest",
     file: "GB_Accounts_Basic_Sole_Trader.xlsx",
     income: "bst",
     sheets: ["Profit & Loss Acc"],
-    printArea: "$A$1:$O$37",
+    printArea: "$A$1:$F$24",
+    columnWidths: { 1: 19.5, 3: 8.5, 4: 8 },
   },
-  "itsa-taxi": { examples: "taxi-latest", file: "GB_Accounts_Taxi_Driver.xlsx", income: "taxi", sheets: ["Profit & Loss Acc"] },
+  "itsa-taxi": {
+    examples: "taxi-latest",
+    file: "GB_Accounts_Taxi_Driver.xlsx",
+    income: "taxi",
+    sheets: ["Profit & Loss Acc"],
+    printArea: "$A$2:$E$23",
+    columnWidths: { 1: 21, 2: 8, 3: 6.8, 4: 6.8 },
+  },
 };
 
 export function outputName(product) {
@@ -224,6 +241,15 @@ export function indentCellStyle(stylesXml, style) {
   );
 }
 
+// The sheet with new widths, each named by the first column of the <col> range that it sets.
+export function withColumnWidths(sheetXml, widths) {
+  return Object.entries(widths).reduce((xml, [column, width]) => {
+    const range = new RegExp(`<col\\b[^>]*\\bmin="${column}"[^>]*\\/>`);
+    if (!range.test(xml)) throw new Error(`No column range starts at column ${column}`);
+    return xml.replace(range, (col) => col.replace(/\bwidth="[0-9.]+"/, `width="${width}"`));
+  }, sheetXml);
+}
+
 // A copy of the workbook that prints the tab's box rows alone, each with its short label. Boxes 8
 // and 9 have no border round their figure on the tab, so they take box 1's.
 async function boxesOnlyCopy(sourcePath, sheet, shot, targetPath) {
@@ -254,11 +280,7 @@ async function boxesOnlyCopy(sourcePath, sheet, shot, targetPath) {
     }
   }
   for (const [row, height] of vatRowLayout(shot.boxes)) sheetXml = setRowHeight(sheetXml, row, height);
-  for (const [column, width] of Object.entries(VAT_COLUMN_WIDTHS)) {
-    sheetXml = sheetXml.replace(new RegExp(`<col\\b[^>]*\\bmin="${column}"[^>]*\\/>`), (col) =>
-      col.replace(/\bwidth="[0-9.]+"/, `width="${width}"`),
-    );
-  }
+  sheetXml = withColumnWidths(sheetXml, VAT_COLUMN_WIDTHS);
   zip.file(sheetPath, sheetXml);
   zip.file("xl/styles.xml", stylesXml);
   writeFileSync(targetPath, await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" }));
@@ -319,8 +341,8 @@ async function buildVatShots(product, outDir) {
   writeFileSync(manifestPath, await format(JSON.stringify(manifest), { ...style, parser: "json" }));
 }
 
-// A copy of the workbook whose tab prints shot.printArea, added when the tab has none.
-async function printAreaCopy(sourcePath, sheet, printArea, targetPath) {
+// A copy of the workbook whose tab prints shot.printArea, added when the tab has none, at shot.columnWidths.
+async function printAreaCopy(sourcePath, sheet, { printArea, columnWidths }, targetPath) {
   const zip = await JSZip.loadAsync(readFileSync(sourcePath));
   let workbookXml = await zip.file("xl/workbook.xml").async("string");
   const index = [...workbookXml.matchAll(/<sheet\b[^>]*\/>/g)].findIndex((m) => m[0].includes(`name="${sheet.replace(/&/g, "&amp;")}"`));
@@ -342,6 +364,9 @@ async function printAreaCopy(sourcePath, sheet, printArea, targetPath) {
     );
   }
   zip.file("xl/workbook.xml", workbookXml);
+  const relsXml = await zip.file("xl/_rels/workbook.xml.rels").async("string");
+  const sheetPath = sheetPathOf(workbookXml, relsXml, sheet.replace(/&/g, "&amp;"));
+  zip.file(sheetPath, withColumnWidths(await zip.file(sheetPath).async("string"), columnWidths));
   writeFileSync(targetPath, await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" }));
 }
 
@@ -385,9 +410,9 @@ async function buildIncomeTaxShot(product, outDir) {
   try {
     const sourcePath = join(EXAMPLES_DIR, shot.examples, shot.file);
     const copyPath = join(workDir, shot.file);
-    if (shot.printArea) await printAreaCopy(sourcePath, sheet, shot.printArea, copyPath);
+    await printAreaCopy(sourcePath, sheet, shot, copyPath);
     const rawPath = join(workDir, "page.png");
-    await renderSheetScreenshot(shot.printArea ? copyPath : sourcePath, sheet, rawPath, { crop: true, widths: [VAT_RENDER_WIDTH] });
+    await renderSheetScreenshot(copyPath, sheet, rawPath, { crop: true, widths: [VAT_RENDER_WIDTH] });
     files = VAT_WIDTHS.map((width) => {
       const name = vatShotName(product, sheet, width);
       frameAndWrite(rawPath, join(outDir, name), width);
