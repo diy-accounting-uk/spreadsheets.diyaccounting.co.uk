@@ -4,10 +4,14 @@
 // derivations-vat-quarter-lines.test.js — which lines a VAT quarter counts,
 // over small books whose nine boxes are worked out by hand.
 
+import { resolve, dirname } from "path";
+import { fileURLToPath } from "url";
 import { describe, expect, test } from "vitest";
+import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
 import { buildNewBook } from "../lib/diya-gl-new-book.js";
 import { deriveVatReturn } from "../lib/derivations/vat-return.js";
 
+const EXAMPLES_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "examples");
 const PRODUCTS = [
   ["se", "2026-03-31"],
   ["ltd", "2026-03-31"],
@@ -320,5 +324,41 @@ describe.each(PRODUCTS)("a line of a %s book with no VAT code, on an account of 
     }
     const scheme = { "diya-gl:vatFlatRateScheme": true, "diya-gl:vatFlatRatePercent": 12.5 };
     expect(await notesOf([sale("2025-05-10", 1200, silent)], scheme)).not.toContain("no VAT code");
+  });
+});
+
+describe("a mileage claim", () => {
+  const claim = (more) =>
+    entry("purchases", "2025-05-12", "5601", 45, { measurableQuantity: 100, measurableUnitOfMeasure: "miles", ...more });
+
+  test.each(PRODUCTS)("fills no box of a %s book, whatever its code, and is not named as left out", async (product, yearEnd) => {
+    for (const code of [{ taxCode: "NA", taxRate: 0 }, {}, { taxCode: undefined, taxRate: undefined }]) {
+      const answer = await vatOf(bookOf(product, yearEnd), [sale("2025-05-10", 1200), buy("2025-05-11", 60), claim(code)]);
+      expect(boxesOf(answer)).toEqual([200, 0, 200, 10, 190, 1000, 50, 0, 0]);
+      expect(answer.leftOut).toEqual([]);
+      expect(answer.notes.join(" ")).not.toContain("no VAT code");
+    }
+  });
+
+  test("is in box 7 of the Self Employed workbook, and the difference says so", async () => {
+    const answer = await vatOf(bookOf("se", "2026-03-31"), [sale("2025-05-10", 1200), claim({ taxCode: "NA", taxRate: 0 })]);
+    expect(answer.workbookBoxes.box7).toBe(45);
+    expect(answer.workbookDifference).toContain("The workbook's VAT return has the mileage claim of £45.00 in box 7");
+    expect(answer.workbookDifference).toContain("box 7 £0 (workbook £45)");
+  });
+
+  test("leaves the Flat Rate Scheme's boxes as they are", async () => {
+    const book = bookOf("se", "2026-03-31");
+    Object.assign(book.entityInformation, { "diya-gl:vatFlatRateScheme": true, "diya-gl:vatFlatRatePercent": 12.5 });
+    expect(boxesOf(await vatOf(book, [sale("2025-05-10", 1200), claim({})]))).toEqual([150, 0, 150, 0, 150, 1200, 0, 0, 0]);
+  });
+
+  test("lets a book that claims miles in every month answer each quarter of its year", async () => {
+    const { book, lines } = loadDiyaGlData(resolve(EXAMPLES_DIR, "precision-code-ltd", "advanced"));
+    for (const periodEnd of ["2025-06-30", "2025-09-30", "2025-12-31", "2026-03-31"]) {
+      const answer = await deriveVatReturn(book, lines, { periodEnd });
+      expect(answer.workbookDifference).toContain("mileage claim");
+      expect(answer.workbookBoxes.box7).toBeGreaterThan(answer.boxes.box7);
+    }
   });
 });

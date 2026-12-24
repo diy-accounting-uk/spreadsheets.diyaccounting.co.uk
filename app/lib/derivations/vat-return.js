@@ -162,6 +162,12 @@ function taxCodeOf(line) {
   return line.taxCode ?? "S";
 }
 
+// A mileage claim is paid at HMRC's rate a mile. No supplier charged VAT on it,
+// so it fills no box, unless the line states the VAT on its fuel.
+function isMileageClaim(line) {
+  return line.sourceJournalID === "purchases" && lineMileage(line) !== undefined && !statesVat(line);
+}
+
 function hasRate(line) {
   return typeof line.taxRate === "number";
 }
@@ -178,7 +184,7 @@ function ratesOf(taxData) {
 }
 
 function isStandardRated(line, rates) {
-  if (taxCodeOf(line) !== "S" || line["diya-gl:vatTreatment"] !== undefined) return false;
+  if (taxCodeOf(line) !== "S" || line["diya-gl:vatTreatment"] !== undefined || isMileageClaim(line)) return false;
   if (hasRate(line) && Math.abs(line.taxRate - rates.standard) >= RATE_TOLERANCE) return false;
   return !statesVat(line) || Math.abs(line.taxAmount - splitVat(line.amount, rates.standard).vat) < HALF_PENNY;
 }
@@ -264,6 +270,7 @@ function rateFor(line, rates) {
  * @returns {{box1?: number, box2?: number, box4?: number, box6?: number, box7?: number, box8?: number, box9?: number}}
  */
 function boxesOfLine(line, rates) {
+  if (isMileageClaim(line)) return {};
   const sale = line.sourceJournalID === "sales";
   const gross = signedAmount(line);
   const code = taxCodeOf(line);
@@ -413,10 +420,10 @@ function propertyLinesLeftOut(property) {
 
 // The sentence that tells a reader how the boxes part from the workbook's
 // VAT return, or null when no box does.
-function workbookDifferenceOf(boxes, workbookBoxes, departing, { property, besideWorkbook, inWorkbookAlone, moved }) {
+function workbookDifferenceOf(boxes, workbookBoxes, departing, { property, besideWorkbook, inWorkbookAlone, moved, mileageClaim }) {
   const parts = boxDifferences(boxes, workbookBoxes);
   if (parts.length === 0) return null;
-  if (property.length > 0 || besideWorkbook.length > 0 || inWorkbookAlone > 0 || moved > 0) {
+  if (property.length > 0 || besideWorkbook.length > 0 || inWorkbookAlone > 0 || moved > 0 || mileageClaim > 0) {
     const count = departing.length;
     const codes = count > 0 ? `, and ${count} ${count === 1 ? "line is" : "lines are"} not standard rated (${codeCounts(departing)})` : "";
     const taken = [
@@ -424,6 +431,7 @@ function workbookDifferenceOf(boxes, workbookBoxes, departing, { property, besid
       besideWorkbook.length > 0 && noColumnWords(besideWorkbook),
       inWorkbookAlone > 0 && inWorkbookAloneWords(inWorkbookAlone),
       moved > 0 && taxPointWords(moved),
+      mileageClaim > 0 && mileageClaimWords(mileageClaim),
     ].filter(Boolean);
     return `${taken.join(". ")}${codes}: ${parts.join(", ")}.`;
   }
@@ -530,8 +538,8 @@ function taxPointWords(count) {
  * have no column for. VAT follows the supply and not the account, so such a
  * line fills the boxes by its own tax code; one that is no supply, or that
  * says nothing of its VAT, fills none.
- * A Self Employed book's property accounts have their own rule, and its mileage
- * claims are priced by the sheet.
+ * A Self Employed book's property accounts have their own rule, and a mileage
+ * claim fills no box on any account.
  * @returns {Array}
  */
 function linesWithNoColumn(lines, quarterRows, vatProduct, monthOf) {
@@ -542,7 +550,7 @@ function linesWithNoColumn(lines, quarterRows, vatProduct, monthOf) {
   return lines.filter((line) => {
     const known = columns[line.sourceJournalID];
     if (!known || known[line.accountMainID]) return false;
-    if (isSelfEmployed && (propertyAccount(line.accountMainID) || lineMileage(line) !== undefined)) return false;
+    if (isMileageClaim(line) || (isSelfEmployed && propertyAccount(line.accountMainID))) return false;
     return isStraddlingLine(line) ? monthEnds.has(isoDate(line["diya-gl:vatPeriodEnd"])) : months.has(monthOf(line));
   });
 }
@@ -594,6 +602,22 @@ function noColumnWords(noColumn) {
     `The boxes take ${noColumn.length} ${noColumn.length === 1 ? "line" : "lines"} on ${accounts.length === 1 ? "account" : "accounts"} ` +
     `${accounts.join(", ")}, which the workbook's VAT return has no column for`
   );
+}
+
+const MONTH_TABS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+// The mileage claim of a quarter that the Self Employed Purchases tabs work out
+// from the miles (G2). It is in each tab's net total, which the VAT sheet reads
+// for box 7, and no line of the quarter holds it.
+function mileageClaimInWorkbook(results, quarterRows, vatProduct) {
+  if (vatProduct !== VAT_PRODUCTS.se) return 0;
+  return quarterRows
+    .filter(({ row }) => row >= VATINTERFACE_FIRST_MONTH_ROW && row < VATINTERFACE_FIRST_MONTH_ROW + MONTHS_IN_YEAR)
+    .reduce((total, { periodEnd }) => total + (results[`Purchases.xlsx!${MONTH_TABS[Number(periodEnd.slice(5, 7)) - 1]}`]?.G2 || 0), 0);
+}
+
+function mileageClaimWords(claim) {
+  return `The workbook's VAT return has the mileage claim of £${money(claim)} in box 7, and a claim carries no VAT and fills no box`;
 }
 
 function inWorkbookAloneWords(count) {
@@ -842,7 +866,8 @@ export function vatReturnFromResults(book, lines, taxData, results, { periodEnd,
   reconcile("box 1", sumContributions(inWorkbook.sales, "vat", vatProduct, scheme), row.quarter.salesVat);
   reconcile("box 4", sumContributions(inWorkbook.purchases, "vat", vatProduct, scheme), row.quarter.purchasesVat);
   reconcile("box 6", sumContributions(inWorkbook.sales, "net", vatProduct, scheme), row.quarter.salesNet);
-  reconcile("box 7", sumContributions(inWorkbook.purchases, "net", vatProduct, scheme), row.quarter.purchasesNet);
+  const mileageClaim = mileageClaimInWorkbook(results, quarterRows, vatProduct);
+  reconcile("box 7", sumContributions(inWorkbook.purchases, "net", vatProduct, scheme) + mileageClaim, row.quarter.purchasesNet);
   reconcile(
     "box 7's purchases that carry VAT",
     sumContributions(inWorkbook.purchases, "vatBearingNet", vatProduct, scheme),
@@ -871,7 +896,13 @@ export function vatReturnFromResults(book, lines, taxData, results, { periodEnd,
   });
   const departing = quarterLines.filter((line) => !isStandardRated(line, rates));
   const followsTaxCodes =
-    departing.length > 0 || property.length > 0 || besideWorkbook.length > 0 || inWorkbookAlone > 0 || moved > 0 || flatScheme !== null;
+    departing.length > 0 ||
+    property.length > 0 ||
+    besideWorkbook.length > 0 ||
+    inWorkbookAlone > 0 ||
+    moved > 0 ||
+    mileageClaim > 0 ||
+    flatScheme !== null;
 
   let boxes = workbookBoxes;
   if (followsTaxCodes) {
@@ -903,6 +934,7 @@ export function vatReturnFromResults(book, lines, taxData, results, { periodEnd,
       besideWorkbook,
       inWorkbookAlone,
       moved,
+      mileageClaim,
     });
   }
   const reverseCharged = quarterLines.filter(
@@ -910,7 +942,7 @@ export function vatReturnFromResults(book, lines, taxData, results, { periodEnd,
   );
   // The scheme's percentage, and no rate of the line's, prices a line of a day on the Flat Rate Scheme.
   const noCode = quarterLines.filter(
-    (line) => !saysItsVat(line) && taxCodeOf(line) === "S" && !(flatScheme?.percentOn(line.postingDate) > 0),
+    (line) => !saysItsVat(line) && !isMileageClaim(line) && taxCodeOf(line) === "S" && !(flatScheme?.percentOn(line.postingDate) > 0),
   );
   const treatments = new Set(quarterLines.map(treatmentOf).filter(Boolean));
   const statingVat = quarterLines.some(statesVat);

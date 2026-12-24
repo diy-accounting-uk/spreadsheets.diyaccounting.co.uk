@@ -261,6 +261,9 @@ that states C, can be a refund, or an ordinary line marked with the bank's side.
 a sale or a purchase, and `sideUnclear` names it in the shape of `leftOut`. Ask before you file: a
 refund is a `credit-note`, and any other line has no need of the side.
 
+A mileage claim fills no box, because no supplier charged VAT on it, unless its line states the VAT on
+the fuel. The Self Employed package adds the claim to its own box 7, so `workbookDifference` says so.
+
 `notCovered` names the days of the quarter that are outside the book's year, as `{ from, to, lines }`,
 with how many of the quarter's lines the book holds for them. It is empty for a quarter inside the
 year. A line of the next year that goes on this quarter's return names its period end with
