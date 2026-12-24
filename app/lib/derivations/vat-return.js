@@ -25,6 +25,7 @@ import {
   LTD_SALES_CODE_MAP,
   SE_PURCHASE_CODE_MAP,
   signedAmount,
+  straddlingPeriodLabel,
 } from "../scenario-extractor.js";
 import { flatRateSchemeOf } from "../flat-rate-scheme.js";
 import { dateFromExcelSerial } from "../calculators/shared.js";
@@ -435,6 +436,29 @@ function linesForQuarter(lines, quarterRows, vatProduct) {
   return { sales, purchases, property };
 }
 
+const MONTHS_IN_YEAR = 12;
+
+// A trade line dated in a month that the workbook does not carry stops the
+// return, because the lines no longer agree with the VAT interface. The
+// interface takes no property line, so one is held to the same months here: a
+// line for a VAT period on either side of the year says so with
+// diya-gl:vatPeriodEnd.
+function refusePropertyOutsideYear(book, property, rows) {
+  const firstMonth = VATINTERFACE_FIRST_MONTH_ROW - VATINTERFACE_FIRST_ROW;
+  const months = new Set(rows.slice(firstMonth, firstMonth + MONTHS_IN_YEAR).map((row) => monthKey(row.periodEnd)));
+  const outside = property.filter((line) => !isStraddlingLine(line) && !months.has(monthKey(line.postingDate)));
+  if (outside.length > 0) {
+    throw new Error(
+      `property entries are dated outside the accounting year: ${outside.map((line) => `${line.entryNumber} (${line.postingDate})`).join(", ")}; ` +
+        "an entry of another year's book, or one with no diya-gl:vatPeriodEnd, cannot go in this return",
+    );
+  }
+  const { periodCoveredStart, periodCoveredEnd } = book.documentInfo;
+  for (const line of property.filter(isStraddlingLine)) {
+    straddlingPeriodLabel(line["diya-gl:vatPeriodEnd"], new Date(periodCoveredStart), new Date(periodCoveredEnd));
+  }
+}
+
 // What the workbook's Purchases and Sales sheets take from each line: VAT at
 // the standard rate out of every line, except a zero-rated or exempt line, a
 // reverse charge line that states its VAT and a Company's loan fee, whose VAT
@@ -565,6 +589,7 @@ export function vatReturnFromResults(book, lines, taxData, results, { periodEnd,
 
   const quarterRows = rows.slice(index - (MONTHS_IN_QUARTER - 1), index + 1);
   const { sales, purchases, property } = linesForQuarter(postedLines(lines), quarterRows, vatProduct);
+  refusePropertyOutsideYear(book, property, rows);
   const quarterLines = [...sales, ...purchases, ...property];
   const scheme = flatRateSchemeToFile(book);
   // A quarter in which the business is not on the scheme on any line's day is a standard one.

@@ -37,6 +37,7 @@ import {
   payslipFiguresOf,
   isZeroRatedOrExempt,
 } from "./scenario-extractor.js";
+import { propertyAccount } from "./property-accounts.js";
 import { flatRateSchemeOf } from "./flat-rate-scheme.js";
 import { totalBusinessMiles, calculateMileageAllowance, FIXTURE_CAR_MILEAGE_RATES } from "./tax/mileage.js";
 import { compareLines } from "./diya-gl-canonical.js";
@@ -473,8 +474,10 @@ export function diyaGlToScenario(book, bookLines, product) {
   // A line carrying diya-gl:vatPeriodEnd belongs to a VAT return period
   // either side of the accounting year. It reaches Vat.xlsx's own entry
   // sheets and no journal, so the year's own figures are built from the rest
-  // (the same split extract-scenarios.js makes on the master).
-  const { yearLines, straddlingLines } = splitStraddlingLines(lines);
+  // (the same split extract-scenarios.js makes on the master). Vat.xlsx is the
+  // trade's, so a property line stays out of it.
+  const { yearLines, straddlingLines: allStraddlingLines } = splitStraddlingLines(lines);
+  const straddlingLines = allStraddlingLines.filter((line) => !propertyAccount(line.accountMainID));
   let filteredLines = product === "bst" ? filterBstChart(yearLines, purchaseCodeMap) : filter(yearLines);
   if (product === "se") filteredLines = seDrawingsFromDividends(filteredLines);
   // buildGrouped below writes each month's rows to the sheet in whatever

@@ -82,6 +82,11 @@ describe.each([
     expect(mixed.filter(isProperty)).toHaveLength(property.length);
   });
 
+  it("a rent of a VAT period before the year stays out of the workbook's VAT sheets", async () => {
+    const straddling = sale("2025-03-10", "4100", 120, "S", { "diya-gl:vatPeriodEnd": "2025-03-31" });
+    expect(await resultsOf(book, [...trade, straddling], product)).toEqual(await resultsOf(book, trade, product));
+  });
+
   it("no rent or property cost reaches any figure of the workbook", async () => {
     expect(await resultsOf(book, mixed, product)).toEqual(await resultsOf(book, trade, product));
   });
@@ -194,6 +199,46 @@ describe("the VAT return of a Self Employed book with a trade and UK property", 
     expect(answer.workbookDifference).toContain(
       "the workbook's VAT return, which leaves out the book's property lines, differs from it: box 1",
     );
+  });
+
+  describe.each([
+    ["to 5 April", "2025-04-06", "2026-04-05"],
+    ["to 31 March", "2025-04-01", "2026-03-31"],
+  ])("a book %s", (_name, start, end) => {
+    const dated = structuredClone(book);
+    Object.assign(dated.documentInfo, { periodCoveredStart: start, periodCoveredEnd: end });
+    const answered = async (account, date, periodEnd, extra) => {
+      try {
+        return (await deriveVatReturn(dated, [sale(date, account, 120, "S", extra)], { periodEnd })).boxes.box1;
+      } catch (error) {
+        return error.message;
+      }
+    };
+
+    it.each([
+      ["2025-03-31", "2025-04-30"],
+      ["2025-04-01", "2025-04-30"],
+      ["2025-04-06", "2025-04-30"],
+      ["2025-07-01", "2025-07-31"],
+      ["2026-03-31", "2026-04-30"],
+      ["2026-04-01", "2026-04-30"],
+      ["2026-04-06", "2026-04-30"],
+    ])("treats a rent of %s as it treats a sale of that day", async (date, periodEnd) => {
+      const trade = await answered("4000", date, periodEnd);
+      const rent = await answered("4100", date, periodEnd);
+      expect(typeof rent).toBe(typeof trade);
+      if (typeof trade === "number") expect([trade, rent]).toEqual([20, 20]);
+      else expect(rent).toMatch(new RegExp(`outside the accounting year: TXN-\\d+ \\(${date}\\)`));
+    });
+
+    it("takes a rent of a VAT period before the year that names the period, as it takes a sale", async () => {
+      const straddling = { "diya-gl:vatPeriodEnd": "2025-03-31" };
+      expect(await answered("4000", "2025-03-10", "2025-04-30", straddling)).toBe(20);
+      expect(await answered("4100", "2025-03-10", "2025-04-30", straddling)).toBe(20);
+      const inside = { "diya-gl:vatPeriodEnd": "2025-07-31" };
+      expect(await answered("4000", "2025-08-02", "2025-07-31", inside)).toMatch(/falls inside the accounting period/);
+      expect(await answered("4100", "2025-08-02", "2025-07-31", inside)).toMatch(/falls inside the accounting period/);
+    });
   });
 
   it("is not derived for a Basic Sole Trader book, with property or without", async () => {
