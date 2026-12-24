@@ -31,6 +31,7 @@ import { dateFromExcelSerial } from "../calculators/shared.js";
 import { VAT_RATE } from "../calculators/ltd.js";
 import { splitVat, VATINTERFACE_FIRST_MONTH_ROW, VATINTERFACE_FIRST_ROW, VATINTERFACE_LAST_ROW } from "../tax/vat.js";
 import { isLoanFeeLine } from "../loans.js";
+import { postedLines } from "../posting-status.js";
 import { isPropertySupply } from "../property-accounts.js";
 
 // The products whose package carries a VAT interface, with its sheet and the
@@ -563,7 +564,7 @@ export function vatReturnFromResults(book, lines, taxData, results, { periodEnd,
   }
 
   const quarterRows = rows.slice(index - (MONTHS_IN_QUARTER - 1), index + 1);
-  const { sales, purchases, property } = linesForQuarter(lines, quarterRows, vatProduct);
+  const { sales, purchases, property } = linesForQuarter(postedLines(lines), quarterRows, vatProduct);
   const quarterLines = [...sales, ...purchases, ...property];
   const scheme = flatRateSchemeToFile(book);
   // A quarter in which the business is not on the scheme on any line's day is a standard one.

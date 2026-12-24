@@ -311,7 +311,8 @@ these accounts, so one book can hold a trade and property. A book with the field
 account is refused, because the trade's figures would count the same lines.
 
 The function sums the sales and purchases postings on those accounts between the two dates
-inclusive, net of VAT, with a credit note taking from its field. The answer carries `income`,
+inclusive, net of VAT, with a credit note taking from its field. It leaves out proposed and cancelled
+lines, and rounds each field once, on its total. The answer carries `income`,
 `expenses`, `omitted` (the fields with no figure; they are left out of the body, never sent as
 zero), `lines` and `warnings`, and these:
 

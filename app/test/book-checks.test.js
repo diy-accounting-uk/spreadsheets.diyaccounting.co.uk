@@ -828,6 +828,11 @@ describe("book-vat-threshold counts property income by its VAT code", () => {
     expect(vatCheck(noSales).actual).toBe(0);
   });
 
+  it.each(["proposed", "cancelled"])("a %s property line never counts", (postingStatus) => {
+    const vat = vatCheck([sale("P-1", "4100", 1000, "S"), sale("P-2", "4100", 400, "S", { postingStatus })]);
+    expect(vat.actual).toBe(1000);
+  });
+
   it("a registered book counts each property sale net of the VAT at its own rate", () => {
     const vat = vatCheck(
       [

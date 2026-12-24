@@ -151,6 +151,41 @@ describe("deriveUkPropertyPeriod", () => {
     });
   });
 
+  test.each(["proposed", "cancelled", "provisional"])(
+    "a %s line is left out of the figures, the lines and the year's income",
+    (postingStatus) => {
+      const lines = [
+        sale(1, "2025-05-06", "4100", 1000),
+        sale(2, "2025-05-07", "4100", 400, { postingStatus }),
+        purchase(1, "2025-05-08", "6501", 50, { postingStatus }),
+      ];
+      const answer = deriveUkPropertyPeriod(landlordBook(), lines, { periodStartDate: "2025-04-06", periodEndDate: "2025-07-05" });
+      expect(answer.income).toEqual({ periodAmount: 1000 });
+      expect(answer.expenses).toEqual({});
+      expect(answer.oneTotal.incomeForYear).toBe(1000);
+      expect(answer.lines.map((line) => line.entryNumber)).toEqual(["S-1"]);
+    },
+  );
+
+  test("a line marked posted counts", () => {
+    const lines = [sale(1, "2025-05-06", "4100", 1000, { postingStatus: "posted" })];
+    const { income } = deriveUkPropertyPeriod(landlordBook(), lines, { periodStartDate: "2025-04-06", periodEndDate: "2025-07-05" });
+    expect(income).toEqual({ periodAmount: 1000 });
+  });
+
+  test("a field is rounded once, on its total, after the VAT is taken out", () => {
+    const lines = [1, 2, 3].map((n) => sale(n, "2025-05-06", "4100", 200.01 - (n === 3 ? 0.03 : 0), { taxRate: 0.2 }));
+    const costs = [1, 2, 3].map((n) => purchase(n, "2025-05-06", "6501", 0.1, { taxRate: 0.2 }));
+    const answer = deriveUkPropertyPeriod(landlordBook(), [...lines, ...costs], {
+      periodStartDate: "2025-04-06",
+      periodEndDate: "2025-07-05",
+    });
+    expect(answer.income).toEqual({ periodAmount: 500 });
+    expect(answer.expenses).toEqual({ repairsAndMaintenance: 0.25 });
+    expect(answer.oneTotal.incomeForYear).toBe(500);
+    expect(answer.lines.map((line) => line.amount)).toEqual([166.68, 166.68, 166.65, 0.08, 0.08, 0.08]);
+  });
+
   test("the rents of a room in the person's own home go under rent a room", () => {
     const lines = [sale(1, "2025-05-06", "4100", 900), sale(2, "2025-05-07", "4105", 300)];
     const { income } = deriveUkPropertyPeriod(landlordBook(), lines, { periodStartDate: "2025-04-06", periodEndDate: "2025-07-05" });
@@ -394,6 +429,20 @@ describe("deriveUkPropertyAnnual", () => {
     const answer = deriveUkPropertyAnnual(book, lines, { taxYear: "2025-26" });
     expect(answer.adjustments).toEqual({ privateUseAdjustment: 1, balancingCharge: 2 });
     expect(answer.allowances).toEqual({ costOfReplacingDomesticItems: 3, annualInvestmentAllowance: 4, zeroEmissionsCarAllowance: 5 });
+  });
+
+  test.each(["proposed", "cancelled", "provisional"])("a %s line is left out", (postingStatus) => {
+    const lines = [purchase(1, "2025-05-12", "6511", 1000), purchase(2, "2025-05-13", "6511", 400, { postingStatus })];
+    const answer = deriveUkPropertyAnnual(landlordBook(), lines, { taxYear: "2025-26" });
+    expect(answer.allowances).toEqual({ annualInvestmentAllowance: 1000 });
+    expect(answer.lines).toHaveLength(1);
+  });
+
+  test("a field is rounded once, on its total, after the VAT is taken out", () => {
+    const lines = [1, 2, 3].map((n) => purchase(n, "2025-05-12", "6510", 0.1, { taxRate: 0.2 }));
+    expect(deriveUkPropertyAnnual(landlordBook(), lines, { taxYear: "2025-26" }).allowances).toEqual({
+      costOfReplacingDomesticItems: 0.25,
+    });
   });
 
   test("the year defaults to the one the book's period end falls in", () => {

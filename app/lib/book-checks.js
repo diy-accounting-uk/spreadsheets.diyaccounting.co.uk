@@ -368,7 +368,7 @@ function taxableTurnoverOf(ctx, vat) {
     }),
   );
   const property = ctx.lines.filter(function (line) {
-    return line.sourceJournalID === "sales" && isPropertySupply(line) && !isStraddlingLine(line);
+    return line.sourceJournalID === "sales" && isPropertySupply(line) && isPosted(line) && !isStraddlingLine(line);
   });
   const registered = isVatRegistered(ctx.book);
   const net = function (total, line) {

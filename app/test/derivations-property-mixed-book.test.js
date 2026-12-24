@@ -152,6 +152,18 @@ describe("the VAT return of a Self Employed book with a trade and UK property", 
     );
   });
 
+  it.each(["proposed", "cancelled", "provisional"])(
+    "leaves out a %s line, on a property account and on a trade one",
+    async (postingStatus) => {
+      const unposted = [
+        sale("2025-06-02", "4100", 1200, "S", { postingStatus }),
+        purchase("2025-06-03", "6501", 600, "S", { postingStatus }),
+        sale("2025-06-04", "4000", 2400, "S", { postingStatus }),
+      ];
+      expect(await derive(unposted)).toEqual(tradeAlone);
+    },
+  );
+
   it("states the property when every line of the quarter is standard rated", async () => {
     const answer = await derive([sale("2025-06-02", "4100", 1200, "S")]);
     expect(answer.boxes).toMatchObject({ box1: 2200, box6: 11000 });
