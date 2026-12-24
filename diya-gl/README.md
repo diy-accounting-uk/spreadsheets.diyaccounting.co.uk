@@ -359,16 +359,21 @@ A book with `consolidatedExpenses = true` under `[tax.selfEmployment]` answers o
 allowable expenses, `periodExpenses.consolidatedExpenses`, and no single expense. HMRC takes that
 only when the year's turnover is under the VAT registration threshold (£90,000 from 2024-25).
 From the threshold up the call throws an error that names the turnover and says what to change in the book.
+The turnover is that of the tax year's lines. Depreciation, and the loss or profit on an asset sold, are
+in no part of the total.
 
-A Self Employed book can state the share of each expense that is not allowable, under the same
+A book can state the share of each expense that is not allowable, under the same
 table (`carVanTravelExpenses = 0.2` for a fifth of it). The answer then carries that part of each
-expense in `periodDisallowableExpenses`, the figures of the workbook's VitalTax sheet. Business
-entertainment is inside `advertisingCosts`, and all of it is inside `advertisingCostsDisallowable`.
-The Basic Sole Trader and Taxi Driver packages have no such column, so their answers have
-`periodDisallowableExpenses` for business entertainment alone (account 5502).
+expense in `periodDisallowableExpenses`. Business entertainment (account 5502) is inside
+`advertisingCosts`, and all of it is inside `advertisingCostsDisallowable`, with the share of the
+rest of advertising. The workbook's VitalTax sheet takes that share of the entertainment too, and the
+Basic Sole Trader and Taxi Driver packages have no such column: `workbookDifferences` says so.
 
-Each line counts by its own date. `calendar` quarters run from 1 April to 31 March; HMRC opens the
-first one of 2025-26 on 6 April. A book whose year ends on another day than 31 March to 5 April
+Each line counts by its own date, a mileage log's miles too, at the rates of the year's miles so far.
+Figures are in pennies, and a running total is rounded once. The Basic Sole Trader and Taxi Driver
+workbooks print the year in whole pounds, and `workbookDifferences` names the pennies. `calendar` quarters run from 1 April to 31 March; HMRC opens the
+first one of 2025-26 on 6 April. A calendar year from 2026-27 opens on 1 April, so a book that opens
+on 6 April gets a warning that names the days before it. A book whose year ends on another day than 31 March to 5 April
 answers the updates that its dates cover in full. The others are in `notAnswered`, each with its
 `periodDates` and `reason`, and a call that names one of them throws the reason. So does an update
 with turnover or other income below nil, which HMRC does not take. A partnership's or an LLP's book
@@ -377,7 +382,7 @@ is refused.
 A period can carry two lists. `leftOut` names each line that no figure holds, with its
 `entryNumber`, `date`, `account`, `amount` and `reason`: a line dated outside the year, or other
 business income that goes in the annual submission. `workbookDifferences` names each `field` whose
-`figure` is not the `workbookFigure`, with the entries and the reason under `causes`.
+`figure` is not the `workbookFigure`, with the entries and the reason under `causes`; rounding has no entries.
 
 ```js
 import { deriveItsaQuarterlyUpdate } from "@diy-accounting-uk/diya-gl";

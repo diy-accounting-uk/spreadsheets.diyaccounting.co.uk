@@ -188,8 +188,8 @@ function periodLabel(period) {
  * A book with tax.selfEmployment.consolidatedExpenses true answers one total
  * of its allowable expenses and no single expense, and is refused when its
  * turnover reaches the VAT registration threshold. Any other book answers
- * each expense, and a Self Employed book the part of each that is not
- * allowable, from the shares it states in tax.selfEmployment.
+ * each expense, and the part of each that is not allowable, from the shares
+ * it states in tax.selfEmployment.
  * @param {Object} book - parsed book.toml
  * @param {Array} lines - parsed lines.jsonl entries
  * @param {{periodEndDate?: string, quarterlyPeriodType?: "standard"|"calendar", taxYear?: string}} [params] -
