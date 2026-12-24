@@ -17,14 +17,18 @@ import { loadDiyaGlData } from "../../app/lib/diya-gl-loader.js";
 import * as engine from "../../app/lib/diya-gl-engine.js";
 
 let handoff;
+let filings;
 const examples = resolve(process.cwd(), "examples");
 
 beforeAll(() => {
   const context = createContext({ TextEncoder, btoa });
   context.window = context;
-  const file = resolve(process.cwd(), "web/diya-gl.co.uk/public/submit-handoff.js");
-  runInContext(readFileSync(file, "utf8"), context, { filename: file });
+  ["submit-handoff.js", "submit-filings.js"].forEach((name) => {
+    const file = resolve(process.cwd(), "web/diya-gl.co.uk/public", name);
+    runInContext(readFileSync(file, "utf8"), context, { filename: file });
+  });
   handoff = context.DiyaGlSubmitHandoff;
+  filings = context.DiyaGlSubmitFilings;
 });
 
 function decodeBase64Url(encoded) {
@@ -72,6 +76,30 @@ describe("encodeFragment", () => {
         figures: { allowances: figures, adjustments: {} },
       }),
     ).toThrow(/too large/);
+  });
+
+  it("carries a book up to the characters that Submit states, and 32,768 when it states none", () => {
+    const built = {
+      kind: "vat",
+      ...source,
+      period: { periodStart: "2026-07-01", periodEnd: "2026-09-30" },
+      figures: { vatDueSales: 3690 },
+      bookId: "3f8e6d52-7a41",
+      product: "ltd",
+      bookDeflated: "A".repeat(40_000),
+    };
+    const unstated = filings.taken;
+    const sent = () => JSON.parse(decodeBase64Url(handoff.encodeFragment({ ...built }).slice("#books=".length)));
+    expect(sent()).not.toHaveProperty("bookDeflated");
+    expect(sent().bookId).toBe(built.bookId);
+    try {
+      filings.taken = () => ({ ...unstated(), handoffMaxCharacters: 1_000_000 });
+      expect(sent().bookDeflated).toBe(built.bookDeflated);
+      filings.taken = () => ({ ...unstated(), handoffMaxCharacters: 50_000 });
+      expect(sent()).not.toHaveProperty("bookDeflated");
+    } finally {
+      filings.taken = unstated;
+    }
   });
 
   it("refuses a handoff with no source file name", () => {

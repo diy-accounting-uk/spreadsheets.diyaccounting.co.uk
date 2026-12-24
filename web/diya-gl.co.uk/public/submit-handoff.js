@@ -27,7 +27,7 @@
 //   product  "se", "ltd", "bst" or "taxi", sent whenever known
 //   bookDeflated  base64url of deflate-raw of the UTF-8 JSON of the book as the DIYA-GL JSON
 //            download writes it ({ format, version, product, book, lines }), sent only while the
-//            whole fragment stays within MAX_ENCODED_LENGTH
+//            whole fragment stays within the characters that Submit takes (submit-filings.js)
 // Submit links back to "https://diya-gl.co.uk/<product>.html#book=<base64url of deflate-raw of
 // UTF-8 JSON { bookId, product, book }>", which the page keeps under that bookId (shell.js).
 // A VAT handoff carries a notice when the boxes follow the lines' tax codes and so differ from the
@@ -45,10 +45,9 @@
 
   var FRAGMENT_PREFIX = "#books=";
   var SAMPLE_FIELD = "diya-gl:sample";
-  var MAX_ENCODED_LENGTH = 32768;
   // The most characters of a save link's "#book=" data. A longer book is downloaded instead. The
-  // link opens the page that reads it, so it takes far more than MAX_ENCODED_LENGTH, the cap of
-  // the "#books=" links to Submit's forms.
+  // link opens the page that reads it, so its cap is not the one of the "#books=" links to
+  // Submit's forms, which Submit states (submit-filings.js handoffMaxCharacters).
   var MAX_BOOK_LINK_LENGTH = 1000000;
   var MAX_TEXT_LENGTH = 200;
 
@@ -297,6 +296,7 @@
   }
 
   function encodeFragment(handoff) {
+    var most = global.DiyaGlSubmitFilings.taken().handoffMaxCharacters;
     ["sourceFileName", "packageVersion"].forEach(function (name) {
       var text = handoff[name];
       if (typeof text !== "string" || text.length === 0) throw new Error("The handoff has no " + name);
@@ -327,10 +327,10 @@
     // The book rides along while it fits; any figures, the id and the product always do.
     if (handoff.bookDeflated) {
       var withBook = encodeBase64Url(JSON.stringify(Object.assign({}, sent, { bookDeflated: handoff.bookDeflated })));
-      if (withBook.length <= MAX_ENCODED_LENGTH) return FRAGMENT_PREFIX + withBook;
+      if (withBook.length <= most) return FRAGMENT_PREFIX + withBook;
     }
     var encoded = encodeBase64Url(JSON.stringify(sent));
-    if (encoded.length > MAX_ENCODED_LENGTH) throw new Error("The figures are too large to send in a link.");
+    if (encoded.length > most) throw new Error("The figures are too large to send in a link.");
     return FRAGMENT_PREFIX + encoded;
   }
 
@@ -353,12 +353,12 @@
     PRODUCTS: PRODUCTS,
     SAMPLE_FIELD: SAMPLE_FIELD,
     VAT_BOX_IDS: VAT_BOX_IDS,
-    MAX_ENCODED_LENGTH: MAX_ENCODED_LENGTH,
     MAX_BOOK_LINK_LENGTH: MAX_BOOK_LINK_LENGTH,
     accountingUrl: accountingUrl,
     bookLinkFragment: bookLinkFragment,
     activitiesFor: activitiesFor,
     periodChoices: periodChoices,
+    outsideYearNotice: outsideYearNotice,
     buildHandoff: buildHandoff,
     bookHandoff: bookHandoff,
     carriesBook: carriesBook,

@@ -304,6 +304,38 @@ test.describe("a link to a DIYA-GL book that the account and this browser both h
   }
 });
 
+test.describe("a link that brings a DIYA-GL book this browser already holds", () => {
+  const books = (page) =>
+    page.evaluate(async () => {
+      const kept = await window.DiyaGlAutosave.listBooks();
+      return Promise.all(kept.map(async ({ bookId }) => ({ bookId, lines: (await window.DiyaGlAutosave.loadBook(bookId)).lines.length })));
+    });
+  const bring = async (page) => {
+    await page.goto("about:blank");
+    await page.goto(`${server.accountingUrl}/se.html${arrival("se", "brickwork-pro/se-vat", BOOK_ID)}`, { waitUntil: "domcontentloaded" });
+    await expect(title(page)).toContainText(NAME, { timeout: 30_000 });
+  };
+
+  test("the same copy stays one, and a different one moves to a new id and stays in the list", async ({ page, context }) => {
+    await signInToSubmit(context);
+    await stubAccount(context, new Map());
+    await bring(page);
+    await bring(page);
+    expect(await books(page)).toEqual([{ bookId: BOOK_ID, lines: LINES }]);
+
+    await changeLines(page, 2);
+    await bring(page);
+    expect(await openLines(page)).toBe(LINES);
+    const kept = await books(page);
+    expect(kept).toHaveLength(2);
+    expect(kept.find((one) => one.bookId === BOOK_ID).lines).toBe(LINES);
+    expect(kept.find((one) => one.bookId !== BOOK_ID).lines).toBe(LINES + 2);
+
+    await page.goto(`${server.accountingUrl}/se.html`, { waitUntil: "domcontentloaded" });
+    await expect(page.locator("[data-open-book]")).toHaveCount(2, { timeout: 30_000 });
+  });
+});
+
 test.describe("a link from a receipt to a person who is signed out", () => {
   const filing = {
     kind: "accounts",

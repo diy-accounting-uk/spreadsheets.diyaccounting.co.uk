@@ -5,9 +5,11 @@
 //
 // What this page's Submit takes from a DIYA-GL book. Submit's environments differ, and one can be
 // older than these pages, so the pages ask: Submit serves /diya-gl-filings.json,
-//   { "formatVersion": 1, "kinds": ["vat", "ct600"], "accountSavesItself": true }
+//   { "formatVersion": 1, "kinds": ["vat", "ct600"], "accountSavesItself": true, "handoffMaxCharacters": 1000000 }
 // where kinds are the filings its forms take from a link (submit-handoff.js ACTIVITIES) and
 // accountSavesItself says that a book in the account can be saved there with no press of a button.
+// handoffMaxCharacters is the most characters its forms take in a "#books=" link, and 32,768 when
+// the file does not say.
 // A name this page does not know is left out. With no file, no answer in time, or one that does
 // not read, the page offers a VAT return alone, which every Submit takes.
 
@@ -17,24 +19,27 @@
   var FILE = "/diya-gl-filings.json";
   var FORMAT_VERSION = 1;
   var ANSWER_WITHIN_MS = 8000;
-  var UNANSWERED = { kinds: ["vat"], accountSavesItself: false };
+  var HANDOFF_MAX_CHARACTERS = 32768;
+  var UNANSWERED = { kinds: ["vat"], accountSavesItself: false, handoffMaxCharacters: HANDOFF_MAX_CHARACTERS };
 
   var answer = UNANSWERED;
   var asked = null;
   var heard = "nothing yet";
 
   /**
-   * The file as { kinds, accountSavesItself }, or null when it does not read as one.
+   * The file as { kinds, accountSavesItself, handoffMaxCharacters }, or null when it does not read as one.
    * @param {object} file - the parsed JSON
    */
   function readFile(file) {
     if (!file || file.formatVersion !== FORMAT_VERSION || !Array.isArray(file.kinds)) return null;
     var known = Object.keys(global.DiyaGlSubmitHandoff.ACTIVITIES);
+    var most = file.handoffMaxCharacters;
     return {
       kinds: known.filter(function (kind) {
         return file.kinds.indexOf(kind) !== -1;
       }),
       accountSavesItself: file.accountSavesItself === true,
+      handoffMaxCharacters: typeof most === "number" && isFinite(most) && most > 0 ? most : HANDOFF_MAX_CHARACTERS,
     };
   }
 

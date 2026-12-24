@@ -93,11 +93,12 @@ async function keptBooks(page) {
   return page.evaluate(() => window.DiyaGlAutosave.listBooks().then((books) => books.map((b) => ({ bookId: b.bookId, name: b.name }))));
 }
 
-async function arrive(page, payload, name, product = "se") {
+async function arrive(page, payload, name, product = "se", others = []) {
   await page.goto("about:blank");
   await page.goto(bookLink(payload, product), { waitUntil: "domcontentloaded" });
   await expect(page.locator("#app-title")).toContainText(name, { timeout: 30_000 });
-  await expect.poll(() => keptBooks(page), { timeout: 10_000 }).toEqual([{ bookId: BOOK_ID, name }]);
+  const kept = async () => (await keptBooks(page)).map((book) => (book.bookId === BOOK_ID ? book : { ...book, bookId: "another" }));
+  await expect.poll(kept, { timeout: 10_000 }).toEqual([{ bookId: BOOK_ID, name }, ...others]);
   expect(new URL(page.url()).hash).toBe("");
 }
 
@@ -113,10 +114,12 @@ async function fileQuarterly(page) {
 }
 
 test.describe("the DIYA-GL book travels with the figures", () => {
-  test("a #book= arrival is kept under its bookId, and a second arrival with that id replaces it", async ({ page }) => {
+  test("a #book= arrival is kept under its bookId, and a different one with that id takes its place beside it", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await arrive(page, { bookId: BOOK_ID, product: "se", book: bookDocument("Marlow Joinery", 1200) }, "Marlow Joinery");
-    await arrive(page, { bookId: BOOK_ID, product: "se", book: bookDocument("Marlow Joinery Ltd", 1500) }, "Marlow Joinery Ltd");
+    await arrive(page, { bookId: BOOK_ID, product: "se", book: bookDocument("Marlow Joinery Ltd", 1500) }, "Marlow Joinery Ltd", "se", [
+      { bookId: "another", name: "Marlow Joinery" },
+    ]);
     const kept = await page.evaluate(
       (id) => window.DiyaGlAutosave.loadBook(id).then((record) => record.lines.map((l) => l.amount)),
       BOOK_ID,

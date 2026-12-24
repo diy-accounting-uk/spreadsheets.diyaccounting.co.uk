@@ -72,6 +72,7 @@ export default defineConfig({
         "**/diya-gl-receipt-link.browser.test.js",
         "**/diya-gl-app-width.browser.test.js",
         "**/diya-gl-filing-buttons.browser.test.js",
+        "**/diya-gl-filing-view.browser.test.js",
         "**/diya-gl-account-copy.browser.test.js",
         "**/diya-gl-two-copies.browser.test.js",
         "**/diya-gl-embedded.browser.test.js",
