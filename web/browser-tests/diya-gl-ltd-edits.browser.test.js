@@ -817,7 +817,7 @@ test.describe("DIYA-GL Ltd page — the sales and purchases add rows in a VAT-re
     expect(await standardRatedOffenders(page)).toEqual(offendersBefore);
   });
 
-  test("a sale added at the reduced rate carries code R and joins the standard-rated warning", async ({ page }) => {
+  test("a sale added at the reduced rate carries code R and stays out of the standard-rated warning", async ({ page }) => {
     await openFull(page);
     await openAprilEntries(page);
     await switchJournal(page, "sales");
@@ -828,7 +828,7 @@ test.describe("DIYA-GL Ltd page — the sales and purchases add rows in a VAT-re
     const line = await addedLine(page, "NEW-0001");
     expect(line.taxCode).toBe("R");
     expect(line.taxRate).toBe(0.05);
-    expect(await standardRatedOffenders(page)).toEqual([...offendersBefore, "NEW-0001"].sort());
+    expect(await standardRatedOffenders(page)).toEqual(offendersBefore);
   });
 
   test("a purchase keeps the reference typed into its add row", async ({ page }) => {

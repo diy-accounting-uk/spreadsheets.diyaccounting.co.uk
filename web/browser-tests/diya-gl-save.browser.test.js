@@ -59,8 +59,8 @@ test.describe("books save — the browser save path produces a well-formed downl
       expect(result.mimeType).toBe("application/zip");
 
       // The real download code path ran: Blob, anchor, click.
-      expect(download, "the anchor's synthetic click triggered a real browser download").not.toBeNull();
-      if (download) expect(download.suggestedFilename()).toBe(result.filename);
+      await expect.poll(() => download, "the anchor's synthetic click triggered a real browser download").not.toBeNull();
+      expect(download.suggestedFilename()).toBe(result.filename);
 
       const bytes = Buffer.from(result.base64, "base64");
       const zip = await JSZip.loadAsync(bytes);

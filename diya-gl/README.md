@@ -242,7 +242,7 @@ box 7 leaves out purchases coded OS or NA. A reverse charge purchase (RC) puts t
 in boxes 1 and 4 and its amount in box 7, and in box 6 too unless it is on the sub-contractors
 account or carries CIS fields (the domestic reverse charge for construction). A line with no
 `taxCode` is taken at the standard rate, and `notes` counts such lines. `workbookBoxes` holds the
-spreadsheet package's own VAT return, which takes 20% off every line. When a quarter has a line that
+spreadsheet package's own VAT return, which takes each line's own VAT off it. When a quarter has a line that
 is not standard rated, is on a property account or is on an account that the workbook has no column
 for, `followsTaxCodes` is true and `workbookDifference` states each box that differs from the
 package's.
