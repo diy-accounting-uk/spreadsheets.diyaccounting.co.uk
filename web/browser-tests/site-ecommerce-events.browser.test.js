@@ -136,7 +136,7 @@ test.describe("download.html — GA4 events", () => {
 
     const [download] = await Promise.all([
       page.waitForEvent("download"),
-      page.goto(`${baseUrl}/download.html?stripe=success`, { waitUntil: "domcontentloaded" }),
+      page.goto(`${baseUrl}/download.html?stripe=success`, { waitUntil: "commit" }),
     ]);
     await download.cancel();
 
