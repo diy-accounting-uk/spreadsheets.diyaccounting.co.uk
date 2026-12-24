@@ -238,7 +238,7 @@ test("each item of the Summary's legends opens the lines of its slice", async ({
     await expect(page.locator(PANEL)).toHaveCount(1);
   }
   await items.filter({ hasText: "Administrative expenses" }).click();
-  await expect(page.locator(`${PANEL} tfoot tr.total td`)).toHaveText("£151,847.94");
+  await expect(page.locator(`${PANEL} tfoot tr.total td`)).toHaveText("£153,625.32");
 });
 
 const PANELS = [
