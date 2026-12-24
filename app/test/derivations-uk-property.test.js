@@ -4,7 +4,9 @@
 // derivations-uk-property.test.js — deriveUkPropertyPeriod and
 // deriveUkPropertyAnnual over a small landlord book: each figure sums the
 // postings on the accounts the chart names, net of VAT, inside the period; a
-// field with no posting is omitted; the refusals name what is wrong.
+// field with no posting is omitted; a joint let's expenses wait for the fourth
+// update; one total of expenses goes beside the residential finance costs
+// alone; the refusals name what is wrong.
 
 import { readFileSync } from "fs";
 import { resolve, dirname } from "path";
@@ -195,8 +197,164 @@ describe("deriveUkPropertyPeriod", () => {
     const book = landlordBook({ 6508: account("All costs", "expenses.consolidatedExpenses") });
     const lines = [purchase(1, "2025-05-07", "6508", 400), purchase(2, "2025-05-08", "6501", 50)];
     expect(() => deriveUkPropertyPeriod(book, lines, { periodStartDate: "2025-04-06", periodEndDate: "2025-07-05" })).toThrow(
-      /consolidated expenses and itemised expenses/,
+      /one total of expenses .* and single expenses \(expenses\.repairsAndMaintenance\)/,
     );
+  });
+
+  describe("one total of expenses beside the residential finance costs", () => {
+    const book = landlordBook({ 6508: account("All costs", "expenses.consolidatedExpenses") });
+    const total = purchase(1, "2025-05-07", "6508", 400);
+    const financeCost = purchase(2, "2025-05-08", "6503", 80);
+    const period = { periodStartDate: "2025-04-06", periodEndDate: "2025-07-05" };
+
+    test.each([
+      ["this year's", [total, financeCost], {}, { consolidatedExpenses: 400, residentialFinancialCost: 80 }],
+      [
+        "the ones brought forward",
+        [total],
+        { residentialFinancialCostsCarriedForward: 55.5 },
+        { consolidatedExpenses: 400, residentialFinancialCostsCarriedForward: 55.5 },
+      ],
+      [
+        "both",
+        [total, financeCost],
+        { residentialFinancialCostsCarriedForward: 55.5 },
+        { consolidatedExpenses: 400, residentialFinancialCost: 80, residentialFinancialCostsCarriedForward: 55.5 },
+      ],
+    ])("%s", (_name, lines, given, expenses) => {
+      expect(deriveUkPropertyPeriod(book, lines, { ...period, ...given }).expenses).toEqual(expenses);
+    });
+
+    test.each(["6500", "6501", "6502", "6504", "6505", "6506", "6507"])("is refused beside account %s, with or without them", (code) => {
+      const withTravel = landlordBook({
+        6506: account("Travel", "expenses.travelCosts"),
+        6508: account("All costs", "expenses.consolidatedExpenses"),
+      });
+      const lines = [total, financeCost, purchase(3, "2025-05-09", code, 5)];
+      expect(() => deriveUkPropertyPeriod(withTravel, lines, period)).toThrow(/one total of expenses/);
+      expect(() =>
+        deriveUkPropertyPeriod(withTravel, [lines[0], lines[2]], { ...period, residentialFinancialCostsCarriedForward: 1 }),
+      ).toThrow(/one total of expenses/);
+    });
+  });
+
+  test("the finance costs brought forward come from the caller, and are left out when none are given", () => {
+    const period = { periodStartDate: "2025-07-10", periodEndDate: "2025-07-12" };
+    const without = deriveUkPropertyPeriod(landlordBook(), LINES, period);
+    expect(without.omitted).toContain("expenses.residentialFinancialCostsCarriedForward");
+    const given = deriveUkPropertyPeriod(landlordBook(), LINES, { ...period, residentialFinancialCostsCarriedForward: 120.456 });
+    expect(given.expenses).toEqual({ repairsAndMaintenance: 33, residentialFinancialCostsCarriedForward: 120.46 });
+    expect(given.omitted).not.toContain("expenses.residentialFinancialCostsCarriedForward");
+    expect(given.lines).toEqual(without.lines);
+    for (const wrong of [-1, "120", NaN, null]) {
+      expect(() => deriveUkPropertyPeriod(landlordBook(), LINES, { ...period, residentialFinancialCostsCarriedForward: wrong })).toThrow(
+        /an amount of nil or more/,
+      );
+    }
+    const tagged = landlordBook({ 6508: account("Brought forward", "expenses.residentialFinancialCostsCarriedForward") });
+    expect(() => deriveUkPropertyPeriod(tagged, LINES, period)).toThrow(/not a UK property field/);
+  });
+
+  describe("the £90,000 limit on one total of expenses", () => {
+    const book = landlordBook({
+      6508: account("All costs", "expenses.consolidatedExpenses"),
+    });
+    book.accounts.sales[4104] = account("Tax taken off", "income.taxDeducted");
+    const period = { periodStartDate: "2025-04-06", periodEndDate: "2025-07-05" };
+    const total = purchase(1, "2025-05-07", "6508", 400);
+
+    test("offers the total a penny under the limit, on the income of the whole tax year", () => {
+      const lines = [sale(1, "2025-05-06", "4100", 40000), sale(2, "2026-04-05", "4100", 49999.99), total];
+      const answer = deriveUkPropertyPeriod(book, lines, period);
+      expect(answer.oneTotal).toEqual({ offered: true, incomeForYear: 89999.99, incomeLimit: 90000 });
+      expect(answer.warnings).toEqual([]);
+    });
+
+    test("does not offer it at the limit, and warns when a line sits on it", () => {
+      const lines = [sale(1, "2025-05-06", "4100", 40000), sale(2, "2025-12-05", "4105", 50000)];
+      const without = deriveUkPropertyPeriod(book, lines, period);
+      expect(without.oneTotal).toEqual({ offered: false, incomeForYear: 90000, incomeLimit: 90000 });
+      expect(without.warnings).toEqual([]);
+      const { warnings, expenses } = deriveUkPropertyPeriod(book, [...lines, total], period);
+      expect(warnings).toEqual([
+        "UK property income for 2025-26 is £90,000.00, and one total of expenses is for income under £90,000.00; " +
+          "post each expense to its own account",
+      ]);
+      expect(expenses).toEqual({ consolidatedExpenses: 400 });
+    });
+
+    test("counts no tax taken off the rent, no annual adjustment and no income of another tax year", () => {
+      const lines = [
+        sale(1, "2025-05-06", "4100", 1000),
+        sale(2, "2025-05-06", "4104", 90000),
+        sale(3, "2025-05-06", "4106", 90000),
+        sale(4, "2025-04-05", "4100", 90000),
+        sale(5, "2026-04-06", "4100", 90000),
+        total,
+      ];
+      expect(deriveUkPropertyPeriod(book, lines, period).oneTotal).toMatchObject({ offered: true, incomeForYear: 1000 });
+    });
+  });
+
+  describe("a jointly let property whose expenses go with the fourth update", () => {
+    const flat = { propertyRef: "flat", name: "Flat 2", location: "uk", jointlyLet: true, expensesAtYearEnd: true, share: 0.5 };
+    const house = { propertyRef: "house", name: "House", location: "uk", jointlyLet: true };
+    const on = (propertyRef) => ({ "diya-gl:propertyRef": propertyRef });
+    const book = { ...landlordBook(), "diya-gl:properties": [flat, house] };
+    const lines = [
+      sale(1, "2025-05-06", "4100", 900, on("flat")),
+      purchase(1, "2025-04-03", "6501", 7, on("flat")),
+      purchase(2, "2025-04-06", "6501", 100, on("flat")),
+      purchase(3, "2025-05-07", "6503", 40.5, on("flat")),
+      purchase(4, "2025-05-07", "6501", 30, on("house")),
+      purchase(5, "2025-05-08", "6501", 20),
+      purchase(6, "2026-02-01", "6501", 5, on("flat")),
+    ];
+    const derive = (periodStartDate, periodEndDate) => deriveUkPropertyPeriod(book, lines, { periodStartDate, periodEndDate });
+
+    test.each(["2025-07-05", "2025-10-05", "2026-01-05", "2025-06-30", "2026-04-04"])(
+      "the period from 6 April to %s keeps them back and takes the income and every other expense",
+      (periodEndDate) => {
+        const answer = derive("2025-04-06", periodEndDate);
+        expect(answer.income).toEqual({ periodAmount: 900 });
+        expect(answer.expenses).toEqual({ repairsAndMaintenance: 50 });
+        expect(answer.heldToYearEnd.map((line) => line.entryNumber).slice(0, 2)).toEqual(["P-2", "P-3"]);
+        expect(answer.lines.map((line) => line.entryNumber)).toEqual(["S-1", "P-4", "P-5"]);
+      },
+    );
+
+    test("a warning names the property and the amount that waits", () => {
+      expect(derive("2025-04-06", "2025-07-05").warnings).toEqual(["£140.50 of expenses on Flat 2 waits for the year's fourth update"]);
+      expect(derive("2025-07-06", "2025-10-05").warnings).toEqual(["no posting on a UK property account falls in the period"]);
+    });
+
+    test("the fourth update takes them, whether it runs from 6 April or carries its own quarter", () => {
+      const cumulative = derive("2025-04-06", "2026-04-05");
+      expect(cumulative.expenses).toEqual({ repairsAndMaintenance: 155, residentialFinancialCost: 40.5 });
+      expect(cumulative.heldToYearEnd).toEqual([]);
+      expect(cumulative.warnings).toEqual([]);
+      const quarter = derive("2026-01-06", "2026-04-05");
+      expect(quarter.income).toEqual({});
+      expect(quarter.expenses).toEqual({ repairsAndMaintenance: 105, residentialFinancialCost: 40.5 });
+    });
+
+    test("the calendar year's fourth update runs from 1 April to 31 March", () => {
+      expect(derive("2025-04-01", "2026-03-31").expenses).toEqual({ repairsAndMaintenance: 162, residentialFinancialCost: 40.5 });
+      expect(derive("2026-01-01", "2026-03-31").expenses).toEqual({ repairsAndMaintenance: 112, residentialFinancialCost: 40.5 });
+    });
+  });
+
+  test.each([
+    ["sales", "4000"],
+    ["purchases", "5101"],
+    ["sales", "4150"],
+  ])("a property field on the %s account %s, which is no UK property account, is refused", (table, code) => {
+    const book = landlordBook();
+    book.accounts[table][code] = account("Rent", table === "sales" ? "income.periodAmount" : "expenses.other");
+    expect(() => deriveUkPropertyPeriod(book, LINES, { periodStartDate: "2025-04-06", periodEndDate: "2025-07-05" })).toThrow(
+      new RegExp(`account ${code} .* not a UK property account`),
+    );
+    expect(() => deriveUkPropertyAnnual(book, LINES, { taxYear: "2025-26" })).toThrow(/not a UK property account/);
   });
 
   test("the refusals name what is wrong", () => {
@@ -220,6 +378,22 @@ describe("deriveUkPropertyAnnual", () => {
     expect(answer.taxYear).toBe("2025-26");
     expect(answer.adjustments).toEqual({ privateUseAdjustment: 120 });
     expect(answer.allowances).toEqual({ costOfReplacingDomesticItems: 640, annualInvestmentAllowance: 1800 });
+  });
+
+  test("each annual account of the property chart feeds its own field", () => {
+    const book = { ...landlordBook(), accounts: PROPERTY_CHARTS.uk };
+    const lines = [
+      sale(1, "2025-05-30", "4106", 1),
+      sale(2, "2025-05-30", "4107", 2),
+      purchase(1, "2025-05-30", "6510", 3),
+      purchase(2, "2025-05-30", "6511", 4),
+      purchase(3, "2025-05-30", "6512", 5),
+      sale(3, "2025-05-30", "4100", 6),
+      purchase(4, "2025-05-30", "6501", 7),
+    ];
+    const answer = deriveUkPropertyAnnual(book, lines, { taxYear: "2025-26" });
+    expect(answer.adjustments).toEqual({ privateUseAdjustment: 1, balancingCharge: 2 });
+    expect(answer.allowances).toEqual({ costOfReplacingDomesticItems: 3, annualInvestmentAllowance: 4, zeroEmissionsCarAllowance: 5 });
   });
 
   test("the year defaults to the one the book's period end falls in", () => {

@@ -10,6 +10,8 @@
 // interface's figures. Any other quarter answers each line's VAT from its own
 // taxCode and taxRate, by HMRC's rules for the boxes (VAT Notice 700/12
 // sections 3.2 to 3.10 and 4.6), and states any difference from the workbook.
+// A Self Employed book's property lines go in the boxes the same way. The
+// workbook has no place for them, so they are left out of the reconciliation.
 
 import { calculateFromDiyaGl } from "../diya-gl-calculator.js";
 import { diyaGlToScenario } from "../diya-gl-loader.js";
@@ -29,6 +31,7 @@ import { dateFromExcelSerial } from "../calculators/shared.js";
 import { VAT_RATE } from "../calculators/ltd.js";
 import { splitVat, VATINTERFACE_FIRST_MONTH_ROW, VATINTERFACE_FIRST_ROW, VATINTERFACE_LAST_ROW } from "../tax/vat.js";
 import { isLoanFeeLine } from "../loans.js";
+import { propertyAccount } from "../property-accounts.js";
 
 // The products whose package carries a VAT interface, with its sheet and the
 // map that picks the purchase lines the journals take.
@@ -383,11 +386,20 @@ function boxDifferences(boxes, workbookBoxes) {
   return differing.map((box) => `box ${box.slice(3)} £${figure(box, boxes[box])} (workbook £${figure(box, workbookBoxes[box])})`);
 }
 
+function propertyLinesLeftOut(property) {
+  return `The boxes take ${property.length} property ${property.length === 1 ? "line" : "lines"} that the workbook's VAT return leaves out`;
+}
+
 // The sentence that tells a reader how the boxes part from the workbook's
 // VAT return, or null when no box does.
-function workbookDifferenceOf(boxes, workbookBoxes, departing, standardRate) {
+function workbookDifferenceOf(boxes, workbookBoxes, departing, standardRate, property) {
   const parts = boxDifferences(boxes, workbookBoxes);
   if (parts.length === 0) return null;
+  if (property.length > 0) {
+    const count = departing.length;
+    const codes = count > 0 ? `, and ${count} ${count === 1 ? "line is" : "lines are"} not standard rated (${codeCounts(departing)})` : "";
+    return `${propertyLinesLeftOut(property)}${codes}: ${parts.join(", ")}.`;
+  }
   return (
     `${departing.length} sales and purchases ${departing.length === 1 ? "line is" : "lines are"} not standard rated (${codeCounts(departing)}), ` +
     `so the boxes follow each line's tax code and differ from the workbook's VAT return, which takes ${percent(standardRate)} VAT off every line not coded Z or E: ` +
@@ -400,6 +412,9 @@ function workbookDifferenceOf(boxes, workbookBoxes, departing, standardRate) {
 // lands on the month its postingDate names; a line with it lands on the
 // interface row carrying that period end. A Self Employed mileage claim is
 // priced by the sheet and carries no VAT, so it is left out.
+//
+// A Self Employed book's lines on property accounts come apart from the
+// trade's, because the engine's journals take none of them.
 function linesForQuarter(lines, quarterRows, vatProduct) {
   const monthEnds = new Set(quarterRows.map((r) => r.periodEnd));
   const months = new Set(quarterRows.map((r) => monthKey(r.periodEnd)));
@@ -415,7 +430,17 @@ function linesForQuarter(lines, quarterRows, vatProduct) {
       !(vatProduct === VAT_PRODUCTS.se && lineMileage(l) !== undefined) &&
       inQuarter(l),
   );
-  return { sales, purchases };
+  const property = vatProduct === VAT_PRODUCTS.se ? lines.filter((l) => isPropertySupply(l) && inQuarter(l)) : [];
+  return { sales, purchases, property };
+}
+
+// Property accounts that hold no supply: tax that a tenant or a country took
+// off the rent, and the annual adjustments of the Income Tax return.
+const PROPERTY_ACCOUNTS_WITH_NO_SUPPLY = new Set(["4104", "4106", "4107", "4153", "4154"]);
+
+function isPropertySupply(line) {
+  const account = String(line.accountMainID);
+  return propertyAccount(account)?.table === line.sourceJournalID && !PROPERTY_ACCOUNTS_WITH_NO_SUPPLY.has(account);
 }
 
 // What the workbook's Purchases and Sales sheets take from each line: VAT at
@@ -473,8 +498,8 @@ function reconcile(label, attributed, engine) {
  * @returns {Promise<Object>} { vatRegistrationNumber, periodKey, periodStart, periodEnd, dueDate, scheme,
  *   months, boxes, hmrc, followsTaxCodes, workbookBoxes, workbookDifference, lines, notes }:
  *   workbookBoxes are the package's own VAT return, which takes 20% off every line; followsTaxCodes
- *   is true when a line in the quarter is not standard rated, and workbookDifference then names
- *   each box that differs from the package's (null when none does)
+ *   is true when a line in the quarter is not standard rated or is on a property account, and
+ *   workbookDifference then names each box that differs from the package's (null when none does)
  */
 export async function deriveVatReturn(book, lines, { periodEnd, periodStart, periodKey, resources } = {}) {
   if (!book || !lines) throw new Error("deriveVatReturn requires a book and its lines");
@@ -547,8 +572,8 @@ export function vatReturnFromResults(book, lines, taxData, results, { periodEnd,
   }
 
   const quarterRows = rows.slice(index - (MONTHS_IN_QUARTER - 1), index + 1);
-  const { sales, purchases } = linesForQuarter(lines, quarterRows, vatProduct);
-  const quarterLines = [...sales, ...purchases];
+  const { sales, purchases, property } = linesForQuarter(lines, quarterRows, vatProduct);
+  const quarterLines = [...sales, ...purchases, ...property];
   const scheme = flatRateSchemeToFile(book);
   // A quarter in which the business is not on the scheme on any line's day is a standard one.
   const onScheme =
@@ -586,7 +611,7 @@ export function vatReturnFromResults(book, lines, taxData, results, { periodEnd,
     return { line, boxes: flatPercent > 0 ? flatRateBoxesOfLine(line, rates, flatPercent, vatProduct) : boxesOfLine(line, rates) };
   });
   const departing = quarterLines.filter((line) => !isStandardRated(line, rates));
-  const followsTaxCodes = departing.length > 0 || flatScheme !== null;
+  const followsTaxCodes = departing.length > 0 || property.length > 0 || flatScheme !== null;
 
   let boxes = workbookBoxes;
   if (followsTaxCodes) {
@@ -610,12 +635,14 @@ export function vatReturnFromResults(book, lines, taxData, results, { periodEnd,
   if (flatScheme) {
     const parts = boxDifferences(boxes, workbookBoxes);
     if (parts.length > 0) {
-      workbookDifference = `The book uses the VAT Flat Rate Scheme at ${flatPercents}, and the workbook's VAT return differs from it: ${parts.join(", ")}.`;
+      workbookDifference = `The book uses the VAT Flat Rate Scheme at ${flatPercents}, and the workbook's VAT return${property.length > 0 ? ", which leaves out the book's property lines," : ""} differs from it: ${parts.join(", ")}.`;
     }
   } else if (followsTaxCodes) {
-    workbookDifference = workbookDifferenceOf(boxes, workbookBoxes, departing, VAT_RATE);
+    workbookDifference = workbookDifferenceOf(boxes, workbookBoxes, departing, VAT_RATE, property);
   }
-  const reverseCharged = purchases.filter((line) => taxCodeOf(line) === "RC" && treatmentOf(line) === null);
+  const reverseCharged = quarterLines.filter(
+    (line) => line.sourceJournalID === "purchases" && taxCodeOf(line) === "RC" && treatmentOf(line) === null,
+  );
   const treatments = new Set(quarterLines.map(treatmentOf).filter(Boolean));
   const statingVat = quarterLines.some(statesVat);
 

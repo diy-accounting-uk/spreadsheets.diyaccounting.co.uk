@@ -227,12 +227,13 @@ function loadBook(dir) {
 ### `deriveVatReturn(book, lines, { periodEnd, periodStart?, periodKey? })`
 
 The nine VAT return boxes for the three-month period ending `periodEnd` (YYYY-MM-DD), from a
-Limited Company book that declares `diya-gl:vatRegistered = true`. `periodStart`, when given,
+Self Employed or Limited Company book that declares `diya-gl:vatRegistered = true`. A Basic Sole
+Trader or Taxi Driver book is refused. `periodStart`, when given,
 must open that quarter; `periodKey` is echoed back. The answer carries `boxes` (box1 to box9),
 `hmrc` (the same figures under HMRC's field names, boxes 1 to 5 to the penny and 6 to 9 in
 whole pounds), `months`, `dueDate`, `scheme`, `notes`, and `lines`: the journal lines behind
-boxes 1, 4, 6 and 7, each with its tax code and what it contributes. A book whose lines do not
-reconcile with its VAT interface is refused.
+boxes 1, 4, 6 and 7, each with its tax code and what it contributes. A book whose trade lines do
+not reconcile with its VAT interface is refused.
 
 Each line's VAT follows its `taxCode` and `taxRate`, by VAT Notice 700/12: S at the standard rate
 and R at the reduced rate of the book's tax data, unless the line states its own `taxRate`; Z, E,
@@ -241,8 +242,14 @@ sales; box 7 leaves out purchases coded OS or NA. A reverse charge purchase (RC)
 its amount in boxes 1 and 4 and its amount in box 7, and in box 6 too unless it carries CIS
 fields (the domestic reverse charge for construction). A line with no `taxCode` is standard
 rated. `workbookBoxes` holds the spreadsheet package's own VAT return, which takes 20% off every
-line. When a quarter has a line that is not standard rated, `followsTaxCodes` is true and
-`workbookDifference` states each box that differs from the package's.
+line. When a quarter has a line that is not standard rated or is on a property account,
+`followsTaxCodes` is true and `workbookDifference` states each box that differs from the package's.
+
+A person has one VAT registration for a trade and for property, so the boxes of a Self Employed
+book take the lines on its property accounts too, each by its tax code. Give a residential rent the
+code E, because a line with no `taxCode` is standard rated. The spreadsheet package has no place
+for property, so `workbookBoxes` leaves those lines out. Tax taken off rent (4104, 4153, 4154), the
+private use adjustment (4106) and the balancing charge (4107) are not supplies and fill no box.
 
 ```js
 import { deriveVatReturn } from "@diy-accounting-uk/diya-gl";
@@ -294,17 +301,32 @@ const answer = await deriveItsaAnnualSubmission(book, lines, { taxYear: "2025-26
 console.log(answer.allowances.annualInvestmentAllowance);
 ```
 
-### `deriveUkPropertyPeriod(book, lines, { periodStartDate, periodEndDate })`
+### `deriveUkPropertyPeriod(book, lines, { periodStartDate, periodEndDate, residentialFinancialCostsCarriedForward? })`
 
-One period of HMRC's Property Business API (UK property) from a sole trader book. The book's
-chart names the HMRC field each account feeds with `diya-gl:ukPropertyField` on the account
-(for example `"income.periodAmount"` on the rent account, `"expenses.repairsAndMaintenance"` on
-the repairs account). The function sums the sales and purchases postings on those accounts
-between the two dates inclusive, net of VAT, with a credit note taking from its field. The
-answer carries `income`, `expenses`, `omitted` (the fields no posting fed; they are left out of
-the body, never sent as zero), `lines` and `warnings`. A book that names
-`expenses.consolidatedExpenses` and an itemised expense in the same period is refused, because
-HMRC takes one or the other.
+One period of HMRC's Property Business API (UK property) from a sole trader book. The property
+accounts are 4100 to 4107 in the sales journal and 6500 to 6512 in the purchases journal, and the
+book's chart names the HMRC field each one feeds with `diya-gl:ukPropertyField` (for example
+`"income.periodAmount"` on 4100, `"expenses.repairsAndMaintenance"` on 6501). No trade figure reads
+these accounts, so one book can hold a trade and property. A book with the field on any other
+account is refused, because the trade's figures would count the same lines.
+
+The function sums the sales and purchases postings on those accounts between the two dates
+inclusive, net of VAT, with a credit note taking from its field. The answer carries `income`,
+`expenses`, `omitted` (the fields with no figure; they are left out of the body, never sent as
+zero), `lines` and `warnings`, and these:
+
+- `heldToYearEnd`: the expense lines of a jointly let property that wait for the fourth update. A
+  property in `diya-gl:properties` with `jointlyLet` and `expensesAtYearEnd` keeps its expenses out
+  of each period but the one that ends on 5 April (31 March for calendar periods). That period
+  takes the whole year's, also when it starts on 6 January.
+- `oneTotal`: `{ offered, incomeForYear, incomeLimit }`. A landlord can send one total of expenses
+  (`expenses.consolidatedExpenses`, account 6508) when the UK property income of the tax year is
+  under £90,000. At the limit `offered` is false, and a line on 6508 adds a warning.
+
+`residentialFinancialCostsCarriedForward` is the residential finance costs brought forward from last
+year. The book does not hold it, so the caller gives it. HMRC takes the one total beside this
+figure, beside `residentialFinancialCost` (account 6503) and beside both. The function refuses it
+beside any other single expense.
 
 ```js
 import { deriveUkPropertyPeriod } from "@diy-accounting-uk/diya-gl";
@@ -319,10 +341,11 @@ console.log(answer.income.periodAmount, answer.expenses.repairsAndMaintenance);
 The year's adjustments (`balancingCharge`, `privateUseAdjustment`,
 `businessPremisesRenovationAllowanceBalancingCharges`) and allowances (`annualInvestmentAllowance`,
 `businessPremisesRenovationAllowance`, `otherCapitalAllowance`, `costOfReplacingDomesticItems`,
-`zeroEmissionsCarAllowance`) from the postings on the accounts the chart names, for the tax year
-`taxYear` (as `2025-26`; the default is the year the book's period end falls in). The property
-income allowance, `nonResidentLandlord` and `rentARoom.jointlyLet` are choices and facts about the
-landlord, not ledger figures; the answer lists them under `leftToPage`.
+`zeroEmissionsCarAllowance`) from the postings on the UK property accounts (4106, 4107 and 6510 to
+6512 in the chart of a new book), for the tax year `taxYear` (as `2025-26`; the default is the year
+the book's period end falls in). The property income allowance, `nonResidentLandlord` and
+`rentARoom.jointlyLet` are choices and facts about the landlord, not ledger figures; the answer
+lists them under `leftToPage`.
 
 ### `accountsFacts(results)`
 
