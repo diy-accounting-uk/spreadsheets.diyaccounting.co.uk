@@ -320,7 +320,7 @@ An accounting period holds:
 | `adjustedProfit` | The operating profit with the adjustments, before capital allowances |
 | `capitalAllowances` | `annualInvestmentAllowance`; `mainPool` and `specialRatePool`, each with its part of that allowance as `annualInvestmentAllowance`, `broughtForward`, `additions` (without that allowance), `disposalReceipts`, `writingDownPercent`, `writingDownAllowance`, `balancingAllowance`, `balancingCharge` and `carriedForward`; and `allowances`, `balancingCharges` and `net` |
 | `profits` | `tradingProfit` (under nil for a loss), `netTradingProfit`, `interestReceived`, `totalProfits`, `qualifyingDonations`, `taxableTotalProfits`, `frankedInvestmentIncome` |
-| `losses` | `broughtForward`, `broughtForwardUsed`, `lossOfThePeriod`, `setAgainstTotalProfits`, `carriedForward` |
+| `losses` | `broughtForward`, `broughtForwardUsed`, `lossOfThePeriod`, `setAgainstTotalProfits`, `carriedForward`, and `endedWithTheTrade`: what no later period can take, because the trade has ended |
 | `charge` | `financialYears` (each `{ year, profit, ratePercent, tax }`), `taxBeforeRelief`, `marginalRelief`, `tax` |
 | `boxes` | The CT600 boxes these figures fill, by number, to the penny: 155 to 170, 235, 275 to 315, 326 to 345, 380 to 395, 430 to 440, 620, 690 to 710 and 780. A box that would say nil is left out, except a total. The form's whole pounds are yours to round |
 

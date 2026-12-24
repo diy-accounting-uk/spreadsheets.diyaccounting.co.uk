@@ -253,6 +253,8 @@ function periodAnswer(accounts, rows, period, carried, options) {
   const qualifyingDonations = Math.min(Math.max(donationsMade, 0), beforeDonations);
   const taxableTotalProfits = beforeDonations - qualifyingDonations;
   const frankedInvestmentIncome = share(accounts.frankedInvestmentIncome);
+  // A loss goes on only to a period in which the company still carries on the trade (CTA 2010 s.45A(1)(c), s.45B(1)(c)).
+  const unrelieved = carried.losses - broughtForwardUsed + lossOfThePeriod - setAgainstTotalProfits;
 
   const answer = {
     start: isoDay(period.start),
@@ -278,7 +280,8 @@ function periodAnswer(accounts, rows, period, carried, options) {
       broughtForwardUsed,
       lossOfThePeriod,
       setAgainstTotalProfits,
-      carriedForward: carried.losses - broughtForwardUsed + lossOfThePeriod - setAgainstTotalProfits,
+      carriedForward: position.isFinal ? 0 : unrelieved,
+      endedWithTheTrade: position.isFinal ? unrelieved : 0,
     },
     charge: chargeOf(taxableTotalProfits, frankedInvestmentIncome, period, taxData, associatedCompanies),
   };

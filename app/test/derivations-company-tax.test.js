@@ -412,6 +412,17 @@ describe("losses and other reliefs", () => {
     expect(more.lossesCarriedForward).toBe(4000);
   });
 
+  it("carries no loss forward from the period in which the trade ends", async () => {
+    const lines = [sale("2025-05-01", 1000), cost("2025-06-01", 5800, 9000)];
+    const ended = await deriveCompanyTax(company(), lines, { tradeCeased: true, lossesBroughtForward: 500 });
+    expect(ended.lossesCarriedForward).toBe(0);
+    expect(only(ended).losses).toMatchObject({ lossOfThePeriod: 8000, carriedForward: 0, endedWithTheTrade: 8500 });
+    expect(only(ended).boxes[780]).toBe(8000);
+    const goesOn = await deriveCompanyTax(company(), lines, { lossesBroughtForward: 500 });
+    expect(goesOn.lossesCarriedForward).toBe(8500);
+    expect(only(goesOn).losses.endedWithTheTrade).toBe(0);
+  });
+
   it("takes a donation off total profits, in box 305, and never under nil", async () => {
     const donate = (amount) => cost("2025-05-02", 5801, amount);
     const answer = await deriveCompanyTax(company(), [sale("2025-05-01", 10000), donate(500)]);
