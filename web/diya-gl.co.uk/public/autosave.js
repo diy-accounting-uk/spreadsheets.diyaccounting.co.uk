@@ -154,13 +154,15 @@
     var keepsAside = keptAsideId === record.bookId;
     var whenAside = keepsAside ? afterKeptAside : null;
     if (keepsAside) replaceKeptCopy(record.bookId);
+    var asideId = null;
     return withStore(
       "readwrite",
       function (store, tx, resolve) {
         if (keepsAside) {
           var read = store.get(record.bookId);
           read.onsuccess = function () {
-            if (read.result) store.put(Object.assign({}, read.result, { bookId: newBookId() }));
+            if (read.result) asideId = newBookId();
+            if (asideId) store.put(Object.assign({}, read.result, { bookId: asideId }));
             store.put(record);
           };
         } else {
@@ -168,6 +170,7 @@
         }
         tx.oncomplete = function () {
           if (channel) channel.postMessage({ bookId: record.bookId, savedAt: record.savedAt, tabId: tabId });
+          if (asideId) copyNote(record.bookId, asideId);
           if (whenAside) whenAside();
           resolve(true);
         };
@@ -273,6 +276,55 @@
   }
 
   /**
+   * The book kept under one id goes on under another, with its note: the id that the account knows
+   * it by. A different book kept under that id moves to a new one with the note it had, so nothing
+   * is lost. Resolves whether the book moved -- never rejects.
+   * @param {string} fromId
+   * @param {string} toId
+   */
+  function moveBook(fromId, toId) {
+    var asideId = null;
+    return withStore(
+      "readwrite",
+      function (store, tx, resolve) {
+        var isMoved = false;
+        var read = store.get(fromId);
+        read.onsuccess = function () {
+          var moving = read.result;
+          if (!moving) return;
+          var there = store.get(toId);
+          there.onsuccess = function () {
+            var held = there.result;
+            if (held && contentOf(held) !== contentOf(moving)) {
+              asideId = newBookId();
+              store.put(Object.assign({}, held, { bookId: asideId }));
+            }
+            store.put(Object.assign({}, moving, { bookId: toId }));
+            store.delete(fromId);
+            isMoved = true;
+          };
+        };
+        tx.oncomplete = function () {
+          if (asideId) copyNote(toId, asideId);
+          if (isMoved) {
+            copyNote(fromId, toId);
+            forgetNote(fromId);
+            if (channel) {
+              channel.postMessage({ bookId: fromId, deleted: true, tabId: tabId });
+              channel.postMessage({ bookId: toId, savedAt: read.result.savedAt, tabId: tabId });
+            }
+          }
+          resolve(isMoved);
+        };
+        tx.onerror = tx.onabort = function () {
+          resolve(false);
+        };
+      },
+      false,
+    );
+  }
+
+  /**
    * Save a book where one is kept: a book new to this store takes the place of the one other book
    * in it. A book already kept replaces nothing, and neither does a new one beside several, which
    * a browser holds from the time when each was kept. Resolves { saved, replaced }, replaced being
@@ -325,6 +377,27 @@
   function note(bookId, fact) {
     var notes = readNotes();
     notes[bookId] = Object.assign({}, notes[bookId], fact);
+    writeNotes(notes);
+  }
+
+  // A copy of a book has its note under the copy's own id. A link names the book, not the copy.
+  function copyNote(fromId, toId) {
+    var notes = readNotes();
+    var copied = Object.assign({}, notes[fromId]);
+    delete copied.named;
+    if (notes[toId] && notes[toId].named) copied.named = true;
+    if (Object.keys(copied).length === 0) delete notes[toId];
+    else notes[toId] = copied;
+    writeNotes(notes);
+  }
+
+  function forgetNote(bookId) {
+    var notes = readNotes();
+    delete notes[bookId];
+    writeNotes(notes);
+  }
+
+  function writeNotes(notes) {
     try {
       global.localStorage.setItem(NOTES_KEY, JSON.stringify(notes));
     } catch (e) {
@@ -469,6 +542,7 @@
     loadBook: loadBook,
     listBooks: listBooks,
     deleteBook: deleteBook,
+    moveBook: moveBook,
     saveAsOnlyBook: saveAsOnlyBook,
     keepCopyAside: keepCopyAside,
     replaceKeptCopy: replaceKeptCopy,

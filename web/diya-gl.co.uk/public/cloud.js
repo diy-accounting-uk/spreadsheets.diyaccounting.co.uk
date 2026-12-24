@@ -121,6 +121,7 @@
   // journey allows.
   function CloudSignedOutError() {
     this.message = "Your session ended. Sign in again.";
+    this.isSignedOut = true;
   }
   CloudSignedOutError.prototype = Object.create(Error.prototype);
 
@@ -672,7 +673,13 @@
         // The note is of the copy this browser keeps, which is the other one until it moves aside.
         if (chosen.asked) window.DiyaGlAutosave.keepCopyAside(bookId, noteOpened);
         else noteOpened();
+        var matched = {
+          latestETag: metadata.latestETag,
+          latestVersion: metadata.latestVersion,
+          updatedAt: versionSavedAt(metadata, version),
+        };
         setLink({ bookId: metadata.bookId, latestETag: metadata.latestETag, latestVersion: metadata.latestVersion }, openBookKey());
+        accountSave.matches(matched, { isOpened: true });
         sendCloudOpenEvent(version ? "revision" : "latest");
         return "account";
       });
@@ -698,8 +705,9 @@
     return "It has " + lineCount(Math.abs(difference)) + (difference > 0 ? " more" : " fewer") + " than your account's copy.";
   }
 
-  // Two copies of one book: the person picks the one to open. Neither is the default, so the
-  // heading takes the focus and Escape answers nothing.
+  // Two copies of one book: the person picks the one to open, or with goesOn the one to go on with.
+  // Neither is the default, so the heading takes the focus. Escape answers nothing, and with goesOn
+  // it is "Decide later".
   function askWhichCopy(copies) {
     return new Promise(function (resolve) {
       var dialog = document.createElement("dialog");
@@ -725,21 +733,30 @@
           "</button></section>"
         );
       }
+      var goesOn = !!copies.goesOn;
+      var accountCard = card("account", "In your account", copies.account, goesOn ? "Use this copy" : "Open the account's copy");
+      var browserCard = card("browser", "In this browser", copies.browser, goesOn ? "Use this copy" : "Open this browser's copy");
       dialog.innerHTML =
-        '<h2 id="two-copies-heading" tabindex="-1">Choose which copy of ' +
-        esc(copies.title) +
-        " to open</h2>" +
-        '<p id="two-copies-difference">This browser\'s copy has changes that are not in your account. ' +
-        esc(lineDifference(copies.account.lines, copies.browser.lines)) +
+        '<h2 id="two-copies-heading" tabindex="-1">' +
+        (goesOn ? "Two copies of " + esc(copies.title) + " differ" : "Choose which copy of " + esc(copies.title) + " to open") +
+        "</h2>" +
+        '<p id="two-copies-difference">' +
+        (goesOn
+          ? "This browser's copy and your account's copy both changed since they last matched. Choose the one to go on with. Your account keeps the other as an earlier version, so you can go back to it."
+          : "This browser's copy has changes that are not in your account. " +
+            esc(lineDifference(copies.account.lines, copies.browser.lines))) +
         "</p>" +
         '<div class="two-copies-cards">' +
-        card("account", "In your account", copies.account, "Open the account's copy") +
-        card("browser", "In this browser", copies.browser, "Open this browser's copy") +
+        (goesOn ? browserCard + accountCard : accountCard + browserCard) +
         "</div>" +
-        "<p>The copy you do not open stays where it is.</p>";
+        (goesOn
+          ? '<button type="button" class="btn" data-copy="">Decide later</button>'
+          : "<p>The copy you do not open stays where it is.</p>");
 
       function answer(copy) {
         window.removeEventListener("popstate", leave);
+        // The browser gives the focus back to the button that opened the dialog.
+        dialog.close();
         dialog.remove();
         resolve(copy);
       }
@@ -748,10 +765,12 @@
       }
       dialog.addEventListener("click", function (event) {
         var button = event.target.closest("[data-copy]");
-        if (button) answer(button.getAttribute("data-copy"));
+        if (button) answer(button.getAttribute("data-copy") || null);
       });
       dialog.addEventListener("keydown", function (event) {
-        if (event.key === "Escape") event.preventDefault();
+        if (event.key !== "Escape") return;
+        event.preventDefault();
+        if (goesOn) leave();
       });
       dialog.addEventListener("cancel", function (event) {
         event.preventDefault();
@@ -967,7 +986,12 @@
     });
   }
 
-  function performPut(bookId, ifMatch, artifact, book, product) {
+  // more: { automatic, restoredVersion, keepalive }. Submit keeps one automatic version for each hour
+  // of work, and refuses one with no If-Match. keepalive lets the request outlive the page.
+  var KEEPALIVE_LIMIT = 60000;
+
+  function performPut(bookId, ifMatch, zipBase64, book, product, more) {
+    var how = more || {};
     var info = book.documentInfo || {};
     var payload = {
       title: bookTitle(book),
@@ -975,14 +999,17 @@
       periodCoveredStart: isoDate(info.periodCoveredStart),
       periodCoveredEnd: isoDate(info.periodCoveredEnd),
       provenance: bookProvenance(book),
-      zipBase64: bytesToBase64(artifact.bytes),
+      zipBase64: zipBase64,
     };
+    if (how.automatic) payload.automatic = true;
+    if (how.restoredVersion) payload.restoredVersion = how.restoredVersion;
     var headers = { "Content-Type": "application/json" };
     if (ifMatch) headers["If-Match"] = '"' + ifMatch + '"';
     return apiFetch("/books/" + encodeURIComponent(bookId), {
       method: "PUT",
       headers: headers,
       body: JSON.stringify(payload),
+      keepalive: !!how.keepalive && payload.zipBase64.length < KEEPALIVE_LIMIT,
     });
   }
 
@@ -1026,15 +1053,16 @@
 
   // Journey 3.5 steps 5-7: the one call every save path (a fresh id, an
   // existing link, a duplicate's id, or a conflict's retry) ends at. save is
-  // { bookId, ifMatch, artifact, copy, product, isNew, editedAt, pageBook, becomesNewBook }:
-  // copy is the { book, lines } saved, pageBook the openBookKey() of the book saved, and
-  // becomesNewBook says that the page's book goes on under bookId.
+  // { bookId, ifMatch, artifact, copy, product, isNew, editedAt, pageBook, pageBookId, becomesNewBook }:
+  // copy is the { book, lines } saved, pageBook the openBookKey() of the book saved, pageBookId its
+  // id in this browser or null, and becomesNewBook says that the page's book goes on as another.
   function submitPut(save) {
     var bookId = save.bookId;
     var product = save.product;
-    return performPut(bookId, save.ifMatch, save.artifact, save.copy.book, product).then(function (response) {
+    return performPut(bookId, save.ifMatch, bytesToBase64(save.artifact.bytes), save.copy.book, product).then(function (response) {
       return parseJsonBody(response).then(function (body) {
         if (response.status === 412) {
+          accountSave.differs();
           return handleConflict(save);
         }
         if (response.status === 409 && body.code === "write-conflict") {
@@ -1056,33 +1084,32 @@
             : "Saved to your account.",
         );
         try {
-          var pageBook = save.pageBook;
-          if (save.becomesNewBook && openBookKey() === pageBook) {
-            window.DiyaGlPage.continueAsBook(bookId);
-            pageBook = openBookKey();
-          }
-          if (metadata) {
-            setLink(
-              {
-                bookId: bookId,
-                latestETag: metadata.latestETag,
-                latestVersion: metadata.latestVersion,
-                nearDuplicate: !save.isNew && !!window.DiyaGlPage.bookId && window.DiyaGlPage.bookId !== bookId,
-              },
-              pageBook,
-            );
-          }
-          window.DiyaGlAutosave.noteInAccount(
-            bookId,
-            save.copy,
-            metadata && { version: metadata.latestVersion, savedAt: metadata.updatedAt },
-          );
+          landed(save, metadata);
           sendSaveEvent(product, save.isNew ? "created" : "updated");
           fetchBooksList();
         } catch (afterSaveError) {
           console.error("diya-gl: the save landed; a step after it failed", afterSaveError);
         }
       });
+    });
+  }
+
+  // The account holds save.copy under save.bookId. The page's book goes on under that id: as a new
+  // book, which leaves the browser's copy of the old one, or as the same book, whose copy in this
+  // browser moves to the account's id, so that a list shows one book.
+  function landed(save, metadata) {
+    var page = window.DiyaGlPage;
+    var bookId = save.bookId;
+    var pageBookId = save.pageBookId;
+    var isOpen = openBookKey() === save.pageBook;
+    var moved = Promise.resolve();
+    if (pageBookId && pageBookId !== bookId && !save.becomesNewBook) moved = window.DiyaGlAutosave.moveBook(pageBookId, bookId);
+    return moved.then(function () {
+      if (isOpen && (save.becomesNewBook || (pageBookId && pageBookId !== bookId))) page.continueAsBook(bookId);
+      window.DiyaGlAutosave.noteInAccount(bookId, save.copy, metadata && { version: metadata.latestVersion, savedAt: metadata.updatedAt });
+      if (!metadata || !isOpen) return;
+      setLink({ bookId: bookId, latestETag: metadata.latestETag, latestVersion: metadata.latestVersion }, openBookKey());
+      if (page.bookId) accountSave.matches(metadata);
     });
   }
 
@@ -1120,13 +1147,17 @@
       return;
     }
     var product = window.DiyaGlPage.productId();
-    var save = { copy: current, product: product, editedAt: new Date().toISOString(), pageBook: openBookKey() };
+    var save = {
+      copy: current,
+      product: product,
+      editedAt: new Date().toISOString(),
+      pageBook: openBookKey(),
+      pageBookId: window.DiyaGlPage.bookId,
+    };
     window.DiyaGlPage.buildArtifact("diya-gl-zip")
       .then(function (artifact) {
         save.artifact = artifact;
         var link = linkForOpenBook();
-        // A near duplicate's id was good until a link on DIY Accounting Submit named this book's own.
-        if (link && link.nearDuplicate && window.DiyaGlAutosave.isNamedOnSubmit(window.DiyaGlPage.bookId)) link = null;
         if (link) {
           return submitPut(Object.assign(save, { bookId: link.bookId, ifMatch: link.latestETag, isNew: false }));
         }
@@ -1145,6 +1176,232 @@
           showToastMessage(messageForApiError(error && error.status ? error : { status: 0 }));
         }
         sendSaveEvent(product, "failed");
+      });
+  }
+
+  // ============================== the copies that save themselves ==============================
+  // account-save.js decides when; this is the account and the page it works with.
+
+  function currentBook() {
+    var page = window.DiyaGlPage;
+    if (!page || !page.bookId) return null;
+    var link = linkForOpenBook();
+    return { bookId: page.bookId, accountId: link ? link.bookId : page.bookId, copy: page.currentBook() };
+  }
+
+  // Sends the open book as the page holds it at this moment.
+  function putCurrentBook(accountId, etag, how) {
+    var page = window.DiyaGlPage;
+    var pageBook = openBookKey();
+    var book = page.currentBook().book;
+    var product = page.productId();
+    return page
+      .buildArtifact("diya-gl-zip")
+      .then(function (artifact) {
+        return performPut(accountId, etag, bytesToBase64(artifact.bytes), book, product, {
+          automatic: how.automatic,
+          restoredVersion: how.restoredVersion,
+          keepalive: how.isHiding,
+        });
+      })
+      .then(function (response) {
+        return parseJsonBody(response).then(function (body) {
+          return answerOf(response, body, accountId, pageBook);
+        });
+      });
+  }
+
+  function answerOf(response, body, accountId, pageBook) {
+    if (!response.ok) return { status: response.status, message: messageForApiError(apiError(response.status, body)) };
+    var metadata = body.metadata;
+    if (openBookKey() === pageBook) {
+      setLink({ bookId: accountId, latestETag: metadata.latestETag, latestVersion: metadata.latestVersion }, pageBook);
+    }
+    return { status: response.status, metadata: metadata };
+  }
+
+  function accountCopyOf(accountId) {
+    return fetchAccountCopy(accountId, null).then(function (fetched) {
+      if (!fetched.ok) throw apiError(fetched.status, fetched.body);
+      return window.DiyaGlLoader.sniff(fetched.file);
+    });
+  }
+
+  var accountSave = window.DiyaGlAccountSave.create({
+    isSignedIn: function () {
+      return isEnabled() && !!getSession();
+    },
+    isOnline: function () {
+      return window.navigator.onLine !== false;
+    },
+    book: currentBook,
+    list: fetchAllBooks,
+    isResidentPro: hasResidentPro,
+    accountCopy: accountCopyOf,
+    put: putCurrentBook,
+    savesItself: function () {
+      return window.DiyaGlSubmitFilings.ask().then(function (answer) {
+        return answer.accountSavesItself;
+      });
+    },
+    notes: window.DiyaGlAutosave,
+    show: function () {
+      window.DiyaGlPage.renderSaveStatus();
+    },
+    setTimeout: window.setTimeout.bind(window),
+    clearTimeout: window.clearTimeout.bind(window),
+  });
+
+  if (isEnabled()) {
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "hidden") accountSave.hidden();
+    });
+    window.addEventListener("online", accountSave.online);
+    window.addEventListener("offline", accountSave.offline);
+  }
+
+  // "Save to my account" in the File bar and the File menu, for the book wherever it is now.
+  function saveToAccount() {
+    var where = accountSave.status().where;
+    if (where === "differ") return settleCopies();
+    if (where === "account") {
+      showToastMessage("Your account has this book already.");
+      return Promise.resolve();
+    }
+    if (["waiting", "changed", "offline", "failed"].indexOf(where) !== -1) return saveChangesNow();
+    if (!getSession()) {
+      signIn();
+      return Promise.resolve();
+    }
+    return fetchAllBooks()
+      .then(function (result) {
+        if (hasResidentPro(result.entitlement)) saveCurrentBook();
+        else window.DiyaGlPage.showAccount();
+      })
+      .catch(function (error) {
+        if (error.isSignedOut) handlePanelError(error);
+        showToastMessage(error.isSignedOut ? error.message : messageForApiError(error.status ? error : { status: 0 }));
+      });
+  }
+
+  function saveChangesNow() {
+    return accountSave.saveNow().then(function () {
+      var status = accountSave.status();
+      if (status.where === "account") showToastMessage("Saved to your account.");
+      else if (status.message) showToastMessage(status.message);
+      else if (status.where === "offline") showToastMessage("You are offline. Your account takes this book when you are online again.");
+    });
+  }
+
+  // Both copies changed since they last matched. With Resident Pro neither is lost: the one the
+  // person does not go on with is an earlier version in the account. The account's copy goes back
+  // on top as a restored version, after the browser's copy went in as one.
+  function settleCopies() {
+    var open = currentBook();
+    return fetchAllBooks()
+      .then(function (result) {
+        return fetchAccountCopy(open.accountId, null).then(function (fetched) {
+          if (!fetched.ok) throw apiError(fetched.status, fetched.body);
+          if (!hasResidentPro(result.entitlement)) return openWithQuestion(open, fetched);
+          return window.DiyaGlLoader.sniff(fetched.file).then(function (accountCopy) {
+            return askWhichCopy({
+              title: fetched.body.metadata.title,
+              goesOn: true,
+              account: { savedAt: versionSavedAt(fetched.body.metadata, null), lines: accountCopy.lines.length },
+              browser: { savedAt: new Date().toISOString(), lines: open.copy.lines.length },
+            }).then(function (copy) {
+              return copy ? goOnWith(copy, open, fetched) : null;
+            });
+          });
+        });
+      })
+      .catch(function (error) {
+        showToastMessage(error.isSignedOut ? error.message : messageForApiError(error.status ? error : { status: 0 }));
+      });
+  }
+
+  function openWithQuestion(open, fetched) {
+    return window.DiyaGlAutosave.loadBook(open.bookId).then(function (kept) {
+      return openAccountCopy(open.accountId, null, fetched, kept).then(function (opened) {
+        return opened === "browser" ? window.DiyaGlPage.openSavedBook(open.bookId) : null;
+      });
+    });
+  }
+
+  function goOnWith(copy, open, fetched) {
+    var metadata = fetched.body.metadata;
+    var saved = open.copy;
+    return putCurrentBook(open.accountId, metadata.latestETag, { automatic: false })
+      .then(function (answer) {
+        if (answer.status === 412) throw apiError(412, { message: "Your account's copy changed again. Choose once more." });
+        if (!answer.metadata) throw refusalOf(answer);
+        if (copy === "browser") {
+          noteVersion(open.accountId, saved, answer.metadata);
+          accountSave.matches(answer.metadata);
+          showToastMessage("Saved to your account. The other copy is an earlier version there.");
+          return null;
+        }
+        return restore(open, fetched, answer.metadata);
+      })
+      .catch(function (error) {
+        showToastMessage(error.words || (error.status === 412 ? error.message : messageForApiError(error.status ? error : { status: 0 })));
+      });
+  }
+
+  function refusalOf(answer) {
+    var error = new Error(answer.message);
+    error.status = answer.status;
+    error.words = answer.message;
+    return error;
+  }
+
+  function restore(open, fetched, latest) {
+    var product = window.DiyaGlPage.productId();
+    return window.DiyaGlLoader.sniff(fetched.file)
+      .then(function (accountCopy) {
+        return performPut(open.accountId, latest.latestETag, fetched.body.zipBase64, accountCopy.book, product, {
+          restoredVersion: fetched.body.metadata.latestVersion,
+        });
+      })
+      .then(function (response) {
+        return parseJsonBody(response).then(function (body) {
+          if (!response.ok) throw refusalOf({ status: response.status, message: messageForApiError(apiError(response.status, body)) });
+          return window.DiyaGlPage.loadFile(fetched.file, { bookId: open.bookId }).then(function () {
+            noteVersion(open.accountId, window.DiyaGlPage.currentBook(), body.metadata);
+            setLink(
+              { bookId: open.accountId, latestETag: body.metadata.latestETag, latestVersion: body.metadata.latestVersion },
+              openBookKey(),
+            );
+            accountSave.matches(body.metadata);
+            showToastMessage("This browser has your account's copy. The other one is an earlier version there.");
+          });
+        });
+      });
+  }
+
+  function noteVersion(accountId, copy, metadata) {
+    window.DiyaGlAutosave.noteInAccount(accountId, copy, { version: metadata.latestVersion, savedAt: metadata.updatedAt });
+  }
+
+  // The buttons beside the save status (frame.js), and the File menu's item.
+  function act(action) {
+    if (action === "choose") return settleCopies();
+    if (action === "sign-in") return signIn();
+    if (action === "renew") return window.location.assign(bundlesUrl());
+    if (action === "retry") return saveChangesNow();
+    if (action === "open") return openNewerCopy();
+    return saveToAccount();
+  }
+
+  function openNewerCopy() {
+    var open = currentBook();
+    return fetchAccountCopy(open.accountId, null)
+      .then(function (fetched) {
+        if (!fetched.ok) throw apiError(fetched.status, fetched.body);
+        return openAccountCopy(open.accountId, null, fetched, null);
+      })
+      .catch(function (error) {
+        showToastMessage(messageForApiError(error.status ? error : { status: 0 }));
       });
   }
 
@@ -1205,5 +1462,9 @@
     mountAccount: mountAccount,
     saveCurrentBook: saveCurrentBook,
     openBookById: openBookById,
+    bookOpened: accountSave.opened,
+    bookChanged: accountSave.changed,
+    accountStatus: accountSave.status,
+    act: act,
   };
 })();

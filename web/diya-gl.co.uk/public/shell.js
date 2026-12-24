@@ -1772,6 +1772,7 @@
       window.DiyaGlStatementAndJournal.offered(active).forEach(function (one) {
         if (one.id === "statement") items.push(one);
       });
+      if (accountCopies()) items.push({ id: "account", label: "Save to my account" });
       items.push({ id: "download", label: "Download a copy" });
     }
     items.push({ id: "offline", label: "Use it offline" });
@@ -1791,6 +1792,10 @@
   function runFileAction(action) {
     if (action === "statement") {
       openEntryWindow(action);
+      return;
+    }
+    if (action === "account") {
+      window.DiyaGlCloud.act("save");
       return;
     }
     if (action === "new") {
@@ -1813,6 +1818,11 @@
     target.scrollIntoView({ block: "center" });
   }
 
+  // Whether the page has the person's account beside it, which is under Submit alone.
+  function accountCopies() {
+    return !!window.DiyaGlCloud && window.DiyaGlCloud.isEnabled();
+  }
+
   function saveStatusNow() {
     return window.DiyaGlFrame.saveStatus(
       {
@@ -1821,10 +1831,14 @@
         saveFailed: state.autosaveFailed,
         example: state.loaded && isUnsavedExample(),
         unsavedEntry: !!state.summaryEntry && !state.loaded,
+        account: accountCopies() && state.loaded ? window.DiyaGlCloud.accountStatus() : null,
       },
       new Date(),
     );
   }
+
+  // More characters than this take a row of their own in a phone's header.
+  var LONG_STATUS = 34;
 
   // The save status wherever the page shows it: the header, which is the one a screen reader is
   // told of, the quick entry's own line, and Filing and downloads.
@@ -1833,15 +1847,45 @@
     if (kept) kept.innerHTML = bookKeptHtml();
     if (!state.loaded && !state.summaryEntry) {
       els.saveStatus.replaceChildren();
+      els.saveStatus.removeAttribute("data-shown");
+      els.saveStatus.classList.remove("is-long");
       return;
     }
     var status = saveStatusNow();
     var html = window.DiyaGlFrame.saveStatusHtml(status);
     var line = document.getElementById("summary-save-line");
     if (line) line.innerHTML = html;
+    if (status.offersDownload) html = '<button type="button" class="save-status-btn">' + html + "</button>";
+    if (status.action) {
+      html +=
+        ' <button type="button" class="save-status-btn save-status-action" data-account-action="' +
+        status.action.id +
+        '">' +
+        esc(status.action.label) +
+        "</button>";
+    }
     // Written only when it changes, so a screen reader hears each status once.
-    if (els.saveStatus.textContent === status.text) return;
-    els.saveStatus.innerHTML = status.offersDownload ? '<button type="button" class="save-status-btn">' + html + "</button>" : html;
+    if (els.saveStatus.getAttribute("data-shown") === html) return;
+    var hadFocus = els.saveStatus.contains(document.activeElement);
+    els.saveStatus.setAttribute("data-shown", html);
+    els.saveStatus.classList.toggle("is-long", !!status.action || status.text.length > LONG_STATUS);
+    els.saveStatus.innerHTML = html;
+    // A press on the status's button takes the button away while the work runs. The focus waits on
+    // the status, and goes to the button that the outcome brings.
+    if (hadFocus) {
+      els.saveStatus.setAttribute("tabindex", "-1");
+      (els.saveStatus.querySelector("button") || els.saveStatus).focus();
+    }
+  }
+
+  // The section of Filing and downloads that says what an account needs, and lists its books.
+  function showAccount() {
+    state.view = "book";
+    render();
+    var heading = document.getElementById("start-kept-heading");
+    heading.setAttribute("tabindex", "-1");
+    heading.focus({ preventScroll: true });
+    heading.scrollIntoView({ block: "center" });
   }
 
   function goToDownloads() {
@@ -2246,6 +2290,7 @@
     var words = keptInBrowserHtml();
     if (isUnsavedExample()) words = "Once you change this example, this browser keeps your copy.";
     else if (status.notSaved) words = "This browser did not keep the book. Download it before you close this page.";
+    else if (status.inAccount) words = "<strong>In your account:</strong> kept until you delete it, and this browser has a copy.";
     return '<p id="book-autosaved-at">' + window.DiyaGlFrame.saveStatusHtml(status) + "</p><p>" + words + "</p>";
   }
 
@@ -3168,6 +3213,7 @@
     // A deep link never writes the autosave record -- whatever a reader had
     // saved before following the link stays exactly as it was.
     if (!opts.skipAutosave) autosaveCurrentBook();
+    if (accountCopies()) window.DiyaGlCloud.bookChanged();
   }
 
   // The edit trail is reset before the snapshot lands, because the autosave
@@ -3191,6 +3237,7 @@
     // Only the book data.js builds from a spreadsheet's cells arrives with no source.
     state.fromWorkbook = !snapshot.source;
     applySnapshot(snapshot, opts);
+    if (accountCopies()) window.DiyaGlCloud.bookOpened();
     state.loaded = true;
     state.view = "year";
     state.openMonth = snapshot.months[0].key;
@@ -3234,7 +3281,8 @@
   }
 
   // The open book goes on under another id: in this browser, in the address, and in every link and
-  // filing made from here on. What this browser kept under the old id stays there.
+  // filing made from here on. What this browser kept under the old id stays there, unless cloud.js
+  // moved it first.
   function continueAsBook(bookId) {
     state.bookId = bookId;
     autosaveCurrentBook();
@@ -7284,7 +7332,9 @@
     els.redoBtn.addEventListener("click", redoLastUndo);
     window.DiyaGlFrame.bindMenu(els.fileMenuBtn, els.fileMenu);
     els.saveStatus.addEventListener("click", function (e) {
-      if (e.target.closest(".save-status-btn")) goToDownloads();
+      var action = e.target.closest("[data-account-action]");
+      if (action) window.DiyaGlCloud.act(action.getAttribute("data-account-action"));
+      else if (e.target.closest(".save-status-btn")) goToDownloads();
     });
     els.fileMenu.addEventListener("click", function (e) {
       var item = e.target.closest("[data-file-action]");
@@ -8465,6 +8515,8 @@
     deleteSavedBook: deleteSavedBook,
     openSavedBook: openSavedBook,
     continueAsBook: continueAsBook,
+    renderSaveStatus: renderSaveStatus,
+    showAccount: showAccount,
     productTitle: productTitle,
     get manifest() {
       return active;

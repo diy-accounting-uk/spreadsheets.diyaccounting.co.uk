@@ -444,6 +444,35 @@ body[data-default-example] .sheet-tabs.hidden {
   font-size: 0.8rem;
   white-space: nowrap;
 }
+/* A status with something to do takes two lines of the bar, its button at its end. */
+.save-status.is-long {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 0.6rem;
+  max-width: 24rem;
+  line-height: 1.25;
+  white-space: normal;
+}
+.save-status.is-long .save-line {
+  max-width: 15rem;
+}
+/* The business keeps its name in a bar that a long status shares: the tabs show which view is open. */
+@container app (max-width: 1000px) {
+  .app-topbar:has(.save-status.is-long) .title-view {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+}
+.save-status-action {
+  flex: none;
+  color: var(--rule);
+  font-weight: 600;
+  white-space: nowrap;
+}
 .save-status-btn {
   padding: 0.35rem 0;
   border: 0;
@@ -522,6 +551,23 @@ body[data-default-example] .sheet-tabs.hidden {
     order: 2;
     flex: 1 1 8rem;
     min-width: 0;
+  }
+  /* A longer status and its button stand in a row of their own, under the others. */
+  #app:has(.save-status.is-long) > * {
+    --topbar-h: 7.75rem;
+    --sticky-bars-h: 8.25rem;
+  }
+  .app-topbar .save-status.is-long {
+    order: 6;
+    flex: 1 0 100%;
+    max-width: none;
+    justify-content: space-between;
+  }
+  .save-status.is-long .save-line {
+    max-width: none;
+  }
+  .app-topbar:has(.save-status.is-long) .topbar-help {
+    margin-left: auto;
   }
   .app-topbar .topbar-help {
     order: 3;
@@ -3618,6 +3664,9 @@ html {
   html {
     --topbar-h: 5.25rem;
     --tabstrip-h: 0rem;
+  }
+  html:has(.save-status.is-long) {
+    --topbar-h: 7.75rem;
   }
 }
 /* Above the month cards the year totals are a third sticky bar. shell.js marks the page while it

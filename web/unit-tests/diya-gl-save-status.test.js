@@ -46,6 +46,43 @@ describe("saveStatus", () => {
   });
 });
 
+describe("saveStatus where the person's account can hold the book", () => {
+  const now = at(2026, 3, 30, 0, 42);
+  const say = (account, more = {}) => {
+    const { text, action, isWarning } = statusOf({ savedAt: now, account, ...more });
+    return [text, action && action.label, !!isWarning];
+  };
+  it.each([
+    [{ where: "account", savedAt: now }, "Saved in your account at 00:42", null, false],
+    [{ where: "account", savedAt: at(2026, 3, 28, 14, 5) }, "Saved in your account on 28 Apr 14:05", null, false],
+    [{ where: "saving" }, "Saving to your account\u2026", null, false],
+    [{ where: "waiting" }, "Saved in this browser. Your account takes it within a minute.", null, false],
+    [{ where: "offline" }, "Saved in this browser. Your account takes it when you are online again.", null, false],
+    [{ where: "changed" }, "Your last change is only in this browser", "Save to my account", false],
+    [{ where: "browser" }, "Only in this browser", "Save to my account", false],
+    [
+      { where: "ended", deletesOn: "2027-01-27T00:00:00.000Z" },
+      "Only in this browser. Your account deletes its copy on 27 January 2027.",
+      "Renew Resident Pro",
+      false,
+    ],
+    [{ where: "newer" }, "Newer in your account", "Open the newer copy", false],
+    [{ where: "differ" }, "Two copies differ", "Choose a copy", true],
+    [{ where: "failed" }, "Not saved in your account. This browser has it.", "Try again", true],
+    [{ where: "failed", isUnchecked: true }, "Your account could not be reached", "Try again", true],
+    [{ where: "signedOut" }, "Saved in this browser. Your session ended.", "Sign in", true],
+  ])("%j", (account, text, label, isWarning) => {
+    expect(say(account)).toEqual([text, label, isWarning]);
+  });
+
+  it("leaves it to the browser's own words until the account answers, and where the browser kept nothing", () => {
+    expect(say({ where: "checking" })[0]).toBe("Saved in this browser 00:42");
+    expect(say({ where: "unknown" })[0]).toBe("Saved in this browser 00:42");
+    expect(say({ where: "waiting" }, { saveFailed: true })[0]).toBe("Not saved: download a copy");
+    expect(say({ where: "account", savedAt: now }, { saveFailed: true })[0]).toBe("Saved in your account at 00:42");
+  });
+});
+
 describe("saveStatusHtml", () => {
   it("marks only a book that is not saved with the warning icon", () => {
     expect(frame.saveStatusHtml(statusOf({ example: true }))).toMatch(/is-not-saved.*<svg.*Example, not saved/);
