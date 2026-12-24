@@ -202,3 +202,37 @@ describe("the part of an expense that is not allowable, in a Basic Sole Trader o
     ]);
   });
 });
+
+describe("pennies in the last update of a Basic Sole Trader or a Taxi Driver", () => {
+  // The sheets round the year to whole pounds: up for one, down for the other.
+  test.each([
+    ["bst", 101],
+    ["taxi", 100],
+  ])("%s: the year's turnover is the sale's, and the answer names the workbook's", async (product, printed) => {
+    const answer = await update(bookOf(product), [sale("2025-04-10", 100.6)]);
+    expect(across(answer, TURNOVER)).toEqual([100.6, 100.6, 100.6, 100.6]);
+    expect(answer.periods[2]).not.toHaveProperty("workbookDifferences");
+    expect(differenceIn(answer.periods[3], TURNOVER)).toEqual({
+      field: TURNOVER,
+      figure: 100.6,
+      workbookFigure: printed,
+      causes: [{ reason: "the workbook prints the year in whole pounds", entries: [] }],
+    });
+  });
+
+  test("a year of whole pounds names no difference", async () => {
+    const answer = await update(bookOf("bst"), [sale("2025-04-10", 100), cost("2025-04-10", 40, "5500")]);
+    expect(answer.periods.filter((period) => period.workbookDifferences)).toEqual([]);
+  });
+
+  test("a turnover under £90,000 goes to HMRC as it is, beside one total of expenses", async () => {
+    const answer = await update(bookOf("bst", { shares: { consolidatedExpenses: true } }), [sale("2025-04-10", 89999.99)]);
+    expect(across(answer, TURNOVER)).toEqual([89999.99, 89999.99, 89999.99, 89999.99]);
+  });
+
+  test("stock is counted to the penny in the quarter that holds the year end", async () => {
+    const lines = QUARTER_DAYS.map((day) => cost(day, 100, "5000"));
+    const answer = await update(bookOf("bst", { stock: { openingValue: 500.5, closingValue: 300.25 } }), lines);
+    expect(across(answer, expense("costOfGoods"))).toEqual([100, 200, 300, 600.25]);
+  });
+});

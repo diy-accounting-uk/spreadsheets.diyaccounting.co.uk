@@ -6,10 +6,10 @@
 // or a Taxi Driver book. sa103-single-file-mapping.json names, field by
 // field, the purchase codes or sales accounts a quarter sums and the Profit &
 // Loss Acc cells the year comes to; the product's own calculator gives those
-// cells. Each quarter is the dated lines of its codes, rounded to the penny,
-// and the fourth carries the rest of the annual cell, so the four always sum
-// to the figure the workbook prints: a year-end stock movement and the
-// template's whole-pound rounding land there. The annual answer reads the
+// cells. Each quarter is the dated lines of its codes, and the quarter that
+// holds the year end carries the stock movement. The workbook prints the year
+// in whole pounds, so the answer names the pennies between the two. The
+// annual answer reads the
 // SE Short (SA103S) cells the mapping names.
 
 import singleFileMapping from "../../data/hmrc/sa103-single-file-mapping.json" with { type: "json" };
@@ -125,9 +125,6 @@ export function buildSingleFileQuarterlyUpdates(book, lines, taxData, product, o
   const leftOut = outsideTheYear(outside, year);
   const salesAccounts = new Set(mapping.quarterly.flatMap((entry) => entry.sales || []));
   const otherIncome = mapping.annual.find((entry) => entry.field === "adjustments.outstandingBusinessIncome");
-  // A year that crosses two tax years holds lines of both. The whole book's
-  // cost of goods still says how much of the year's figure is stock.
-  const boughtInTheBook = {};
   for (const line of counted) {
     if (line.sourceJournalID !== "purchases" && line.sourceJournalID !== "sales") continue;
     const quarter = quarterOf(line.postingDate);
@@ -142,7 +139,6 @@ export function buildSingleFileQuarterlyUpdates(book, lines, taxData, product, o
     const account = String(line.accountMainID);
     const amount = signedAmount(line);
     const code = line.sourceJournalID === "purchases" ? codeMap[account] : undefined;
-    if (code) boughtInTheBook[code] = (boughtInTheBook[code] ?? 0) + amount;
     if (quarter === null) continue;
     if (code) {
       (byCode[code] ??= [0, 0, 0, 0])[quarter] += amount;
@@ -168,7 +164,9 @@ export function buildSingleFileQuarterlyUpdates(book, lines, taxData, product, o
   const mileageByQuarter = mileageClaims(milesByQuarter, taxData.mileage);
   const hasEntertainment = entertainment.some((amount) => amount !== 0);
 
+  const stockUsed = (scenario.stock?.opening ?? 0) - (scenario.stock?.closing ?? 0);
   const quarters = {};
+  const asPrinted = {};
   let turnover = 0;
   for (const entry of mapping.quarterly) {
     const values = [0, 0, 0, 0];
@@ -193,12 +191,15 @@ export function buildSingleFileQuarterlyUpdates(book, lines, taxData, product, o
       if (mileageCounts) values[quarter] += mileageByQuarter[quarter];
     }
     if (entry.field === "periodIncome.turnover") turnover = values.reduce((sum, value) => sum + value, 0);
-    const printed = sumCells(pl, entry.cells);
-    if (year.isTaxYear) quarters[entry.field] = quartersWithResidue(values, printed);
-    else {
-      const closing = entry.field === "periodExpenses.costOfGoods" ? quarterOf(year.bookEnd) : null;
-      if (closing !== null) values[closing] += printed - entry.codes.reduce((sum, code) => sum + (boughtInTheBook[code] ?? 0), 0);
-      quarters[entry.field] = values.map(round2);
+    // A year that crosses two tax years prints no figure of this one.
+    asPrinted[entry.field] = year.isTaxYear ? quartersWithResidue(values, sumCells(pl, entry.cells)) : null;
+    const closing = entry.field === "periodExpenses.costOfGoods" ? quarterOf(year.bookEnd) : null;
+    if (closing !== null) values[closing] += stockUsed;
+    const total = values.reduce((sum, value) => sum + value, 0);
+    quarters[entry.field] = year.isTaxYear ? quartersWithResidue(values, total) : values.map(round2);
+    asPrinted[entry.field] ??= quarters[entry.field];
+    if (round2(quarters[entry.field][3] - asPrinted[entry.field][3]) !== 0) {
+      causes.push({ field: entry.field, quarter: 3, reason: "the workbook prints the year in whole pounds" });
     }
   }
 
@@ -209,7 +210,7 @@ export function buildSingleFileQuarterlyUpdates(book, lines, taxData, product, o
 
   const isRunningTotal = loadMapping().api.years[taxYearLabel(taxData, book)]?.quarterly === "cumulative-period-summary";
   // As the update answers it, or as the workbook counts the same lines: with
-  // no entertainment and no share.
+  // no entertainment and no share, and the year in whole pounds.
   const periodsOf = (asTheWorkbook) =>
     nominal.map((boundary, index) => {
       const period = { periodDates: { periodStartDate: boundary.start, periodEndDate: boundary.end } };
@@ -217,7 +218,7 @@ export function buildSingleFileQuarterlyUpdates(book, lines, taxData, product, o
       if (notCovered) return { ...period, notCovered };
       let allowable = 0;
       for (const { field } of mapping.quarterly) {
-        const figure = quarters[field][index];
+        const figure = (asTheWorkbook ? asPrinted : quarters)[field][index];
         if (!field.startsWith(EXPENSE)) {
           setPath(period, field, figure);
           continue;

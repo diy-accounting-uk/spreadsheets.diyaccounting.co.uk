@@ -308,7 +308,8 @@ function differencesBetween(ours, theirs, slots, causesOf) {
     const [figure, workbookFigure] = [readPath(ours, slot), readPath(theirs, slot)].map((value) => (typeof value === "number" ? value : 0));
     if (round2(figure - workbookFigure) === 0) continue;
     const byReason = new Map();
-    for (const { reason, entry } of causesOf(slot)) byReason.set(reason, [...(byReason.get(reason) ?? []), entry]);
+    for (const { reason, entry } of causesOf(slot))
+      byReason.set(reason, [...(byReason.get(reason) ?? []), ...(entry === undefined ? [] : [entry])]);
     differences.push({ field: slot, figure, workbookFigure, causes: [...byReason].map(([reason, entries]) => ({ reason, entries })) });
   }
   return differences;

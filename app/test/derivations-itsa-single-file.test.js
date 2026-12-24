@@ -99,7 +99,7 @@ describe("a book that asks for one total of expenses", () => {
       );
     };
     const under = await withTurnover(8999999);
-    expect(Math.abs(under.periods[3].periodIncome.turnover - 89999.99)).toBeLessThan(1);
+    expect(under.periods[3].periodIncome.turnover).toBe(89999.99);
     expect(under.periods[3].periodExpenses.consolidatedExpenses).toBeGreaterThan(0);
     await expect(withTurnover(9000000)).rejects.toThrow("only when turnover is under £90,000");
     await expect(withTurnover(9000001)).rejects.toThrow("only when turnover is under £90,000");
@@ -145,7 +145,7 @@ describe("a Basic Sole Trader book", () => {
   const { book, lines } = loadDiyaGlData(BST);
   const fields = ["periodIncome.turnover", "periodExpenses.wagesAndStaffCosts", "periodExpenses.premisesRunningCosts"];
 
-  test("is answered, the year's last running total being the Profit & Loss Acc's figures", async () => {
+  test("is answered, the year's last running total being the Profit & Loss Acc's figures before it rounds them", async () => {
     const answer = await deriveItsaQuarterlyUpdate(book, lines);
     expect(answer.taxYear).toBe("2025-26");
     expect(answer.shape).toBe("cumulative-period-summary");
@@ -154,7 +154,8 @@ describe("a Basic Sole Trader book", () => {
     expect(year.periodIncome.turnover).toBe(409180);
     expect(year.periodExpenses.costOfGoods).toBe(10540 + 8000);
     expect(year.periodExpenses.wagesAndStaffCosts).toBe(69200);
-    expect(year.periodExpenses.carVanTravelExpenses).toBe(7598 + 1860);
+    // Printed as 7,598 and 1,860.
+    expect(year.periodExpenses.carVanTravelExpenses).toBe(9458.25);
     expect(year.periodExpenses.otherExpenses).toBe(17882);
     expect(year.omitted).toContain("periodExpenses.depreciation");
     expect(year.omitted).toContain("periodIncome.other");
