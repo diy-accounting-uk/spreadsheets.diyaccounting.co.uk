@@ -141,3 +141,24 @@ describe("miles", () => {
     expect(await claimed(product, lines)).toEqual(right);
   });
 });
+
+describe("the days between two calendar years", () => {
+  const CALENDAR = { quarterlyPeriodType: "calendar" };
+  const daysNamed = async (product, yearEnd, params) =>
+    (await update(bookOf(product, { yearEnd }), [], params)).warnings.filter(({ field }) => field === "periodDates");
+
+  test.each([["se"], ["bst"], ["taxi"]])("a %s book that opens on 6 April 2026 names 1 to 5 April", async (product) => {
+    const [warning, ...others] = await daysNamed(product, "2027-04-05", CALENDAR);
+    expect(warning.reason).toBe(
+      "the first update covers 1 April 2026 on, and the book starts on 6 April 2026. No update of this book takes your records of " +
+        "1 April 2026 to 5 April 2026, and the calendar updates of the year before end on 31 March.",
+    );
+    expect(others).toEqual([]);
+  });
+
+  test("a book that opens on 1 April, a standard year, and a year that opened on 6 April name none", async () => {
+    expect(await daysNamed("se", "2027-03-31", CALENDAR)).toEqual([]);
+    expect(await daysNamed("se", "2027-04-05")).toEqual([]);
+    expect(await daysNamed("se", "2026-04-05", CALENDAR)).toEqual([]);
+  });
+});

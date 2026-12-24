@@ -213,9 +213,29 @@ export function uncoveredReason(year, boundary, opens) {
   );
 }
 
-/** The words for a year that starts after 6 April: a new business, or records kept elsewhere before it. */
-export function startsLateWarning(year) {
-  if (!year.isTaxYear || (year.bookStart.slice(5) <= "04-06" && year.bookStart.slice(5) >= "04-01")) return [];
+/**
+ * The words for days that open the first update and are before the book. A
+ * year that starts after 6 April is a new business, or has records kept
+ * elsewhere before it. A calendar year from 2026-27 opens on 1 April, so a
+ * book that opens on 6 April cannot hold its first days, and the calendar
+ * year before it ended on 31 March.
+ * @param {Object} year - from bookYearOnTaxYear
+ * @param {string} opens - the first day of the year's first update
+ */
+export function startsLateWarning(year, opens) {
+  const opensOn = year.bookStart.slice(5);
+  if (year.isTaxYear && opensOn > opens.slice(5) && opensOn <= "04-06") {
+    const lastMissed = isoDate(Number(opens.slice(0, 4)), 4, Number(opensOn.slice(3)) - 1);
+    return [
+      {
+        field: "periodDates",
+        reason:
+          `the first update covers ${dayInWords(opens)} on, and the book starts on ${dayInWords(opens.slice(0, 5) + opensOn)}. ` +
+          `No update of this book takes your records of ${lastMissed === opens ? "" : `${dayInWords(opens)} to `}${dayInWords(lastMissed)}, and the calendar updates of the year before end on 31 March.`,
+      },
+    ];
+  }
+  if (!year.isTaxYear || (opensOn <= "04-06" && opensOn >= "04-01")) return [];
   if (year.bookStart < year.from) return [];
   return [
     {
@@ -577,7 +597,13 @@ export function buildSelfEmploymentQuarterlyUpdates(book, lines, taxData, option
   }
 
   const { quarterOf: _finder, corrections: _corrections, ...figures } = answer;
-  return { ...figures, warnings: [...startsLateWarning(year), ...answer.warnings], leftOut, workbook, causes };
+  return {
+    ...figures,
+    warnings: [...startsLateWarning(year, answer.periods[0].periodDates.periodStartDate), ...answer.warnings],
+    leftOut,
+    workbook,
+    causes,
+  };
 }
 
 const INCOME_BOXES = { turnover: "15", other: "16" };

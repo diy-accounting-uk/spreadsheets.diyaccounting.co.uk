@@ -197,7 +197,7 @@ export function buildSingleFileQuarterlyUpdates(book, lines, taxData, product, o
     });
   const periods = periodsOf(hasEntertainment);
 
-  const warnings = [...startsLateWarning(year), ...(oneTotal ? [] : [ONE_TOTAL_NOT_ASKED_FOR])];
+  const warnings = [...startsLateWarning(year, nominal[0].start), ...(oneTotal ? [] : [ONE_TOTAL_NOT_ASKED_FOR])];
   if (product === "taxi") {
     warnings.push({
       field: oneTotal ? CONSOLIDATED_EXPENSES_FIELD : "periodExpenses.carVanTravelExpenses",
