@@ -367,26 +367,35 @@ describe("buildSelfEmploymentQuarterlyUpdates — the part of each expense that 
   const quarterlyWith = (change, options = {}) =>
     buildSelfEmploymentQuarterlyUpdates(book, [], TAX_PINNED, { scenario: { ...scenario, ...change }, ...options });
 
-  it("each calendar quarter is the VitalTax sheet's own, category by category", () => {
+  // VitalTax takes advertising's share of the entertainment that it also
+  // counts whole.
+  const share = scenario.disallowable.advertisingCosts;
+
+  it("each calendar quarter is the VitalTax sheet's own, category by category, with entertainment taken once", () => {
     const vitalTax = calculateSeCells(book, [], TAX_PINNED, scenario).VitalTax;
     const { periods } = quarterlyWith({});
     for (const [key, { row, entertainmentRow }] of Object.entries(DISALLOWABLE_ANCHORS)) {
       ["C", "D", "E", "F"].forEach((column, index) => {
-        const expected = vitalTax[`${column}${row}`] + (entertainmentRow ? vitalTax[`${column}${entertainmentRow}`] : 0);
+        const expected = vitalTax[`${column}${row}`] + (entertainmentRow ? vitalTax[`${column}${entertainmentRow}`] * (1 - share) : 0);
         // The fourth quarter takes the pennies that rounding the other three leaves.
         expect(Math.abs(partOf(periods[index], key) - expected), `${key} Q${index + 1}`).toBeLessThan(0.021);
       });
     }
   });
 
-  it("the four quarters come to the year the recalculated workbook prints, with either kind of quarter", () => {
+  it("the four quarters come to the year the recalculated workbook prints, with entertainment taken once and either kind of quarter", () => {
+    const takenTwice = calculateSeCells(book, [], TAX_PINNED, scenario).VitalTax.G44 * share;
+    expect(takenTwice).toBeGreaterThan(0);
     for (const quarterlyPeriodType of ["calendar", "standard"]) {
       const quarterly = quarterlyWith({}, { quarterlyPeriodType });
       for (const [key, { cell }] of Object.entries(DISALLOWABLE_ANCHORS)) {
-        expect(yearOf(quarterly, key), `${key} ${quarterlyPeriodType}`).toBeCloseTo(round2(seFull.get(cell)), 2);
+        expect(yearOf(quarterly, key), `${key} ${quarterlyPeriodType}`).toBeCloseTo(
+          round2(seFull.get(cell) - (key === "advertisingCosts" ? takenTwice : 0)),
+          2,
+        );
       }
       const all = [...Object.keys(DISALLOWABLE_ANCHORS), "depreciation"].reduce((total, key) => total + yearOf(quarterly, key), 0);
-      expect(Math.abs(all - seFull.get("O122"))).toBeLessThan(0.08);
+      expect(Math.abs(all - (seFull.get("O122") - takenTwice))).toBeLessThan(0.08);
     }
   });
 

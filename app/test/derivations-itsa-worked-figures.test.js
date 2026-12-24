@@ -1,0 +1,78 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
+// Copyright (C) 2006-2026 DIY Accounting Limited
+//
+// derivations-itsa-worked-figures.test.js — the quarterly update's figures
+// from small books, each worked out by hand: the part of an expense that is
+// not allowable, one total of expenses, miles, the days between two calendar
+// years, and pennies.
+
+import { describe, expect, test } from "vitest";
+import { buildNewBook } from "../lib/diya-gl-new-book.js";
+import { deriveItsaQuarterlyUpdate } from "../lib/derivations/itsa.js";
+
+const QUARTER_DAYS = ["2025-04-10", "2025-07-10", "2025-10-10", "2026-01-10"];
+const TURNOVER = "periodIncome.turnover";
+const expense = (key) => `periodExpenses.${key}`;
+const notAllowable = (key) => `periodDisallowableExpenses.${key}Disallowable`;
+const ONE_TOTAL = expense("consolidatedExpenses");
+
+const bookOf = (product, { yearEnd = "2026-04-05", shares, ...more } = {}) => {
+  const book = { ...buildNewBook({ product, businessName: "Alder Trading", yearEnd }), ...more };
+  return shares ? { ...book, tax: { ...book.tax, selfEmployment: { ...book.tax?.selfEmployment, ...shares } } } : book;
+};
+const posting = (sourceJournalID, postingDate, accountMainID, amount, more = {}) => ({
+  sourceJournalID,
+  postingDate,
+  accountMainID,
+  amount,
+  documentType: "invoice",
+  taxCode: "NA",
+  taxRate: 0,
+  paymentMethod: "bank-transfer",
+  detailComment: "Somebody",
+  ...more,
+});
+const sale = (date, amount, account = "4000", more) => posting("sales", date, account, amount, more);
+const cost = (date, amount, account, more) => posting("purchases", date, account, amount, more);
+
+const update = (book, lines, params) =>
+  deriveItsaQuarterlyUpdate(
+    book,
+    lines.map((line, index) => ({ entryNumber: `T-${index + 1}`, ...line })),
+    params,
+  );
+const figureOf = (period, field) => field.split(".").reduce((node, key) => node?.[key], period);
+const across = (answer, field) => answer.periods.map((period) => figureOf(period, field));
+const differenceIn = (period, field) => period.workbookDifferences?.find((difference) => difference.field === field);
+
+describe("business entertainment beside a share of advertising", () => {
+  const lines = [cost("2025-04-10", 100, "5500"), cost("2025-04-10", 50, "5502")];
+  const answerWith = (shares, params) => update(bookOf("se", { shares }), lines, params);
+
+  test.each([
+    [0, 50],
+    [0.2, 70],
+    [1, 150],
+  ])("a share of %d of the 100 and the whole of the 50 are not allowable: %d", async (share, right) => {
+    for (const quarterlyPeriodType of ["standard", "calendar"]) {
+      const answer = await answerWith({ advertisingCosts: share }, { quarterlyPeriodType });
+      expect(across(answer, notAllowable("advertisingCosts"))).toEqual([right, right, right, right]);
+      expect(across(answer, expense("advertisingCosts"))).toEqual([150, 150, 150, 150]);
+    }
+  });
+
+  test("the answer says how the workbook parts from it, and names the entry", async () => {
+    const [period] = (await answerWith({ advertisingCosts: 0.2 })).periods;
+    expect(differenceIn(period, notAllowable("advertisingCosts"))).toEqual({
+      field: notAllowable("advertisingCosts"),
+      figure: 70,
+      workbookFigure: 80,
+      causes: [{ reason: expect.stringMatching(/business entertainment/), entries: ["T-2"] }],
+    });
+    expect((await answerWith({ advertisingCosts: 0 })).periods[0]).not.toHaveProperty("workbookDifferences");
+  });
+
+  test("one total of expenses that are all not allowable is nil", async () => {
+    expect(across(await answerWith({ advertisingCosts: 1, consolidatedExpenses: true }), ONE_TOTAL)).toEqual([0, 0, 0, 0]);
+  });
+});

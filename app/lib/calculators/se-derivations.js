@@ -296,7 +296,8 @@ export const QUARTERLY_PROFIT_AND_LOSS_ROWS = {
 };
 
 // The memo of business entertainment inside row 27. None of it is allowable,
-// so VitalTax takes the whole row into box 39 beside advertising's share.
+// so it goes into box 39 whole, beside advertising's share of the rest of the
+// row. VitalTax takes the share of the whole row and the memo as well.
 const ENTERTAINMENT_ROW = 49;
 
 // The month columns of each quarter of the Profit & Loss Account.
@@ -483,7 +484,7 @@ const LOAN_INTEREST_ACCOUNT = "5803";
 // What the workbook leaves out of an expense or puts in another one, as the
 // amount that each entry adds to a quarter's figure: money paid back, a charge
 // on the cash account, and loan interest posted to its own account.
-function correctionsOf(scenario, rate, quarterOf) {
+function correctionsOf(scenario, rate, quarterOf, shares) {
   const corrections = [];
   const correct = (tx, key, amount, reason) => {
     const quarter = quarterOf(tx.date);
@@ -503,6 +504,17 @@ function correctionsOf(scenario, rate, quarterOf) {
     const reason = "loan interest, which the workbook counts with professional fees";
     correct(tx, "professionalFees", -net, reason);
     correct(tx, "interestOnBankOtherLoans", net, reason);
+  }
+  if (shares.advertisingCosts > 0) {
+    for (const tx of flatten(scenario.purchases)) {
+      if (tx.code !== "e") continue;
+      correct(
+        tx,
+        "advertisingCosts",
+        0,
+        "business entertainment, which the workbook counts whole and then takes advertising's share of as well",
+      );
+    }
   }
   return corrections;
 }
@@ -533,13 +545,15 @@ const DISALLOWABLE_BOXES = {
 // The four quarters of each expense's part that is not allowable: the
 // quarter's expense times the book's share, as VitalTax multiplies it. An
 // expense with no share in the book has no entry.
-function disallowableQuarters(quarterly, annualOf, shares) {
+function disallowableQuarters(quarterly, annualOf, shares, asTheWorkbook) {
   const parts = {};
   for (const [key, { cell }] of Object.entries(DISALLOWABLE_BOXES)) {
     const wholly = key === "advertisingCosts" && quarterly.entertainment.some((value) => value !== 0) ? quarterly.entertainment : null;
     if (shares[key] === undefined && !wholly) continue;
-    const values = quarterly[key].map((value, quarter) => value * (shares[key] ?? 0) + (wholly?.[quarter] ?? 0));
-    parts[key] = annualOf(cell, key, values);
+    const share = shares[key] ?? 0;
+    const takenTwice = [0, 1, 2, 3].map((quarter) => (wholly && !asTheWorkbook ? wholly[quarter] * share : 0));
+    const values = quarterly[key].map((value, quarter) => value * share + (wholly?.[quarter] ?? 0) - takenTwice[quarter]);
+    parts[key] = annualOf(cell, key, values, -takenTwice.reduce((sum, value) => sum + value, 0));
   }
   return parts;
 }
@@ -658,7 +672,8 @@ function selfEmploymentQuarters(book, lines, taxData, options, year) {
     depreciationDisallowable: seFull.O114,
   };
 
-  const corrections = year && !options.asTheWorkbook ? correctionsOf(scenario, rate, quarterOf) : [];
+  const shares = scenario.disallowable || {};
+  const corrections = year && !options.asTheWorkbook ? correctionsOf(scenario, rate, quarterOf, shares) : [];
   const corrected = {};
   for (const { key, quarter, amount } of corrections) {
     quarterly[key] = quarterly[key].map((value, index) => (index === quarter ? value + amount : value));
@@ -677,11 +692,11 @@ function selfEmploymentQuarters(book, lines, taxData, options, year) {
   const expenseField = fieldsOfBoxes(EXPENSE_BOXES);
   const disallowableField = primaryField(boxes, "44");
 
-  const shares = scenario.disallowable || {};
   const disallowable = disallowableQuarters(
     quarterly,
-    (cell, key, values) => toPennies(values, seFull[cell] + (corrected[key] ?? 0) * (shares[key] ?? 0)),
+    (cell, key, values, less) => toPennies(values, seFull[cell] + (corrected[key] ?? 0) * (shares[key] ?? 0) + less),
     shares,
+    options.asTheWorkbook === true,
   );
   const oneTotal = asksForOneTotalOfExpenses(book);
   if (oneTotal) refuseOneTotalFromThreshold(seFull.D55, taxData);
