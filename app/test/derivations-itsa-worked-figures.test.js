@@ -236,3 +236,20 @@ describe("pennies in the last update of a Basic Sole Trader or a Taxi Driver", (
     expect(across(answer, expense("costOfGoods"))).toEqual([100, 200, 300, 600.25]);
   });
 });
+
+describe("the turnover that decides one total, in a year that crosses two tax years", () => {
+  // The year to 31 December 2025 has February in 2024-25 and May in 2025-26.
+  const answerFor = (product, amount) =>
+    update(bookOf(product, { yearEnd: "2025-12-31", shares: { consolidatedExpenses: true } }), [
+      sale("2025-02-01", 50000),
+      sale("2025-05-01", amount),
+      cost("2025-05-02", 100, product === "taxi" ? "5100" : "5600"),
+    ]);
+
+  test.each([["se"], ["bst"], ["taxi"]])("%s: is that of the tax year's lines", async (product) => {
+    const answer = await answerFor(product, 50000);
+    expect(across(answer, TURNOVER)).toEqual([50000, 50000]);
+    expect(across(answer, ONE_TOTAL)).toEqual([100, 100]);
+    await expect(answerFor(product, 90000)).rejects.toThrow(/turnover of £90,000/);
+  });
+});

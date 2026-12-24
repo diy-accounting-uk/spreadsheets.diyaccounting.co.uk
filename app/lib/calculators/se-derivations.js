@@ -700,7 +700,14 @@ function selfEmploymentQuarters(book, lines, taxData, options, year) {
     options.asTheWorkbook === true,
   );
   const oneTotal = asksForOneTotalOfExpenses(book);
-  if (oneTotal) refuseOneTotalFromThreshold(seFull.D55, taxData);
+  // The turnover of the tax year's own lines decides. A book whose year
+  // crosses two tax years prints one that holds the other year's too.
+  if (oneTotal) {
+    refuseOneTotalFromThreshold(
+      quarterly.turnover.reduce((sum, value) => sum + value, 0),
+      taxData,
+    );
+  }
   // One total is of allowable expenses, as SA103S box 20 is: HMRC takes no
   // field with it for the part that is not allowable. Depreciation and a loss
   // or profit on disposal are in no part of it; capital allowances and
