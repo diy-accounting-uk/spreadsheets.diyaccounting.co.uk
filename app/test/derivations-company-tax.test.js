@@ -153,6 +153,7 @@ describe("an asset sold in the year", () => {
     expect(only(asked).boxes[705]).toBeUndefined();
     expect(only(asked).boxes[155]).toBe(100000);
     expect(asked.poolsCarriedForward.mainPool).toBe(20000);
+    expect(asked.workbookDifferences.find((one) => one.figure === "mainPoolAllowance").reason).toContain("worth");
 
     const settled = await deriveCompanyTax(book, [TURNOVER], { tradeCeased: true, marketValues: { "A-1": 15000 } });
     expect(settled.assetsToValue).toEqual([]);
@@ -286,6 +287,62 @@ describe("the annual investment allowance", () => {
     const answer = await deriveCompanyTax(company({ assets: [plant] }), [sale("2025-05-01", 2000000), buy("2025-06-01", 1200000, "A-1")]);
     expect(only(answer).boxes).toMatchObject({ 155: 964000, 690: 1000000, 705: 1036000 });
     expect(figures(answer)).toContain("annualInvestmentAllowance");
+  });
+});
+
+describe("the reasons a person reads", () => {
+  const reasonOf = (answer, figure) => answer.workbookDifferences.find((one) => one.figure === figure).reason;
+
+  it("say that new plant above the limit, and a new car with no emissions, can take more", async () => {
+    const plant = { assetID: "A-1", class: "plantMachinery", description: "Line", cost: 1200000, acquiredDate: "2025-06-01" };
+    const above = await deriveCompanyTax(company({ assets: [plant] }), [sale("2025-05-01", 2000000), buy("2025-06-01", 1200000, "A-1")]);
+    for (const figure of ["annualInvestmentAllowance", "mainPoolAllowance"]) expect(reasonOf(above, figure)).toContain("full expensing");
+    expect(above.couldClaimMore).toHaveLength(1);
+    expect(above.couldClaimMore[0]).toMatch(/100% of new plant, and 50%.*neither is claimed/);
+
+    const car = { ...VAN, cost: 20000, car: true, acquiredDate: "2025-06-01" };
+    const bought = await deriveCompanyTax(company({ assets: [car] }), [TURNOVER, buy("2025-06-01", 20000, "A-1")]);
+    expect(bought.workbookDifferences).toEqual([]);
+    expect(bought.couldClaimMore).toEqual([expect.stringMatching(/no emissions.*100%/)]);
+
+    const van = await deriveCompanyTax(company({ assets: [{ ...car, car: undefined }] }), [TURNOVER, buy("2025-06-01", 20000, "A-1")]);
+    expect(van.couldClaimMore).toEqual([]);
+  });
+
+  it("name the lease, and its amount, for the allowance on a long funding lease", async () => {
+    const book = company();
+    book.leases = [
+      {
+        leaseID: "L-1",
+        description: "Lathe",
+        assetClass: "plantMachinery",
+        commencementDate: "2025-04-01",
+        termMonths: 60,
+        payment: 2500,
+        paymentFrequency: "annually",
+        paymentTiming: "advance",
+        discountRate: 0.05,
+        classification: "finance",
+        longFunding: true,
+      },
+    ];
+    const answer = await deriveCompanyTax(book, [TURNOVER, cost("2025-04-01", 5701, 2500, { "diya-gl:leaseID": "L-1" })]);
+    // Five payments of £2,500 at 5%, the first at the start.
+    expect(only(answer).boxes[690]).toBe(11364.88);
+    expect(reasonOf(answer, "annualInvestmentAllowance")).toMatch(/long funding lease.*£11,364\.88/);
+    expect(reasonOf(answer, "annualInvestmentAllowance")).not.toContain("stops at");
+  });
+
+  it("name the days, and their amount, beside a sale in a short period", async () => {
+    const assets = [HELD_VAN, { ...HELD_VAN, assetID: "A-2" }];
+    const answer = await deriveCompanyTax(company({ start: "2025-07-01", assets }), [
+      sale("2025-09-01", 100000),
+      sell("2025-09-01", 1200, "A-1"),
+    ]);
+    // £4,800 at 18% is £864 for a year, and £648.59 for 274 days.
+    const { workbook, amount, reason } = answer.workbookDifferences.find((one) => one.figure === "mainPoolAllowance");
+    expect([workbook, amount]).toEqual([2340, 648.59]);
+    expect(reason).toMatch(/in the year you sell it.*274 days.*£215\.41 of the difference/);
   });
 });
 

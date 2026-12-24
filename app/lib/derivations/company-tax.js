@@ -363,6 +363,14 @@ function listed(words) {
   return words.length > 1 ? `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}` : words[0];
 }
 
+const NEW_PLANT_CAN_TAKE_MORE =
+  "If what you bought was new and not second-hand, your company can claim more: full expensing gives 100% of new plant, and 50% of new plant in the special rate pool. Your records do not say what was new, so neither is claimed here.";
+const NEW_CAR_CAN_TAKE_MORE =
+  "If a car you bought was new and gives off no emissions, your company can claim 100% of what it cost. Your records do not say so, so that is not claimed here.";
+// CAA 2001 s.45S, and s.45D(1B) for a company.
+const FULL_EXPENSING_FROM = Date.UTC(2023, 3, 1);
+const ZERO_EMISSION_CARS_UNTIL = Date.UTC(2027, 2, 31);
+
 function periodInWords(periods) {
   if (periods.length > 1) return "your accounts cover more than twelve months, so they make more than one accounting period";
   return `your accounting period is ${periods[0].days} days, and a period under twelve months takes only its part of a year's figures`;
@@ -380,16 +388,54 @@ function workbookDifferencesOf(results, accounts, periods, figures, wholeYear, t
     if (cause && !causes.includes(cause)) causes.push(cause);
   };
   const hasSale = accounts.soldFromPools > 0;
+  const mainPoolGiven = allowancesOf(({ mainPool }) => mainPool.writingDownAllowance + mainPool.balancingAllowance);
+  const investmentGiven = allowancesOf((allowances) => allowances.annualInvestmentAllowance);
+  // What a single period under twelve months takes off a full year's writing-down allowance.
+  const forTheDays = periods.length === 1 && !wholeYear && !tradeCeased ? pence(mainPoolGiven / accounts.ofYear) - pence(mainPoolGiven) : 0;
   const poolReason = () => {
+    const reasons = [];
+    if (accounts.waitsForValue) {
+      reasons.push(
+        "You say that the trade has ended while your company still owns assets in this pool, and each comes off it at what it was worth then, so nothing is given until you say what that was.",
+      );
+    } else if (tradeCeased) {
+      reasons.push("You say that the trade has ended, so what is left in the pool is given in full in this period.");
+    }
     if (hasSale) {
-      return "The workbook closes an asset's allowances in the year you sell it, but the law puts your assets in one pool, takes the sale off the pool and writes down what is left while you go on trading.";
+      reasons.push(
+        "The workbook closes an asset's allowances in the year you sell it, but the law puts your assets in one pool, takes the sale off the pool and writes down what is left while you go on trading.",
+      );
     }
-    if (tradeCeased) return "You say that the trade has ended, so what is left in the pool is given in full in this period.";
-    if (!wholeYear) return `The workbook works out a full year's allowance, but ${periodInWords(periods)}.`;
     if (accounts.boughtForSpecialRatePool > 0 || accounts.heldInSpecialRatePool > 0) {
-      return "The workbook writes every asset down at the main rate, and your records put an asset in the special rate pool, which has a lower rate.";
+      reasons.push(
+        "The workbook writes every asset down at the main rate, and your records put an asset in the special rate pool, which has a lower rate.",
+      );
     }
-    return "The annual investment allowance stops at its limit, and the rest of what you spent writes down in the pool.";
+    if (accounts.aboveInvestmentLimit) {
+      reasons.push("What you spent above the annual investment allowance goes in the pool and writes down there.");
+      if (accounts.newPlantCanTakeMore) reasons.push(NEW_PLANT_CAN_TAKE_MORE);
+    }
+    if (!wholeYear && !tradeCeased) {
+      const part = reasons.length > 0 && forTheDays > 0 ? `, which is ${money(forTheDays)} of the difference` : "";
+      reasons.push(`The workbook works out a full year's allowance, but ${periodInWords(periods)}${part}.`);
+    }
+    return reasons.join(" ");
+  };
+  const investmentReason = () => {
+    if (tradeCeased) return "No annual investment allowance is given for the period in which the trade ends.";
+    const reasons = [];
+    if (accounts.costOfLongFundingLeases > 0) {
+      reasons.push(
+        `The workbook gives no annual investment allowance on an asset that you lease, but a long funding lease gives your company the allowances as its owner, on ${money(accounts.costOfLongFundingLeases)}.`,
+      );
+    }
+    if (accounts.aboveInvestmentLimit) {
+      reasons.push(
+        `The workbook gives the annual investment allowance on everything you bought, but it stops at £1,000,000 for a year${wholeYear ? "" : ", or the part of a year that a shorter period covers"}.`,
+      );
+      if (accounts.newPlantCanTakeMore) reasons.push(NEW_PLANT_CAN_TAKE_MORE);
+    }
+    return reasons.join(" ");
   };
 
   const loss = accounts.lossOnAssetsSold;
@@ -409,19 +455,11 @@ function workbookDifferencesOf(results, accounts, periods, figures, wholeYear, t
     "The workbook takes donations to charity off your trading profit, and the tax return takes them off your total profits, in a box of their own.",
     "your donations to charity",
   );
-  compare(
-    "annualInvestmentAllowance",
-    sheet.I15,
-    allowancesOf((allowances) => allowances.annualInvestmentAllowance),
-    tradeCeased
-      ? "No annual investment allowance is given for the period in which the trade ends."
-      : `The workbook gives the annual investment allowance on everything you bought, but it stops at £1,000,000 for a year${wholeYear ? "" : ", or the part of a year that a shorter period covers"}.`,
-    "your capital allowances",
-  );
+  compare("annualInvestmentAllowance", sheet.I15, investmentGiven, investmentReason(), "your capital allowances");
   compare(
     "mainPoolAllowance",
     sheet.I16 + sheet.I17 + accounts.workbookBalancingAllowance,
-    allowancesOf(({ mainPool }) => mainPool.writingDownAllowance + mainPool.balancingAllowance),
+    mainPoolGiven,
     poolReason(),
     "your capital allowances",
   );
@@ -487,6 +525,16 @@ function workbookDifferencesOf(results, accounts, periods, figures, wholeYear, t
     "Deferred tax is worked out from what is left in the pools for tax and from the year's rate of tax, and those differ here.",
   );
   return differences;
+}
+
+// The first-year allowances that new plant and new cars can take. No book says
+// "new", so the computation claims neither and says that a person can.
+function allowancesNotClaimed(bought, newPlantCanTakeMore) {
+  const isInTime = (row) => dateFromExcelSerial(row.purchasedOn).getTime() <= ZERO_EMISSION_CARS_UNTIL;
+  return [
+    ...(newPlantCanTakeMore ? [NEW_PLANT_CAN_TAKE_MORE] : []),
+    ...(bought.some((row) => row.car && isInTime(row)) ? [NEW_CAR_CAN_TAKE_MORE] : []),
+  ];
 }
 
 // ── The answer ─────────────────────────────────────────────────────────────
@@ -581,6 +629,11 @@ export async function companyTaxFromResults(book, lines, taxData, results, param
     workbookBalancingAllowance: sumOf(allRows, (row) => row.balancingAllowance),
     workbookBalancingCharge: sumOf(allRows, (row) => row.balancingCharge),
     associatedCompaniesDiffer: associatedCompanies !== bookAssociates,
+    waitsForValue: toValue.some((asset) => asset.pool === "mainPool"),
+    costOfLongFundingLeases: sumOf(
+      rows.filter((row) => row.acquiredInYear && row.leaseID !== undefined),
+      (row) => row.cost,
+    ),
   };
 
   const heldFromLastYear = (pool) =>
@@ -593,6 +646,7 @@ export async function companyTaxFromResults(book, lines, taxData, results, param
     pools: { mainPool: heldFromLastYear("mainPool"), specialRatePool: heldFromLastYear("specialRatePool") },
   };
   const spans = accountingPeriodsOf(book);
+  accounts.ofYear = spans[0].ofYear;
   const accountingPeriods = [];
   for (const [index, period] of spans.entries()) {
     const isLast = index === spans.length - 1;
@@ -620,6 +674,16 @@ export async function companyTaxFromResults(book, lines, taxData, results, param
   const smallProfitsRate = taxData.corporation_tax.small_profits_rate;
   const figures = accountsFigures(book, results, allRows, accountingPeriods, tax, smallProfitsRate);
   const wholeYear = spans.length === 1 && spans[0].ofYear === 1;
+  const bought = rows.filter((row) => row.acquiredInYear);
+  const investmentGiven = sumOf(accountingPeriods, (period) => period.capitalAllowances.annualInvestmentAllowance);
+  const plantBought = sumOf(
+    bought.filter((row) => !row.car),
+    (row) => row.cost,
+  );
+  accounts.aboveInvestmentLimit = !tradeCeased && plantBought - investmentGiven >= HALF_PENNY;
+  accounts.newPlantCanTakeMore =
+    accounts.aboveInvestmentLimit &&
+    bought.some((row) => !row.car && dateFromExcelSerial(row.purchasedOn).getTime() >= FULL_EXPENSING_FROM);
   return {
     periodStart: accountingPeriods[0].start,
     periodEnd: accountingPeriods[accountingPeriods.length - 1].end,
@@ -629,6 +693,7 @@ export async function companyTaxFromResults(book, lines, taxData, results, param
     poolsCarriedForward: { mainPool: pence(carried.pools.mainPool), specialRatePool: pence(carried.pools.specialRatePool) },
     accounts: figures,
     assetsToValue: toValue.map(({ assetID, description, cost }) => ({ assetID, description, cost: pence(cost) })),
+    couldClaimMore: allowancesNotClaimed(bought, accounts.newPlantCanTakeMore),
     soldAboveCost: allRows
       .filter((row) => isTangibleSale(row) && row.disposalProceeds - row.cost >= HALF_PENNY)
       .map((row) => ({
