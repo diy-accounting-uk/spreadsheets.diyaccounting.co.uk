@@ -15,6 +15,9 @@
 //   kind "itsa-quarterly"  period { taxYear, periodStartDate, periodEndDate }
 //                          figures { periodIncome, periodExpenses, periodDisallowableExpenses }
 //   kind "itsa-annual"     period { taxYear }, figures { allowances, adjustments }
+//   kinds "micro-entity-accounts" and "ct600"  period { periodStart, periodEnd }, and no figures:
+//                          Submit's form works them out from the book, and sends accounts that are
+//                          too big for the micro-entity form on to the small company one
 // A handoff can name the route the figures came by, which Submit records: "summary-entry" for
 // the VAT quick entry's quarter totals (summary-entry.js).
 // The book travels with the figures in three more fields, each optional and each one Submit
@@ -29,7 +32,8 @@
 // UTF-8 JSON { bookId, product, book }>", which the page keeps under that bookId (shell.js).
 // A VAT handoff carries a notice when the boxes follow the lines' tax codes and so differ from the
 // workbook's VAT return the book's VAT view shows.
-// A manifest names the kinds its product offers in submitActivities.
+// A manifest names the kinds its product offers in submitActivities, and the ones that each of its
+// views offers in the view's files. Submit's own answer (submit-filings.js) says which it takes.
 // A save on diya-gl.co.uk is a link to the same pages under Submit's /accounting/, which carries the
 // book the way Submit's own link back does (accountingUrl, bookLinkFragment), and with
 // "?download=package" or "?download=book" starts that download there.
@@ -64,8 +68,30 @@
 
   var ACTIVITIES = {
     "vat": { label: "VAT return", path: "/hmrc/vat/submitVat.html" },
-    "itsa-quarterly": { label: "Income Tax quarterly update", path: "/hmrc/itsa/selfEmploymentPeriod.html" },
-    "itsa-annual": { label: "Income Tax annual submission", path: "/hmrc/itsa/annualSubmission.html" },
+    "micro-entity-accounts": {
+      label: "Company accounts",
+      path: "/companies-house/fileMicroEntityAccounts.html",
+      button: "File these accounts",
+      fromBook: true,
+    },
+    "ct600": {
+      label: "Company Tax Return",
+      path: "/companies-house/fileCompanyTaxReturn.html",
+      button: "File this Company Tax Return",
+      fromBook: true,
+    },
+    "itsa-quarterly": {
+      label: "Income Tax quarterly update",
+      path: "/hmrc/itsa/selfEmploymentPeriod.html",
+      button: "File an Income Tax quarterly update",
+      onPreview: true,
+    },
+    "itsa-annual": {
+      label: "Income Tax annual submission",
+      path: "/hmrc/itsa/annualSubmission.html",
+      button: "File the Income Tax annual submission",
+      onPreview: true,
+    },
   };
 
   var ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -146,13 +172,13 @@
     return copy;
   }
 
-  // The kinds this book can file: the ones the product's manifest names, and VAT only for a
-  // company book that declares itself VAT registered.
-  function activitiesFor(manifest, book) {
+  // The kinds this book can file: the ones the product's manifest names and Submit takes, and VAT
+  // only for a book that declares itself VAT registered.
+  function activitiesFor(manifest, book, takenKinds) {
     var named = (manifest && manifest.submitActivities) || [];
     var vatRegistered = !!(book && book.entityInformation && book.entityInformation["diya-gl:vatRegistered"] === true);
     return named.filter(function (kind) {
-      return kind !== "vat" || vatRegistered;
+      return takenKinds.indexOf(kind) !== -1 && (kind !== "vat" || vatRegistered);
     });
   }
 
@@ -228,6 +254,20 @@
     throw new Error("Unknown kind of filing " + kind);
   }
 
+  // The link's fields for a kind whose form works out its own figures from the book.
+  function bookHandoff(kind, book, period, source) {
+    if (!ACTIVITIES[kind] || !ACTIVITIES[kind].fromBook) throw new Error("Submit's form for " + kind + " takes figures");
+    var head = { kind: kind, sourceFileName: source.sourceFileName, packageVersion: source.packageVersion };
+    if (book && book[SAMPLE_FIELD]) head[SAMPLE_FIELD] = book[SAMPLE_FIELD];
+    return Object.assign(head, { period: { periodStart: period.start, periodEnd: period.end } });
+  }
+
+  // Whether a fragment of encodeFragment carries the book, and not its id alone.
+  function carriesBook(fragment) {
+    var base64 = fragment.slice(FRAGMENT_PREFIX.length).replace(/-/g, "+").replace(/_/g, "/");
+    return atob(base64).indexOf('"bookDeflated":') !== -1;
+  }
+
   function encodeFragment(handoff) {
     ["sourceFileName", "packageVersion"].forEach(function (name) {
       var text = handoff[name];
@@ -240,8 +280,9 @@
       sourceFileName: handoff.sourceFileName,
       packageVersion: handoff.packageVersion,
       period: handoff.period,
-      figures: handoff.figures,
     };
+    if (handoff.figures) sent.figures = handoff.figures;
+    else if (!ACTIVITIES[handoff.kind].fromBook) throw new Error("The handoff has no figures");
     if (handoff[SAMPLE_FIELD]) sent[SAMPLE_FIELD] = handoff[SAMPLE_FIELD];
     if (handoff.route) {
       if (!Object.values(ROUTES).includes(handoff.route)) throw new Error("Unknown handoff route " + handoff.route);
@@ -255,7 +296,7 @@
       if (PRODUCTS.indexOf(handoff.product) === -1) throw new Error("Unknown product " + handoff.product);
       sent.product = handoff.product;
     }
-    // The book rides along while it fits; the figures, the id and the product always do.
+    // The book rides along while it fits; any figures, the id and the product always do.
     if (handoff.bookDeflated) {
       var withBook = encodeBase64Url(JSON.stringify(Object.assign({}, sent, { bookDeflated: handoff.bookDeflated })));
       if (withBook.length <= MAX_ENCODED_LENGTH) return FRAGMENT_PREFIX + withBook;
@@ -291,6 +332,8 @@
     activitiesFor: activitiesFor,
     periodChoices: periodChoices,
     buildHandoff: buildHandoff,
+    bookHandoff: bookHandoff,
+    carriesBook: carriesBook,
     encodeFragment: encodeFragment,
     submitUrl: submitUrl,
     returnFromParams: returnFromParams,

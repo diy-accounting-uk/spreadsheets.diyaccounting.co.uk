@@ -768,7 +768,7 @@
     page: "ltd.html",
     stylesheet: "ltd.css",
     multiFile: true,
-    submitActivities: ["vat"],
+    submitActivities: ["vat", "micro-entity-accounts", "ct600"],
     vatQuickEntry: true,
     // The VAT returns view's quarters, the period choices for a VAT handoff.
     vatQuarterEnds: function (snap) {
@@ -865,6 +865,7 @@
         id: "accounts",
         label: "Accounts",
         sheets: "PubBalSht, PubP&L, PubNotes, Report",
+        files: ["micro-entity-accounts"],
         render: function (snap, state, helpers) {
           return global.DiyaGlLtdForms.renderAccounts(snap, state, helpers);
         },
@@ -873,6 +874,7 @@
         id: "corporation-tax",
         label: "Corporation tax",
         sheets: "CorporationTax",
+        files: ["ct600"],
         render: function (snap, state, helpers) {
           return global.DiyaGlLtdForms.renderComputation(snap, state, helpers);
         },
@@ -881,6 +883,7 @@
         id: "ct600",
         label: "CT600",
         sheets: "CT600",
+        files: ["ct600"],
         render: function (snap, state, helpers) {
           return global.DiyaGlLtdForms.renderCt600(snap, state, helpers);
         },

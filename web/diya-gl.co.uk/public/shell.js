@@ -159,7 +159,7 @@
   var els = {};
 
   document.addEventListener("DOMContentLoaded", init);
-  document.addEventListener("click", onFileVatReturnClick);
+  document.addEventListener("click", onFilingClick);
 
   // ============================== boot and mount ==============================
 
@@ -1547,6 +1547,7 @@
     bindReturnBand();
     bindWorkbookNote();
     applyDriftMarks(els.viewRoot);
+    if (window.DiyaGlSubmitHandoff) mountFilingSlots(view);
     window.DiyaGlFigureLines.enhance(els.viewRoot, view.id, SNAPSHOT, helpers);
     focusScrollingCards(els.viewRoot);
     bindViewInteractions(view);
@@ -6567,29 +6568,10 @@
       );
     },
     flatRateRefusal: flatRateRefusal,
-    // The "File this VAT return" action under a VAT quarter. Without a handoff it is a plain
-    // tagged link to Submit's VAT return page; the click handler in init opens the filing
-    // dialog with the quarter's period end when the book can file VAT.
-    fileVatReturn: function (periodEnd) {
-      if (isSample()) return '<p class="form-file-action">' + SAMPLE_NOT_FILED + "</p>";
-      var config = window.DIYA_GL_CLOUD_CONFIG || {};
-      var href = window.DiyaGlSubmitHandoff
-        ? window.DiyaGlSubmitHandoff.submitUrl(config.submitOrigin || "https://submit.diyaccounting.co.uk", "vat", "", {
-            medium: "book-vat",
-            campaign: active ? active.id : "book",
-          })
-        : "https://submit.diyaccounting.co.uk/hmrc/vat/submitVat.html";
-      return (
-        '<p class="form-file-action"><a class="btn btn-primary" href="' +
-        esc(href) +
-        '" data-submit-vat-period-end="' +
-        esc(periodEnd) +
-        '" target="_blank" rel="noopener">File this VAT return</a>' +
-        (canRecordFilings()
-          ? ' <button type="button" class="btn" data-mark-filed-period-end="' + esc(periodEnd) + '">Mark as filed</button>'
-          : "") +
-        "</p>"
-      );
+    // The "File this VAT return" action at the top and the bottom of a VAT quarter, or nothing for
+    // a quarter with no end date.
+    fileVatReturn: function (periodEnd, place) {
+      return periodEnd ? filingSlot("vat", place, periodEnd) : "";
     },
     section: function (heading, rowsHtml) {
       return '<div class="form-section"><h3>' + esc(heading) + "</h3>" + rowsHtml + "</div>";
@@ -7428,10 +7410,198 @@
       });
   }
 
-  function renderBookView() {
-    var current = currentBookAndLines();
+  // ============================== the filing buttons ==============================
+  // A view that shows a return has its File button at the top and at the bottom, for each kind of
+  // filing that the view's manifest names in files. Submit's answer (submit-filings.js) says which
+  // it takes, and can come after the view is drawn, so each button stands in a slot of its own that
+  // is drawn again without the view.
+
+  var PREVIEW_ONLY = "DIY Accounting Submit files this kind of return on its preview site only, so there is no button here.";
+
+  function filingSlot(kind, place, periodEnd) {
+    return (
+      '<div class="form-file-action" data-filing-slot="' +
+      esc(kind) +
+      '" data-filing-place="' +
+      place +
+      '"' +
+      (periodEnd ? ' data-filing-period-end="' + esc(periodEnd) + '"' : "") +
+      ">" +
+      filingSlotHtml(kind, place, periodEnd) +
+      "</div>"
+    );
+  }
+
+  // The words that stand in place of a button stand once, at the top.
+  function filingSlotHtml(kind, place, periodEnd) {
     var handoff = window.DiyaGlSubmitHandoff;
-    var kinds = current && handoff ? handoff.activitiesFor(active, current.book) : [];
+    if (!handoff) return "";
+    var isTop = place === "top";
+    if (isSample()) return isTop ? "<p>" + SAMPLE_NOT_FILED + "</p>" : "";
+    var isTaken = window.DiyaGlSubmitFilings.taken().kinds.indexOf(kind) !== -1;
+    if (kind === "vat") return vatFilingHtml(periodEnd, isTaken, !isTop);
+    if (isTaken) {
+      return (
+        '<button type="button" class="btn btn-primary" data-file-kind="' + kind + '">' + esc(handoff.ACTIVITIES[kind].button) + "</button>"
+      );
+    }
+    return isTop && handoff.ACTIVITIES[kind].onPreview ? "<p>" + PREVIEW_ONLY + "</p>" : "";
+  }
+
+  // The link is a plain tagged one to Submit's VAT return page; onFilingClick opens the filing
+  // dialog with the quarter's period end when the book can file VAT.
+  function vatFilingHtml(periodEnd, isTaken, marksFiled) {
+    var config = window.DIYA_GL_CLOUD_CONFIG || {};
+    var href = window.DiyaGlSubmitHandoff.submitUrl(config.submitOrigin || "https://submit.diyaccounting.co.uk", "vat", "", {
+      medium: "book-vat",
+      campaign: active ? active.id : "book",
+    });
+    return (
+      (isTaken
+        ? '<a class="btn btn-primary" href="' +
+          esc(href) +
+          '" data-submit-vat-period-end="' +
+          esc(periodEnd) +
+          '" target="_blank" rel="noopener">File this VAT return</a>'
+        : "") +
+      (marksFiled && canRecordFilings()
+        ? ' <button type="button" class="btn" data-mark-filed-period-end="' + esc(periodEnd) + '">Mark as filed</button>'
+        : "")
+    );
+  }
+
+  // The words for a kind that Submit files on preview only are the same for each such kind, so a
+  // view that names two says them once.
+  function mountFilingSlots(view) {
+    var kinds = view.files || [];
+    if (kinds.length) {
+      var heading = els.viewRoot.querySelector("h2");
+      var top = kinds.map(function (kind) {
+        return filingSlot(kind, "top");
+      });
+      var bottom = kinds.map(function (kind) {
+        return filingSlot(kind, "bottom");
+      });
+      if (heading) heading.insertAdjacentHTML("afterend", '<div class="view-filing">' + top.join("") + "</div>");
+      var sheets = els.viewRoot.querySelector(".view-sheets");
+      var end = '<div class="view-filing">' + bottom.join("") + "</div>";
+      if (sheets) sheets.insertAdjacentHTML("beforebegin", end);
+      else els.viewRoot.insertAdjacentHTML("beforeend", end);
+    }
+    askSubmitWhatItTakes();
+  }
+
+  // Asked where a view first has a place for the answer. A sample is filed nowhere.
+  function askSubmitWhatItTakes() {
+    if (isSample() || !els.viewRoot.querySelector("[data-filing-slot], .book-view")) return;
+    var before = window.DiyaGlSubmitFilings.taken();
+    window.DiyaGlSubmitFilings.ask().then(function (answer) {
+      if (answer === before) return;
+      Array.prototype.forEach.call(els.viewRoot.querySelectorAll("[data-filing-slot]"), function (slot) {
+        slot.innerHTML = filingSlotHtml(
+          slot.getAttribute("data-filing-slot"),
+          slot.getAttribute("data-filing-place"),
+          slot.getAttribute("data-filing-period-end"),
+        );
+      });
+      var place = document.getElementById("book-submit-place");
+      if (!place) return;
+      place.outerHTML = renderSubmitSection();
+      bindSubmitSection();
+    });
+  }
+
+  // Opens Submit's form for a filing that the form works out from the book itself. A book that is
+  // too long for the form's link is found by its id where Submit's pages are: in this browser under
+  // /accounting/. From diya-gl.co.uk it goes there first, to the same view.
+  function fileFromBook(kind, medium) {
+    var handoff = window.DiyaGlSubmitHandoff;
+    var origin = window.DIYA_GL_CLOUD_CONFIG.submitOrigin;
+    var current = currentBookAndLines();
+    return filingEngine()
+      .then(function (loaded) {
+        return withBookFields(
+          handoff.bookHandoff(kind, current.book, SNAPSHOT.period, {
+            sourceFileName: loadedSourceName || (active && active.title ? active.title + " book" : "DIYA-GL book"),
+            packageVersion: loaded.engine.PROVENANCE_DATA.engineVersion,
+          }),
+        );
+      })
+      .then(function (travelling) {
+        var fragment = handoff.encodeFragment(travelling);
+        if (!handoff.carriesBook(fragment) && savesToSubmit()) {
+          showToast("This book is too long for a link to the form. It opens on DIY Accounting Submit, where the same button files it.");
+          return saveToSubmit({ view: viewThatFiles(kind) });
+        }
+        window.open(handoff.submitUrl(origin, kind, fragment, { medium: medium, campaign: active.id }), "_blank", "noopener");
+        return true;
+      })
+      .catch(function (error) {
+        showToast("Could not open the form: " + (error && error.message ? error.message : error));
+      });
+  }
+
+  function viewThatFiles(kind) {
+    var open = viewById(state.view);
+    if (open && (open.files || []).indexOf(kind) !== -1) return open.id;
+    return active.views.filter(function (view) {
+      return (view.files || []).indexOf(kind) !== -1;
+    })[0].id;
+  }
+
+  function startFiling(kind, medium) {
+    if (window.DiyaGlSubmitHandoff.ACTIVITIES[kind].fromBook) fileFromBook(kind, medium);
+    else openSubmitDialog(currentBookAndLines(), { kind: kind, medium: medium });
+  }
+
+  function kindsToFile(book) {
+    var handoff = window.DiyaGlSubmitHandoff;
+    return handoff && book ? handoff.activitiesFor(active, book, window.DiyaGlSubmitFilings.taken().kinds) : [];
+  }
+
+  // The filings of the open book, or an empty place for Submit's answer to fill.
+  function renderSubmitSection() {
+    var kinds = kindsToFile(state.book);
+    var sample = isSample();
+    var section =
+      kinds.length || canRecordFilings()
+        ? '<section class="book-submit" aria-labelledby="book-submit-heading">' +
+          '<h3 id="book-submit-heading">' +
+          FILING_WORDS.heading +
+          "</h3>" +
+          (sample && kinds.length ? "<p>" + SAMPLE_NOT_FILED + "</p>" : "") +
+          (sample ? [] : kinds)
+            .map(function (kind) {
+              return (
+                '<p><button type="button" class="btn" data-submit-kind="' +
+                esc(kind) +
+                '">File with DIY Accounting Submit: ' +
+                esc(window.DiyaGlSubmitHandoff.ACTIVITIES[kind].label) +
+                "</button></p>"
+              );
+            })
+            .join("") +
+          (canRecordFilings() ? '<p><button type="button" class="btn" id="book-record-filing">Mark as filed</button></p>' : "") +
+          "</section>"
+        : "";
+    return '<div id="book-submit-place">' + section + "</div>";
+  }
+
+  function bindSubmitSection() {
+    Array.prototype.forEach.call(els.viewRoot.querySelectorAll("[data-submit-kind]"), function (button) {
+      button.addEventListener("click", function () {
+        startFiling(button.getAttribute("data-submit-kind"), "book-tab");
+      });
+    });
+    var recordFiling = document.getElementById("book-record-filing");
+    if (recordFiling) {
+      recordFiling.addEventListener("click", function () {
+        openRecordFilingDialog(null);
+      });
+    }
+  }
+
+  function renderBookView() {
     return (
       '<div class="book-view">' +
       "<h2>Filing and downloads</h2>" +
@@ -7455,26 +7625,7 @@
         .join("") +
       "</ul>" +
       "</section>" +
-      (kinds.length || canRecordFilings()
-        ? '<section class="book-submit" aria-labelledby="book-submit-heading">' +
-          '<h3 id="book-submit-heading">' +
-          FILING_WORDS.heading +
-          "</h3>" +
-          (kinds.length && isSample() ? "<p>" + SAMPLE_NOT_FILED + "</p>" : "") +
-          (isSample() ? [] : kinds)
-            .map(function (kind) {
-              return (
-                '<p><button type="button" class="btn" data-submit-kind="' +
-                esc(kind) +
-                '">File with DIY Accounting Submit: ' +
-                esc(handoff.ACTIVITIES[kind].label) +
-                "</button></p>"
-              );
-            })
-            .join("") +
-          (canRecordFilings() ? '<p><button type="button" class="btn" id="book-record-filing">Mark as filed</button></p>' : "") +
-          "</section>"
-        : "") +
+      renderSubmitSection() +
       '<section class="book-open" aria-labelledby="book-open-heading">' +
       '<h3 id="book-open-heading">Open another book</h3>' +
       renderStartChoices(4) +
@@ -7500,17 +7651,7 @@
         saveToSubmit({});
       });
     }
-    Array.prototype.forEach.call(els.viewRoot.querySelectorAll("[data-submit-kind]"), function (button) {
-      button.addEventListener("click", function () {
-        openSubmitDialog(current, { kind: button.getAttribute("data-submit-kind"), medium: "book-tab" });
-      });
-    });
-    var recordFiling = document.getElementById("book-record-filing");
-    if (recordFiling) {
-      recordFiling.addEventListener("click", function () {
-        openRecordFilingDialog(null);
-      });
-    }
+    bindSubmitSection();
     bindDonationLine();
     bindEmptyState();
     mountAccount();
@@ -8030,16 +8171,17 @@
     });
   }
 
-  // A "File this VAT return" link in a VAT view: a book that can file VAT opens the filing
-  // dialog with that quarter's period end; any other book follows the link to Submit.
-  function onFileVatReturnClick(event) {
+  // The filing buttons of a view. For a "File this VAT return" link a book that can file VAT opens
+  // the filing dialog with that quarter's period end; any other book follows the link to Submit.
+  function onFilingClick(event) {
+    var file = event.target.closest ? event.target.closest("[data-file-kind]") : null;
+    if (file) startFiling(file.getAttribute("data-file-kind"), "book-" + state.view);
     var mark = event.target.closest ? event.target.closest("[data-mark-filed-period-end]") : null;
     if (mark) openRecordFilingDialog(null, mark.getAttribute("data-mark-filed-period-end"));
     var link = event.target.closest ? event.target.closest("[data-submit-vat-period-end]") : null;
     if (!link) return;
     var current = currentBookAndLines();
-    if (!current || !window.DiyaGlSubmitHandoff || window.DiyaGlSubmitHandoff.activitiesFor(active, current.book).indexOf("vat") === -1)
-      return;
+    if (!current || kindsToFile(current.book).indexOf("vat") === -1) return;
     event.preventDefault();
     openSubmitDialog(current, { kind: "vat", periodEnd: link.getAttribute("data-submit-vat-period-end"), medium: "book-vat" });
   }

@@ -17,6 +17,7 @@ import fs from "node:fs";
 import path from "node:path";
 import JSZip from "jszip";
 import { startStaticServer } from "./serve.js";
+import { submitTakes } from "./submit-answer.js";
 import { openView as openTab } from "./diya-gl-views.js";
 
 const ROOT = process.cwd();
@@ -200,6 +201,7 @@ test.describe("DIYA-GL page — the six Ltd form views (LT-T8)", () => {
 
   test("the six form views render with no console error", async ({ page }) => {
     const errors = watchForErrors(page);
+    await submitTakes(page, "https://submit.diyaccounting.co.uk", ["vat", "micro-entity-accounts", "ct600"]);
     await openPackage(page);
     for (const viewId of ["accounts", "corporation-tax", "ct600", "vat-returns", "payroll", "company"]) {
       await openTab(page, viewId);

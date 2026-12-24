@@ -71,6 +71,7 @@ export default defineConfig({
         "**/diya-gl-account-book-id.browser.test.js",
         "**/diya-gl-receipt-link.browser.test.js",
         "**/diya-gl-app-width.browser.test.js",
+        "**/diya-gl-filing-buttons.browser.test.js",
         "**/diya-gl-two-copies.browser.test.js",
         "**/diya-gl-embedded.browser.test.js",
         "**/diya-gl-save-to-submit.browser.test.js",

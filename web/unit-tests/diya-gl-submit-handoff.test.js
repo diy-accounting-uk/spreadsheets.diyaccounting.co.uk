@@ -102,17 +102,19 @@ describe("submitUrl placement tags", () => {
 describe("activitiesFor", () => {
   const company = (registered) => ({ entityInformation: { "diya-gl:vatRegistered": registered } });
   it("offers VAT to a VAT registered company book only", () => {
-    expect(handoff.activitiesFor({ submitActivities: ["vat"] }, company(true))).toEqual(["vat"]);
-    expect(handoff.activitiesFor({ submitActivities: ["vat"] }, company(false))).toEqual([]);
+    expect(handoff.activitiesFor({ submitActivities: ["vat"] }, company(true), ["vat"])).toEqual(["vat"]);
+    expect(handoff.activitiesFor({ submitActivities: ["vat"] }, company(false), ["vat"])).toEqual([]);
   });
-  it("offers a self employed book the two Income Tax filings", () => {
-    expect(handoff.activitiesFor({ submitActivities: ["itsa-quarterly", "itsa-annual"] }, company(false))).toEqual([
+  it("offers a self employed book the Income Tax filings that Submit takes", () => {
+    const soleTrader = { submitActivities: ["itsa-quarterly", "itsa-annual"] };
+    expect(handoff.activitiesFor(soleTrader, company(false), ["vat", "itsa-quarterly", "itsa-annual"])).toEqual([
       "itsa-quarterly",
       "itsa-annual",
     ]);
+    expect(handoff.activitiesFor(soleTrader, company(false), ["vat"])).toEqual([]);
   });
   it("offers nothing for a manifest that names no activity", () => {
-    expect(handoff.activitiesFor({}, company(true))).toEqual([]);
+    expect(handoff.activitiesFor({}, company(true), ["vat"])).toEqual([]);
   });
 });
 

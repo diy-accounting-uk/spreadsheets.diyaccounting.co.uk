@@ -4242,6 +4242,29 @@ html.shows-cards #consent-banner {
   flex-wrap: wrap;
   gap: 0.5rem;
 }
+.form-file-action:empty,
+.view-filing:not(:has(.form-file-action > *)) {
+  display: none;
+}
+.form-file-action p {
+  margin: 0;
+}
+/* A view that shows a return has its File button under its heading and after its last card. */
+.view-filing {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  margin: 0 0 1rem;
+}
+.view-filing .form-file-action {
+  margin: 0;
+}
+.view-filing + .view-sheets {
+  margin-top: 0;
+}
+.view-filing .form-file-action:has(> p) ~ .form-file-action:has(> p) {
+  display: none;
+}
 
 /* A figure that opens its lines, and the panel it opens. */
 .figure-btn,

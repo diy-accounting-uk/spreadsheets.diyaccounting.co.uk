@@ -1895,7 +1895,7 @@
       { id: "bank", label: "Bank", sheets: "Bank, Cash Apr–Mar", render: renderBank, bind: bindBank },
       { id: "payroll", label: "Payroll", sheets: "Payslips, Payment, Wagesinterface", render: renderPayroll },
       { id: "profit-loss", label: "P&L", sheets: PL_SHEET, render: renderProfitLoss, bind: bindProfitLoss },
-      { id: "quarterly", label: "Quarterly", sheets: "VitalTax", render: renderQuarterly },
+      { id: "quarterly", label: "Quarterly", sheets: "VitalTax", files: ["itsa-quarterly"], render: renderQuarterly },
       { id: "forecast", label: "Forecast", sheets: "Profit Forecast", render: renderForecast },
       { id: "stock", label: "Stock", sheets: STOCK_SHEET, render: renderStock, bind: bindStock },
       { id: "ledgers", label: "Debtors and creditors", sheets: "Opening/Closing Debtors & Creditors", render: renderLedgers },
@@ -1904,6 +1904,7 @@
         id: "income-tax",
         label: "Income Tax",
         sheets: "Income Tax",
+        files: ["itsa-quarterly", "itsa-annual"],
         render: function (snap, state, helpers) {
           return global.DiyaGlSeForms.renderComputation(snap, state, helpers);
         },

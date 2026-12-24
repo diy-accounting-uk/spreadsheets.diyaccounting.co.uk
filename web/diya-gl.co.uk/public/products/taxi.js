@@ -1047,13 +1047,20 @@
     // The example books arrive with taxi.html; the bundle carries no Taxi
     // fixture yet, so the empty state offers a file and a new book only.
     examples: [],
+    submitActivities: ["itsa-quarterly", "itsa-annual"],
     views: [
       { id: "year", label: "Months and entries", sheets: "SalesApr–Mar, PurchasesApr–Mar", shared: "year" },
       { id: "profit-loss", label: "P&L", sheets: plSheetOf, render: viaModule("Views", "renderProfitLoss") },
       { id: "fixed-assets", label: "Vehicles", sheets: FIXED_ASSETS_SHEET, render: viaModule("Views", "renderVehicles") },
-      { id: "tax-computation", label: "Tax", sheets: taxSheetOf, render: headed("Tax", viaModule("Views", "renderComputation")) },
+      {
+        id: "tax-computation",
+        label: "Tax",
+        sheets: taxSheetOf,
+        files: ["itsa-quarterly", "itsa-annual"],
+        render: headed("Tax", viaModule("Views", "renderComputation")),
+      },
       { id: "sa103s", label: "SA103S", sheets: "SE Short", render: headed("SA103S", viaModule("Forms", "renderSa103s")) },
-      { id: "quarterly", label: "Quarterly", sheets: "VitalTax", render: viaModule("Views", "renderQuarterly") },
+      { id: "quarterly", label: "Quarterly", sheets: "VitalTax", files: ["itsa-quarterly"], render: viaModule("Views", "renderQuarterly") },
       { id: "forecast", label: "Forecast", sheets: forecastSheetOf, render: viaModule("Views", "renderForecast") },
       {
         id: "business-details",
