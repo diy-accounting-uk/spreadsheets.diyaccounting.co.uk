@@ -111,18 +111,18 @@ export function standardQuarterBoundaries(startYear) {
   ];
 }
 
-// The calendar election's exact dates are understood but not confirmed
-// against a live filing (no spec in this repository states them). Isolated
-// here so a confirmed change is a one-line edit. They only affect the dates
-// reported back to the caller -- the calendar quarters are computed as three
-// whole P&L month columns regardless of the exact day either boundary falls
-// on, so a correction here changes no figure.
+// The first tax year whose calendar quarters open on 1 April. HMRC's service
+// guide has the first one of 2025-26 open on 6 April, for the businesses that
+// took part from April 2025; the days before it still count in it.
+const FIRST_YEAR_FROM_1_APRIL = 2026;
+
+// HMRC's calendar quarterly periods: whole months, to 31 March.
 export function calendarQuarterBoundaries(startYear) {
   return [
-    { start: isoDate(startYear, 4, 6), end: isoDate(startYear, 6, 30) },
+    { start: isoDate(startYear, 4, startYear >= FIRST_YEAR_FROM_1_APRIL ? 1 : 6), end: isoDate(startYear, 6, 30) },
     { start: isoDate(startYear, 7, 1), end: isoDate(startYear, 9, 30) },
     { start: isoDate(startYear, 10, 1), end: isoDate(startYear, 12, 31) },
-    { start: isoDate(startYear + 1, 1, 1), end: isoDate(startYear + 1, 4, 5) },
+    { start: isoDate(startYear + 1, 1, 1), end: isoDate(startYear + 1, 3, 31) },
   ];
 }
 
