@@ -177,13 +177,13 @@ describe("key figures read off the trial balance's accounts", () => {
   const figures = keyFigures(precision.book, precision.lines);
 
   it("takes turnover from the turnover accounts and cost of sales from the cost of sales accounts", () => {
-    expect(figures.turnover).toBe(341283.33);
+    expect(figures.turnover).toBe(341700);
     expect(figures.costOfSales).toBe(14786.67);
-    expect(figures.grossProfit).toBe(326496.67);
+    expect(figures.grossProfit).toBe(326913.33);
   });
 
   it("works the gross margin as gross profit over turnover", () => {
-    expect(figures.grossMargin).toBeCloseTo((341283.3329 - 14786.6667) / 341283.3329, 4);
+    expect(figures.grossMargin).toBeCloseTo((341700 - 14786.6667) / 341700, 4);
     expect(figures.grossMargin).toBe(0.9567);
   });
 
@@ -191,8 +191,8 @@ describe("key figures read off the trial balance's accounts", () => {
     const hand =
       300 -
       12500 +
-      4166.6667 +
-      666.6667 +
+      5000 +
+      800 +
       12000 +
       1200 +
       800 +
@@ -203,13 +203,13 @@ describe("key figures read off the trial balance's accounts", () => {
       1635 +
       291.6667 +
       1550.0004 +
-      6331.875 +
+      6434.25 +
       1800 +
       600 +
       3800 +
-      416.6667 +
-      2500 +
-      625 +
+      500 +
+      3000 +
+      750 +
       3935 +
       6600 -
       6600 +

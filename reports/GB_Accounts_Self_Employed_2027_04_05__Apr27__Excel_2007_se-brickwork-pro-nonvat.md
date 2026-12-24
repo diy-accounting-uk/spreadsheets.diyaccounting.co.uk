@@ -70,7 +70,7 @@ Trade: Bricklaying, plastering and general building
 | SA103S: total expenses = cost of sales + admin expenses less depreciation | 58990 | 58990 | 0 | PASS |
 | SA103S: net profit = turnover + other business income - total expenses | 16010 | 16010 | 0 | PASS |
 | SA103S: net loss = total expenses - turnover - other business income | 0 | 0 | 0 | PASS |
-| SA103S: Profit for tax (D106) less the SE Full-only boxes 52, 52.1, 53, 53.1, 54 and 62 plus box 71 = Income Tax E5 | 4010 | 4010 | 0 | PASS |
+| SA103S: Profit for tax (D106) less the SE Full-only boxes 52, 52.1, 53, 53.1, 54 and 62 plus boxes 68 and 71 = Income Tax E5 | 4010 | 4010 | 0 | PASS |
 | SA103S: Capital allowances (AIA/FYA) = Schedule Q1 | 12000 | 12000 | 0 | PASS |
 | Forecast: months of actual trade = P&L months with turnover | 12 | 12 | 0 | PASS |
 | Forecast: turnover = P&L turnover | 75000 | 75000 | 0 | PASS |
@@ -113,11 +113,15 @@ Trade: Bricklaying, plastering and general building
 | VitalTax other income (rows 8, 11 and 38 folded together) treats Investment Grants as ordinary other income, while SA103F reports them apart at box 75 (O204) rather than box 16 (O55) | 0 | 0 | 0 | PASS |
 | SA103F box 57 total capital allowances (O154) = boxes 49 to 56 | 12000 | 12000 | 0 | PASS |
 | SA103F box 47 net profit (D129) = boxes 15 and 16 less box 31 | 14330 | 14330 | 0 | PASS |
+| SA103F box 48 net loss (O129) = box 31 less boxes 15 and 16 | 0 | 0 | 0 | PASS |
 | SA103F box 61 total additions to net profit (D174) = boxes 46, 59 and 60 | 1680 | 1680 | 0 | PASS |
 | SA103F box 63 total deductions from net profit (O169) = boxes 57 and 62 | 12000 | 12000 | 0 | PASS |
 | SA103F box 64 net business profit for tax purposes (O174) = box 47 or box 48, plus box 61, less box 63 | 4010 | 4010 | 0 | PASS |
-| SA103F box 73 adjusted profit (O194) = box 64 less box 65 plus boxes 68 and 71, floored at nil | 4010 | 4010 | 0 | PASS |
-| SA103F box 77 adjusted loss (D219) = box 65 less box 64, 68 and 71, floored at nil | 0 | 0 | 0 | PASS |
+| SA103F box 65 net business loss for tax purposes (O179) = box 48 or box 47, plus box 63, less box 61 | 0 | 0 | 0 | PASS |
+| SA103F box 73 adjusted profit (O194) = box 64 less box 65 plus box 68, floored at nil, plus box 71 | 4010 | 4010 | 0 | PASS |
+| SA103F box 77 adjusted loss (D219) = box 65 less boxes 64 and 68, floored at nil | 0 | 0 | 0 | PASS |
+| SA103F box 74 loss brought forward set against this year (O199) = the losses the book states, up to box 73 | 0 | 0 | 0 | PASS |
+| SA103F box 80 loss to carry forward (O224) = box 77 plus the losses brought forward that box 74 does not use | 0 | 0 | 0 | PASS |
 | SA103F box 76 total taxable profits (O210) = box 73 less box 74 plus box 75 | 4010 | 4010 | 0 | PASS |
 | Business Details!D59 overlap profit brought forward = the fixture's own figure | 0 | 0 | 0 | PASS |
 | Business Details!O59 transition profit not yet treated as arising = the fixture's own figure | 0 | 0 | 0 | PASS |
@@ -150,24 +154,23 @@ Trade: Bricklaying, plastering and general building
 | SA103F box 57 total capital allowances (O154) less the schedule-fed boxes 49, 50, 51, 53, 53.1, 55 and 56 = the allowances the book states (boxes 52, 52.1 and 54) | 0 | 0 | 0 | PASS |
 | SA103F box 63 total deductions from net profit (O169) less box 57 = the box 62 figure the book states | 0 | 0 | 0 | PASS |
 | SA103F box 61 total additions to net profit (D174) less boxes 46 and 59 = the box 60 figure the book states | 0 | 0 | 0 | PASS |
-| SA103F box 73 adjusted profit (O194) = box 64 less box 65 plus boxes 68 and 71 the book states, floored at nil | 4010 | 4010 | 0 | PASS |
-| SA103F box 77 adjusted loss (D219) = box 65 less box 64, 68 and 71 the book states, floored at nil | 0 | 0 | 0 | PASS |
+| SA103F box 73 adjusted profit (O194) = box 64 less box 65 plus the box 68 the book states, floored at nil, plus the box 71 it states | 4010 | 4010 | 0 | PASS |
+| SA103F box 77 adjusted loss (D219) = box 65 less box 64 and the box 68 the book states, floored at nil | 0 | 0 | 0 | PASS |
+| SA103S box 29 loss brought forward set against this year (O94) = the losses the book states, up to box 28 | 0 | 0 | 0 | PASS |
 | SA103F box 64 net business profit for tax purposes: full return (O174) = short return (D99) less the SE Full-only boxes 52, 52.1, 53, 53.1, 54 and 62 | 4010 | 4010 | 0 | PASS |
-| SA103F box 76 total taxable profits: full return (O210) = short return (D106) less the SE Full-only boxes 52, 52.1, 53, 53.1, 54 and 62 plus box 71, with each return's own loss set-off | 4010 | 4010 | 0 | PASS |
+| SA103F box 65 net business loss for tax purposes: full return (O179) = short return (O106) plus the SE Full-only boxes 52, 52.1, 53, 53.1, 54 and 62 | 0 | 0 | 0 | PASS |
+| SA103F box 76 total taxable profits: full return (O210) = short return (D106) less the SE Full-only boxes 52, 52.1, 53, 53.1, 54 and 62 plus boxes 68 and 71, with each return's own loss set-off | 4010 | 4010 | 0 | PASS |
 | SA103S box 28 net business profit for tax purposes (D99) leaves out the allowances and box 62 adjustment the trader states on SE Full alone | 4010 | 4010 | 0 | PASS |
 | SA103F box 15 turnover: full return (D55) = short return (D38) | 75000 | 75000 | 0 | PASS |
 | SA103F box 16 other business income: full return (O55) = short return (O38) | 0 | 0 | 0 | PASS |
-| SA103F box 48 net loss: full return (O129) = short return (O71) | 0 | 0 | 0 | PASS |
 | SA103F box 49 annual investment allowance: full return (D139) = short return (D80) | 12000 | 12000 | 0 | PASS |
 | SA103F box 55 100% and other enhanced capital allowances: full return (O144) = short return (D85) | 0 | 0 | 0 | PASS |
 | SA103F box 59 balancing charge: full return (O160) = short return (O85) | 0 | 0 | 0 | PASS |
 | SA103F box 60 goods and services for own use: full return (D169) = short return (D94) | 0 | 0 | 0 | PASS |
-| SA103F box 65 net business loss for tax purposes: full return (O179) = short return (O106) | 0 | 0 | 0 | PASS |
-| SA103F box 74 loss brought forward set against this year: full return (O199) = short return (O94) | 0 | 0 | 0 | PASS |
 | SA103F box 75 other business income: full return (O204) = short return (O99) | 0 | 0 | 0 | PASS |
 | SA103F box 81 contractor deductions taken off: full return (D231) = short return (O124) | 200 | 200 | 0 | PASS |
 | SA103F box 31 total expenses (D122) = the short return's total expenses with box 46 disallowable depreciation added back | 60670 | 60670 | 0 | PASS |
-| SA103F box 47 net profit (D129) = the short return's net profit less box 46 disallowable depreciation | 14330 | 14330 | 0 | PASS |
+| SA103F box 47 net profit less box 48 net loss (D129, O129) = the short return's own, less box 46 disallowable depreciation | 14330 | 14330 | 0 | PASS |
 | SA103F box 57 total capital allowances (O154) = the short return's allowance boxes 23, 24 and 25 plus the SE Full-only boxes 52, 52.1, 53, 53.1 and 54 | 12000 | 12000 | 0 | PASS |
 | SA103S box 25 other capital allowances (O80) leaves out the allowances the trader states or claims on SE Full alone (boxes 52, 52.1, 53, 53.1 and 54) | 0 | 0 | 0 | PASS |
 | SA103F: the period the return covers starts on the Admin tax year start (Q2 = B4) | 46118 | 46118 | 0 | PASS |
@@ -709,6 +712,7 @@ Trade: Bricklaying, plastering and general building
 | Vatinterface G8: quarter output VAT = its three period rows | 0 | 0 | 0 | PASS |
 | Vatinterface I8: quarter purchases net = its three period rows | 12630 | 12630 | 0 | PASS |
 | Vatinterface K8: quarter input VAT = its three period rows | 0 | 0 | 0 | PASS |
+| Vatinterface O8: quarter capital goods = its three period rows | 0 | 0 | 0 | PASS |
 | VAT Q1: box 1 (G9) = Vatinterface quarter VAT due (G8) | 0 | 0 | 0 | PASS |
 | VAT Q1: box 4 (G15) = Vatinterface quarter VAT reclaimed (K8) | 0 | 0 | 0 | PASS |
 | VAT Q1: box 7 (G23) = Vatinterface quarter purchases net (I8) | 12630 | 12630 | 0 | PASS |
@@ -719,6 +723,7 @@ Trade: Bricklaying, plastering and general building
 | Vatinterface G11: quarter output VAT = its three period rows | 0 | 0 | 0 | PASS |
 | Vatinterface I11: quarter purchases net = its three period rows | 21880 | 21880 | 0 | PASS |
 | Vatinterface K11: quarter input VAT = its three period rows | 0 | 0 | 0 | PASS |
+| Vatinterface O11: quarter capital goods = its three period rows | 0 | 0 | 0 | PASS |
 | VAT Q2: box 1 (G9) = Vatinterface quarter VAT due (G11) | 0 | 0 | 0 | PASS |
 | VAT Q2: box 4 (G15) = Vatinterface quarter VAT reclaimed (K11) | 0 | 0 | 0 | PASS |
 | VAT Q2: box 7 (G23) = Vatinterface quarter purchases net (I11) | 21880 | 21880 | 0 | PASS |
@@ -729,6 +734,7 @@ Trade: Bricklaying, plastering and general building
 | Vatinterface G14: quarter output VAT = its three period rows | 0 | 0 | 0 | PASS |
 | Vatinterface I14: quarter purchases net = its three period rows | 9530 | 9530 | 0 | PASS |
 | Vatinterface K14: quarter input VAT = its three period rows | 0 | 0 | 0 | PASS |
+| Vatinterface O14: quarter capital goods = its three period rows | 0 | 0 | 0 | PASS |
 | VAT Q3: box 1 (G9) = Vatinterface quarter VAT due (G14) | 0 | 0 | 0 | PASS |
 | VAT Q3: box 4 (G15) = Vatinterface quarter VAT reclaimed (K14) | 0 | 0 | 0 | PASS |
 | VAT Q3: box 7 (G23) = Vatinterface quarter purchases net (I14) | 9530 | 9530 | 0 | PASS |
@@ -739,6 +745,7 @@ Trade: Bricklaying, plastering and general building
 | Vatinterface G17: quarter output VAT = its three period rows | 0 | 0 | 0 | PASS |
 | Vatinterface I17: quarter purchases net = its three period rows | 8930 | 8930 | 0 | PASS |
 | Vatinterface K17: quarter input VAT = its three period rows | 0 | 0 | 0 | PASS |
+| Vatinterface O17: quarter capital goods = its three period rows | 0 | 0 | 0 | PASS |
 | VAT Q4: box 1 (G9) = Vatinterface quarter VAT due (G17) | 0 | 0 | 0 | PASS |
 | VAT Q4: box 4 (G15) = Vatinterface quarter VAT reclaimed (K17) | 0 | 0 | 0 | PASS |
 | VAT Q4: box 7 (G23) = Vatinterface quarter purchases net (I17) | 8930 | 8930 | 0 | PASS |
@@ -749,6 +756,7 @@ Trade: Bricklaying, plastering and general building
 | Vatinterface G20: quarter output VAT = its three period rows | 0 | 0 | 0 | PASS |
 | Vatinterface I20: quarter purchases net = its three period rows | 0 | 0 | 0 | PASS |
 | Vatinterface K20: quarter input VAT = its three period rows | 0 | 0 | 0 | PASS |
+| Vatinterface O20: quarter capital goods = its three period rows | 0 | 0 | 0 | PASS |
 | VAT Q5: box 1 (G9) = Vatinterface quarter VAT due (G20) | 0 | 0 | 0 | PASS |
 | VAT Q5: box 4 (G15) = Vatinterface quarter VAT reclaimed (K20) | 0 | 0 | 0 | PASS |
 | VAT Q5: box 7 (G23) = Vatinterface quarter purchases net (I20) | 0 | 0 | 0 | PASS |
@@ -873,9 +881,10 @@ Trade: Bricklaying, plastering and general building
 | Less the full return's own Freeport and Investment Zone Structures and Buildings Allowance (box 53.1) | SE Full!D160 | 0 |
 | Less the full return's own electric charge-point allowance (box 54) | SE Full!O139 | 0 |
 | Less the full return's own box 62 adjustment | SE Full!D179 | 0 |
+| Add the full return's own box 68 adjustment where the accounting period was not 12 months long | SE Full!D197 | 0 |
 | Add the full return's own box 71 adjustment for change of accounting practice | SE Full!D210 | 0 |
-| Add back the year's loss, carried forward rather than reducing tax below nil | SE Full!O179 | 0 |
-| Less loss brought forward (box 29) | SE Short!O94 | 0 |
+| Add back the year's loss, carried forward rather than reducing tax below nil | SE Full!D219 | 0 |
+| Less loss brought forward (box 74) | SE Full!O199 | 0 |
 | Add grants as other business income (box 30) | SE Short!O99 | 0 |
 | **Tax profit the bridge computes** | | **4,010** |
 | Tax profit the sheet carries | Income Tax!E5 | 4,010 |

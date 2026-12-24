@@ -182,7 +182,8 @@ describe("the figures a book hands over", () => {
     const sent = decodeFragment(handoff.encodeFragment(built));
     expect(Object.keys(sent).sort()).toEqual(["figures", "kind", "packageVersion", "period", "sourceFileName"]);
     handoff.VAT_BOX_IDS.forEach((id) => expect(sent.figures[id]).toBe(derived.hmrc[id]));
-    expect(sent.figures.vatReclaimedCurrPeriod).not.toBe(derived.workbookBoxes.box4);
+    // An outside the scope purchase is in the workbook's box 7 and in no box of the return.
+    expect(sent.figures.totalValuePurchasesExVAT).not.toBe(derived.workbookBoxes.box7);
   });
 
   it("VAT: a quarter that runs outside the book's year says which sales and purchases are not in its figures", async () => {

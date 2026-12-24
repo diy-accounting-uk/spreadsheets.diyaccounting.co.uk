@@ -187,6 +187,18 @@ describe("a VAT return", () => {
   });
 });
 
+describe("a workbook written from a book with a line outside its year", () => {
+  it("does not hold the line, and the answer names it", async () => {
+    const book = bookOf("bst");
+    const lines = [line("sales", "2025-05-01", "4000", 10000), line("sales", "2024-08-01", "4000", 300)];
+    const { workbook, filename, leftOut } = await saveWorkbook(book, lines);
+    expect(leftOut.map(({ date, amount }) => [date, amount])).toEqual([["2024-08-01", 300]]);
+    const read = await readBookSource(workbook, filename, { products: PRODUCTS });
+    expect(read.lines.map(({ postingDate, amount }) => [postingDate, amount])).toEqual([["2025-05-01", 10000]]);
+    expect(await saveWorkbook(book, lines.slice(0, 1))).not.toHaveProperty("leftOut");
+  });
+});
+
 describe("a workbook whose tab holds a line of another year", () => {
   it("reads back at the workbook's own turnover, with the line as a warning", async () => {
     const book = bookOf("bst");

@@ -70,7 +70,7 @@ describe("the compliance check pack: each VAT return box to its accounts, entrie
     expect(boxes.box4.agrees).toBe(true);
     expect(boxes.box3).toEqual({ figure: 16920, from: "box1 + box2" });
     expect(boxes.box5).toEqual({ figure: 11208.17, from: "box3 - box4" });
-    expect(compliance.vat.returns[0].workbookBoxes.box4).toBe(5783.88);
+    expect(compliance.vat.returns[0].workbookBoxes.box4).toBe(5711.83);
     for (const box of ["box6", "box7"]) expect(boxes[box].agrees).toBe(true);
   });
 
@@ -126,33 +126,32 @@ describe("the compliance check pack: each VAT return box to its accounts, entrie
 describe("the compliance check pack: each CT600 figure to the working sheet, accounts and entries", () => {
   it("gives each CT600 box the return carries, with its figure and the entries behind it", () => {
     const box440 = compliance.ct600.boxes.find((box) => box.label.startsWith("Box 440"));
-    expect(box440.figure).toBe(29488.49);
+    expect(box440.figure).toBe(29263.56);
     expect(box440.entries).toBeGreaterThan(0);
     const box335 = compliance.ct600.boxes.find((box) => box.label.startsWith("Box 335"));
-    expect(penny(box335.figure)).toBe(penny(123455.391666667));
+    expect(penny(box335.figure)).toBe(penny(122594.683333333));
   });
 
   it("builds the profit chargeable from the working sheet's rows, which close to box 335", () => {
     const row = (label) => compliance.ct600.bridge.find((one) => one.label === label).figure;
-    expect(row("Profit Chargeable to CT")).toBeCloseTo(123455.3917, 3);
+    expect(row("Profit Chargeable to CT")).toBeCloseTo(122594.6833, 3);
     expect(row("Profit after capital allowances") + row("Add: gross bank interest") - row("Less: losses brought forward")).toBeCloseTo(
       row("Profit Chargeable to CT"),
       2,
     );
   });
 
-  it("traces the turnover to the sales accounts, and shows the report netting VAT off a grant that carries none", () => {
+  it("traces the turnover to the sales accounts, with a grant that carries no VAT counted whole", () => {
     const { turnover } = compliance.ct600;
-    expect(penny(turnover.figure)).toBe(penny(341283.333333333));
+    expect(penny(turnover.figure)).toBe(penny(341700));
     expect(turnover.accounts.map((account) => account.account).sort()).toEqual(["4000", "4001", "4002", "4003", "4004"]);
     expect(turnover.accounts.find((account) => account.account === "4000").net).toBe(311600);
     const grant = lines.find((line) => line.entryNumber === "TXN-0252");
     expect([grant.accountMainID, grant.taxCode, grant.amount]).toEqual(["4004", "NA", 2500]);
     expect(turnover.accounts.find((account) => account.account === "4004").net).toBe(2500);
     expect(turnover.accountsNet).toBe(341700);
-    expect(turnover.difference).toBe(-416.67);
-    expect(penny(-grant.amount / 6)).toBe(penny(turnover.difference));
-    expect(turnover.agrees).toBe(false);
+    expect(turnover.difference).toBe(0);
+    expect(turnover.agrees).toBe(true);
   });
 });
 
@@ -275,7 +274,7 @@ describe("the lender, insurer and due diligence packs", () => {
 
   it("insurer: the turnover, the wage roll from the payroll lines, and the asset values", () => {
     const pack = insurerPack(book, lines, context);
-    expect(penny(pack.turnover)).toBe(penny(341283.333333333));
+    expect(penny(pack.turnover)).toBe(penny(341700));
     const payroll = lines.filter((line) => line.sourceJournalID === "payroll");
     expect(pack.wageRoll.gross).toBe(sumPence(payroll, "amount") / 100);
     expect(pack.wageRoll.people).toBe(new Set(payroll.map((line) => line.detailComment)).size);

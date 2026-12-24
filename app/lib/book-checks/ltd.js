@@ -16,6 +16,7 @@
 import { changeLinePostingDate } from "../diya-gl-edits.js";
 import { LTD_PURCHASE_CODE_MAP, LTD_SALES_CODE_MAP, isOpeningBalanceLine, isStraddlingLine, lineVatRate } from "../scenario-extractor.js";
 import { isPosted } from "../posting-status.js";
+import { isReadFromWorkbook } from "../year-lines.js";
 import { longTermDebtorsClosing } from "../diya-gl-roll-forward.js";
 import { BANK_ACCOUNT_FILES, BANK_TRANSFER_CODES, ltdBankPlacement } from "../ltd-layout.js";
 import { LTD_FILING_WARNINGS } from "./ltd-filings.js";
@@ -200,7 +201,8 @@ export const LTD_CHECK_SPECS = [
         ctx.period.start +
         " to " +
         ctx.period.end +
-        " belongs to this book only as part of a VAT quarter that straddles the year end. Without a VAT period end it is not a straddling entry: no month lists it, and the year's totals still count it."
+        " belongs to this book only as part of a VAT quarter that straddles the year end. Without a VAT period end it is not a straddling entry: no month lists it, and " +
+        (isReadFromWorkbook(ctx.book) ? "the workbook counts it in the month of its tab." : "the figures of the year leave it out.")
       );
     },
     buildHelper: function (ctx, offenders) {

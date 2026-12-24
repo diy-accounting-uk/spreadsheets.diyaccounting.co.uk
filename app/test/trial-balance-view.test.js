@@ -141,15 +141,22 @@ describe.each(EXAMPLES)("the trial balance report of %s", (example) => {
 });
 
 describe("the trial balance answered to the penny", () => {
-  const { book, lines, taxData } = loaded("precision-code-ltd/full");
+  const { book, lines: exactLines, taxData } = loaded("precision-code-ltd/full");
 
   it("answers the June 2025 balance on the current account as 7524.80", () => {
-    const report = trialBalanceReport(book, lines, taxData, { period: "month", month: "2025-06", account: "1200" });
+    const report = trialBalanceReport(book, exactLines, taxData, { period: "month", month: "2025-06", account: "1200" });
     expect(report.accounts.find((row) => row.account === "1200")).toMatchObject({ debit: 7524.8, credit: 0 });
     expect(report.accountLines.totals).toEqual({ debit: 35200, credit: 27675.2 });
   });
 
   it("rounds a balance that falls between pennies half away from zero, and keeps the engine's figure exact", () => {
+    // 38.25 at the standard rate is 31.875 net of VAT.
+    const purchase = {
+      ...loaded("precision-code-ltd/full").lines.find((line) => line.accountMainID === "5601"),
+      taxCode: "S",
+      taxRate: 0.2,
+    };
+    const lines = [...exactLines, { ...purchase, entryNumber: "TXN-9001", amount: 38.25 }];
     const { from, to } = trialBalanceRange(book, { period: "year" });
     const exact = trialBalance(book, lines, { from, to, yearEndPostings: yearEndPostings(book, lines, taxData) });
     const halfPenny = exact.accounts.flatMap((row) =>

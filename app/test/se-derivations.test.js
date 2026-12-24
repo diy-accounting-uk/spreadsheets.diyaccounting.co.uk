@@ -17,7 +17,7 @@ import { parse as parseTOML } from "smol-toml";
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
 import { loadScenario, parseDate } from "../lib/scenario-loader.js";
 import { shiftMonths } from "../lib/period-shift.js";
-import { splitVat } from "../lib/tax/vat.js";
+import { netOfRow } from "./helpers/se-fixture-figures.js";
 import { calculateSeCells } from "../lib/calculators/se.js";
 import { buildSelfEmploymentQuarterlyUpdates, buildSelfEmploymentAnnualSubmission, setPath } from "../lib/calculators/se-derivations.js";
 import { parseReport, value } from "../lib/report-indicators.js";
@@ -247,7 +247,7 @@ describe("buildSelfEmploymentQuarterlyUpdates — wages and bank-sourced fields 
       for (const entry of entries) if (inQ1(entry.date)) expected += (entry.grossPay || 0) + (entry.employerNI || 0);
     }
     for (const transactions of Object.values(scenario.purchases || {})) {
-      for (const tx of transactions) if (tx.code === "w" && inQ1(tx.date)) expected += splitVat(tx.amount, 0.2).net;
+      for (const tx of transactions) if (tx.code === "w" && inQ1(tx.date)) expected += netOfRow(tx, 0.2);
     }
     expect(quarterly.periods[0].periodExpenses.wagesAndStaffCosts).toBeCloseTo(round2(expected), 2);
   });
@@ -291,7 +291,7 @@ describe("buildSelfEmploymentQuarterlyUpdates — turnover follows box 15, not V
         // Q1's lower edge is unbounded (the first quarter starts at the
         // accounting period start, not a literal 6 April), so only the
         // upper edge is checked here.
-        if (iso <= PINNED_CALENDAR_QUARTERS[0].end) expected += splitVat(tx.amount, 0.2).net;
+        if (iso <= PINNED_CALENDAR_QUARTERS[0].end) expected += netOfRow(tx, 0.2);
       }
     }
     expect(quarterly.periods[0].periodIncome.turnover).toBeCloseTo(round2(expected), 2);
@@ -302,7 +302,7 @@ describe("buildSelfEmploymentQuarterlyUpdates — turnover follows box 15, not V
     const codeDNet = Object.values(scenario.sales || {})
       .flat()
       .filter((tx) => tx.code === "d")
-      .reduce((total, tx) => total + splitVat(tx.amount, 0.2).net, 0);
+      .reduce((total, tx) => total + netOfRow(tx, 0.2), 0);
     expect(round2(codeDNet)).toBeCloseTo(3700, 2);
     const annualTurnover = quarterly.periods.reduce((total, p) => total + p.periodIncome.turnover, 0);
     expect(round2(annualTurnover)).toBeCloseTo(339200, 2);
@@ -317,7 +317,7 @@ describe("buildSelfEmploymentQuarterlyUpdates — a book kept in its own tax yea
     for (const transactions of Object.values(scenario.sales || {})) {
       for (const tx of transactions) {
         if (!["a", "b", "c", "d"].includes(tx.code)) continue;
-        if (dateIso(tx.date) <= ownYearQ1End) expected += splitVat(tx.amount, 0.2).net;
+        if (dateIso(tx.date) <= ownYearQ1End) expected += netOfRow(tx, 0.2);
       }
     }
     expect(quarterly.taxYear).toBe("2025-26");
@@ -409,7 +409,7 @@ describe("buildSelfEmploymentQuarterlyUpdates — the part of each expense that 
     const entertainment = Object.values(scenario.purchases)
       .flat()
       .filter((tx) => tx.code === "e")
-      .reduce((total, tx) => total + splitVat(tx.amount, 0.2).net, 0);
+      .reduce((total, tx) => total + netOfRow(tx, 0.2), 0);
     expect(entertainment).toBeGreaterThan(0);
     expect(yearOf({ periods }, "advertisingCosts")).toBeCloseTo(round2(entertainment), 2);
     expect(Object.keys(periods[0].periodDisallowableExpenses).sort()).toEqual(["advertisingCostsDisallowable", "depreciationDisallowable"]);
@@ -553,13 +553,13 @@ describe("buildSelfEmploymentAnnualSubmission — allowances against the schedul
 });
 
 describe("buildSelfEmploymentAnnualSubmission — grants reach the annual submission, not the quarterly other-income field", () => {
-  it("se-scenario-advanced: outstandingBusinessIncome equals the account 4004 sales net of VAT, and periodIncome.other is nil throughout", () => {
+  it("se-scenario-advanced: outstandingBusinessIncome equals the account 4004 sales, which carry no VAT, and periodIncome.other is nil throughout", () => {
     const { annual, quarterly, scenario } = derive("se-scenario-advanced", TAX_PINNED);
     const grantsNet = Object.values(scenario.sales || {})
       .flat()
       .filter((tx) => tx.code === "g")
-      .reduce((total, tx) => total + splitVat(tx.amount, 0.2).net, 0);
-    expect(round2(grantsNet)).toBeCloseTo(2083.33, 2);
+      .reduce((total, tx) => total + netOfRow(tx, 0.2), 0);
+    expect(round2(grantsNet)).toBeCloseTo(2500, 2);
     expect(annual.adjustments.outstandingBusinessIncome).toBeCloseTo(round2(grantsNet), 2);
     for (const period of quarterly.periods) expect(period.periodIncome.other).toBe(0);
   });

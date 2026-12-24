@@ -341,7 +341,7 @@ describe("book-currency-not-gbp", () => {
 });
 
 describe("book-ltd-vat-code-not-applied", () => {
-  it("warns on a purchase coded outside the scope and on a sale carrying another rate", () => {
+  it("warns on a purchase coded outside the scope, and passes a sale carrying another rate", () => {
     const fixture = fresh();
     const purchase = fixture.lines.find((l) => l.sourceJournalID === "purchases");
     const sale = aSalesLine(fixture);
@@ -349,7 +349,7 @@ describe("book-ltd-vat-code-not-applied", () => {
     purchase.taxRate = 0;
     sale.taxRate = 0.05;
     const after = assertOnlyThisWarningWarns(fixture, "book-ltd-vat-code-not-applied");
-    expect(offendersOf(after, "book-ltd-vat-code-not-applied")).toEqual([purchase.entryNumber, sale.entryNumber].sort());
+    expect(offendersOf(after, "book-ltd-vat-code-not-applied")).toEqual([purchase.entryNumber]);
   });
 
   it("passes a sale coded zero rated and a purchase coded exempt, which the package takes at nil VAT", () => {

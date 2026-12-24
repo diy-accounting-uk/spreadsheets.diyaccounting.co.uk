@@ -29,6 +29,17 @@ export function vatRateForScenario(scenario, taxData) {
 }
 
 /**
+ * One journal row's amount net of the VAT in it: the whole of it for a row
+ * that the fixture marks as carrying none.
+ * @param {Object} tx - a scenario's journal row
+ * @param {number} rate - the VAT fraction the row was entered gross of
+ * @returns {number}
+ */
+export function netOfRow(tx, rate) {
+  return splitVat(tx.amount, tx.vat_exempt ? 0 : rate).net;
+}
+
+/**
  * Every sales transaction's net-of-VAT amount, summed by its code letter.
  * Mirrors the SE calculator's own per-code sales total (the Sales month
  * tabs' analysis columns), computed independently from the raw journal.
@@ -42,7 +53,7 @@ export function salesNetByCode(scenario, rate) {
     for (const tx of transactions) {
       if (tx.mileage) continue;
       const code = tx.code || "a";
-      net[code] = (net[code] || 0) + splitVat(tx.amount, rate).net;
+      net[code] = (net[code] || 0) + netOfRow(tx, rate);
     }
   }
   return net;

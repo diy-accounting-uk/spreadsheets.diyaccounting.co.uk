@@ -11,6 +11,7 @@ import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { parse as parseTOML } from "smol-toml";
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
+import { asReadFromWorkbook } from "../lib/year-lines.js";
 import { runBookChecks, bookChecksJson, previewHelper, applyHelper } from "../lib/book-checks.js";
 import { buildNewBook } from "../lib/diya-gl-new-book.js";
 import { buildFileReportDocument } from "../bin/export.js";
@@ -468,25 +469,26 @@ describe("what the period check says a line outside the year does", () => {
     ["se", "brickwork-pro/se-nonvat", "cell/Financialaccounts.xlsx!Profit & Loss Account!B9"],
     ["taxi", "sp-sixty-driving/taxi", "cell/Profit & Loss Acc!B5"],
     ["ltd", "brickwork-pro/ltd-nonvat", "cell/Financialaccounts.xlsx!CT600!AK66"],
-  ])("%s: the year's totals still count it, as the check says", (product, example, turnoverKey) => {
+  ])("%s: the year's totals leave it out, and a workbook's own count it, as the check says", (product, example, turnoverKey) => {
     const { book, lines } = loadDiyaGlData(resolve(REPO_ROOT, "examples", example));
     const sale = lines.find((line) => line.sourceJournalID === "sales" && line.postingDate.slice(5, 7) === "06");
     const outside = lines.map((line) => (line === sale ? { ...line, postingDate: "2031" + line.postingDate.slice(4) } : line));
-    const turnover = (bookLines) =>
+    const turnover = (bookLines, of = book) =>
       Number(
-        buildFileReportDocument(book, bookLines, product, productModule(product)).values.find((value) => value.key === turnoverKey).value,
+        buildFileReportDocument(of, bookLines, product, productModule(product)).values.find((value) => value.key === turnoverKey).value,
       );
 
     expect(turnover(lines) - turnover(lines.filter((line) => line !== sale))).toBe(sale.amount);
-    expect(turnover(outside)).toBe(turnover(lines));
+    expect(turnover(outside)).toBe(turnover(lines.filter((line) => line !== sale)));
+    expect(turnover(outside, asReadFromWorkbook(book))).toBe(turnover(lines));
 
     const { results } = runBookChecks({ book, lines: outside });
     expect(resultFor(results, "book-dates-in-period").consequence).toMatch(
-      /^An entry dated outside \d{4}-\d{2}-\d{2} to \d{4}-\d{2}-\d{2} is in no month of the year, so no month lists it, and the year's totals still count it\.$/,
+      /^An entry dated outside \d{4}-\d{2}-\d{2} to \d{4}-\d{2}-\d{2} is in no month of the year, so no month lists it\. The figures of the year leave it out\.$/,
     );
     if (product === "ltd") {
       expect(resultFor(results, "book-ltd-straddling-line-has-vat-period").consequence).toMatch(
-        /no month lists it, and the year's totals still count it\.$/,
+        /no month lists it, and the figures of the year leave it out\.$/,
       );
     }
   });

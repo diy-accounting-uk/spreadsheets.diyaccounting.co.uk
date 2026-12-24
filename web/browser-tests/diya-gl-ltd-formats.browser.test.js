@@ -45,11 +45,11 @@ const fullLinesJsonl = fs.readFileSync(path.join(FULL_BOOK_DIR, "lines.jsonl"), 
 const { book: fullBook, lines: fullLines } = parseDiyaGlData(fullBookToml, fullLinesJsonl);
 const fullJsonText = writeBookJson(fullBook, fullLines);
 
-// MnthP&L!B9, the year's product-A-to-C sales total: 341283.333333333, which
-// fmtMoney's canonical rounding prints as £341,283.33 (calculator-ltd.test.js
+// MnthP&L!B9, the year's product-A-to-C sales total: 341700, which
+// fmtMoney prints as £341,700.00 (calculator-ltd.test.js
 // asserts the same figure on CT600!AK66 and PubPl!F9).
-const YEAR_TOTAL = 341283.333333333;
-const YEAR_TOTAL_TEXT = "£341,283.33";
+const YEAR_TOTAL = 341700;
+const YEAR_TOTAL_TEXT = "£341,700.00";
 
 async function zipOf(entries) {
   const zip = new JSZip();

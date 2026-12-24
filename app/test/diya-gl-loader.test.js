@@ -147,8 +147,8 @@ describe("diyaGlToScenario — Ltd", () => {
   it("computes Ltd total_sales including grants (4004)", () => {
     const { book, lines } = loadDiyaGlData(FULL_DATA);
     const scenario = diyaGlToScenario(book, lines, "ltd");
-    // From extract-scenarios: Ltd total_sales = 341283
-    expect(scenario.expected.total_sales).toBe(341283);
+    // From extract-scenarios: Ltd total_sales = 341700
+    expect(scenario.expected.total_sales).toBe(341700);
   });
 });
 

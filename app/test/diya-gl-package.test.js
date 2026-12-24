@@ -353,6 +353,7 @@ describe("the packed diya-gl package imported by name", () => {
       "deriveUkPropertyPeriod",
       "deriveVatReturn",
       "formatVatBox",
+      "linesOutsideYear",
       "vatReturnBox",
     ]);
   });

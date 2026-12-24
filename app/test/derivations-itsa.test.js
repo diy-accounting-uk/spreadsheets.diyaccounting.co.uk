@@ -252,7 +252,7 @@ describe("deriveItsaAnnualSubmission", () => {
     expect(fromBook.allowances.annualInvestmentAllowance).toBe(52500);
     expect(fromBook.allowances.capitalAllowanceMainPool).toBe(4320);
     expect(fromBook.adjustments.goodsAndServicesOwnUse).toBe(640);
-    expect(fromBook.adjustments.outstandingBusinessIncome).toBe(2083.33);
+    expect(fromBook.adjustments.outstandingBusinessIncome).toBe(2500);
 
     const { zip } = await savePackageZip(advanced.book, advanced.lines);
     const filled = await readBookSource(zip, "package.zip", { products: PRODUCTS });

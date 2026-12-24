@@ -14,6 +14,7 @@ import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import JSZip from "jszip";
 import { buildSheetMap, readCellValue, loadSharedStrings } from "../lib/spreadsheet-runner.js";
+import { asReadFromWorkbook, linesOutsideYear } from "../lib/year-lines.js";
 import { loadDiyaGlData, diyaGlToScenario, extractTaxDataFromBook } from "../lib/diya-gl-loader.js";
 import { calculateFromDiyaGl } from "../lib/diya-gl-calculator.js";
 import { calculateExpectedTax } from "../lib/tax/income-tax.js";
@@ -270,8 +271,8 @@ describe("a Journals sheet that names each account by its short code, under head
 });
 
 describe("a journal dated outside the accounting period", () => {
-  const { book, lines } = loadDiyaGlData(ACCRUALS_DIR);
-  const checkOf = (bookLines) => {
+  const { book: accrualsBook, lines } = loadDiyaGlData(ACCRUALS_DIR);
+  const checkOf = (bookLines, book = accrualsBook) => {
     const taxData = extractTaxDataFromBook(book, "ltd");
     const scenario = diyaGlToScenario(book, bookLines, "ltd");
     const results = calculateFromDiyaGl(book, bookLines, "ltd", taxData, scenario);
@@ -288,9 +289,11 @@ describe("a journal dated outside the accounting period", () => {
     );
   });
 
-  it("fails the in-period check, which the book with its journals in the year passes", () => {
+  it("fails the in-period check in a workbook that holds it, and is in no figure of a DIYA-GL book", () => {
     const moved = lines.map((line) => (line.documentReference === "JNL-ACC-001" ? { ...line, postingDate: "2026-04-15" } : line));
     expect(checkOf(lines)).toMatchObject({ pass: true, actual: 0 });
-    expect(checkOf(moved)).toMatchObject({ pass: false, actual: 2 });
+    expect(checkOf(moved, asReadFromWorkbook(accrualsBook))).toMatchObject({ pass: false, actual: 2 });
+    expect(checkOf(moved)).toMatchObject({ pass: true, actual: 0 });
+    expect(linesOutsideYear(accrualsBook, moved).leftOut.map((line) => line.date)).toEqual(["2026-04-15", "2026-04-15"]);
   });
 });
