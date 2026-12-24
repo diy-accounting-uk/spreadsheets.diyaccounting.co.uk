@@ -22,10 +22,12 @@
 import { calculateFromDiyaGl } from "../diya-gl-calculator.js";
 import { bookAssetOf, diyaGlToScenario } from "../diya-gl-loader.js";
 import { loadTaxDataForBook, productOf } from "../product-workbook.js";
+import { postedLines } from "../posting-status.js";
+import { linesTheYearCounts } from "../year-lines.js";
 import { taxYearFileName } from "../tax-year.js";
 import { parseDate } from "../scenario-loader.js";
 import { dateFromExcelSerial } from "../calculators/shared.js";
-import { accountsFrameworkIsFrs102, ltdScheduleRows } from "../calculators/ltd.js";
+import { accountsFrameworkIsFrs102, ltdDonations, ltdScheduleRows } from "../calculators/ltd.js";
 import { mainWritingDownPercent } from "../tax/capital-allowances.js";
 import { apportionCorporationTax, financialYearNumber, financialYearRatesFor, financialYearsInPeriod } from "../tax/corporation-tax.js";
 
@@ -89,10 +91,7 @@ function pooledRows(book, lines, rows) {
 const lossOnSale = (row) => row.disposalCost - row.disposalDepreciation - row.disposalProceeds;
 const isTangibleSale = (row) => row.disposed && !row.noCapitalAllowance;
 
-const inPeriod = (serial, period, isFirst, isLast) => {
-  const day = dateFromExcelSerial(serial);
-  return (isFirst || day >= period.start) && (isLast || day <= period.end);
-};
+const inPeriod = (day, period, { isFirst, isLast }) => (isFirst || day >= period.start) && (isLast || day <= period.end);
 
 // One pool's year (CAA 2001 s.55 and s.56): what the disposal receipts leave
 // of the pool writes down, or is a balancing allowance when the trade ends,
@@ -117,9 +116,10 @@ function poolMovement({ broughtForward, additions, disposalReceipts, writingDown
 // The allowances of one accounting period. The annual investment allowance
 // takes the special rate assets first, because what it leaves in that pool
 // writes down the more slowly.
-function capitalAllowancesOf(rows, period, rates, broughtForward, { isFirst, isLast, isFinal }) {
-  const bought = rows.filter((row) => row.acquiredInYear && inPeriod(row.purchasedOn, period, isFirst, isLast));
-  const sold = rows.filter((row) => row.disposed && inPeriod(row.disposedOn, period, isFirst, isLast));
+function capitalAllowancesOf(rows, period, rates, broughtForward, position) {
+  const { isFinal } = position;
+  const bought = rows.filter((row) => row.acquiredInYear && inPeriod(dateFromExcelSerial(row.purchasedOn), period, position));
+  const sold = rows.filter((row) => row.disposed && inPeriod(dateFromExcelSerial(row.disposedOn), period, position));
   let limitLeft = isFinal ? 0 : ANNUAL_INVESTMENT_ALLOWANCE_LIMIT * period.ofYear;
   let annualInvestmentAllowance = 0;
   const pools = {};
@@ -245,7 +245,12 @@ function periodAnswer(accounts, rows, period, carried, options) {
   const totalProfits = netTradingProfit + interestReceived;
   const setAgainstTotalProfits = claimLossAgainstTotalProfits ? Math.min(lossOfThePeriod, Math.max(totalProfits, 0)) : 0;
   const beforeDonations = Math.max(totalProfits - setAgainstTotalProfits, 0);
-  const qualifyingDonations = Math.min(Math.max(adjustments.qualifyingDonations, 0), beforeDonations);
+  // A donation comes off the period it is made in (CTA 2010 s.189(4)), whatever share of the year's profit held it.
+  const donationsMade = sumOf(
+    accounts.donations.filter((donation) => inPeriod(donation.date, period, position)),
+    (donation) => donation.amount,
+  );
+  const qualifyingDonations = Math.min(Math.max(donationsMade, 0), beforeDonations);
   const taxableTotalProfits = beforeDonations - qualifyingDonations;
   const frankedInvestmentIncome = share(accounts.frankedInvestmentIncome);
 
@@ -506,7 +511,8 @@ export async function companyTaxFromResults(book, lines, taxData, results, param
   const bookAssociates = results.CT600.Y118 ?? 0;
   const associatedCompanies = associatedCompaniesParam(params.associatedCompanies ?? bookAssociates);
   const sheet = results.CorporationTax;
-  const allRows = ltdScheduleRows(book, taxData, diyaGlToScenario(book, lines, "ltd"));
+  const scenario = diyaGlToScenario(book, lines, "ltd");
+  const allRows = ltdScheduleRows(book, taxData, scenario);
   const rows = pooledRows(book, lines, allRows);
   const specialRows = rows.filter((row) => row.pool === "specialRatePool");
 
@@ -519,6 +525,7 @@ export async function companyTaxFromResults(book, lines, taxData, results, param
     entertaining: sheet.I9 ?? 0,
     lossOnAssetsSold: sumOf(allRows.filter(isTangibleSale), lossOnSale),
     qualifyingDonations: results["MnthP&L"].B37 ?? 0,
+    donations: ltdDonations(postedLines(linesTheYearCounts(book, lines)), scenario),
     frankedInvestmentIncome: sheet.K29 ?? 0,
     soldFromPools: rows.filter((row) => row.disposed).length,
     boughtForSpecialRatePool: specialRows.filter((row) => row.acquiredInYear).length,

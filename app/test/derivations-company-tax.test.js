@@ -18,6 +18,9 @@ import { calculateFromDiyaGl } from "../lib/diya-gl-calculator.js";
 import { diyaGlToScenario, loadDiyaGlData } from "../lib/diya-gl-loader.js";
 import { buildNewBook } from "../lib/diya-gl-new-book.js";
 import { loadTaxDataForBook, productOf } from "../lib/product-workbook.js";
+import { postedLines } from "../lib/posting-status.js";
+import { linesTheYearCounts } from "../lib/year-lines.js";
+import { ltdDonations } from "../lib/calculators/ltd.js";
 import { deriveCompanyTax } from "../lib/derivations/index.js";
 import { companyTaxFromResults } from "../lib/derivations/company-tax.js";
 
@@ -315,6 +318,46 @@ describe("a year across 1 April", () => {
   });
 });
 
+describe("a donation in a period of account over twelve months", () => {
+  // 1 January 2025 to 30 June 2026 is 546 days, 365 of them in the first period.
+  const longYear = { start: "2025-01-01", yearEnd: "2026-06-30" };
+  const donationsOf = (answer) => answer.accountingPeriods.map((period) => period.profits.qualifyingDonations);
+
+  it("comes off the period it was made in, and the trade's profit is shared by days without it", async () => {
+    const answer = await deriveCompanyTax(company(longYear), [sale("2025-05-01", 54600), cost("2025-03-01", 5801, 1200)]);
+    expect(donationsOf(answer)).toEqual([1200, 0]);
+    const [first, second] = answer.accountingPeriods;
+    expect([first.boxes[155], first.boxes[305], first.boxes[315]]).toEqual([36500, 1200, 35300]);
+    expect([second.boxes[155], second.boxes[305], second.boxes[315]]).toEqual([18100, undefined, 18100]);
+  });
+
+  it("counts the days on each side of the first period's end", async () => {
+    const lines = [sale("2025-05-01", 54600), cost("2025-12-31", 5801, 300), cost("2026-01-01", 5801, 50)];
+    expect(donationsOf(await deriveCompanyTax(company(longYear), lines))).toEqual([300, 50]);
+  });
+
+  it("takes in one that a journal enters, and one net of the VAT that the sheet takes off", async () => {
+    const journal = (account, side, amount) =>
+      line("journal", "2026-02-01", account, amount, { debitCreditCode: side, documentType: "journal", documentReference: "J-1" });
+    const book = company(longYear);
+    book.entityInformation["diya-gl:vatRegistered"] = true;
+    const lines = [
+      sale("2025-05-01", 54600),
+      cost("2025-03-01", 5801, 120, { taxCode: "S", taxRate: 0.2 }),
+      journal(5801, "D", 80),
+      journal(5800, "C", 80),
+    ];
+    const answer = await deriveCompanyTax(book, lines);
+    expect(donationsOf(answer).map(pence)).toEqual([100, 80]);
+  });
+
+  it("is lost above the profits of its own period, and takes nothing off the next", async () => {
+    const answer = await deriveCompanyTax(company(longYear), [sale("2025-05-01", 546), cost("2025-03-01", 5801, 1200)]);
+    expect(donationsOf(answer).map(pence)).toEqual([365, 0]);
+    expect(answer.accountingPeriods[1].boxes[315]).toBe(181);
+  });
+});
+
 describe("associated companies", () => {
   it("share the limits: £40,000 with one of them", async () => {
     // Limits of £25,000 and £125,000: £10,000 less 3/200 of £85,000.
@@ -436,6 +479,9 @@ describe("the example company books", () => {
     expect(results).toEqual(before);
     expect(answer).toEqual(await deriveCompanyTax(book, lines));
     expect(negativeNils(answer)).toEqual([]);
+
+    const donations = ltdDonations(postedLines(linesTheYearCounts(book, lines)), diyaGlToScenario(book, lines, "ltd"));
+    expect(pence(donations.reduce((total, { amount }) => total + amount, 0))).toBe(pence(results["MnthP&L"].B37));
 
     const { CorporationTax: sheet, CT600: form } = results;
     const parts =

@@ -331,8 +331,9 @@ allowance takes special rate assets first, and boxes 695 and 705 hold it with th
 allowances, as HMRC's guide to the return asks. Each pool claims its writing-down allowance at the
 pool's rate, also a pool of £1,000 or less, which a company may claim in full. A period under twelve months takes its part of the
 limits and of the allowances, by days. A period of account over twelve months makes two accounting
-periods: profit, interest and donations are shared by days, and an asset counts in the period in
-which it was bought or sold.
+periods: the trade's profit and the interest are shared by days, and an asset or a donation counts in
+the period in which it was bought, sold or made. `adjustments.qualifyingDonations` puts back what a
+period's share of the profit held, and `profits.qualifyingDonations` takes off what was given in it.
 
 ```js
 import { deriveCompanyTax } from "@diy-accounting-uk/diya-gl";
