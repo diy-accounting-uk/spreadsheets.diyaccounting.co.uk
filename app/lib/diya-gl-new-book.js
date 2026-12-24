@@ -149,7 +149,8 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * The twelve months to a year end: from the day after the same calendar date
- * a year earlier, to the year end itself.
+ * a year earlier, to the year end itself. A year that ends with its month
+ * starts with one, so a leap day is in the year whose February holds it.
  * @param {string} yearEnd - YYYY-MM-DD
  * @returns {{start: string, end: string}}
  */
@@ -158,7 +159,8 @@ export function periodFromYearEnd(yearEnd) {
   const [year, month, day] = yearEnd.split("-").map(Number);
   const end = new Date(Date.UTC(year, month - 1, day));
   if (end.getUTCMonth() !== month - 1 || end.getUTCDate() !== day) throw new Error(`yearEnd "${yearEnd}" is not a real date`);
-  const start = new Date(Date.UTC(year - 1, month - 1, day + 1));
+  const endsWithItsMonth = new Date(Date.UTC(year, month, 0)).getUTCDate() === day;
+  const start = new Date(endsWithItsMonth ? Date.UTC(year - 1, month, 1) : Date.UTC(year - 1, month - 1, day + 1));
   return { start: start.toISOString().slice(0, 10), end: yearEnd };
 }
 

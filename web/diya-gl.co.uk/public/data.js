@@ -624,17 +624,6 @@
     return computeAndAssemble(exampleKey, parsed.book, parsed.lines, "example", manifest);
   }
 
-  // The accounting period a year-end date implies: twelve months ending on
-  // that date, starting the day after the same calendar date one year
-  // earlier -- the same shape every fixture's own period takes, whether
-  // it is a March tax-year-end or a personal 6 April one.
-  function periodFromYearEnd(yearEndISO) {
-    var parts = yearEndISO.split("-").map(Number);
-    var endDate = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
-    var startDate = new Date(Date.UTC(parts[0] - 1, parts[1] - 1, parts[2] + 1));
-    return { start: startDate.toISOString().slice(0, 10), end: endDate.toISOString().slice(0, 10) };
-  }
-
   /**
    * Build an empty but valid book from the new-book form's values, already
    * checked by the shell against the manifest's field rules. The manifest
@@ -647,7 +636,11 @@
   async function createNewBook(values, manifest) {
     var loaded = await loadEngineAndResources();
     var productMod = loaded.engine.productModule(manifest.id);
-    var book = manifest.newBook.build(values, { engine: loaded.engine, productMod: productMod, period: periodFromYearEnd(values.yearEnd) });
+    var book = manifest.newBook.build(values, {
+      engine: loaded.engine,
+      productMod: productMod,
+      period: loaded.engine.periodFromYearEnd(values.yearEnd),
+    });
 
     var bookValidation = loaded.engine.validateBook(book);
     if (!bookValidation.valid) {

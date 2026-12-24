@@ -24,7 +24,6 @@ import { BANK_ACCOUNT_FILES, BANK_TRANSFER_CODES, PRIOR_YEAR_PROFIT_AND_LOSS_ROW
 import { averageEmployees } from "./accounts-facts.js";
 import { buildOpeningBalance, toV2OpeningBalances, isOpeningBalanceLine, OPENING_BALANCE_LINES } from "./scenario-extractor.js";
 import { taxTablesForProduct, productIdOf } from "./xlsx-exporter.js";
-import { periodFromYearEnd } from "./diya-gl-new-book.js";
 import { accountClasses } from "./account-classes.js";
 import { migrateToV4 } from "./diya-gl-v4.js";
 import { trialBalance } from "./book-queries.js";
@@ -58,6 +57,8 @@ function withDayDates(value) {
 function roundPence(value) {
   return Math.round(value * 100) / 100;
 }
+
+const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 
 /**
  * The year end a year after a book's own, on the same day of the same month
@@ -690,7 +691,9 @@ export function rollForward(book, lines, rateData, deps = {}) {
   const { taxData, scenario, results } = closingPosition(book, lines, product, deps.yearFiles);
   const priorStart = new Date(isoDay(book.documentInfo.periodCoveredStart));
   const priorEnd = isoDay(book.documentInfo.periodCoveredEnd);
-  const period = periodFromYearEnd(rolledYearEnd(book));
+  // The next year opens on the day after this one ends, so that no day is in neither.
+  const dayAfter = new Date(new Date(priorEnd).getTime() + MILLISECONDS_PER_DAY);
+  const period = { start: isoDay(dayAfter), end: rolledYearEnd(book) };
   const linesByEntry = new Map(lines.filter((line) => line.entryNumber !== undefined).map((line) => [line.entryNumber, line]));
 
   const rolled = structuredClone(book);

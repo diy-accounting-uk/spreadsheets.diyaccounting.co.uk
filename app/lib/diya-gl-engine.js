@@ -140,7 +140,7 @@ export { calculateExpectedTax } from "./tax/income-tax.js";
 // export.js, generate.js and the MCP tools select one through.
 export { PRODUCTS, productModule } from "./products.js";
 
-export { NEW_BOOK_CHARTS, newBookChart, buildNewBook } from "./diya-gl-new-book.js";
+export { NEW_BOOK_CHARTS, newBookChart, buildNewBook, periodFromYearEnd } from "./diya-gl-new-book.js";
 
 // A sample book for a tutorial, a test or a demo, marked diya-gl:sample.
 export { SAMPLE_FIELD, SAMPLE_SCENARIOS, sampleBook } from "./diya-gl-sample-book.js";
