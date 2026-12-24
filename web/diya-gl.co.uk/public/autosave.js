@@ -51,9 +51,18 @@
     channel = null;
   }
 
+  // A version 4 UUID, which is the one form of id that the account takes. An older browser has no randomUUID.
   function newBookId() {
-    if (global.crypto && typeof global.crypto.randomUUID === "function") return global.crypto.randomUUID();
-    return "book-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+    if (typeof global.crypto.randomUUID === "function") return global.crypto.randomUUID();
+    var bytes = global.crypto.getRandomValues(new Uint8Array(16));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    var hex = Array.prototype.map
+      .call(bytes, function (byte) {
+        return (byte + 0x100).toString(16).slice(1);
+      })
+      .join("");
+    return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join("-");
   }
 
   // Moves the version 1 record into the books store inside the upgrade's own

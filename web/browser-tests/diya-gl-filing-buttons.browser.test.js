@@ -368,7 +368,7 @@ test("Submit's answer leaves the focus on the button that the person is on", asy
 
 test("a sample says in each view why it cannot be filed, and asks Submit nothing", async ({ page }) => {
   const asked = [];
-  page.on("request", (request) => request.url().startsWith(SUBMIT) && asked.push(request.url()));
+  page.on("request", (request) => new URL(request.url()).origin === SUBMIT && asked.push(request.url()));
   for (const [product, view] of VIEWS) {
     await page.goto(`${site.baseUrl}/${product}.html?example=${BOOKS[product][1]}&view=${view}`, { waitUntil: "domcontentloaded" });
     const slots = page.locator("#view-root .form-file-action").filter({ visible: true });

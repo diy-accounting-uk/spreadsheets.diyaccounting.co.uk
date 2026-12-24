@@ -32,6 +32,16 @@ const copy = (amount = 1200) => ({
 });
 const SAVED = { version: 3, savedAt: "2026-12-21T09:12:00.000Z" };
 
+describe("the id of a new book", () => {
+  it("is a random version 4 UUID also in a browser without randomUUID", () => {
+    const olderBrowser = { getRandomValues: (bytes) => webcrypto.getRandomValues(bytes) };
+    const { store } = storeWith(undefined, { crypto: olderBrowser });
+    const ids = Array.from({ length: 200 }, () => store.newBookId());
+    for (const id of ids) expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    expect(new Set(ids).size).toBe(200);
+  });
+});
+
 describe("what this browser notes of a book's other copies", () => {
   it("knows nothing of a book with no note, and of one that a link alone named", () => {
     const unknown = { account: null, download: null };
@@ -93,7 +103,7 @@ describe("what this browser notes of a book's other copies", () => {
     }).store;
     await blocked.noteInAccount(ID, copy(), SAVED);
     await blocked.noteDownload(ID, copy(), "json");
-    const insecure = storeWith(undefined, { crypto: {} }).store;
+    const insecure = storeWith(undefined, { crypto: { getRandomValues: (bytes) => webcrypto.getRandomValues(bytes) } }).store;
     await insecure.noteDownload(ID, copy(), "json");
     for (const store of [blocked, insecure]) expect(plain(store.noteOf(ID))).toEqual({ account: null, download: null });
   });
