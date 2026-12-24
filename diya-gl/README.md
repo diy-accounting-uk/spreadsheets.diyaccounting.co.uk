@@ -203,10 +203,10 @@ Each subcommand is also its own command, if you only want one on your `PATH`:
 
 ## API
 
-The package root exports seven functions that turn a book into the figures HMRC's MTD APIs
-take. Each takes the parsed book, its lines and a parameters object. The VAT and self-employment
-functions return a promise; the four property functions return their answer directly.
-Nothing is sent anywhere: the answer is the request body to send, plus what fed it.
+The package root exports the functions that turn a book into the figures HMRC takes: seven for its
+MTD APIs and one for the company tax return. Each takes the parsed book, its lines and a
+parameters object. The four property functions return their answer directly; the others return a
+promise. Nothing is sent anywhere: the answer holds the figures to send, plus what fed them.
 
 Load a book first:
 
@@ -281,6 +281,66 @@ The nine boxes as `{ box, name, label, wholePounds }`: the number, the key in `b
 beside the number, and whether the box takes whole pounds. `vatReturnBox` finds one by its number
 or key. `formatVatBox` prints a figure with a pound sign and commas, with pence for boxes 1 to 5
 (£3,690.00) and none for boxes 6 to 9 (£21,092).
+
+### `deriveCompanyTax(book, lines, { lossesBroughtForward?, claimLossAgainstTotalProfits?, tradeCeased?, associatedCompanies? })`
+
+The Corporation Tax computation of a Limited Company book, for the company tax return and the
+accounts to share. Any other book is refused. `companyTaxFromResults(book, lines, taxData, results, params)`
+is the same answer from calculated results that you already hold.
+
+The parameters are what a person answers and no book holds. All are optional.
+
+| Parameter | Without it | What it does |
+|---|---|---|
+| `lossesBroughtForward` | 0 | Trading losses of earlier years, set against the trading profit (box 160) |
+| `claimLossAgainstTotalProfits` | `false` | A claim to set the period's trading loss against its other profits, such as interest (box 275) |
+| `tradeCeased` | `false` | The trade ended in the last period, so what is left in each pool is a balancing allowance |
+| `associatedCompanies` | the book's own count | The number of associated companies that share the limits (box 326) |
+| `resources` | reads the package's files | The loader that the tax data reads through |
+
+The answer:
+
+| Field | What it holds |
+|---|---|
+| `periodStart`, `periodEnd` | The book's period of account |
+| `accountingPeriods` | One entry for each accounting period: twelve months at most, then what is left |
+| `tax` | The Corporation Tax of all the periods |
+| `lossesCarriedForward`, `poolsCarriedForward` | What the next year starts with; the pools are `mainPool` and `specialRatePool` |
+| `accounts` | Each figure of the accounts that the tax reaches, as `{ workbook, amount, difference }`: `corporationTaxCharge`, `taxOnProfit`, `profitAfterTax`, `retainedProfitForTheYear`, `corporationTaxCreditor`, `creditorsWithinOneYear`, `netCurrentAssets`, `totalAssetsLessCurrentLiabilities`, `deferredTaxProvision`, `provisionsForLiabilities`, `netAssets`, `reserves`, `shareholdersFunds` |
+| `soldAboveCost` | Assets sold for more than they cost, as `{ description, cost, proceeds }`. A chargeable gain can arise on one, and this computation does not work it out |
+| `workbookDifferences` | Each figure that parts from the Company workbook's own, as `{ figure, workbook, amount, reason }`; empty when none does |
+
+An accounting period holds:
+
+| Field | What it holds |
+|---|---|
+| `start`, `end`, `days`, `associatedCompanies` | The period |
+| `profitInTheAccounts`, `operatingProfit` | Before tax, with interest and without it |
+| `adjustments` | Added back: `amortisationOfGoodwill`, `depreciation`, `entertaining`, `lossOnAssetsSold` (under nil for a gain) and `qualifyingDonations` |
+| `adjustedProfit` | The operating profit with the adjustments, before capital allowances |
+| `capitalAllowances` | `annualInvestmentAllowance`; `mainPool` and `specialRatePool`, each with `broughtForward`, `additions`, `disposalReceipts`, `writingDownPercent`, `writingDownAllowance`, `balancingAllowance`, `balancingCharge` and `carriedForward`; and `allowances`, `balancingCharges` and `net` |
+| `profits` | `tradingProfit` (under nil for a loss), `netTradingProfit`, `interestReceived`, `totalProfits`, `qualifyingDonations`, `taxableTotalProfits`, `frankedInvestmentIncome` |
+| `losses` | `broughtForward`, `broughtForwardUsed`, `lossOfThePeriod`, `setAgainstTotalProfits`, `carriedForward` |
+| `charge` | `financialYears` (each `{ year, profit, ratePercent, tax }`), `taxBeforeRelief`, `marginalRelief`, `tax` |
+| `boxes` | The CT600 boxes these figures fill, by number, to the penny: 155 to 170, 235, 275 to 315, 326 to 345, 380 to 395, 430 to 440, 620, 690 to 710 and 780. A box that would say nil is left out, except a total. The form's whole pounds are yours to round |
+
+The assets of each pool are one pool. A sale takes its proceeds off the pool, up to what the asset
+cost, and the rest writes down; a balancing allowance is given only when the trade ends. An asset
+with `capitalAllowancePool = "special"` goes in the special rate pool. The annual investment
+allowance takes special rate assets first. A period under twelve months takes its part of the
+limits and of the allowances, by days. A period of account over twelve months makes two accounting
+periods: profit, interest and donations are shared by days, and an asset counts in the period in
+which it was bought or sold.
+
+```js
+import { deriveCompanyTax } from "@diy-accounting-uk/diya-gl";
+
+const { book, lines } = loadBook("my-company-book");
+const answer = await deriveCompanyTax(book, lines, { lossesBroughtForward: 4000 });
+const [period] = answer.accountingPeriods;
+console.log(period.boxes[155], period.boxes[315], period.boxes[440]);
+for (const { figure, workbook, amount, reason } of answer.workbookDifferences) console.log(figure, workbook, amount, reason);
+```
 
 ### `deriveItsaQuarterlyUpdate(book, lines, { periodEndDate?, quarterlyPeriodType?, taxYear? })`
 

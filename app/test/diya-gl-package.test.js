@@ -339,10 +339,12 @@ describe("the packed diya-gl package imported by name", () => {
     execFileSync("tar", ["-xzf", tarball, "-C", installed, "--strip-components=1"]);
   }, 180000);
 
-  it("exports the seven filing derivations and the VAT box list from the package root", () => {
+  it("exports the filing derivations and the VAT box list from the package root", () => {
     const names = importByName('const m = await import("@diy-accounting-uk/diya-gl"); console.log(JSON.stringify(Object.keys(m).sort()));');
     expect(names).toEqual([
       "VAT_RETURN_BOXES",
+      "companyTaxFromResults",
+      "deriveCompanyTax",
       "deriveForeignPropertyAnnual",
       "deriveForeignPropertyPeriod",
       "deriveItsaAnnualSubmission",

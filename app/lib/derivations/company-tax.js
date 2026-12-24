@@ -1,0 +1,580 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (C) 2006-2026 DIY Accounting Limited
+//
+// company-tax.js — the Corporation Tax computation of a Company book, for the
+// company tax return and the accounts to share. The profit, the add-backs and
+// the asset schedule are the calculator's own; the capital allowances, the
+// charge and the reliefs are worked here by the statute, and every figure that
+// parts from the Company workbook's own computation is named with both amounts.
+//
+// Three things differ from the workbook, which treats each asset as a pool of
+// its own, charges one period of twelve months and nets a loss off interest:
+//   - the main pool and the special rate pool are each one pool, so a sale
+//     comes off the pool and the rest writes down while the trade goes on
+//     (CAA 2001 s.55, s.56, s.62, s.65, s.104D);
+//   - an accounting period is twelve months at most, and a shorter one has its
+//     limits and its allowances reduced (CTA 2009 s.10, CTA 2010 s.18D,
+//     CAA 2001 s.51A, s.56);
+//   - a loss on an asset sold is capital (CTA 2009 s.53), a trading loss meets
+//     other profits only on a claim (CTA 2010 s.37), and a donation comes off
+//     total profits and not off the trade (CTA 2010 s.189).
+
+import { calculateFromDiyaGl } from "../diya-gl-calculator.js";
+import { bookAssetOf, diyaGlToScenario } from "../diya-gl-loader.js";
+import { loadTaxDataForBook, productOf } from "../product-workbook.js";
+import { taxYearFileName } from "../tax-year.js";
+import { parseDate } from "../scenario-loader.js";
+import { dateFromExcelSerial } from "../calculators/shared.js";
+import { accountsFrameworkIsFrs102, ltdScheduleRows } from "../calculators/ltd.js";
+import { mainWritingDownPercent } from "../tax/capital-allowances.js";
+import { apportionCorporationTax, financialYearNumber, financialYearRatesFor, financialYearsInPeriod } from "../tax/corporation-tax.js";
+
+const DAY = 24 * 60 * 60 * 1000;
+const HALF_PENNY = 0.005;
+// CAA 2001 s.51A(5).
+const ANNUAL_INVESTMENT_ALLOWANCE_LIMIT = 1000000;
+
+const pence = (value) => Math.round(value * 100) / 100 + 0;
+const isoDay = (date) => date.toISOString().slice(0, 10);
+const sumOf = (items, value) => items.reduce((total, item) => total + value(item), 0);
+const daysFrom = (start, end) => Math.round((end - start) / DAY) + 1;
+
+// The last day of the twelve months that open on a day.
+function twelveMonthsEnd(start) {
+  const nextYear = new Date(Date.UTC(start.getUTCFullYear() + 1, start.getUTCMonth(), start.getUTCDate()));
+  return new Date(nextYear - DAY);
+}
+
+// The accounting periods of the book's period of account: twelve months, then
+// what is left (CTA 2009 s.10(1)(a)). ofYear is the part of twelve months a
+// period covers, which its limits and allowances are reduced by.
+function accountingPeriodsOf(book) {
+  const { periodCoveredStart, periodCoveredEnd } = book.documentInfo ?? {};
+  if (!periodCoveredEnd) throw new Error("The book states no year end (documentInfo periodCoveredEnd), so it has no accounting period");
+  const lastDay = parseDate(periodCoveredEnd);
+  const firstDay = periodCoveredStart
+    ? parseDate(periodCoveredStart)
+    : new Date(Date.UTC(lastDay.getUTCFullYear() - 1, lastDay.getUTCMonth(), lastDay.getUTCDate()) + DAY);
+  if (firstDay > lastDay) throw new Error(`The book's year starts on ${isoDay(firstDay)}, after it ends on ${isoDay(lastDay)}`);
+  const accountDays = daysFrom(firstDay, lastDay);
+  const periods = [];
+  for (let start = firstDay; start <= lastDay;) {
+    const yearEnd = twelveMonthsEnd(start);
+    const end = yearEnd < lastDay ? yearEnd : lastDay;
+    const days = daysFrom(start, end);
+    periods.push({ start, end, days, ofYear: days / daysFrom(start, yearEnd), ofAccount: days / accountDays });
+    start = new Date(end.getTime() + DAY);
+  }
+  return periods;
+}
+
+// The schedule rows whose cost is relieved by capital allowances, each with
+// its pool: the book marks an asset for the special rate pool, whether it was
+// held when the year began or a line of the year bought it.
+function pooledRows(book, lines, rows) {
+  const assetsByID = new Map((book.fixedAssets ?? []).map((asset) => [asset.assetID, asset]));
+  const assetIDOfLine = new Map(lines.map((line) => [line.entryNumber, line["diya-gl:assetID"]]));
+  return rows
+    .filter((row) => row.claimsAllowances)
+    .map((row) => {
+      const asset = row.openingAsset ? bookAssetOf(row.openingAsset) : assetsByID.get(assetIDOfLine.get(row.entryNumber));
+      return { ...row, pool: asset?.capitalAllowancePool === "special" ? "specialRatePool" : "mainPool" };
+    });
+}
+
+// What a sale left in the accounts: the loss, or a gain as a negative one. A
+// leased asset with no allowances keeps its result, because its relief follows
+// the accounts, and an intangible's is taxed as the accounts hold it (CTA 2009
+// Part 8), so neither is here.
+const lossOnSale = (row) => row.disposalCost - row.disposalDepreciation - row.disposalProceeds;
+const isTangibleSale = (row) => row.disposed && !row.noCapitalAllowance;
+
+const inPeriod = (serial, period, isFirst, isLast) => {
+  const day = dateFromExcelSerial(serial);
+  return (isFirst || day >= period.start) && (isLast || day <= period.end);
+};
+
+// One pool's year (CAA 2001 s.55 and s.56): what the disposal receipts leave
+// of the pool writes down, or is a balancing allowance when the trade ends,
+// and receipts above the pool are a balancing charge.
+function poolMovement({ broughtForward, additions, disposalReceipts, writingDownPercent, ofYear, isFinal }) {
+  const left = broughtForward + additions - disposalReceipts;
+  const balancingCharge = left < 0 ? -left : 0;
+  const balancingAllowance = left > 0 && isFinal ? left : 0;
+  const writingDownAllowance = left > 0 && !isFinal ? (left * writingDownPercent * ofYear) / 100 : 0;
+  return {
+    broughtForward,
+    additions,
+    disposalReceipts,
+    writingDownPercent,
+    writingDownAllowance,
+    balancingAllowance,
+    balancingCharge,
+    carriedForward: left > 0 ? left - writingDownAllowance - balancingAllowance : 0,
+  };
+}
+
+// The allowances of one accounting period. The annual investment allowance
+// takes the special rate assets first, because what it leaves in that pool
+// writes down the more slowly.
+function capitalAllowancesOf(rows, period, rates, broughtForward, { isFirst, isLast, isFinal }) {
+  const bought = rows.filter((row) => row.acquiredInYear && inPeriod(row.purchasedOn, period, isFirst, isLast));
+  const sold = rows.filter((row) => row.disposed && inPeriod(row.disposedOn, period, isFirst, isLast));
+  let limitLeft = isFinal ? 0 : ANNUAL_INVESTMENT_ALLOWANCE_LIMIT * period.ofYear;
+  let annualInvestmentAllowance = 0;
+  const pools = {};
+  for (const pool of ["specialRatePool", "mainPool"]) {
+    const additions = bought.filter((row) => row.pool === pool);
+    const qualifying = sumOf(
+      additions.filter((row) => !row.car),
+      (row) => row.cost,
+    );
+    const allowance = Math.min(qualifying, limitLeft);
+    limitLeft -= allowance;
+    annualInvestmentAllowance += allowance;
+    pools[pool] = poolMovement({
+      broughtForward: broughtForward[pool],
+      additions: sumOf(additions, (row) => row.cost) - allowance,
+      disposalReceipts: sumOf(
+        sold.filter((row) => row.pool === pool),
+        (row) => Math.min(row.disposalProceeds, row.cost),
+      ),
+      writingDownPercent: rates[pool],
+      ofYear: period.ofYear,
+      isFinal,
+    });
+  }
+  const allowanceOf = (pool) => pools[pool].writingDownAllowance + pools[pool].balancingAllowance;
+  const allowances = annualInvestmentAllowance + allowanceOf("mainPool") + allowanceOf("specialRatePool");
+  const balancingCharges = pools.mainPool.balancingCharge + pools.specialRatePool.balancingCharge;
+  return { annualInvestmentAllowance, ...pools, allowances, balancingCharges, net: allowances - balancingCharges };
+}
+
+// The charge for one accounting period, financial year by financial year. The
+// limits are a year's, so a shorter period takes its part of them (CTA 2010
+// s.18D(4)).
+function chargeOf(taxableTotalProfits, frankedInvestmentIncome, period, taxData, associatedCompanies) {
+  const { years, totalDays } = financialYearsInPeriod(period.start, period.end);
+  const fileYear = financialYearNumber(period.end);
+  const perYear = years.map((year) => {
+    const rates = financialYearRatesFor(taxData, year.year, fileYear, year.days);
+    return { ...rates, lowerLimit: rates.lowerLimit * period.ofYear, upperLimit: rates.upperLimit * period.ofYear };
+  });
+  const charge = apportionCorporationTax(taxableTotalProfits, years, totalDays, { perYear, associatedCompanies, frankedInvestmentIncome });
+  const taxBeforeRelief = pence(charge.taxBeforeRelief);
+  const tax = pence(charge.tax);
+  const financialYears = charge.rows
+    .filter((row) => row.days > 0)
+    .map((row) => ({ year: row.year, profit: row.profitShare, ratePercent: row.ratePercent, tax: pence(row.taxBeforeRelief) }));
+  // The last year takes the penny that rounding each year alone would lose, so that the years add up to the tax.
+  const last = financialYears[financialYears.length - 1];
+  last.tax = pence(taxBeforeRelief - sumOf(financialYears.slice(0, -1), (year) => year.tax));
+  return { financialYears, taxBeforeRelief, marginalRelief: pence(taxBeforeRelief - tax), tax };
+}
+
+// The CT600 boxes a period answers, by number, to the penny. A box with
+// nothing to say is left out, and the return's own whole-pound rounding is the
+// caller's.
+function boxesOf(period) {
+  const { profits, losses, charge, capitalAllowances: allowances } = period;
+  const [first, second] = charge.financialYears;
+  const boxes = {
+    155: Math.max(profits.tradingProfit, 0),
+    160: losses.broughtForwardUsed,
+    165: profits.netTradingProfit,
+    170: Math.max(profits.interestReceived, 0),
+    235: Math.max(profits.totalProfits, 0),
+    275: losses.setAgainstTotalProfits,
+    295: losses.setAgainstTotalProfits,
+    300: Math.max(profits.totalProfits - losses.setAgainstTotalProfits, 0),
+    305: profits.qualifyingDonations,
+    315: profits.taxableTotalProfits,
+    326: period.associatedCompanies,
+    330: first.year,
+    335: first.profit,
+    340: first.ratePercent,
+    345: first.tax,
+    430: charge.taxBeforeRelief,
+    435: charge.marginalRelief,
+    440: charge.tax,
+    620: profits.frankedInvestmentIncome,
+    690: allowances.annualInvestmentAllowance,
+    695: allowances.specialRatePool.writingDownAllowance + allowances.specialRatePool.balancingAllowance,
+    700: allowances.specialRatePool.balancingCharge,
+    705: allowances.mainPool.writingDownAllowance + allowances.mainPool.balancingAllowance,
+    710: allowances.mainPool.balancingCharge,
+    780: losses.lossOfThePeriod,
+  };
+  if (second) Object.assign(boxes, { 380: second.year, 385: second.profit, 390: second.ratePercent, 395: second.tax });
+  const optional = new Set([160, 170, 275, 295, 305, 326, 435, 620, 690, 695, 700, 705, 710, 780]);
+  return Object.fromEntries(
+    Object.entries(boxes)
+      .map(([box, value]) => [box, pence(value)])
+      .filter(([box, value]) => value !== 0 || !optional.has(Number(box))),
+  );
+}
+
+function periodAnswer(accounts, rows, period, carried, options) {
+  const { taxData, associatedCompanies, claimLossAgainstTotalProfits, position } = options;
+  const share = (value) => value * period.ofAccount;
+  const adjustments = {
+    amortisationOfGoodwill: share(accounts.amortisationOfGoodwill),
+    depreciation: share(accounts.depreciation),
+    entertaining: share(accounts.entertaining),
+    lossOnAssetsSold: share(accounts.lossOnAssetsSold),
+    qualifyingDonations: share(accounts.qualifyingDonations),
+  };
+  const operatingProfit = share(accounts.operatingProfit);
+  const adjustedProfit = operatingProfit + sumOf(Object.values(adjustments), (value) => value);
+  const rates = {
+    mainPool: mainWritingDownPercent(taxData, period.start, period.end),
+    specialRatePool: Math.round(taxData.capital_allowances.writing_down_allowance_special * 10000) / 100,
+  };
+  const capitalAllowances = capitalAllowancesOf(rows, period, rates, carried.pools, position);
+
+  const tradingProfit = adjustedProfit - capitalAllowances.net;
+  const broughtForwardUsed = Math.min(carried.losses, Math.max(tradingProfit, 0));
+  const netTradingProfit = Math.max(tradingProfit, 0) - broughtForwardUsed;
+  const lossOfThePeriod = Math.max(-tradingProfit, 0);
+  const interestReceived = share(accounts.interestReceived);
+  const totalProfits = netTradingProfit + interestReceived;
+  const setAgainstTotalProfits = claimLossAgainstTotalProfits ? Math.min(lossOfThePeriod, Math.max(totalProfits, 0)) : 0;
+  const beforeDonations = Math.max(totalProfits - setAgainstTotalProfits, 0);
+  const qualifyingDonations = Math.min(Math.max(adjustments.qualifyingDonations, 0), beforeDonations);
+  const taxableTotalProfits = beforeDonations - qualifyingDonations;
+  const frankedInvestmentIncome = share(accounts.frankedInvestmentIncome);
+
+  const answer = {
+    start: isoDay(period.start),
+    end: isoDay(period.end),
+    days: period.days,
+    associatedCompanies,
+    profitInTheAccounts: operatingProfit + interestReceived,
+    operatingProfit,
+    adjustments,
+    adjustedProfit,
+    capitalAllowances,
+    profits: {
+      tradingProfit,
+      netTradingProfit,
+      interestReceived,
+      totalProfits,
+      qualifyingDonations,
+      taxableTotalProfits,
+      frankedInvestmentIncome,
+    },
+    losses: {
+      broughtForward: carried.losses,
+      broughtForwardUsed,
+      lossOfThePeriod,
+      setAgainstTotalProfits,
+      carriedForward: carried.losses - broughtForwardUsed + lossOfThePeriod - setAgainstTotalProfits,
+    },
+    charge: chargeOf(taxableTotalProfits, frankedInvestmentIncome, period, taxData, associatedCompanies),
+  };
+  return { ...answer, boxes: boxesOf(answer) };
+}
+
+// ── The accounts ───────────────────────────────────────────────────────────
+
+// The figures of the accounts that hold the tax, as the workbook has them and
+// as this computation's tax makes them. The deferred tax provision follows the
+// pools and the year's rate, by the rule the workbook's own provision takes
+// (FRS 102 29.6 to 29.13), under FRS 102 Section 1A alone.
+function accountsFigures(book, results, rows, periods, tax, smallProfitsRate) {
+  const { "CorporationTax": sheet, "PubP&L": profitAndLoss, "PubBalSht": balanceSheet } = results;
+  const taxable = sumOf(periods, (period) => period.profits.taxableTotalProfits);
+  const last = periods[periods.length - 1].capitalAllowances;
+  const timingDifference =
+    sheet.K41 + sumOf(rows, (row) => row.poolCarriedForward) - last.mainPool.carriedForward - last.specialRatePool.carriedForward;
+  const averageRate = Math.round(taxable * 100) > 0 ? tax / taxable : smallProfitsRate;
+  const deferredTax = accountsFrameworkIsFrs102(book) ? Math.max(0, pence(timingDifference * averageRate)) : 0;
+
+  const taxMore = pence(tax - sheet.K35);
+  const deferredMore = pence(deferredTax - sheet.K43);
+  const chargeMore = pence(taxMore + deferredMore);
+  const figure = (workbook, more) => ({ workbook: pence(workbook), amount: pence(workbook + more), difference: pence(more) });
+  return {
+    corporationTaxCharge: figure(sheet.K35, taxMore),
+    taxOnProfit: figure(profitAndLoss.F50, chargeMore),
+    profitAfterTax: figure(profitAndLoss.F51, -chargeMore),
+    retainedProfitForTheYear: figure(profitAndLoss.F54, -chargeMore),
+    corporationTaxCreditor: figure(balanceSheet.E17, taxMore),
+    creditorsWithinOneYear: figure(balanceSheet.E20, taxMore),
+    netCurrentAssets: figure(balanceSheet.F22, -taxMore),
+    totalAssetsLessCurrentLiabilities: figure(balanceSheet.F26, -taxMore),
+    deferredTaxProvision: figure(sheet.K43, deferredMore),
+    provisionsForLiabilities: figure(balanceSheet.F27, deferredMore),
+    netAssets: figure(balanceSheet.F33, -chargeMore),
+    reserves: figure(balanceSheet.F39 - balanceSheet.F36, -chargeMore),
+    shareholdersFunds: figure(balanceSheet.F39, -chargeMore),
+  };
+}
+
+// ── What parts from the workbook ───────────────────────────────────────────
+
+const money = (value) =>
+  `${value < 0 ? "-" : ""}£${Math.abs(value).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+function listed(words) {
+  return words.length > 1 ? `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}` : words[0];
+}
+
+function periodInWords(periods) {
+  if (periods.length > 1) return "your accounts cover more than twelve months, so they make more than one accounting period";
+  return `your accounting period is ${periods[0].days} days, and a period under twelve months takes only its part of a year's figures`;
+}
+
+function workbookDifferencesOf(results, accounts, periods, figures, wholeYear, tradeCeased) {
+  const sheet = results.CorporationTax;
+  const total = (value) => sumOf(periods, value);
+  const allowancesOf = (value) => total((period) => value(period.capitalAllowances));
+  const differences = [];
+  const causes = [];
+  const compare = (figure, workbook, amount, reason, cause) => {
+    if (Math.abs(workbook - amount) < HALF_PENNY) return;
+    differences.push({ figure, workbook: pence(workbook), amount: pence(amount), reason });
+    if (cause && !causes.includes(cause)) causes.push(cause);
+  };
+  const hasSale = accounts.soldFromPools > 0;
+  const poolReason = () => {
+    if (hasSale) {
+      return "The workbook closes an asset's allowances in the year you sell it, but the law puts your assets in one pool, takes the sale off the pool and writes down what is left while you go on trading.";
+    }
+    if (tradeCeased) return "You say that the trade has ended, so what is left in the pool is given in full in this period.";
+    if (!wholeYear) return `The workbook works out a full year's allowance, but ${periodInWords(periods)}.`;
+    if (accounts.boughtForSpecialRatePool > 0 || accounts.heldInSpecialRatePool > 0) {
+      return "The workbook writes every asset down at the main rate, and your records put an asset in the special rate pool, which has a lower rate.";
+    }
+    return "The annual investment allowance stops at its limit, and the rest of what you spent writes down in the pool.";
+  };
+
+  const loss = accounts.lossOnAssetsSold;
+  compare(
+    "lossOnAssetsSold",
+    0,
+    loss,
+    loss > 0
+      ? `The workbook leaves the loss of ${money(loss)} on assets you sold in the profit it taxes, but an asset's cost is relieved by capital allowances alone, so the loss is added back.`
+      : `The workbook leaves the gain of ${money(-loss)} on assets you sold in the profit it taxes, but the sale already comes off your capital allowances, so the gain is taken out.`,
+    "the assets you sold",
+  );
+  compare(
+    "qualifyingDonations",
+    0,
+    accounts.qualifyingDonations,
+    "The workbook takes donations to charity off your trading profit, and the tax return takes them off your total profits, in a box of their own.",
+    "your donations to charity",
+  );
+  compare(
+    "annualInvestmentAllowance",
+    sheet.I15,
+    allowancesOf((allowances) => allowances.annualInvestmentAllowance),
+    tradeCeased
+      ? "No annual investment allowance is given for the period in which the trade ends."
+      : `The workbook gives the annual investment allowance on everything you bought, but it stops at £1,000,000 for a year${wholeYear ? "" : ", or the part of a year that a shorter period covers"}.`,
+    "your capital allowances",
+  );
+  compare(
+    "mainPoolAllowance",
+    sheet.I16 + sheet.I17 + accounts.workbookBalancingAllowance,
+    allowancesOf(({ mainPool }) => mainPool.writingDownAllowance + mainPool.balancingAllowance),
+    poolReason(),
+    "your capital allowances",
+  );
+  compare(
+    "specialRatePoolAllowance",
+    0,
+    allowancesOf(({ specialRatePool }) => specialRatePool.writingDownAllowance + specialRatePool.balancingAllowance),
+    "The workbook has no special rate pool, and your records put an asset in it, where it writes down at the lower rate.",
+    "your capital allowances",
+  );
+  compare(
+    "balancingCharges",
+    accounts.workbookBalancingCharge,
+    allowancesOf((allowances) => allowances.balancingCharges),
+    "The workbook charges a sale against that one asset, but the law charges it only when your sales come to more than the whole pool, and never on more than the asset cost.",
+    "your capital allowances",
+  );
+  compare(
+    "tradingProfit",
+    sheet.K22,
+    total((period) => period.profits.tradingProfit),
+    `The trading profit follows ${listed(causes)}.`,
+  );
+  const profitCauses = [...causes];
+  compare(
+    "lossesBroughtForwardUsed",
+    sheet.K26,
+    total((period) => period.losses.broughtForwardUsed),
+    "The workbook has no place for losses of earlier years, and you say that you have some to set against this year's trading profit.",
+    "your losses of earlier years",
+  );
+  compare(
+    "lossSetAgainstTotalProfits",
+    results.CT600.Z98 ?? 0,
+    total((period) => period.losses.setAgainstTotalProfits),
+    total((period) => period.losses.setAgainstTotalProfits) > 0
+      ? `The loss set against your other profits follows ${listed(profitCauses.length ? profitCauses : ["the length of your accounting period"])}.`
+      : "The workbook sets this year's trading loss against your interest, but that is a choice your company makes by a claim, and no claim is made here.",
+    "the use of your trading loss",
+  );
+  compare(
+    "taxableTotalProfits",
+    Math.max(sheet.K28, 0),
+    total((period) => period.profits.taxableTotalProfits),
+    `The profit that is taxed follows ${listed(causes.length ? causes : ["the length of your accounting period"])}.`,
+    "the profit that is taxed",
+  );
+  const taxReason = !wholeYear
+    ? `The workbook charges one full year, but ${periodInWords(periods)}.`
+    : accounts.associatedCompaniesDiffer
+      ? "The limits for the lower rate are shared with associated companies, and you give another number of them than your records do."
+      : "The tax follows the profit that is taxed.";
+  const relief = total((period) => period.charge.marginalRelief);
+  // The relief is the tax before it less the tax after it, each to the penny, so it can part by one from the sheet's own.
+  if (Math.abs(results.CT600.Y133 - relief) > 0.015) compare("marginalRelief", results.CT600.Y133, relief, taxReason);
+  const tax = total((period) => period.charge.tax);
+  compare("corporationTax", sheet.K35, tax, taxReason);
+  const { deferredTaxProvision } = figures;
+  compare(
+    "deferredTaxProvision",
+    deferredTaxProvision.workbook,
+    deferredTaxProvision.amount,
+    "Deferred tax is worked out from what is left in the pools for tax and from the year's rate of tax, and those differ here.",
+  );
+  return differences;
+}
+
+// ── The answer ─────────────────────────────────────────────────────────────
+
+/**
+ * The Corporation Tax computation of a Company book.
+ * @param {Object} book - parsed book.toml
+ * @param {Array} lines - parsed lines.jsonl entries
+ * @param {{lossesBroughtForward?: number, claimLossAgainstTotalProfits?: boolean, tradeCeased?: boolean,
+ *   associatedCompanies?: number, resources?: Object}} [params] - what a person answers and no book holds:
+ *   lossesBroughtForward, the trading losses of earlier years, set against the trading profit;
+ *   claimLossAgainstTotalProfits, a claim to set the period's trading loss against its other profits (CTA 2010
+ *   s.37); tradeCeased, the trade ended in the last period; associatedCompanies, in place of the book's own
+ *   count. resources is the loader the tax data reads through (defaults to reading app/)
+ * @returns {Promise<Object>} { periodStart, periodEnd, accountingPeriods, tax, lossesCarriedForward, poolsCarriedForward,
+ *   accounts, soldAboveCost, workbookDifferences }; diya-gl/README.md describes each
+ */
+export async function deriveCompanyTax(book, lines, params = {}) {
+  if (!book || !lines) throw new Error("deriveCompanyTax requires a book and its lines");
+  refuseOtherProducts(book);
+  const taxData = await loadTaxDataForBook(book, { resources: params.resources });
+  const results = calculateFromDiyaGl(book, lines, "ltd", taxData, diyaGlToScenario(book, lines, "ltd"));
+  return companyTaxFromResults(book, lines, taxData, results, params);
+}
+
+function refuseOtherProducts(book) {
+  if (productOf(book) !== "ltd") throw new Error("Only a Company book has a Corporation Tax computation");
+}
+
+function lossesParam(value = 0) {
+  if (typeof value !== "number" || !Number.isFinite(value) || value < 0) {
+    throw new Error("lossesBroughtForward is the trading losses of earlier years, as an amount of nil or more");
+  }
+  return value;
+}
+
+function associatedCompaniesParam(value) {
+  if (!Number.isInteger(value) || value < 0) throw new Error("associatedCompanies is a count of companies, nil or more");
+  return value;
+}
+
+/**
+ * deriveCompanyTax's answer from results the caller already holds.
+ * @param {Object} book - parsed book.toml
+ * @param {Array} lines - parsed lines.jsonl entries
+ * @param {Object} taxData - the book's tax year data
+ * @param {Object} results - calculateFromDiyaGl output for the book and lines
+ * @param {Object} [params] - as deriveCompanyTax takes them
+ * @returns {Promise<Object>} what deriveCompanyTax resolves to
+ */
+export async function companyTaxFromResults(book, lines, taxData, results, params = {}) {
+  refuseOtherProducts(book);
+  const { claimLossAgainstTotalProfits = false, tradeCeased = false, resources } = params;
+  const lossesBroughtForward = lossesParam(params.lossesBroughtForward);
+  const bookAssociates = results.CT600.Y118 ?? 0;
+  const associatedCompanies = associatedCompaniesParam(params.associatedCompanies ?? bookAssociates);
+  const sheet = results.CorporationTax;
+  const allRows = ltdScheduleRows(book, taxData, diyaGlToScenario(book, lines, "ltd"));
+  const rows = pooledRows(book, lines, allRows);
+  const specialRows = rows.filter((row) => row.pool === "specialRatePool");
+
+  const accounts = {
+    // The sheet turns a credit round, so a nil can read as one below nil.
+    operatingProfit: sheet.K5 + 0,
+    interestReceived: sheet.K24 + 0,
+    amortisationOfGoodwill: sheet.I7 ?? 0,
+    depreciation: sheet.I8 ?? 0,
+    entertaining: sheet.I9 ?? 0,
+    lossOnAssetsSold: sumOf(allRows.filter(isTangibleSale), lossOnSale),
+    qualifyingDonations: results["MnthP&L"].B37 ?? 0,
+    frankedInvestmentIncome: sheet.K29 ?? 0,
+    soldFromPools: rows.filter((row) => row.disposed).length,
+    boughtForSpecialRatePool: specialRows.filter((row) => row.acquiredInYear).length,
+    heldInSpecialRatePool: specialRows.filter((row) => !row.acquiredInYear).length,
+    workbookBalancingAllowance: sumOf(allRows, (row) => row.balancingAllowance),
+    workbookBalancingCharge: sumOf(allRows, (row) => row.balancingCharge),
+    associatedCompaniesDiffer: associatedCompanies !== bookAssociates,
+  };
+
+  const heldFromLastYear = (pool) =>
+    sumOf(
+      rows.filter((row) => row.pool === pool && !row.acquiredInYear),
+      (row) => row.taxWrittenDownValue,
+    );
+  let carried = {
+    losses: lossesBroughtForward,
+    pools: { mainPool: heldFromLastYear("mainPool"), specialRatePool: heldFromLastYear("specialRatePool") },
+  };
+  const spans = accountingPeriodsOf(book);
+  const accountingPeriods = [];
+  for (const [index, period] of spans.entries()) {
+    const isLast = index === spans.length - 1;
+    const periodTaxData =
+      taxYearFileName(period.end, "ltd") === taxYearFileName(spans[spans.length - 1].end, "ltd")
+        ? taxData
+        : await loadTaxDataForBook(book, { resources, taxYearName: taxYearFileName(period.end, "ltd") });
+    const answer = periodAnswer(accounts, rows, period, carried, {
+      taxData: periodTaxData,
+      associatedCompanies,
+      claimLossAgainstTotalProfits,
+      position: { isFirst: index === 0, isLast, isFinal: isLast && tradeCeased },
+    });
+    accountingPeriods.push(answer);
+    carried = {
+      losses: answer.losses.carriedForward,
+      pools: {
+        mainPool: answer.capitalAllowances.mainPool.carriedForward,
+        specialRatePool: answer.capitalAllowances.specialRatePool.carriedForward,
+      },
+    };
+  }
+
+  const tax = pence(sumOf(accountingPeriods, (period) => period.charge.tax));
+  const smallProfitsRate = taxData.corporation_tax.small_profits_rate;
+  const figures = accountsFigures(book, results, allRows, accountingPeriods, tax, smallProfitsRate);
+  const wholeYear = spans.length === 1 && spans[0].ofYear === 1;
+  return {
+    periodStart: accountingPeriods[0].start,
+    periodEnd: accountingPeriods[accountingPeriods.length - 1].end,
+    accountingPeriods,
+    tax,
+    lossesCarriedForward: pence(carried.losses),
+    poolsCarriedForward: { mainPool: pence(carried.pools.mainPool), specialRatePool: pence(carried.pools.specialRatePool) },
+    accounts: figures,
+    soldAboveCost: allRows
+      .filter((row) => isTangibleSale(row) && row.disposalProceeds - row.cost >= HALF_PENNY)
+      .map((row) => ({
+        description: row.openingAsset?.description ?? row.description,
+        cost: pence(row.cost),
+        proceeds: pence(row.disposalProceeds),
+      })),
+    workbookDifferences: workbookDifferencesOf(results, accounts, accountingPeriods, figures, wholeYear, tradeCeased),
+  };
+}

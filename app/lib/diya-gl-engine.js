@@ -367,6 +367,8 @@ export {
 // The filing figures a book answers, and the engine build that derived them, for the page's handoff to Submit.
 export {
   deriveVatReturn,
+  deriveCompanyTax,
+  companyTaxFromResults,
   deriveItsaQuarterlyUpdate,
   deriveItsaAnnualSubmission,
   deriveUkPropertyPeriod,

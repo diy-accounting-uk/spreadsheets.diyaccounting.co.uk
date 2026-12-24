@@ -1,0 +1,445 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
+// Copyright (C) 2006-2026 DIY Accounting Limited
+//
+// derivations-company-tax.test.js — deriveCompanyTax over small company books
+// with an answer worked by hand, and over the example company books: an asset
+// sold, one in the special rate pool, a pool of three assets, periods of six,
+// nine and fifteen months, losses and donations, the tax the accounts take,
+// and each figure that parts from the workbook with its reason.
+
+import { execFileSync } from "child_process";
+import { readFileSync } from "fs";
+import { dirname, resolve } from "path";
+import { fileURLToPath } from "url";
+import { parse as parseTOML } from "smol-toml";
+import { describe, expect, it } from "vitest";
+
+import { calculateFromDiyaGl } from "../lib/diya-gl-calculator.js";
+import { diyaGlToScenario, loadDiyaGlData } from "../lib/diya-gl-loader.js";
+import { buildNewBook } from "../lib/diya-gl-new-book.js";
+import { loadTaxDataForBook, productOf } from "../lib/product-workbook.js";
+import { deriveCompanyTax } from "../lib/derivations/index.js";
+import { companyTaxFromResults } from "../lib/derivations/company-tax.js";
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const pence = (value) => Math.round(value * 100) / 100;
+
+let entry = 0;
+const line = (sourceJournalID, postingDate, accountMainID, amount, more) => ({
+  entryNumber: `E-${++entry}`,
+  sourceJournalID,
+  postingDate,
+  accountMainID: String(accountMainID),
+  amount,
+  documentType: "invoice",
+  documentReference: `R-${entry}`,
+  detailComment: "Example",
+  taxCode: "OS",
+  taxRate: 0,
+  ...more,
+});
+const sale = (day, amount) => line("sales", day, 4000, amount);
+const cost = (day, account, amount, more) => line("purchases", day, account, amount, more);
+const buy = (day, amount, assetID) => cost(day, 5900, amount, { "diya-gl:assetID": assetID });
+const sell = (day, amount, assetID) => line("sales", day, 4006, amount, { "diya-gl:assetID": assetID });
+const interest = (day, amount) =>
+  line("bank", day, 1200, amount, {
+    "debitCreditCode": "D",
+    "documentType": "bank-statement",
+    "diya-gl:bankCode": "K",
+    "diya-gl:bankAccountID": "1200",
+  });
+
+function company({ start, yearEnd = "2026-03-31", assets, tax, framework } = {}) {
+  const [year, month] = yearEnd.split("-").map(Number);
+  const rates = parseTOML(readFileSync(resolve(ROOT, "app", "data", `ltd-${month < 4 ? year - 1 : year}.toml`), "utf8"));
+  const book = buildNewBook({ product: "ltd", businessName: "Precision Code Ltd", yearEnd }, rates);
+  if (start) book.documentInfo.periodCoveredStart = start;
+  if (assets) book.fixedAssets = assets;
+  if (tax) book.tax = { corporationTax: tax };
+  if (framework) book.entityInformation["diya-gl:accountsFramework"] = framework;
+  book.accounts.sales["4006"] ??= { accountMainDescription: "Fixed asset disposals" };
+  return book;
+}
+
+const VAN = { assetID: "A-1", class: "motorVehicles", description: "Van" };
+// Bought for £5,000, £1,000 written off in the accounts, £3,000 left for tax.
+const HELD_VAN = { ...VAN, cost: 5000, accumulatedDepreciation: 1000, taxWrittenDownValue: 3000 };
+const TURNOVER = sale("2025-05-01", 100000);
+
+// The names of the figures that hold a nil below nil, at any depth.
+const negativeNils = (value, path = "") =>
+  Object.is(value, -0)
+    ? [path]
+    : value && typeof value === "object"
+      ? Object.entries(value).flatMap(([key, inner]) => negativeNils(inner, `${path}/${key}`))
+      : [];
+
+const only = (answer) => {
+  expect(answer.accountingPeriods).toHaveLength(1);
+  return answer.accountingPeriods[0];
+};
+const boxesOf = async (book, lines, params) => only(await deriveCompanyTax(book, lines, params)).boxes;
+const figures = (answer) => answer.workbookDifferences.map((one) => one.figure);
+
+describe("an asset sold in the year", () => {
+  const soldFor = (proceeds) => deriveCompanyTax(company({ assets: [HELD_VAN] }), [TURNOVER, sell("2025-09-01", proceeds, "A-1")]);
+
+  it("adds the loss back, and writes the rest of the pool down while the trade goes on", async () => {
+    // Pool £3,000 - £1,000 = £2,000 at 18% = £360. Trading profit £100,000 - £360.
+    const answer = await soldFor(1000);
+    const period = only(answer);
+    // The van stands at £5,000 - £1,000 - £1,250 = £2,750, so the accounts lose £1,750.
+    expect(period.adjustments.lossOnAssetsSold).toBe(1750);
+    expect(period.adjustments.depreciation).toBe(1250);
+    expect(period.boxes).toMatchObject({ 155: 99640, 705: 360, 440: 22654.6 });
+    expect(period.boxes[710]).toBeUndefined();
+    expect(answer.poolsCarriedForward).toEqual({ mainPool: 1640, specialRatePool: 0 });
+    expect(answer.workbookDifferences.find((one) => one.figure === "corporationTax")).toMatchObject({
+      workbook: 21756.25,
+      amount: 22654.6,
+    });
+  });
+
+  it("takes the gain out, and charges what the sale brings above the pool", async () => {
+    // Pool £3,000 - £3,500 = a charge of £500. Trading profit £100,000 + £500.
+    const period = only(await soldFor(3500));
+    expect(period.adjustments.lossOnAssetsSold).toBe(-750);
+    expect(period.boxes).toMatchObject({ 155: 100500, 710: 500 });
+    expect(period.boxes[705]).toBeUndefined();
+  });
+
+  it("brings in no more than the asset cost, and names the sale for a chargeable gain", async () => {
+    // Pool £3,000 less the cost of £5,000, not the £6,000 it sold for.
+    const answer = await soldFor(6000);
+    expect(only(answer).boxes[710]).toBe(2000);
+    expect(answer.soldAboveCost).toEqual([{ description: "Van", cost: 5000, proceeds: 6000 }]);
+    expect((await soldFor(5000)).soldAboveCost).toEqual([]);
+  });
+
+  it("gives what is left in the pool in full when the trade ends", async () => {
+    const answer = await deriveCompanyTax(
+      company({ assets: [HELD_VAN, { ...VAN, assetID: "A-2", class: "plantMachinery", cost: 1000, acquiredDate: "2025-06-01" }] }),
+      [TURNOVER, sell("2025-09-01", 1000, "A-1"), buy("2025-06-01", 1000, "A-2")],
+      { tradeCeased: true },
+    );
+    const { capitalAllowances, boxes } = only(answer);
+    // No annual investment allowance in the last period, so the £1,000 bought is in the pool.
+    expect(capitalAllowances.annualInvestmentAllowance).toBe(0);
+    expect(capitalAllowances.mainPool).toMatchObject({
+      additions: 1000,
+      balancingAllowance: 3000,
+      writingDownAllowance: 0,
+      carriedForward: 0,
+    });
+    expect(boxes[705]).toBe(3000);
+  });
+
+  it("takes land out of the profit and leaves it out of the pools", async () => {
+    const land = { assetID: "L-1", class: "landBuildings", description: "Yard", cost: 20000, accumulatedDepreciation: 0 };
+    const answer = await deriveCompanyTax(company({ assets: [land] }), [TURNOVER, sell("2025-09-01", 26000, "L-1")]);
+    expect(only(answer).boxes).toMatchObject({ 155: 100000 });
+    expect(answer.soldAboveCost).toEqual([{ description: "Yard", cost: 20000, proceeds: 26000 }]);
+  });
+});
+
+describe("a pool of three assets, one sold, one held and one new", () => {
+  // Main pool: van £3,000 and press £4,000 brought forward, a new car of £10,000, the van sold for £1,200.
+  // 3,000 + 4,000 + 10,000 - 1,200 = 15,800 at 18% = 2,844, and 12,956 goes on.
+  const press = {
+    assetID: "A-2",
+    class: "plantMachinery",
+    description: "Press",
+    cost: 9000,
+    accumulatedDepreciation: 2000,
+    taxWrittenDownValue: 4000,
+  };
+  const car = { ...VAN, assetID: "A-3", description: "Car", cost: 10000, car: true, acquiredDate: "2025-07-01" };
+  const lines = [TURNOVER, sell("2025-09-01", 1200, "A-1"), buy("2025-07-01", 10000, "A-3")];
+
+  it("writes one pool down", async () => {
+    const { capitalAllowances, boxes } = only(await deriveCompanyTax(company({ assets: [HELD_VAN, press, car] }), lines));
+    expect(capitalAllowances.mainPool).toEqual({
+      broughtForward: 7000,
+      additions: 10000,
+      disposalReceipts: 1200,
+      writingDownPercent: 18,
+      writingDownAllowance: 2844,
+      balancingAllowance: 0,
+      balancingCharge: 0,
+      carriedForward: 12956,
+    });
+    expect(boxes).toMatchObject({ 155: 97156, 705: 2844 });
+  });
+
+  it("keeps the two pools apart when the car goes in the special rate pool", async () => {
+    const special = { ...car, capitalAllowancePool: "special" };
+    const { boxes } = only(await deriveCompanyTax(company({ assets: [HELD_VAN, press, special] }), lines));
+    // Main 5,800 at 18% = 1,044; special 10,000 at 6% = 600.
+    expect(boxes).toMatchObject({ 155: 98356, 695: 600, 705: 1044 });
+  });
+});
+
+describe("the special rate pool", () => {
+  const bought = (asset) => boxesOf(company({ assets: [{ ...VAN, cost: 20000, acquiredDate: "2025-06-01", ...asset }] }), [TURNOVER, buy("2025-06-01", 20000, "A-1")]); // prettier-ignore
+
+  it("gives a car in it 6%, in box 695, and a car in the main pool 18%", async () => {
+    const special = await bought({ car: true, capitalAllowancePool: "special" });
+    expect([special[695], special[705], special[155]]).toEqual([1200, undefined, 98800]);
+    const main = await bought({ car: true });
+    expect([main[695], main[705], main[155]]).toEqual([undefined, 3600, 96400]);
+  });
+
+  it("gives an asset held from last year 6%", async () => {
+    const boxes = await boxesOf(company({ assets: [{ ...HELD_VAN, capitalAllowancePool: "special" }] }), [TURNOVER]);
+    expect([boxes[695], boxes[705], boxes[155]]).toEqual([180, undefined, 99820]);
+  });
+
+  it("charges a sale above that pool in box 700", async () => {
+    const boxes = await boxesOf(company({ assets: [{ ...HELD_VAN, capitalAllowancePool: "special" }] }), [
+      TURNOVER,
+      sell("2025-09-01", 3500, "A-1"),
+    ]);
+    expect([boxes[700], boxes[710], boxes[155]]).toEqual([500, undefined, 100500]);
+  });
+
+  it("takes the annual investment allowance first where it is not a car", async () => {
+    const boxes = await bought({ class: "plantMachinery", capitalAllowancePool: "special" });
+    expect([boxes[690], boxes[695], boxes[155]]).toEqual([20000, undefined, 80000]);
+  });
+});
+
+describe("the annual investment allowance", () => {
+  const plant = { assetID: "A-1", class: "plantMachinery", description: "Line", cost: 1200000, acquiredDate: "2025-06-01" };
+
+  it("stops at £1,000,000, and the rest writes down", async () => {
+    const answer = await deriveCompanyTax(company({ assets: [plant] }), [sale("2025-05-01", 2000000), buy("2025-06-01", 1200000, "A-1")]);
+    expect(only(answer).boxes).toMatchObject({ 690: 1000000, 705: 36000 });
+    expect(figures(answer)).toContain("annualInvestmentAllowance");
+  });
+});
+
+describe("the charge for a period that is not twelve months", () => {
+  it.each([
+    // £40,000 in 182 days: 25% less 3/200 of £250,000 x 182 / 365 less £40,000.
+    ["six months", "2025-10-01", [sale("2025-11-01", 40000)], [["2025-10-01", 182, 8730.14]]],
+    ["nine months from the day it was formed", "2025-06-17", [sale("2025-07-01", 45000)], [["2025-06-17", 288, 8966.1]]],
+    [
+      "fifteen months, as two periods",
+      "2025-01-01",
+      [sale("2025-02-01", 15000), sale("2025-11-01", 60000), sale("2026-03-01", 15000)],
+      [
+        ["2025-01-01", 365, 15382.42],
+        ["2026-01-01", 90, 3792.92],
+      ],
+    ],
+  ])("%s", async (_, start, lines, expected) => {
+    const answer = await deriveCompanyTax(company({ start }), lines);
+    expect(answer.accountingPeriods.map((period) => [period.start, period.days, period.charge.tax])).toEqual(expected);
+    expect(answer.tax).toBe(pence(expected.reduce((total, [, , tax]) => total + tax, 0)));
+    expect(answer.accounts.corporationTaxCharge.amount).toBe(answer.tax);
+    for (const { boxes } of answer.accountingPeriods) {
+      expect(boxes[430]).toBe(pence(boxes[345] + (boxes[395] ?? 0)));
+      expect(boxes[440]).toBe(pence(boxes[430] - (boxes[435] ?? 0)));
+    }
+  });
+
+  it("answers £19,175.34 for the fifteen months together", async () => {
+    const lines = [sale("2025-02-01", 15000), sale("2025-11-01", 60000), sale("2026-03-01", 15000)];
+    expect((await deriveCompanyTax(company({ start: "2025-01-01" }), lines)).tax).toBe(19175.34);
+  });
+
+  it("reduces the allowances of a short period by its days", async () => {
+    // Pool £3,000 at 18% for 182 days of 365.
+    const period = only(await deriveCompanyTax(company({ start: "2025-10-01", assets: [HELD_VAN] }), [sale("2025-11-01", 40000)]));
+    expect(period.capitalAllowances.mainPool.writingDownAllowance).toBeCloseTo((3000 * 0.18 * 182) / 365, 8);
+  });
+
+  it("gives an asset its allowance in the period that bought it, and the pool runs on to the next", async () => {
+    const car = { ...VAN, cost: 10000, car: true, acquiredDate: "2026-02-01" };
+    const answer = await deriveCompanyTax(company({ start: "2025-01-01", assets: [{ ...HELD_VAN, assetID: "A-2" }, car] }), [
+      sale("2025-02-01", 90000),
+      buy("2026-02-01", 10000, "A-1"),
+    ]);
+    const [first, second] = answer.accountingPeriods.map((period) => period.capitalAllowances.mainPool);
+    expect(first).toMatchObject({ broughtForward: 3000, additions: 0, writingDownAllowance: 540, carriedForward: 2460 });
+    expect(second).toMatchObject({ broughtForward: 2460, additions: 10000 });
+    expect(second.writingDownAllowance).toBeCloseTo((12460 * 0.18 * 90) / 365, 8);
+  });
+
+  it("takes each period's rates from its own financial year", async () => {
+    // To 30 June 2026 from 1 January 2025: the first period ends before 1 April 2026, so it writes down at 18%.
+    const answer = await deriveCompanyTax(company({ start: "2025-01-01", yearEnd: "2026-06-30", assets: [HELD_VAN] }), [
+      sale("2025-02-01", 90000),
+    ]);
+    const percents = answer.accountingPeriods.map((period) => period.capitalAllowances.mainPool.writingDownPercent);
+    // 90 of 181 days at 18% and 91 at 14%, rounded up.
+    expect(percents).toEqual([18, 15.99]);
+  });
+});
+
+describe("a year across 1 April", () => {
+  it("shows no marginal relief where none is due, and its tax lines add up to the tax", async () => {
+    for (let pounds = 10000; pounds < 10060; pounds++) {
+      const { boxes, charge } = only(await deriveCompanyTax(company({ yearEnd: "2025-12-31" }), [sale("2025-05-01", pounds + 0.37)]));
+      expect(boxes[435]).toBeUndefined();
+      expect(pence(boxes[345] + boxes[395])).toBe(boxes[430]);
+      expect(charge.tax).toBe(boxes[430]);
+    }
+  });
+
+  it("writes the pool down at the rate that joins both years: 274 days at 18% and 91 at 14%", async () => {
+    const boxes = await boxesOf(company({ yearEnd: "2026-06-30", assets: [HELD_VAN] }), [sale("2025-07-01", 100000)]);
+    expect(boxes[705]).toBe(510.3);
+  });
+});
+
+describe("associated companies", () => {
+  it("share the limits: £40,000 with one of them", async () => {
+    // Limits of £25,000 and £125,000: £10,000 less 3/200 of £85,000.
+    const own = await deriveCompanyTax(company({ tax: { associatedCompanies: 1 } }), [sale("2025-05-01", 40000)]);
+    expect(only(own).boxes).toMatchObject({ 326: 1, 440: 8725 });
+    expect(own.workbookDifferences).toEqual([]);
+    const given = await deriveCompanyTax(company(), [sale("2025-05-01", 40000)], { associatedCompanies: 1 });
+    expect(given.tax).toBe(8725);
+    expect(given.workbookDifferences.at(-1).reason).toContain("associated companies");
+  });
+});
+
+describe("a figure of nil", () => {
+  it.each([
+    ["a book with nothing in it", company(), [], {}],
+    ["a trade with no reliefs", company(), [TURNOVER], {}],
+    [
+      "a loss with a claim",
+      company(),
+      [cost("2025-05-02", 5800, 2000), interest("2025-05-01", 300)],
+      { claimLossAgainstTotalProfits: true },
+    ],
+    ["a van sold for what it stands at", company({ assets: [HELD_VAN] }), [TURNOVER, sell("2025-09-01", 2750, "A-1")], {}],
+    ["fifteen months under FRS 102", company({ start: "2025-01-01", framework: "frs102-section-1a" }), [sale("2025-02-01", 100)], {}],
+  ])("is never below nil: %s", async (_, book, lines, params) => {
+    expect(negativeNils(await deriveCompanyTax(book, lines, params))).toEqual([]);
+  });
+});
+
+describe("losses and other reliefs", () => {
+  const lossYear = () => [sale("2025-05-01", 1000), cost("2025-05-02", 5800, 2000), interest("2025-05-01", 300)];
+
+  it("sets a trading loss against interest only on a claim", async () => {
+    const unclaimed = await deriveCompanyTax(company(), lossYear());
+    expect(only(unclaimed).boxes).toMatchObject({ 155: 0, 170: 300, 315: 300, 440: 57, 780: 1000 });
+    expect(only(unclaimed).boxes[275]).toBeUndefined();
+    expect(unclaimed.lossesCarriedForward).toBe(1000);
+    expect(figures(unclaimed)).toEqual(["lossSetAgainstTotalProfits", "taxableTotalProfits", "corporationTax"]);
+
+    const claimed = await deriveCompanyTax(company(), lossYear(), { claimLossAgainstTotalProfits: true });
+    expect(only(claimed).boxes).toMatchObject({ 275: 300, 315: 0, 440: 0, 780: 1000 });
+    expect(claimed.lossesCarriedForward).toBe(700);
+    expect(claimed.workbookDifferences).toEqual([]);
+  });
+
+  it("sets the losses of earlier years against the trading profit alone", async () => {
+    const lines = [sale("2025-05-01", 10000), interest("2025-05-01", 300)];
+    const some = await deriveCompanyTax(company(), lines, { lossesBroughtForward: 4000 });
+    expect(only(some).boxes).toMatchObject({ 155: 10000, 160: 4000, 165: 6000, 235: 6300, 440: 1197 });
+    const more = await deriveCompanyTax(company(), lines, { lossesBroughtForward: 14000 });
+    expect(only(more).boxes).toMatchObject({ 160: 10000, 165: 0, 235: 300, 440: 57 });
+    expect(more.lossesCarriedForward).toBe(4000);
+  });
+
+  it("takes a donation off total profits, in box 305, and never under nil", async () => {
+    const donate = (amount) => cost("2025-05-02", 5801, amount);
+    const answer = await deriveCompanyTax(company(), [sale("2025-05-01", 10000), donate(500)]);
+    expect(only(answer).boxes).toMatchObject({ 155: 10000, 300: 10000, 305: 500, 315: 9500, 440: 1805 });
+    expect(figures(answer)).toEqual(["qualifyingDonations", "tradingProfit"]);
+    const above = only(await deriveCompanyTax(company(), [sale("2025-05-01", 100), donate(500)]));
+    expect(above.boxes).toMatchObject({ 305: 100, 315: 0 });
+    expect(above.boxes[780]).toBeUndefined();
+  });
+
+  it("refuses losses and a count that are no such thing, and a book of another product", async () => {
+    await expect(deriveCompanyTax(company(), [TURNOVER], { lossesBroughtForward: -1 })).rejects.toThrow("nil or more");
+    await expect(deriveCompanyTax(company(), [TURNOVER], { associatedCompanies: 0.5 })).rejects.toThrow("count of companies");
+    const { book, lines } = loadDiyaGlData(resolve(ROOT, "app", "test", "fixtures", "loss-year", "se"));
+    await expect(deriveCompanyTax(book, lines)).rejects.toThrow("Only a Company book");
+  });
+});
+
+describe("the tax in the accounts", () => {
+  it("moves the charge, the creditor and the reserves by the same amount", async () => {
+    const { accounts, tax } = await deriveCompanyTax(company(), [sale("2025-05-01", 10000)], { lossesBroughtForward: 4000 });
+    expect(tax).toBe(1140);
+    expect(accounts.corporationTaxCharge).toEqual({ workbook: 1900, amount: 1140, difference: -760 });
+    expect(accounts.corporationTaxCreditor).toEqual({ workbook: 1900, amount: 1140, difference: -760 });
+    expect(accounts.reserves).toEqual({ workbook: 8100, amount: 8860, difference: 760 });
+    expect(accounts.netAssets.amount).toBe(accounts.shareholdersFunds.amount);
+    expect(accounts.deferredTaxProvision.difference).toBe(0);
+  });
+
+  it("works deferred tax from the special rate pool under FRS 102 Section 1A", async () => {
+    // A press of £9,000, all allowed for tax, stands at £8,100: at 19% that is £1,539.
+    const press = { assetID: "A-2", class: "plantMachinery", description: "Press", cost: 9000, acquiredDate: "2025-06-01" };
+    const lines = [sale("2025-05-01", 40000), buy("2025-06-01", 9000, "A-2")];
+    const plain = await deriveCompanyTax(company({ assets: [press], framework: "frs102-section-1a" }), lines);
+    expect(plain.accounts.deferredTaxProvision).toEqual({ workbook: 1539, amount: 1539, difference: 0 });
+
+    // With a van of £3,000 left for tax in the special rate pool, £180 is written off for £540, so the pool holds £360 more.
+    const held = { ...HELD_VAN, capitalAllowancePool: "special" };
+    const { accounts, tax } = await deriveCompanyTax(company({ assets: [press, held], framework: "frs102-section-1a" }), lines);
+    // Timing difference 8,100 + 2,750 - 2,820 = 8,030 at 19%.
+    expect(accounts.deferredTaxProvision.amount).toBe(1525.7);
+    expect(accounts.taxOnProfit.amount).toBe(pence(tax + 1525.7));
+    // £360 less allowed is £68.40 more tax now and £68.40 less later, so net assets stay.
+    expect(accounts.corporationTaxCharge.difference).toBe(68.4);
+    expect(accounts.deferredTaxProvision.difference).toBe(-68.4);
+    expect(accounts.netAssets.difference).toBe(0);
+  });
+});
+
+describe("the example company books", () => {
+  const directories = execFileSync("git", ["ls-files", "examples/**/book.toml", "app/test/fixtures/loss-year/ltd/book.toml"], { cwd: ROOT })
+    .toString()
+    .trim()
+    .split("\n")
+    .map((file) => dirname(file));
+  const companies = directories
+    .map((dir) => ({ dir, ...loadDiyaGlData(resolve(ROOT, dir)) }))
+    .filter(({ book }) => productOf(book) === "ltd");
+
+  it.each(companies.map((one) => [one.dir, one]))("%s", async (_, { book, lines }) => {
+    const taxData = await loadTaxDataForBook(book);
+    const results = calculateFromDiyaGl(book, lines, "ltd", taxData, diyaGlToScenario(book, lines, "ltd"));
+    const before = structuredClone(results);
+    const answer = await companyTaxFromResults(book, lines, taxData, results);
+    expect(results).toEqual(before);
+    expect(answer).toEqual(await deriveCompanyTax(book, lines));
+    expect(negativeNils(answer)).toEqual([]);
+
+    const { CorporationTax: sheet, CT600: form } = results;
+    const parts =
+      (book.fixedAssets ?? []).some((asset) => asset.disposedDate || asset.capitalAllowancePool === "special") ||
+      results["MnthP&L"].B37 !== 0;
+    if (parts) {
+      expect(answer.workbookDifferences.length).toBeGreaterThan(0);
+      for (const { figure, workbook, amount, reason } of answer.workbookDifferences) {
+        expect(workbook, figure).not.toBe(amount);
+        expect(reason, figure).toMatch(/^[A-Z].*\.$/);
+      }
+      return;
+    }
+    expect(answer.workbookDifferences).toEqual([]);
+    const { boxes, profits, capitalAllowances } = only(answer);
+    expect(pence(profits.tradingProfit)).toBe(pence(sheet.K22));
+    expect(pence(capitalAllowances.net)).toBe(pence(sheet.K20));
+    expect(boxes[315]).toBe(pence(Math.max(sheet.K28, 0)));
+    expect(boxes[430]).toBe(pence(form.AJ131));
+    expect(boxes[435] ?? 0).toBe(pence(form.Y133));
+    expect(answer.tax).toBe(sheet.K35);
+    for (const [name, { difference }] of Object.entries(answer.accounts)) expect(difference, name).toBe(0);
+  });
+
+  it("covers books that equal the workbook and books that part from it", () => {
+    expect(companies.length).toBeGreaterThanOrEqual(10);
+  });
+});

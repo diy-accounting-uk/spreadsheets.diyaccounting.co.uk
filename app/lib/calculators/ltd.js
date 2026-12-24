@@ -772,6 +772,7 @@ function buildSchedule(scenario, rate, depreciationRates, investmentAllowancePer
     target.disposalProceeds = transaction.vat_exempt
       ? transaction.amount
       : writerNet(transaction.amount, transactionVatRate(transaction, rate));
+    target.disposedOn = serialOf(parseDate(transaction.date));
     addEntry(entriesFor(target), "disposal", transaction);
   }
 
@@ -2888,7 +2889,12 @@ function buildCorporationTax({ admin, trialBalance, blocks, publishedPl, openAcc
 const FRS_102_SECTION_1A_LABEL = "FRS 102 Section 1A";
 const FRS_105_LABEL = "FRS 105";
 export function accountsFrameworkLabel(book) {
-  return book?.entityInformation?.["diya-gl:accountsFramework"] === "frs102-section-1a" ? FRS_102_SECTION_1A_LABEL : FRS_105_LABEL;
+  return accountsFrameworkIsFrs102(book) ? FRS_102_SECTION_1A_LABEL : FRS_105_LABEL;
+}
+
+/** Whether the book's accounts follow FRS 102 Section 1A; FRS 105 is the other framework. */
+export function accountsFrameworkIsFrs102(book) {
+  return book?.entityInformation?.["diya-gl:accountsFramework"] === "frs102-section-1a";
 }
 
 function corporationTaxReads(sheet) {
