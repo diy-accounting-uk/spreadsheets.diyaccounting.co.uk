@@ -132,7 +132,7 @@ function capitalAllowancesOf(rows, period, rates, broughtForward, { isFirst, isL
     const allowance = Math.min(qualifying, limitLeft);
     limitLeft -= allowance;
     annualInvestmentAllowance += allowance;
-    pools[pool] = poolMovement({
+    const movement = poolMovement({
       broughtForward: broughtForward[pool],
       additions: sumOf(additions, (row) => row.cost) - allowance,
       disposalReceipts: sumOf(
@@ -143,6 +143,7 @@ function capitalAllowancesOf(rows, period, rates, broughtForward, { isFirst, isL
       ofYear: period.ofYear,
       isFinal,
     });
+    pools[pool] = { annualInvestmentAllowance: allowance, ...movement };
   }
   const allowanceOf = (pool) => pools[pool].writingDownAllowance + pools[pool].balancingAllowance;
   const allowances = annualInvestmentAllowance + allowanceOf("mainPool") + allowanceOf("specialRatePool");
@@ -172,6 +173,10 @@ function chargeOf(taxableTotalProfits, frankedInvestmentIncome, period, taxData,
   return { financialYears, taxBeforeRelief, marginalRelief: pence(taxBeforeRelief - tax), tax };
 }
 
+// All that a pool allows, for its box: HMRC's guide to the return puts the annual
+// investment allowance in the pool's box as well as in box 690.
+const allowancesOfPool = (pool) => pool.annualInvestmentAllowance + pool.writingDownAllowance + pool.balancingAllowance;
+
 // The CT600 boxes a period answers, by number, to the penny. A box with
 // nothing to say is left out, and the return's own whole-pound rounding is the
 // caller's.
@@ -199,9 +204,9 @@ function boxesOf(period) {
     440: charge.tax,
     620: profits.frankedInvestmentIncome,
     690: allowances.annualInvestmentAllowance,
-    695: allowances.specialRatePool.writingDownAllowance + allowances.specialRatePool.balancingAllowance,
+    695: allowancesOfPool(allowances.specialRatePool),
     700: allowances.specialRatePool.balancingCharge,
-    705: allowances.mainPool.writingDownAllowance + allowances.mainPool.balancingAllowance,
+    705: allowancesOfPool(allowances.mainPool),
     710: allowances.mainPool.balancingCharge,
     780: losses.lossOfThePeriod,
   };

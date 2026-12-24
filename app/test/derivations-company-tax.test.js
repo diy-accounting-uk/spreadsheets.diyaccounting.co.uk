@@ -160,6 +160,7 @@ describe("a pool of three assets, one sold, one held and one new", () => {
   it("writes one pool down", async () => {
     const { capitalAllowances, boxes } = only(await deriveCompanyTax(company({ assets: [HELD_VAN, press, car] }), lines));
     expect(capitalAllowances.mainPool).toEqual({
+      annualInvestmentAllowance: 0,
       broughtForward: 7000,
       additions: 10000,
       disposalReceipts: 1200,
@@ -205,16 +206,36 @@ describe("the special rate pool", () => {
 
   it("takes the annual investment allowance first where it is not a car", async () => {
     const boxes = await bought({ class: "plantMachinery", capitalAllowancePool: "special" });
-    expect([boxes[690], boxes[695], boxes[155]]).toEqual([20000, undefined, 80000]);
+    expect([boxes[690], boxes[695], boxes[705], boxes[155]]).toEqual([20000, 20000, undefined, 80000]);
   });
 });
 
 describe("the annual investment allowance", () => {
+  it("is in the box of its pool as well as in its own, and comes off the profit once", async () => {
+    const press = { assetID: "A-1", class: "plantMachinery", description: "Press", cost: 20000, acquiredDate: "2025-06-01" };
+    const lift = { ...press, assetID: "A-2", description: "Lift", cost: 5000, capitalAllowancePool: "special" };
+    const alone = only(await deriveCompanyTax(company({ assets: [press] }), [TURNOVER, buy("2025-06-01", 20000, "A-1")]));
+    expect(alone.boxes).toMatchObject({ 155: 80000, 690: 20000, 705: 20000 });
+
+    const both = only(
+      await deriveCompanyTax(company({ assets: [press, lift, { ...HELD_VAN, assetID: "A-3" }] }), [
+        TURNOVER,
+        buy("2025-06-01", 20000, "A-1"),
+        buy("2025-06-01", 5000, "A-2"),
+      ]),
+    );
+    // The van's £3,000 writes down by £540 beside the press.
+    expect(both.boxes).toMatchObject({ 155: 74460, 690: 25000, 695: 5000, 705: 20540 });
+    expect(both.capitalAllowances.mainPool.annualInvestmentAllowance).toBe(20000);
+    expect(both.capitalAllowances.specialRatePool.annualInvestmentAllowance).toBe(5000);
+    expect(both.capitalAllowances.net).toBe(25540);
+  });
+
   const plant = { assetID: "A-1", class: "plantMachinery", description: "Line", cost: 1200000, acquiredDate: "2025-06-01" };
 
   it("stops at £1,000,000, and the rest writes down", async () => {
     const answer = await deriveCompanyTax(company({ assets: [plant] }), [sale("2025-05-01", 2000000), buy("2025-06-01", 1200000, "A-1")]);
-    expect(only(answer).boxes).toMatchObject({ 690: 1000000, 705: 36000 });
+    expect(only(answer).boxes).toMatchObject({ 155: 964000, 690: 1000000, 705: 1036000 });
     expect(figures(answer)).toContain("annualInvestmentAllowance");
   });
 });

@@ -318,7 +318,7 @@ An accounting period holds:
 | `profitInTheAccounts`, `operatingProfit` | Before tax, with interest and without it |
 | `adjustments` | Added back: `amortisationOfGoodwill`, `depreciation`, `entertaining`, `lossOnAssetsSold` (under nil for a gain) and `qualifyingDonations` |
 | `adjustedProfit` | The operating profit with the adjustments, before capital allowances |
-| `capitalAllowances` | `annualInvestmentAllowance`; `mainPool` and `specialRatePool`, each with `broughtForward`, `additions`, `disposalReceipts`, `writingDownPercent`, `writingDownAllowance`, `balancingAllowance`, `balancingCharge` and `carriedForward`; and `allowances`, `balancingCharges` and `net` |
+| `capitalAllowances` | `annualInvestmentAllowance`; `mainPool` and `specialRatePool`, each with its part of that allowance as `annualInvestmentAllowance`, `broughtForward`, `additions` (without that allowance), `disposalReceipts`, `writingDownPercent`, `writingDownAllowance`, `balancingAllowance`, `balancingCharge` and `carriedForward`; and `allowances`, `balancingCharges` and `net` |
 | `profits` | `tradingProfit` (under nil for a loss), `netTradingProfit`, `interestReceived`, `totalProfits`, `qualifyingDonations`, `taxableTotalProfits`, `frankedInvestmentIncome` |
 | `losses` | `broughtForward`, `broughtForwardUsed`, `lossOfThePeriod`, `setAgainstTotalProfits`, `carriedForward` |
 | `charge` | `financialYears` (each `{ year, profit, ratePercent, tax }`), `taxBeforeRelief`, `marginalRelief`, `tax` |
@@ -327,7 +327,9 @@ An accounting period holds:
 The assets of each pool are one pool. A sale takes its proceeds off the pool, up to what the asset
 cost, and the rest writes down; a balancing allowance is given only when the trade ends. An asset
 with `capitalAllowancePool = "special"` goes in the special rate pool. The annual investment
-allowance takes special rate assets first. A period under twelve months takes its part of the
+allowance takes special rate assets first, and boxes 695 and 705 hold it with the rest of each pool's
+allowances, as HMRC's guide to the return asks. Each pool claims its writing-down allowance at the
+pool's rate, also a pool of £1,000 or less, which a company may claim in full. A period under twelve months takes its part of the
 limits and of the allowances, by days. A period of account over twelve months makes two accounting
 periods: profit, interest and donations are shared by days, and an asset counts in the period in
 which it was bought or sold.
