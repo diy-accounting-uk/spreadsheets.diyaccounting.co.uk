@@ -350,6 +350,22 @@ test.describe("what Submit answers", () => {
   });
 });
 
+test("Submit's answer leaves the focus on the button that the person is on", async ({ page }) => {
+  let answer;
+  const answered = new Promise((resolve) => (answer = resolve));
+  await page.route(FILE, async (route) => {
+    await answered;
+    await route.fulfill({ headers: { "access-control-allow-origin": "*" }, json: { formatVersion: 1, kinds: ON_PROD } });
+  });
+  await openOwnBook(page, "ltd");
+  await openView(page, "vat-returns");
+  const mark = page.getByRole("button", { name: "Mark as filed" }).first();
+  await mark.focus();
+  answer();
+  await expect.poll(() => page.evaluate(() => window.DiyaGlSubmitFilings.heardFromSubmit())).toBe("an answer");
+  await expect(mark).toBeFocused();
+});
+
 test("a sample says in each view why it cannot be filed, and asks Submit nothing", async ({ page }) => {
   const asked = [];
   page.on("request", (request) => request.url().startsWith(SUBMIT) && asked.push(request.url()));

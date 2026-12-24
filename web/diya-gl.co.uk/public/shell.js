@@ -7565,6 +7565,19 @@
     askSubmitWhatItTakes();
   }
 
+  // Submit can answer while the person is on a control that is drawn again: the focus goes to the
+  // control with the same words. draw answers the element that holds the new controls.
+  function redrawKeepingFocus(element, draw) {
+    var words = element.contains(document.activeElement) ? document.activeElement.textContent : null;
+    var drawn = draw();
+    if (words === null) return;
+    Array.prototype.some.call(drawn.querySelectorAll("a, button"), function (control) {
+      if (control.textContent !== words) return false;
+      control.focus();
+      return true;
+    });
+  }
+
   // Asked where a view first has a place for the answer. A sample is filed nowhere.
   function askSubmitWhatItTakes() {
     if (isSample() || !els.viewRoot.querySelector("[data-filing-slot], .book-view")) return;
@@ -7572,16 +7585,22 @@
     window.DiyaGlSubmitFilings.ask().then(function () {
       if (window.DiyaGlSubmitFilings.heardFromSubmit() === before) return;
       Array.prototype.forEach.call(els.viewRoot.querySelectorAll("[data-filing-slot]"), function (slot) {
-        slot.innerHTML = filingSlotHtml(
-          slot.getAttribute("data-filing-slot"),
-          slot.getAttribute("data-filing-place"),
-          slot.getAttribute("data-filing-period-end"),
-        );
+        redrawKeepingFocus(slot, function () {
+          slot.innerHTML = filingSlotHtml(
+            slot.getAttribute("data-filing-slot"),
+            slot.getAttribute("data-filing-place"),
+            slot.getAttribute("data-filing-period-end"),
+          );
+          return slot;
+        });
       });
       var place = document.getElementById("book-submit-place");
       if (!place) return;
-      place.outerHTML = renderSubmitSection();
-      bindSubmitSection();
+      redrawKeepingFocus(place, function () {
+        place.outerHTML = renderSubmitSection();
+        bindSubmitSection();
+        return document.getElementById("book-submit-place");
+      });
     });
   }
 
