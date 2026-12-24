@@ -55,6 +55,63 @@ function differences(after, before) {
   return after.map((row, i) => row.map((value, q) => Math.round((value - before[i][q]) * 100) / 100));
 }
 
+describe("a book that asks for one total of expenses", () => {
+  const asking = (book) => ({ ...book, tax: { ...book.tax, selfEmployment: { ...book.tax?.selfEmployment, consolidatedExpenses: true } } });
+  const sum = (figures) => Object.values(figures).reduce((a, b) => a + b, 0);
+
+  test.each([
+    ["Basic Sole Trader", resolve(EXAMPLES_DIR, "sp-sixty-driving", "bst")],
+    ["Taxi Driver", TAXI_MILEAGE],
+  ])("a %s book answers the total of its expenses and no single one", async (_, dir) => {
+    const { book, lines } = loadDiyaGlData(dir);
+    const each = await deriveItsaQuarterlyUpdate(book, lines);
+    const one = await deriveItsaQuarterlyUpdate(asking(book), lines);
+    one.periods.forEach((period, index) => {
+      expect(period.periodExpenses).toEqual({ consolidatedExpenses: Math.round(sum(each.periods[index].periodExpenses) * 100) / 100 });
+      expect(period.periodIncome).toEqual(each.periods[index].periodIncome);
+    });
+    expect(one.periods[3].periodExpenses.consolidatedExpenses).toBeGreaterThan(0);
+  });
+
+  test.each([
+    ["Basic Sole Trader", BST, "£409,180"],
+    ["Taxi Driver", TAXI_ACTUAL_COSTS, "£269,500"],
+  ])("a %s book over the VAT threshold is refused in words that say what to do", async (_, dir, turnover) => {
+    const { book, lines } = loadDiyaGlData(dir);
+    await expect(deriveItsaQuarterlyUpdate(asking(book), lines)).rejects.toThrow(
+      `Your records have turnover of ${turnover}, and HMRC takes one total of expenses only when turnover is under £90,000. ` +
+        "Set tax.selfEmployment.consolidatedExpenses to false in your DIYA-GL book, and the update gives each expense by itself.",
+    );
+  });
+
+  test.each([
+    ["Self Employed", resolve(EXAMPLES_DIR, "brickwork-pro", "se-nonvat")],
+    ["Basic Sole Trader", resolve(EXAMPLES_DIR, "brickwork-pro", "bst-nonvat")],
+    ["Taxi Driver", TAXI_MILEAGE],
+  ])("a %s book is answered with turnover of £89,999.99, and refused at £90,000 and £90,000.01", async (_, dir) => {
+    const { book, lines } = loadDiyaGlData(dir);
+    const before = (await deriveItsaQuarterlyUpdate(book, lines)).periods[3].periodIncome.turnover;
+    const withTurnover = (pence) => {
+      const amount = (pence - Math.round(before * 100)) / 100;
+      return deriveItsaQuarterlyUpdate(
+        asking(book),
+        withLines(lines, [{ sourceJournalID: "sales", postingDate: "2025-08-12", accountMainID: "4000", amount }]),
+      );
+    };
+    const under = await withTurnover(8999999);
+    expect(Math.abs(under.periods[3].periodIncome.turnover - 89999.99)).toBeLessThan(1);
+    expect(under.periods[3].periodExpenses.consolidatedExpenses).toBeGreaterThan(0);
+    await expect(withTurnover(9000000)).rejects.toThrow("only when turnover is under £90,000");
+    await expect(withTurnover(9000001)).rejects.toThrow("only when turnover is under £90,000");
+  });
+
+  test("the shares of a Self Employed book change nothing here", async () => {
+    const { book, lines } = loadDiyaGlData(TAXI_MILEAGE);
+    const sharing = { ...book, tax: { ...book.tax, selfEmployment: { adminCosts: 0.5 } } };
+    expect((await deriveItsaQuarterlyUpdate(sharing, lines)).periods).toEqual((await deriveItsaQuarterlyUpdate(book, lines)).periods);
+  });
+});
+
 describe("the single-file mapping", () => {
   test("every field it names is a slot HMRC's schema carries", () => {
     const quarterly = quarterlyFieldSlots();

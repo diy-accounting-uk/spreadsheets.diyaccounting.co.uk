@@ -22,10 +22,14 @@ import { TAXI_PURCHASE_CODE_MAP, resolveBstPurchaseCodeMap, signedAmount } from 
 import { calculateMileageAllowance } from "../tax/mileage.js";
 import { taxiSpecialRateAllowance } from "./taxi.js";
 import {
+  CONSOLIDATED_EXPENSES_FIELD,
+  ONE_TOTAL_NOT_ASKED_FOR,
+  asksForOneTotalOfExpenses,
   calendarQuarterBoundaries,
   isoDate,
   quarterIndexFor,
   quartersWithResidue,
+  refuseOneTotalFromThreshold,
   round2,
   setPath,
   standardQuarterBoundaries,
@@ -129,6 +133,7 @@ export function buildSingleFileQuarterlyUpdates(book, lines, taxData, product, o
   }
 
   const quarters = {};
+  let turnover = 0;
   for (const entry of mapping.quarterly) {
     const values = [0, 0, 0, 0];
     const mileageRoute = entry.mileage === "instead" && sumCells(pl, [entry.mileageCell]) > 0;
@@ -139,24 +144,30 @@ export function buildSingleFileQuarterlyUpdates(book, lines, taxData, product, o
       if (codesCount) for (const code of entry.codes || []) values[quarter] += byCode[code]?.[quarter] || 0;
       if (mileageCounts) values[quarter] += mileageByQuarter[quarter];
     }
+    if (entry.field === "periodIncome.turnover") turnover = values.reduce((sum, value) => sum + value, 0);
     quarters[entry.field] = quartersWithResidue(values, sumCells(pl, entry.cells));
   }
 
+  const oneTotal = asksForOneTotalOfExpenses(book);
+  // The records' own turnover decides: the Profit & Loss Acc prints whole
+  // pounds, which can put £89,999.99 on the threshold.
+  if (oneTotal) refuseOneTotalFromThreshold(turnover, taxData);
+
   const periods = nominal.map((boundary, index) => {
     const period = { periodDates: { periodStartDate: boundary.start, periodEndDate: boundary.end } };
-    for (const entry of mapping.quarterly) setPath(period, entry.field, quarters[entry.field][index]);
+    let expenses = 0;
+    for (const { field } of mapping.quarterly) {
+      if (oneTotal && field.startsWith("periodExpenses.")) expenses += quarters[field][index];
+      else setPath(period, field, quarters[field][index]);
+    }
+    if (oneTotal) setPath(period, CONSOLIDATED_EXPENSES_FIELD, round2(expenses));
     return period;
   });
 
-  const warnings = [
-    {
-      field: "periodExpenses.consolidatedExpenses",
-      reason: "a customer election for turnover at or below the VAT threshold, offered on the filing page; never derived from the book.",
-    },
-  ];
+  const warnings = oneTotal ? [] : [ONE_TOTAL_NOT_ASKED_FOR];
   if (product === "taxi") {
     warnings.push({
-      field: "periodExpenses.carVanTravelExpenses",
+      field: oneTotal ? CONSOLIDATED_EXPENSES_FIELD : "periodExpenses.carVanTravelExpenses",
       reason:
         sumCells(pl, ["B11"]) > 0
           ? "the Profit & Loss Acc takes the mileage allowance (B11) in place of the vehicle running costs and capital allowances, as the sheet decides for the whole year."

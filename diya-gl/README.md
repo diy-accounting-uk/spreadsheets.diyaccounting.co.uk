@@ -276,6 +276,18 @@ answered. `quarterlyPeriodType` is `standard` (6 April quarters, the default) or
 `taxYear` (as `2025-26`) overrides the year the book's dates imply. Each period lists the fields
 the book cannot source under `omitted`; those are left out of the body, never sent as zero.
 
+A book with `consolidatedExpenses = true` under `[tax.selfEmployment]` answers one total of its
+allowable expenses, `periodExpenses.consolidatedExpenses`, and no single expense. HMRC takes that
+only when the year's turnover is under the VAT registration threshold (£90,000 from 2024-25).
+From the threshold up the call throws an error that names the turnover and says what to change in the book.
+
+A Self Employed book can state the share of each expense that is not allowable, under the same
+table (`carVanTravelExpenses = 0.2` for a fifth of it). The answer then carries that part of each
+expense in `periodDisallowableExpenses`, the figures of the workbook's VitalTax sheet. Business
+entertainment is inside `advertisingCosts`, and all of it is inside `advertisingCostsDisallowable`.
+The Basic Sole Trader and Taxi Driver packages have no such column, so their answers have no
+`periodDisallowableExpenses`.
+
 ```js
 import { deriveItsaQuarterlyUpdate } from "@diy-accounting-uk/diya-gl";
 

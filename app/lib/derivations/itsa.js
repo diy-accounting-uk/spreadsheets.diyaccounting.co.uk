@@ -18,6 +18,7 @@
 // a zero.
 
 import {
+  CONSOLIDATED_EXPENSES_FIELD,
   annualFieldsUnavailableForYear,
   buildSelfEmploymentAnnualSubmission,
   buildSelfEmploymentQuarterlyUpdates,
@@ -77,14 +78,15 @@ function boxesOnRoute(route) {
 /**
  * The quarterly field slots HMRC's period summary carries, from the mapping:
  * every quarterly-route field (a box shared by two fields counts both) plus
- * the consolidated-expenses election the box 31 caveat names. The mapping
+ * the one total of expenses the box 31 caveat names, which a book asks for
+ * with tax.selfEmployment.consolidatedExpenses. The mapping
  * varies none of these by tax year; the year decides the shape, not the set.
  * @returns {string[]}
  */
 export function quarterlyFieldSlots() {
   const slots = new Set();
   for (const entry of boxesOnRoute("quarterly")) for (const field of fieldsOf(entry)) slots.add(field);
-  slots.add("periodExpenses.consolidatedExpenses");
+  slots.add(CONSOLIDATED_EXPENSES_FIELD);
   return [...slots].sort();
 }
 
@@ -160,6 +162,12 @@ function periodLabel(period) {
  * summaries (2025-26 on) it is the running total from the year's first
  * period through the one named. The period is picked by periodEndDate among
  * the year's four; with no periodEndDate every period is answered.
+ *
+ * A book with tax.selfEmployment.consolidatedExpenses true answers one total
+ * of its allowable expenses and no single expense, and is refused when its
+ * turnover reaches the VAT registration threshold. Any other book answers
+ * each expense, and a Self Employed book the part of each that is not
+ * allowable, from the shares it states in tax.selfEmployment.
  * @param {Object} book - parsed book.toml
  * @param {Array} lines - parsed lines.jsonl entries
  * @param {{periodEndDate?: string, quarterlyPeriodType?: "standard"|"calendar", taxYear?: string}} [params] -

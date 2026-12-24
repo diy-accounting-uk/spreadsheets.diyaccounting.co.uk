@@ -151,6 +151,42 @@ export function quarterIndexFor(dateIso, boundaries) {
   return index;
 }
 
+/**
+ * Whether the book asks for one total of expenses in the quarterly update
+ * (tax.selfEmployment.consolidatedExpenses).
+ * @param {Object} book - parsed book.toml
+ * @returns {boolean}
+ */
+export function asksForOneTotalOfExpenses(book) {
+  return book?.tax?.selfEmployment?.consolidatedExpenses === true;
+}
+
+const wholePounds = (value) => `£${Math.round(value).toLocaleString("en-GB")}`;
+
+/**
+ * Refuses one total of expenses for a year whose turnover reaches the VAT
+ * registration threshold, because HMRC then takes each expense by itself.
+ * @param {number} turnover - the year's turnover in the book
+ * @param {Object} taxData - the tax year file the package is generated against
+ */
+export function refuseOneTotalFromThreshold(turnover, taxData) {
+  const threshold = taxData.vat.registration_threshold;
+  if (round2(turnover) < threshold) return;
+  throw new Error(
+    `Your records have turnover of ${wholePounds(turnover)}, and HMRC takes one total of expenses only when turnover is under ${wholePounds(threshold)}. ` +
+      "Set tax.selfEmployment.consolidatedExpenses to false in your DIYA-GL book, and the update gives each expense by itself.",
+  );
+}
+
+export const CONSOLIDATED_EXPENSES_FIELD = "periodExpenses.consolidatedExpenses";
+
+export const ONE_TOTAL_NOT_ASKED_FOR = {
+  field: CONSOLIDATED_EXPENSES_FIELD,
+  reason:
+    "the book does not ask for one total of expenses (tax.selfEmployment.consolidatedExpenses), so each expense is given by itself. " +
+    "HMRC takes one total when the year's turnover is under the VAT registration threshold.",
+};
+
 function flatten(journal) {
   return Object.values(journal || {}).flat();
 }
@@ -194,6 +230,10 @@ export const QUARTERLY_PROFIT_AND_LOSS_ROWS = {
   depreciationDisallowable: [34],
 };
 
+// The memo of business entertainment inside row 27. None of it is allowable,
+// so VitalTax takes the whole row into box 39 beside advertising's share.
+const ENTERTAINMENT_ROW = 49;
+
 // The month columns of each quarter of the Profit & Loss Account.
 export const QUARTER_MONTH_COLUMNS = [0, 1, 2, 3].map((quarter) => MONTH_COLS.slice(quarter * 3, quarter * 3 + 3));
 
@@ -206,7 +246,7 @@ export const QUARTER_MONTH_COLUMNS = [0, 1, 2, 3].map((quarter) => MONTH_COLS.sl
 // the engine already folded each into the month it belongs to.
 function quarterlyFromMonthlyGrid(pl) {
   return Object.fromEntries(
-    Object.entries(QUARTERLY_PROFIT_AND_LOSS_ROWS).map(([field, rows]) => [
+    Object.entries({ ...QUARTERLY_PROFIT_AND_LOSS_ROWS, entertainment: [ENTERTAINMENT_ROW] }).map(([field, rows]) => [
       field,
       [0, 1, 2, 3].map((quarter) => quarterSumOverRows(pl, rows, quarter)),
     ]),
@@ -250,7 +290,9 @@ const MONTH_SHEET_NAMES = {
 // its month falls in either way, the same routing the calendar election uses.
 function quarterlyFromLines(scenario, rawResults, rate, monthOffset, boundaries) {
   const rows = {};
-  for (const row of [5, 6, 7, 8, 14, 15, 16, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 38]) rows[row] = [0, 0, 0, 0];
+  for (const row of [5, 6, 7, 8, 14, 15, 16, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 38, ENTERTAINMENT_ROW]) {
+    rows[row] = [0, 0, 0, 0];
+  }
 
   const shiftedIso = (dateValue) => {
     const shifted = shiftMonths(parseDate(dateValue), monthOffset);
@@ -271,6 +313,7 @@ function quarterlyFromLines(scenario, rawResults, rate, monthOffset, boundaries)
     const net = splitVat(tx.amount, transactionVatRate(tx, rate)).net;
     const quarter = quarterIndexFor(shiftedIso(tx.date), boundaries);
     rows[row][quarter] += net;
+    if (tx.code === "e") rows[ENTERTAINMENT_ROW][quarter] += net;
   }
   for (const entry of flatten(scenario.payroll)) {
     const quarter = quarterIndexFor(shiftedIso(entry.date), boundaries);
@@ -315,6 +358,7 @@ function quarterlyFromLines(scenario, rawResults, rate, monthOffset, boundaries)
     maintenanceCosts: rows[23],
     adminCosts: rows[24],
     advertisingCosts: rows[27],
+    entertainment: rows[ENTERTAINMENT_ROW],
     interestOnBankOtherLoans: rows[30],
     financeCharges: rows[31],
     irrecoverableDebts: rows[29],
@@ -328,6 +372,39 @@ function quarterlyFromLines(scenario, rawResults, rate, monthOffset, boundaries)
       depreciationDisallowableQuarter,
     ],
   };
+}
+
+// Boxes 32 to 45 less box 44: the part of each expense that is not allowable,
+// with the SE Full cell that carries the year's figure. The share is the
+// book's own (tax.selfEmployment), which the package keeps in VitalTax column I.
+const DISALLOWABLE_BOXES = {
+  costOfGoods: { box: "32", cell: "O66" },
+  paymentsToSubcontractors: { box: "33", cell: "O70" },
+  wagesAndStaffCosts: { box: "34", cell: "O74" },
+  carVanTravelExpenses: { box: "35", cell: "O78" },
+  premisesRunningCosts: { box: "36", cell: "O82" },
+  maintenanceCosts: { box: "37", cell: "O86" },
+  adminCosts: { box: "38", cell: "O90" },
+  advertisingCosts: { box: "39", cell: "O94" },
+  interestOnBankOtherLoans: { box: "40", cell: "O98" },
+  financeCharges: { box: "41", cell: "O102" },
+  irrecoverableDebts: { box: "42", cell: "O106" },
+  professionalFees: { box: "43", cell: "O110" },
+  otherExpenses: { box: "45", cell: "O118" },
+};
+
+// The four quarters of each expense's part that is not allowable: the
+// quarter's expense times the book's share, as VitalTax multiplies it. An
+// expense with no share in the book has no entry.
+function disallowableQuarters(quarterly, seFull, shares) {
+  const parts = {};
+  for (const [key, { cell }] of Object.entries(DISALLOWABLE_BOXES)) {
+    const wholly = key === "advertisingCosts" && quarterly.entertainment.some((value) => value !== 0) ? quarterly.entertainment : null;
+    if (shares[key] === undefined && !wholly) continue;
+    const values = quarterly[key].map((value, quarter) => value * (shares[key] ?? 0) + (wholly?.[quarter] ?? 0));
+    parts[key] = quartersWithResidue(values, seFull[cell]);
+  }
+  return parts;
 }
 
 /**
@@ -412,6 +489,18 @@ export function buildSelfEmploymentQuarterlyUpdates(book, lines, taxData, option
   };
   const disallowableField = primaryField(boxes, "44");
 
+  const disallowable = disallowableQuarters(quarterly, seFull, scenario.disallowable || {});
+  const oneTotal = asksForOneTotalOfExpenses(book);
+  if (oneTotal) refuseOneTotalFromThreshold(seFull.D55, taxData);
+  // One total is of allowable expenses, as SA103S box 20 is: HMRC takes no
+  // field with it for the part that is not allowable, depreciation included.
+  const allowableTotal = [0, 1, 2, 3].map((quarter) =>
+    round2(
+      Object.keys(expenseField).reduce((total, key) => total + quarters[key][quarter] - (disallowable[key]?.[quarter] ?? 0), 0) -
+        quarters.depreciationDisallowable[quarter],
+    ),
+  );
+
   const periods = nominalBoundaries.map((boundary, index) => {
     // Each mapping field name already carries its own top-level branch
     // ("periodIncome.turnover", "periodExpenses.costOfGoods", ...), so every
@@ -421,22 +510,43 @@ export function buildSelfEmploymentQuarterlyUpdates(book, lines, taxData, option
     const period = { periodDates: { periodStartDate: boundary.start, periodEndDate: boundary.end } };
     setPath(period, incomeField.turnover, quarters.turnover[index]);
     setPath(period, incomeField.other, quarters.other[index]);
+    if (oneTotal) {
+      setPath(period, CONSOLIDATED_EXPENSES_FIELD, allowableTotal[index]);
+      return period;
+    }
     for (const [key, field] of Object.entries(expenseField)) setPath(period, field, quarters[key][index]);
+    for (const [key, values] of Object.entries(disallowable)) {
+      setPath(period, primaryField(boxes, DISALLOWABLE_BOXES[key].box), values[index]);
+    }
     setPath(period, disallowableField, quarters.depreciationDisallowable[index]);
     return period;
   });
 
+  const resultWith = (warnings) => ({
+    taxYear: taxYearLabel(taxData, book),
+    quarterlyPeriodType: explicitPeriods ? options.quarterlyPeriodType : quarterlyPeriodType,
+    periods,
+    warnings,
+  });
   const warnings = [];
+  if (oneTotal) {
+    if (pl.B33) {
+      warnings.push({
+        field: CONSOLIDATED_EXPENSES_FIELD,
+        reason:
+          "the one total of expenses includes a loss on disposal (Profit & Loss Account row 33), which is not an allowable deduction.",
+        handComputed: round2(pl.B33),
+      });
+    }
+    return resultWith(warnings);
+  }
   const box24 = boxEntry(boxes, "24");
   warnings.push({
     field: fieldsOf(box24)[1],
     reason:
       "SA103F box 24 combines advertising and business entertainment in one Profit & Loss Account row; the template cannot separate them.",
   });
-  warnings.push({
-    field: "periodExpenses.consolidatedExpenses",
-    reason: "a customer election for turnover at or below the VAT threshold, offered on the filing page; never derived from the book.",
-  });
+  warnings.push(ONE_TOTAL_NOT_ASKED_FOR);
   warnings.push({
     field: disallowableField,
     reason:
@@ -444,24 +554,20 @@ export function buildSelfEmploymentQuarterlyUpdates(book, lines, taxData, option
       "which is not an allowable deduction, with nothing moved to a disallowable box.",
     handComputed: round2(pl.B33 || 0),
   });
-  for (const entry of boxes) {
-    if (entry.route !== "quarterly" || !entry.field) continue;
-    if (!entry.field.includes("periodDisallowableExpenses.")) continue;
-    if (entry.box === "44") continue;
-    for (const field of fieldsOf(entry)) {
-      warnings.push({
-        field,
-        reason: `SA103F box ${entry.box} is printed with no formula behind it ("Not captured in DIY Accounting" on the VitalTax sheet); no book field carries it.`,
-      });
-    }
+  for (const [key, { box }] of Object.entries(DISALLOWABLE_BOXES)) {
+    if (disallowable[key]) continue;
+    warnings.push({
+      field: primaryField(boxes, box),
+      reason: `the book states no tax.selfEmployment.${key}, so SA103F box ${box} is left out and the whole of the expense counts as allowable.`,
+    });
   }
+  warnings.push({
+    field: fieldsOf(boxEntry(boxes, "39"))[1],
+    reason:
+      "SA103F box 39 is one figure, as box 24 is: business entertainment, none of it allowable, is inside advertisingCostsDisallowable with advertising's own share.",
+  });
 
-  return {
-    taxYear: taxYearLabel(taxData, book),
-    quarterlyPeriodType: explicitPeriods ? options.quarterlyPeriodType : quarterlyPeriodType,
-    periods,
-    warnings,
-  };
+  return resultWith(warnings);
 }
 
 // The annual boxes with no formula behind them that the book can state

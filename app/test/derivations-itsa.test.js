@@ -25,6 +25,7 @@ import {
 
 const EXAMPLES_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "examples");
 const SE_VAT = resolve(EXAMPLES_DIR, "brickwork-pro", "se-vat");
+const SE_NONVAT = resolve(EXAMPLES_DIR, "brickwork-pro", "se-nonvat");
 const SE_ADVANCED = resolve(EXAMPLES_DIR, "precision-code-ltd", "advanced");
 const LTD = resolve(EXAMPLES_DIR, "precision-code-ltd", "full");
 
@@ -33,7 +34,7 @@ function readPath(target, path) {
 }
 
 describe("the field slots", () => {
-  test("the quarterly slots carry both fields of a shared box and the consolidated election", () => {
+  test("the quarterly slots carry both fields of a shared box and the one total of expenses", () => {
     const slots = quarterlyFieldSlots();
     expect(slots).toContain("periodIncome.turnover");
     expect(slots).toContain("periodExpenses.advertisingCosts");
@@ -118,6 +119,34 @@ describe("deriveItsaQuarterlyUpdate", () => {
     expect(period.omitted.length + answer.fieldSlots.filter((slot) => readPath(period, slot) !== undefined).length).toBe(
       answer.fieldSlots.length,
     );
+  });
+
+  test("a book that asks for one total answers its running total, and omits each single expense", async () => {
+    const small = loadDiyaGlData(SE_NONVAT);
+    const asking = { ...small.book, tax: { ...small.book.tax, selfEmployment: { consolidatedExpenses: true } } };
+    const each = (await deriveItsaQuarterlyUpdate(small.book, small.lines, { periodEndDate: "2025-10-05" })).periods[0];
+    const [period] = (await deriveItsaQuarterlyUpdate(asking, small.lines, { periodEndDate: "2025-10-05" })).periods;
+    const spent = Object.values(each.periodExpenses).reduce((a, b) => a + b, 0) - each.periodDisallowableExpenses.depreciationDisallowable;
+    expect(period.periodExpenses).toEqual({ consolidatedExpenses: Math.round(spent * 100) / 100 });
+    expect(period.periodDisallowableExpenses).toBeUndefined();
+    expect(period.omitted).toContain("periodExpenses.adminCosts");
+    expect(period.omitted).not.toContain("periodExpenses.consolidatedExpenses");
+  });
+
+  test("a book that asks for one total with turnover of £112,500 is refused", async () => {
+    const asking = { ...book, tax: { ...book.tax, selfEmployment: { consolidatedExpenses: true } } };
+    await expect(deriveItsaQuarterlyUpdate(asking, lines)).rejects.toThrow(
+      "Your records have turnover of £112,500, and HMRC takes one total of expenses only when turnover is under £90,000.",
+    );
+  });
+
+  test("a running total carries the part of an expense that is not allowable", async () => {
+    const sharing = { ...book, tax: { ...book.tax, selfEmployment: { paymentsToSubcontractors: 0.1 } } };
+    const [period] = (await deriveItsaQuarterlyUpdate(sharing, lines, { periodEndDate: "2025-10-05" })).periods;
+    expect(period.periodDisallowableExpenses).toEqual({
+      paymentsToSubcontractorsDisallowable: (9000 + 7500) / 10,
+      depreciationDisallowable: 600,
+    });
   });
 
   test("a dated year answers the period's own figures", async () => {
