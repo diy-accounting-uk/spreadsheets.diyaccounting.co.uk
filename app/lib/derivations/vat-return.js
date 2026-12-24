@@ -31,7 +31,7 @@ import { dateFromExcelSerial } from "../calculators/shared.js";
 import { VAT_RATE } from "../calculators/ltd.js";
 import { splitVat, VATINTERFACE_FIRST_MONTH_ROW, VATINTERFACE_FIRST_ROW, VATINTERFACE_LAST_ROW } from "../tax/vat.js";
 import { isLoanFeeLine } from "../loans.js";
-import { propertyAccount } from "../property-accounts.js";
+import { isPropertySupply } from "../property-accounts.js";
 
 // The products whose package carries a VAT interface, with its sheet and the
 // map that picks the purchase lines the journals take.
@@ -432,15 +432,6 @@ function linesForQuarter(lines, quarterRows, vatProduct) {
   );
   const property = vatProduct === VAT_PRODUCTS.se ? lines.filter((l) => isPropertySupply(l) && inQuarter(l)) : [];
   return { sales, purchases, property };
-}
-
-// Property accounts that hold no supply: tax that a tenant or a country took
-// off the rent, and the annual adjustments of the Income Tax return.
-const PROPERTY_ACCOUNTS_WITH_NO_SUPPLY = new Set(["4104", "4106", "4107", "4153", "4154"]);
-
-function isPropertySupply(line) {
-  const account = String(line.accountMainID);
-  return propertyAccount(account)?.table === line.sourceJournalID && !PROPERTY_ACCOUNTS_WITH_NO_SUPPLY.has(account);
 }
 
 // What the workbook's Purchases and Sales sheets take from each line: VAT at

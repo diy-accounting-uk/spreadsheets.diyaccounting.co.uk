@@ -31,6 +31,7 @@ import {
   PROPERTIES_FIELD,
   PROPERTY_REF_FIELD,
   UK_PROPERTY_ACCOUNT_FIELD,
+  isPropertySupply,
   propertyAccount,
 } from "./property-accounts.js";
 
@@ -345,18 +346,72 @@ function isVatRegistered(book) {
   return ((book && book.entityInformation) || {})["diya-gl:vatRegistered"] === true;
 }
 
+// The codes of a sale that taxable turnover leaves out: exempt, outside the
+// scope of VAT, and no supply at all. gov.uk, Register for VAT: "Taxable
+// turnover is the total value of everything you sell that is not VAT exempt or
+// 'out of scope'." Most residential rent is exempt; a holiday let is not.
+const CODES_OUTSIDE_TAXABLE_TURNOVER = new Set(["E", "OS", "NA"]);
+
+function vatRateOf(line, vat) {
+  if (typeof line.taxRate === "number") return line.taxRate;
+  const rate = { S: vat.standard_rate, R: vat.reduced_rate }[line.taxCode ?? "S"];
+  return typeof rate === "number" ? rate : 0;
+}
+
+// The year's sales as the registration threshold counts them. A trade line
+// counts whatever its code. A property line counts by its code, and one with no
+// code counts, as it does on the VAT return.
+function taxableTurnoverOf(ctx, vat) {
+  const trade = salesTotal(
+    ctx.lines.filter(function (line) {
+      return !propertyAccount(line.accountMainID);
+    }),
+  );
+  const property = ctx.lines.filter(function (line) {
+    return line.sourceJournalID === "sales" && isPropertySupply(line) && !isStraddlingLine(line);
+  });
+  const registered = isVatRegistered(ctx.book);
+  const net = function (total, line) {
+    return total + signedAmount(line) / (1 + (registered ? vatRateOf(line, vat) : 0));
+  };
+  const isTaxable = function (line) {
+    return !CODES_OUTSIDE_TAXABLE_TURNOVER.has(line.taxCode);
+  };
+  const counted = property.filter(isTaxable);
+  const leftOut = property.filter(function (line) {
+    return !isTaxable(line);
+  });
+  const tradeNet = registered ? round2(trade / (1 + (typeof vat.standard_rate === "number" ? vat.standard_rate : 0))) : trade;
+  return {
+    turnover: counted.length > 0 ? round2(tradeNet + counted.reduce(net, 0)) : tradeNet,
+    leftOut: round2(leftOut.reduce(net, 0)),
+    uncoded: counted.filter(function (line) {
+      return line.taxCode === undefined;
+    }).length,
+  };
+}
+
+function leavingOut(amount) {
+  return amount === 0 ? "" : ", without " + formatMoney(amount) + " of property income that is not taxable for VAT";
+}
+
 // A registered book charges VAT on top of its prices, so its sales journal
 // carries gross figures and the turnover is the net of them. A book that says
 // it is registered has already done what the warning asks, so it passes.
 function registeredVatResult(ctx, vat, threshold) {
-  const rate = typeof vat.standard_rate === "number" ? vat.standard_rate : 0;
-  const turnover = Math.round((salesTotal(ctx.lines) / (1 + rate)) * 100) / 100;
+  const { turnover, leftOut } = taxableTurnoverOf(ctx, vat);
   const label =
     threshold === null
-      ? "Turnover for the year is " + formatMoney(turnover) + " net of VAT; the book says the business is registered."
+      ? "Turnover for the year is " +
+        formatMoney(turnover) +
+        " net of VAT" +
+        leavingOut(leftOut) +
+        "; the book says the business is registered."
       : "Turnover for the year is " +
         formatMoney(turnover) +
-        " net of VAT, against a " +
+        " net of VAT" +
+        leavingOut(leftOut) +
+        ", against a " +
         formatMoney(threshold) +
         " VAT registration threshold; the book says the business is registered.";
   return {
@@ -370,18 +425,25 @@ function registeredVatResult(ctx, vat, threshold) {
   };
 }
 
-// An unregistered business charges no VAT, so its sales total is its taxable
-// turnover as it stands.
+// An unregistered business charges no VAT, so its sales count as they stand.
 function vatWarning(ctx, taxData) {
   const vat = (taxData && taxData.vat) || {};
   const threshold = typeof vat.registration_threshold === "number" ? vat.registration_threshold : null;
   if (isVatRegistered(ctx.book)) return registeredVatResult(ctx, vat, threshold);
-  const turnover = salesTotal(ctx.lines);
+  const { turnover, leftOut, uncoded } = taxableTurnoverOf(ctx, vat);
   const warn = threshold !== null && turnover >= threshold;
   const label =
     threshold === null
-      ? "Turnover for the year is " + formatMoney(turnover) + "; no VAT registration threshold is available for this year."
-      : "Turnover for the year is " + formatMoney(turnover) + ", against a " + formatMoney(threshold) + " VAT registration threshold.";
+      ? "Turnover for the year is " +
+        formatMoney(turnover) +
+        leavingOut(leftOut) +
+        "; no VAT registration threshold is available for this year."
+      : "Turnover for the year is " +
+        formatMoney(turnover) +
+        leavingOut(leftOut) +
+        ", against a " +
+        formatMoney(threshold) +
+        " VAT registration threshold.";
   return {
     id: "book-vat-threshold",
     tier: "warning",
@@ -389,7 +451,13 @@ function vatWarning(ctx, taxData) {
     result: warn ? "warn" : "pass",
     actual: turnover,
     consequence: warn
-      ? "Once a business's turnover passes the VAT registration threshold, it must register for VAT with HMRC within 30 days."
+      ? "Once a business's turnover passes the VAT registration threshold, it must register for VAT with HMRC within 30 days." +
+        (uncoded === 0
+          ? ""
+          : " The turnover counts " +
+            uncoded +
+            (uncoded === 1 ? " property entry that states" : " property entries that state") +
+            " no VAT code. Most residential rent is exempt from VAT, and an exempt rent takes the code E.")
       : null,
     offenders: [],
   };

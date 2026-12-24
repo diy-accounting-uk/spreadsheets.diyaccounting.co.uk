@@ -111,6 +111,21 @@ export function propertyAccount(code) {
   return TABLE_OF_ACCOUNT.get(String(code));
 }
 
+// Tax that a tenant or a country took off the rent, and the annual
+// adjustments of the Income Tax return: no sale or purchase for VAT.
+const ACCOUNTS_WITH_NO_SUPPLY = new Set(["4104", "4106", "4107", "4153", "4154"]);
+
+/**
+ * Whether a line is a sale or purchase of the property business, which VAT
+ * counts by the line's tax code.
+ * @param {Object} line - a lines.jsonl entry
+ * @returns {boolean}
+ */
+export function isPropertySupply(line) {
+  const account = String(line.accountMainID);
+  return propertyAccount(account)?.table === line.sourceJournalID && !ACCOUNTS_WITH_NO_SUPPLY.has(account);
+}
+
 /** Every field a foreign property account can feed. */
 export const FOREIGN_PROPERTY_FIELDS = Object.values(PROPERTY_CHARTS.foreign).flatMap((accounts) =>
   Object.values(accounts).map((account) => account[FOREIGN_PROPERTY_ACCOUNT_FIELD]),

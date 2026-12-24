@@ -765,6 +765,85 @@ describe("bookChecksJson", () => {
 
 // ============================== property accounts ==============================
 
+describe("book-vat-threshold counts property income by its VAT code", () => {
+  const taxData = { vat: { registration_threshold: 90000, standard_rate: 0.2, reduced_rate: 0.05 } };
+  const sale = (entryNumber, accountMainID, amount, taxCode, extra) => ({
+    entryNumber,
+    sourceJournalID: "sales",
+    postingDate: "2025-05-05",
+    accountMainID,
+    amount,
+    detailComment: "A customer",
+    documentReference: entryNumber,
+    ...(taxCode ? { taxCode } : {}),
+    ...extra,
+  });
+  const vatCheck = (lines, vatRegistered) => {
+    const book = buildNewBook({ product: "se", businessName: "Lark Lane", yearEnd: "2026-04-05", property: ["uk", "foreign"] });
+    if (vatRegistered) book.entityInformation["diya-gl:vatRegistered"] = true;
+    return resultFor(runBookChecks({ book, lines, taxData }).results, "book-vat-threshold");
+  };
+  const trade = sale("T-1", "4000", 60000, "NA");
+
+  it("exempt rent over the threshold beside a trade under it is no reason to register", () => {
+    const vat = vatCheck([trade, sale("P-1", "4100", 95000, "E")]);
+    expect(vat).toMatchObject({ result: "pass", actual: 60000, consequence: null });
+    expect(vat.label).toBe(
+      "Turnover for the year is £60,000.00, without £95,000.00 of property income that is not taxable for VAT, against a £90,000.00 VAT registration threshold.",
+    );
+  });
+
+  it("the rent of a holiday let counts, and takes the trade over the threshold", () => {
+    const vat = vatCheck([trade, sale("P-1", "4100", 30000, "S"), sale("P-2", "4100", 95000, "E")]);
+    expect(vat).toMatchObject({ result: "warn", actual: 90000 });
+    expect(vat.consequence).toBe(
+      "Once a business's turnover passes the VAT registration threshold, it must register for VAT with HMRC within 30 days.",
+    );
+    expect(vatCheck([trade, sale("P-1", "4100", 29999.99, "S")])).toMatchObject({ result: "pass", actual: 89999.99 });
+  });
+
+  it.each([
+    ["S", 1000],
+    ["R", 1000],
+    ["Z", 1000],
+    ["RC", 1000],
+    ["E", 0],
+    ["OS", 0],
+    ["NA", 0],
+  ])("a property sale coded %s counts £%i", (taxCode, counted) => {
+    expect(vatCheck([sale("P-1", "4103", 1000, taxCode)]).actual).toBe(counted);
+    expect(vatCheck([sale("P-1", "4150", 1000, taxCode)]).actual).toBe(counted);
+  });
+
+  it("a property sale with no code counts, and the warning asks for the code of an exempt rent", () => {
+    const vat = vatCheck([trade, sale("P-1", "4100", 50000)]);
+    expect(vat).toMatchObject({ result: "warn", actual: 110000 });
+    expect(vat.consequence).toContain("The turnover counts 1 property entry that states no VAT code.");
+    expect(vat.consequence).toContain("an exempt rent takes the code E");
+  });
+
+  it("a trade line counts whatever its code, and an account that holds no sale never counts", () => {
+    expect(vatCheck([sale("T-1", "4000", 1000, "E"), sale("T-2", "4000", 500)]).actual).toBe(1500);
+    const noSales = ["4104", "4106", "4107", "4153", "4154"].map((account) => sale(account, account, 1000, "S"));
+    expect(vatCheck(noSales).actual).toBe(0);
+  });
+
+  it("a registered book counts each property sale net of the VAT at its own rate", () => {
+    const vat = vatCheck(
+      [
+        sale("T-1", "4000", 1200, "S"),
+        sale("P-1", "4100", 1200, "S"),
+        sale("P-2", "4100", 105, "R"),
+        sale("P-3", "4100", 70, "Z"),
+        sale("P-4", "4100", 900, "E", { taxRate: 0 }),
+      ],
+      true,
+    );
+    expect(vat).toMatchObject({ result: "pass", actual: 2170 });
+    expect(vat.label).toContain("£2,170.00 net of VAT, without £900.00 of property income that is not taxable for VAT, against a");
+  });
+});
+
 describe("a landlord's property accounts", () => {
   const TAG = "book-property-tag-on-trade-code";
   const REF = "book-property-ref-missing";
