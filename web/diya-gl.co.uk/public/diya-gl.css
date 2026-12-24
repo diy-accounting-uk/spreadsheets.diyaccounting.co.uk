@@ -106,6 +106,8 @@ body.diya-books {
 /* Every figure lines up in its column, in Arial and in the figures face. */
 #app {
   font-variant-numeric: tabular-nums;
+  /* Under Submit the app is narrower than the window, so its layouts follow its own width. */
+  container: app / inline-size;
 }
 
 /* Focus visibility, quality floor */
@@ -217,7 +219,7 @@ body[data-default-example] .sheet-tabs.hidden {
 }
 /* A phone header keeps the whole mark and the business name, with less
    space between them. */
-@media (max-width: 560px) {
+@container app (max-width: 560px) {
   .app-topbar {
     gap: 0.45rem;
     padding: 0 0.5rem;
@@ -266,7 +268,7 @@ body[data-default-example] .sheet-tabs.hidden {
 .icon-btn .btn-label {
   display: none;
 }
-@media (min-width: 900px) {
+@container app (min-width: 900px) {
   .icon-btn {
     width: auto;
     gap: 0.4rem;
@@ -380,6 +382,7 @@ body[data-default-example] .sheet-tabs.hidden {
   border-radius: var(--radius);
   background: var(--paper-raised);
   box-shadow: var(--shadow-md);
+  overflow-y: auto;
 }
 .menu-panel[hidden] {
   display: none;
@@ -489,10 +492,11 @@ body[data-default-example] .sheet-tabs.hidden {
 
 /* A phone header has two rows: the mark, File and the business, then the save status, Help, Undo
    and Redo. The groups stand three to a row and scroll away with the page. */
-@media (max-width: 640px) {
-  :root {
+@container app (max-width: 640px) {
+  #app > * {
     --topbar-h: 5.25rem;
     --tabstrip-h: 0rem;
+    --sticky-bars-h: 5.75rem;
   }
   .app-topbar {
     flex-wrap: wrap;
@@ -543,9 +547,21 @@ body[data-default-example] .sheet-tabs.hidden {
   .sheet-tabs .menu {
     position: static;
   }
+  .sheet-tabs .tab-group-btn {
+    gap: 0.25rem;
+  }
   .sheet-tabs .menu-panel {
     right: 0;
     margin: 0 0.5rem;
+  }
+}
+
+/* The narrowest phones, in Submit's column: "Tax and filing" keeps its arrow. */
+@container app (max-width: 300px) {
+  .sheet-tabs > .tab-btn,
+  .sheet-tabs .tab-group-btn {
+    padding: 0;
+    font-size: 0.76rem;
   }
 }
 
@@ -561,6 +577,20 @@ body[data-default-example] .sheet-tabs.hidden {
 .view-root {
   min-width: 0;
   padding: 1rem;
+}
+/* A view that reads as a form stands in the middle of the app, and its parts share one width. */
+.view-root.is-form-view {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 42rem;
+  margin: 0 auto;
+}
+.view-root.is-form-view.has-wide-tables {
+  max-width: 64rem;
+}
+.is-form-view .form-render,
+.is-form-view .panel-form-width {
+  max-width: none;
 }
 
 .view-root h2 {
@@ -641,7 +671,7 @@ body[data-default-example] .sheet-tabs.hidden {
   align-items: start;
   margin-top: 1rem;
 }
-@media (min-width: 1000px) {
+@container app (min-width: 1000px) {
   .start-choices {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -1975,7 +2005,7 @@ th[aria-sort="descending"] .entry-sort::after {
   grid-template-columns: 5.75rem minmax(0, 1fr) auto;
   padding: 0.35rem 0.6rem;
 }
-@media (max-width: 479px) {
+@container app (max-width: 479px) {
   .line-press.is-found {
     grid-template-columns: 3.25rem minmax(0, 1fr) auto;
   }
@@ -2738,7 +2768,7 @@ table.kv-table tr.total td {
 /* Narrow phones: the label column squeezed to ~130px beside the money box,
    wrapping SA103F and VAT labels to five lines. Wrap the row instead so the
    label gets the full row width and the amount box floats to the right. */
-@media (max-width: 479px) {
+@container app (max-width: 479px) {
   .form-row {
     flex-wrap: wrap;
   }
@@ -3104,12 +3134,12 @@ table.kv-table tr.total td {
   grid-template-columns: repeat(4, 1fr);
   gap: 1rem;
 }
-@media (max-width: 899px) {
+@container app (max-width: 899px) {
   .headline-tiles {
     grid-template-columns: repeat(2, 1fr);
   }
 }
-@media (max-width: 479px) {
+@container app (max-width: 479px) {
   .headline-tiles {
     grid-template-columns: 1fr;
   }
@@ -3496,9 +3526,15 @@ table.kv-table tr.total td {
   line-height: 1.5rem;
   color: var(--rule-dark);
 }
-/* The browser scrolls a focused control clear of the sticky bars. */
+/* The browser scrolls a focused control clear of the sticky bars, which are taller on a phone. */
 html {
   scroll-padding-top: var(--sticky-bars-h);
+}
+@media (max-width: 640px) {
+  html {
+    --topbar-h: 5.25rem;
+    --tabstrip-h: 0rem;
+  }
 }
 /* On a phone the year totals are a third sticky bar. */
 @media (max-width: 899px) and (orientation: portrait) {
@@ -3674,7 +3710,7 @@ html {
   gap: 1.25rem;
   align-items: start;
 }
-@media (min-width: 900px) {
+@container app (min-width: 900px) {
   .summary-columns {
     grid-template-columns: minmax(0, 1fr) 22rem;
   }
@@ -3801,7 +3837,7 @@ html {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-@media (max-width: 560px) {
+@container app (max-width: 560px) {
   .summary-split-table thead {
     display: none;
   }
@@ -4226,7 +4262,7 @@ table .lines-panel-row.lines-panel-row > td:first-child {
 .form-amount-box .figure-btn {
   min-height: 0;
 }
-@media (max-width: 479px) {
+@container app (max-width: 479px) {
   table .lines-panel-row.lines-panel-row > td:first-child {
     padding-left: 0;
   }

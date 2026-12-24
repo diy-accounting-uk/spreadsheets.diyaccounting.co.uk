@@ -54,6 +54,29 @@
     });
   }
 
+  // The views that read as a form, which stand in the middle of the app. true is one whose tables
+  // need more width than a form has.
+  var FORM_VIEWS = {
+    "business-details": false,
+    "admin": false,
+    "accounts": false,
+    "corporation-tax": false,
+    "ct600": false,
+    "vat": false,
+    "vat-returns": false,
+    "income-tax": false,
+    "tax-computation": false,
+    "sa103s": false,
+    "sa103f": false,
+    "quarterly": false,
+    "payroll": true,
+  };
+
+  function showFormWidth(viewRoot, viewId) {
+    viewRoot.classList.toggle("is-form-view", viewId in FORM_VIEWS);
+    viewRoot.classList.toggle("has-wide-tables", FORM_VIEWS[viewId] === true);
+  }
+
   // ============================== menus ==============================
 
   var openMenu = null;
@@ -71,6 +94,22 @@
     if (returnFocus) closing.button.focus();
   }
 
+  var WINDOW_EDGE = 8;
+  var LEAST_MENU_HEIGHT = 160;
+
+  // A menu near the window's side moves in, and a long one scrolls in the room under its button.
+  function keepInWindow(panel) {
+    panel.style.translate = "";
+    panel.style.maxHeight = "";
+    var width = document.documentElement.clientWidth;
+    var box = panel.getBoundingClientRect();
+    var shift = Math.min(0, width - WINDOW_EDGE - box.right);
+    if (box.left + shift < WINDOW_EDGE) shift = WINDOW_EDGE - box.left;
+    if (shift !== 0) panel.style.translate = shift + "px";
+    var room = global.innerHeight - WINDOW_EDGE - box.top;
+    if (box.height > room) panel.style.maxHeight = Math.max(room, LEAST_MENU_HEIGHT) + "px";
+  }
+
   // The button opens the panel. Down and Up open it at its first or last item and move through the
   // items, Home and End go to the ends, Escape closes it and gives the focus back to the button,
   // and a press or a focus elsewhere closes it.
@@ -79,6 +118,7 @@
       closeMenu(false);
       openMenu = { button: button, panel: panel };
       panel.hidden = false;
+      keepInWindow(panel);
       button.setAttribute("aria-expanded", "true");
       var items = itemsOf(panel);
       if (at === "first") items[0].focus();
@@ -164,6 +204,7 @@
 
   global.DiyaGlFrame = {
     groupViews: groupViews,
+    showFormWidth: showFormWidth,
     bindMenu: bindMenu,
     saveStatus: saveStatus,
     saveStatusHtml: saveStatusHtml,

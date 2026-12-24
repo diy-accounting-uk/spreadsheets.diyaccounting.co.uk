@@ -24,6 +24,10 @@
   :is(#app, #toast, .skip-link, #submit-handoff, #record-filing, #consent-banner) *::after {
     all: revert;
   }
+  /* Reverted with the rest, the browser's own rule for a hidden element is lost. */
+  :is(#app, #toast, #submit-handoff, #record-filing) [hidden] {
+    display: none;
+  }
 }
 
 /* The id in :is() raises each selector over any DIYA-GL rule for the same element. */
@@ -33,8 +37,8 @@ body:is(.diya-books, #none),
   all: revert-layer;
 }
 
-/* Submit's body is a centred column. The app takes the page's width, so the column becomes the
-   width of Submit's own parts. */
+/* Submit's body is a centred column. The app can take the page's whole width, so each part keeps
+   the column's edges by itself. */
 body:is(.diya-books, #none) {
   max-width: none;
   padding-left: 0;
@@ -42,7 +46,8 @@ body:is(.diya-books, #none) {
 }
 .submit-header:is(*, #none),
 .submit-footer:is(*, #none),
-.signed-out-panel:is(*, #none) {
+.signed-out-panel:is(*, #none),
+html:not(.is-app-expanded) #app {
   box-sizing: border-box;
   width: min(100% - 2 * var(--gutter), var(--content-max));
   margin-left: auto;
@@ -68,6 +73,32 @@ body:is(.diya-books, #none) {
   flex-shrink: 0;
   position: relative;
   border-block: 1px solid var(--rule-faint);
+}
+/* The side rules are drawn outside the app, whose bars keep the edges of Submit's menu bar. */
+html:not(.is-app-expanded) #app {
+  box-shadow:
+    -1px 0 var(--rule-faint),
+    1px 0 var(--rule-faint);
+}
+/* The button that gives the app the page's width says so in words, and has its icon alone in the
+   second row of a phone's header. */
+.app-topbar .expand-btn {
+  width: auto;
+  gap: 0.4rem;
+  padding: 0 0.7rem;
+}
+.app-topbar .expand-btn .btn-label {
+  display: inline;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+@container app (max-width: 640px) {
+  .app-topbar .expand-btn {
+    order: 5;
+  }
+  .app-topbar .expand-btn .btn-label {
+    display: none;
+  }
 }
 .app-body {
   min-height: 60vh;

@@ -92,6 +92,48 @@
     return node;
   }
 
+  // Whether the app has the page's whole width, or stands in the column of Submit's own parts. The
+  // class is on the page before the app is drawn, so the app does not move as it loads.
+  var EXPANDED_KEY = "diya-gl.appExpanded";
+  var EXPANDED_CLASS = "is-app-expanded";
+  var ARROWS = {
+    out: "M8 7l-5 5 5 5v-4h8v4l5-5-5-5v4H8z",
+    in: "M3 11h4V7l5 5-5 5v-4H3zM21 11h-4V7l-5 5 5 5v-4h4z",
+  };
+
+  function isExpanded() {
+    return document.documentElement.classList.contains(EXPANDED_CLASS);
+  }
+
+  function expandButton() {
+    var button = element("button", "icon-btn expand-btn");
+    button.type = "button";
+    button.id = "expand-btn";
+    function draw() {
+      var expanded = isExpanded();
+      var words = expanded ? "Reduce to the page's column" : "Expand to the page's full width";
+      button.innerHTML =
+        '<svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="' +
+        (expanded ? ARROWS.in : ARROWS.out) +
+        '" /></svg><span class="btn-label">' +
+        (expanded ? "Reduce" : "Expand") +
+        "</span>";
+      button.title = words;
+      button.setAttribute("aria-label", words);
+    }
+    button.addEventListener("click", function () {
+      document.documentElement.classList.toggle(EXPANDED_CLASS);
+      try {
+        global.localStorage.setItem(EXPANDED_KEY, String(isExpanded()));
+      } catch (e) {
+        /* storage blocked: the width holds until the page is left */
+      }
+      draw();
+    });
+    draw();
+    return button;
+  }
+
   function dressForSubmit() {
     var header = element("header", "submit-header");
     var fallback = element("p", "chrome-fallback");
@@ -107,6 +149,7 @@
     document.getElementById("app-title").setAttribute("aria-level", "2");
     topbar.querySelector(".app-mark").remove();
     topbar.querySelector(".theme-toggle").remove();
+    topbar.append(expandButton());
 
     var footer = document.querySelector("body > footer");
     footer.className = "submit-footer";
@@ -123,6 +166,7 @@
 
   if (embedded) {
     document.documentElement.classList.add("is-embedded");
+    if (readLocal(EXPANDED_KEY) === "true") document.documentElement.classList.add(EXPANDED_CLASS);
     var styles = document.createElement("link");
     styles.rel = "stylesheet";
     styles.setAttribute("blocking", "render");

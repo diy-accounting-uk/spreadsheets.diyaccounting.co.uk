@@ -1040,6 +1040,7 @@
     renderUndoControls();
     renderFileMenu();
     renderSaveStatus();
+    window.DiyaGlFrame.showFormWidth(els.viewRoot, null);
     state.summaryEntry.render(els.viewRoot);
   }
 
@@ -1524,6 +1525,7 @@
     renderFileMenu();
     renderSaveStatus();
     renderHelpLinks();
+    window.DiyaGlFrame.showFormWidth(els.viewRoot, state.loaded ? (viewById(state.view) || viewById("year")).id : null);
     if (!state.loaded) {
       els.viewRoot.innerHTML = renderEmptyState();
       bindEmptyState();
@@ -1567,8 +1569,12 @@
   function focusScrollingCards(root) {
     var hintShown = !!root.querySelector(".scroll-hint") || scrollHintSeen();
     root.querySelectorAll(SCROLLING_BOXES).forEach(function (card) {
-      if (card.scrollWidth <= card.clientWidth + 1) return;
+      if (card.scrollWidth <= card.clientWidth + 1) {
+        if (card.hasAttribute("data-scroll-region")) leaveTabOrder(card);
+        return;
+      }
       if (!card.hasAttribute("role")) {
+        card.setAttribute("data-scroll-region", "");
         var heading = card.querySelector("h3") || (card.closest(".panel-card") || card).querySelector("h3");
         card.setAttribute("tabindex", "0");
         card.setAttribute("role", "region");
@@ -1587,6 +1593,16 @@
         card.insertBefore(hint, card.firstChild);
       }
     });
+  }
+
+  // A card that got the width its table needs is a plain card again.
+  function leaveTabOrder(card) {
+    ["data-scroll-region", "tabindex", "role", "aria-label"].forEach(function (name) {
+      card.removeAttribute(name);
+    });
+    card.classList.remove("more-right");
+    var hint = card.querySelector(".scroll-hint");
+    if (hint) hint.remove();
   }
 
   function updateCardEdge(card) {
@@ -7306,14 +7322,16 @@
     // A form view draws its cards after its layout arrives, so a card can
     // start to scroll after render() has returned.
     var cardCheckPending = false;
-    new MutationObserver(function () {
+    function checkCards() {
       if (cardCheckPending || !state.loaded) return;
       cardCheckPending = true;
       window.requestAnimationFrame(function () {
         cardCheckPending = false;
         focusScrollingCards(els.viewRoot);
       });
-    }).observe(els.viewRoot, { childList: true, subtree: true });
+    }
+    new MutationObserver(checkCards).observe(els.viewRoot, { childList: true, subtree: true });
+    new ResizeObserver(checkCards).observe(els.viewRoot);
 
     bindDropZone();
   }

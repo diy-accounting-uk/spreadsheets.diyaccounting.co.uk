@@ -556,6 +556,41 @@ async function expectFrameFitsAndPasses(page, site) {
   }
 }
 
+test.describe("DIYA-GL books shell — a view that reads as a form", () => {
+  const FORMS = {
+    ltd: ["ltd-scenario-full", ["business-details", "admin", "accounts", "corporation-tax", "ct600", "vat-returns", "payroll"]],
+    se: ["se-scenario-advanced", ["business-details", "admin", "vat", "income-tax", "sa103s", "sa103f", "quarterly", "payroll"]],
+    bst: ["bst-scenario-basic", ["business-details", "admin", "income-tax", "sa103s"]],
+    taxi: ["taxi-scenario-basic", ["business-details", "admin", "tax-computation", "sa103s", "quarterly"]],
+  };
+  for (const [product, [example, views]] of Object.entries(FORMS)) {
+    test(`stands in the middle of the app with its parts one width, on ${product}`, async ({ page }) => {
+      await page.goto(`${baseUrl}/${product}.html?example=${example}`, { waitUntil: "domcontentloaded" });
+      await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
+      for (const width of [1920, 1280, 768, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        for (const view of views) {
+          await openView(page, view);
+          await expect(page.locator("#view-root .panel-card, #view-root .form-render, #view-root table").first()).toBeVisible();
+          const name = `${view} at ${width}`;
+          const at = await page.locator("#view-root").evaluate((root) => {
+            const sides = (node) => [node.getBoundingClientRect().left, node.getBoundingClientRect().right];
+            const cards = [...root.querySelectorAll(":scope > .form-render, :scope > .panel-card")].map(sides);
+            return { root: sides(root), cards, app: sides(document.getElementById("app")) };
+          });
+          expect(at.root[0] - at.app[0], name).toBeCloseTo(at.app[1] - at.root[1], 0);
+          for (const [left, right] of at.cards) expect([left, right], name).toEqual([at.root[0] + 16, at.root[1] - 16]);
+          const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+          expect(sideways, name).toBeLessThanOrEqual(0);
+        }
+      }
+      await page.setViewportSize({ width: 1920, height: 900 });
+      await openView(page, "year");
+      expect((await page.locator("#view-root").boundingBox()).width).toBe(1920);
+    });
+  }
+});
+
 test.describe("DIYA-GL books shell — the header", () => {
   test("a group's views open by keyboard, and the focus stays on the group", async ({ page }) => {
     await openLoadedBook(page);
