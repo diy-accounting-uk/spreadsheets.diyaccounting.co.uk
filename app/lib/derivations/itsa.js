@@ -143,6 +143,8 @@ function round2(value) {
   return Math.round(value * 100) / 100;
 }
 
+// Adds up exact figures and rounds once, so that no running total carries the
+// roundings of the periods before it.
 function sumPeriods(periods, slots) {
   const total = {};
   for (const slot of slots) {
@@ -234,7 +236,7 @@ export async function deriveItsaQuarterlyUpdate(book, lines, { periodEndDate, qu
     const from = isRunningTotal ? 0 : index;
     const covered = periods.slice(from, index + 1);
     const periodDates = { periodStartDate: covered[0].periodDates.periodStartDate, periodEndDate: period.periodDates.periodEndDate };
-    const figures = isRunningTotal ? sumPeriods(covered, slots) : period;
+    const figures = isRunningTotal ? sumPeriods(derived.exactPeriods.slice(0, index + 1), slots) : period;
     const reason = period.notCovered ?? belowNil(figures, book, lines, periodDates);
     if (reason) {
       if (periodEndDate) throw new Error(reason);
@@ -292,7 +294,7 @@ const expenseFieldOf = (slot) => slot.replace("periodDisallowableExpenses.", "pe
 // lines, with the entries that part them and why.
 function workbookDifferences(kept, { workbook, causes }, slots, isInPeriod, from, to) {
   if (!workbook) return {};
-  const theirs = sumPeriods(workbook.slice(from, to + 1), slots);
+  const theirs = from === to ? workbook.periods[to] : sumPeriods(workbook.exactPeriods.slice(from, to + 1), slots);
   const inPeriod = causes.filter(isInPeriod);
   const differences = differencesBetween(kept, theirs, slots, (slot) =>
     slot === CONSOLIDATED_EXPENSES_FIELD

@@ -97,6 +97,22 @@ export function quartersWithResidue(values, annual) {
   return [q1, q2, q3, q4];
 }
 
+/**
+ * The quarters of one figure: in pennies, for an update that covers a quarter,
+ * and exact, for a running total to add up and round once. The fourth takes
+ * what the other three leave of the year, in both.
+ * @param {number[]} values
+ * @param {number|null} annual - the year's figure, or null for quarters that come to no whole year
+ * @returns {{pennies: number[], exact: number[]}}
+ */
+export function settledQuarters(values, annual) {
+  if (annual === null) return { pennies: values.map(round2), exact: values };
+  const [q1, q2, q3] = values;
+  return { pennies: quartersWithResidue(values, annual), exact: [q1, q2, q3, annual - q1 - q2 - q3] };
+}
+
+const total = (values) => values.reduce((sum, value) => sum + value, 0);
+
 function vatRateFor(scenario) {
   return scenario?.metadata?.vat_registered === false ? 0 : 0.2;
 }
@@ -548,7 +564,7 @@ function disallowableQuarters(quarterly, annualOf, shares, asTheWorkbook) {
     const share = shares[key] ?? 0;
     const takenTwice = [0, 1, 2, 3].map((quarter) => (wholly && !asTheWorkbook ? wholly[quarter] * share : 0));
     const values = quarterly[key].map((value, quarter) => value * share + (wholly?.[quarter] ?? 0) - takenTwice[quarter]);
-    parts[key] = annualOf(cell, key, values, -takenTwice.reduce((sum, value) => sum + value, 0));
+    parts[key] = annualOf(cell, key, values, -total(takenTwice));
   }
   return parts;
 }
@@ -582,8 +598,7 @@ export function buildSelfEmploymentQuarterlyUpdates(book, lines, taxData, option
   const expenseFieldOf = (key) => primaryField(sa103fBoxes(), EXPENSE_BOXES[key] ?? INCOME_BOXES[key]);
 
   const causes = corrections.map(({ entry, key, quarter, reason }) => ({ entry, field: expenseFieldOf(key), quarter, reason }));
-  const workbook =
-    causes.length > 0 ? selfEmploymentQuarters(book, counted, taxData, { ...options, asTheWorkbook: true }, year).periods : null;
+  const workbook = causes.length > 0 ? selfEmploymentQuarters(book, counted, taxData, { ...options, asTheWorkbook: true }, year) : null;
 
   const leftOut = outsideTheYear(outside, year);
   for (const line of counted) {
@@ -683,10 +698,10 @@ function selfEmploymentQuarters(book, lines, taxData, options, year) {
   // A book whose year crosses two tax years prints no figure of this one, so
   // its quarters are their own days' and carry no year's remainder.
   const isWholeYear = !year || year.isTaxYear;
-  const toPennies = (values, annual) => (isWholeYear ? quartersWithResidue(values, annual) : values.map(round2));
+  const settle = (values, annual) => settledQuarters(values, isWholeYear ? annual : null);
 
   const quarters = {};
-  for (const key of Object.keys(annualAnchor)) quarters[key] = toPennies(quarterly[key], annualAnchor[key] + (corrected[key] ?? 0));
+  for (const key of Object.keys(annualAnchor)) quarters[key] = settle(quarterly[key], annualAnchor[key] + (corrected[key] ?? 0));
 
   const fieldsOfBoxes = (named) => Object.fromEntries(Object.entries(named).map(([key, box]) => [key, primaryField(boxes, box)]));
   const incomeField = fieldsOfBoxes(INCOME_BOXES);
@@ -695,7 +710,7 @@ function selfEmploymentQuarters(book, lines, taxData, options, year) {
 
   const disallowable = disallowableQuarters(
     quarterly,
-    (cell, key, values, less) => toPennies(values, seFull[cell] + (corrected[key] ?? 0) * (shares[key] ?? 0) + less),
+    (cell, key, values, less) => settle(values, seFull[cell] + (corrected[key] ?? 0) * (shares[key] ?? 0) + less),
     shares,
     options.asTheWorkbook === true,
   );
@@ -703,48 +718,48 @@ function selfEmploymentQuarters(book, lines, taxData, options, year) {
   // The turnover of the tax year's own lines decides. A book whose year
   // crosses two tax years prints one that holds the other year's too.
   if (oneTotal) {
-    refuseOneTotalFromThreshold(
-      quarterly.turnover.reduce((sum, value) => sum + value, 0),
-      taxData,
-    );
+    refuseOneTotalFromThreshold(total(quarterly.turnover), taxData);
   }
   // One total is of allowable expenses, as SA103S box 20 is: HMRC takes no
   // field with it for the part that is not allowable. Depreciation and a loss
   // or profit on disposal are in no part of it; capital allowances and
   // balancing charges take their place in the annual submission.
   const allowableKeys = Object.keys(expenseField).filter((key) => key !== "depreciation");
-  const allowableTotal = [0, 1, 2, 3].map((quarter) =>
-    round2(allowableKeys.reduce((total, key) => total + quarters[key][quarter] - (disallowable[key]?.[quarter] ?? 0), 0)),
+  const allowable = [0, 1, 2, 3].map((quarter) =>
+    total(allowableKeys.map((key) => quarters[key].exact[quarter] - (disallowable[key]?.exact[quarter] ?? 0))),
   );
+  const allowableTotal = settle(allowable, total(allowable));
 
   const isRunningTotal = loadMapping().api.years[taxYearLabel(taxData, book)]?.quarterly === "cumulative-period-summary";
-  const periods = nominalBoundaries.map((boundary, index) => {
-    // Each mapping field name already carries its own top-level branch
-    // ("periodIncome.turnover", "periodExpenses.costOfGoods", ...), so every
-    // field for this quarter lands on one shared root and the three
-    // branches fall out of that root rather than being built separately and
-    // then walked into again.
-    const period = { periodDates: { periodStartDate: boundary.start, periodEndDate: boundary.end } };
-    const notCovered = year && uncoveredReason(year, boundary, isRunningTotal ? nominalBoundaries[0].start : boundary.start);
-    if (notCovered) return { ...period, notCovered };
-    setPath(period, incomeField.turnover, quarters.turnover[index]);
-    setPath(period, incomeField.other, quarters.other[index]);
-    if (oneTotal) {
-      setPath(period, CONSOLIDATED_EXPENSES_FIELD, allowableTotal[index]);
+  const periodsIn = (kind) =>
+    nominalBoundaries.map((boundary, index) => {
+      // Each mapping field name already carries its own top-level branch
+      // ("periodIncome.turnover", "periodExpenses.costOfGoods", ...), so every
+      // field for this quarter lands on one shared root and the three
+      // branches fall out of that root rather than being built separately and
+      // then walked into again.
+      const period = { periodDates: { periodStartDate: boundary.start, periodEndDate: boundary.end } };
+      const notCovered = year && uncoveredReason(year, boundary, isRunningTotal ? nominalBoundaries[0].start : boundary.start);
+      if (notCovered) return { ...period, notCovered };
+      setPath(period, incomeField.turnover, quarters.turnover[kind][index]);
+      setPath(period, incomeField.other, quarters.other[kind][index]);
+      if (oneTotal) {
+        setPath(period, CONSOLIDATED_EXPENSES_FIELD, allowableTotal[kind][index]);
+        return period;
+      }
+      for (const [key, field] of Object.entries(expenseField)) setPath(period, field, quarters[key][kind][index]);
+      for (const [key, values] of Object.entries(disallowable)) {
+        setPath(period, primaryField(boxes, DISALLOWABLE_BOXES[key].box), values[kind][index]);
+      }
+      setPath(period, disallowableField, quarters.depreciationDisallowable[kind][index]);
       return period;
-    }
-    for (const [key, field] of Object.entries(expenseField)) setPath(period, field, quarters[key][index]);
-    for (const [key, values] of Object.entries(disallowable)) {
-      setPath(period, primaryField(boxes, DISALLOWABLE_BOXES[key].box), values[index]);
-    }
-    setPath(period, disallowableField, quarters.depreciationDisallowable[index]);
-    return period;
-  });
+    });
 
   const resultWith = (warnings) => ({
     taxYear: taxYearLabel(taxData, book),
     quarterlyPeriodType: explicitPeriods ? options.quarterlyPeriodType : quarterlyPeriodType,
-    periods,
+    periods: periodsIn("pennies"),
+    exactPeriods: periodsIn("exact"),
     warnings,
     ...(year && { quarterOf, corrections }),
   });

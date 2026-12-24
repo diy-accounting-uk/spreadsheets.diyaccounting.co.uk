@@ -30,10 +30,10 @@ import {
   mileageClaims,
   outsideTheYear,
   quarterFinder,
-  quartersWithResidue,
   refuseOneTotalFromThreshold,
   round2,
   setPath,
+  settledQuarters,
   standardQuarterBoundaries,
   startsLateWarning,
   taxYearLabel,
@@ -192,13 +192,13 @@ export function buildSingleFileQuarterlyUpdates(book, lines, taxData, product, o
     }
     if (entry.field === "periodIncome.turnover") turnover = values.reduce((sum, value) => sum + value, 0);
     // A year that crosses two tax years prints no figure of this one.
-    asPrinted[entry.field] = year.isTaxYear ? quartersWithResidue(values, sumCells(pl, entry.cells)) : null;
+    asPrinted[entry.field] = year.isTaxYear ? settledQuarters(values, sumCells(pl, entry.cells)) : null;
     const closing = entry.field === "periodExpenses.costOfGoods" ? quarterOf(year.bookEnd) : null;
     if (closing !== null) values[closing] += stockUsed;
     const total = values.reduce((sum, value) => sum + value, 0);
-    quarters[entry.field] = year.isTaxYear ? quartersWithResidue(values, total) : values.map(round2);
+    quarters[entry.field] = settledQuarters(values, year.isTaxYear ? total : null);
     asPrinted[entry.field] ??= quarters[entry.field];
-    if (round2(quarters[entry.field][3] - asPrinted[entry.field][3]) !== 0) {
+    if (round2(quarters[entry.field].pennies[3] - asPrinted[entry.field].pennies[3]) !== 0) {
       causes.push({ field: entry.field, quarter: 3, reason: "the workbook prints the year in whole pounds" });
     }
   }
@@ -211,14 +211,15 @@ export function buildSingleFileQuarterlyUpdates(book, lines, taxData, product, o
   const isRunningTotal = loadMapping().api.years[taxYearLabel(taxData, book)]?.quarterly === "cumulative-period-summary";
   // As the update answers it, or as the workbook counts the same lines: with
   // no entertainment and no share, and the year in whole pounds.
-  const periodsOf = (asTheWorkbook) =>
+  const periodsOf = (asTheWorkbook, kind) =>
     nominal.map((boundary, index) => {
       const period = { periodDates: { periodStartDate: boundary.start, periodEndDate: boundary.end } };
       const notCovered = uncoveredReason(year, boundary, isRunningTotal ? nominal[0].start : boundary.start);
       if (notCovered) return { ...period, notCovered };
+      const settled = (value) => (kind === "pennies" ? round2(value) : value);
       let allowable = 0;
       for (const { field } of mapping.quarterly) {
-        const figure = (asTheWorkbook ? asPrinted : quarters)[field][index];
+        const figure = (asTheWorkbook ? asPrinted : quarters)[field][kind][index];
         if (!field.startsWith(EXPENSE)) {
           setPath(period, field, figure);
           continue;
@@ -228,15 +229,15 @@ export function buildSingleFileQuarterlyUpdates(book, lines, taxData, product, o
         const notAllowable = figure * (share ?? 0) + wholly;
         allowable += figure + wholly - notAllowable;
         if (oneTotal) continue;
-        setPath(period, field, round2(figure + wholly));
+        setPath(period, field, settled(figure + wholly));
         if (share !== undefined || (field === ADVERTISING_FIELD && !asTheWorkbook && hasEntertainment)) {
-          setPath(period, notAllowableFieldOf(field), round2(notAllowable));
+          setPath(period, notAllowableFieldOf(field), settled(notAllowable));
         }
       }
-      if (oneTotal) setPath(period, CONSOLIDATED_EXPENSES_FIELD, round2(allowable));
+      if (oneTotal) setPath(period, CONSOLIDATED_EXPENSES_FIELD, settled(allowable));
       return period;
     });
-  const periods = periodsOf(false);
+  const answeredOf = (asTheWorkbook) => ({ periods: periodsOf(asTheWorkbook, "pennies"), exactPeriods: periodsOf(asTheWorkbook, "exact") });
 
   const warnings = [...startsLateWarning(year, nominal[0].start), ...(oneTotal ? [] : [ONE_TOTAL_NOT_ASKED_FOR])];
   if (product === "taxi") {
@@ -252,10 +253,10 @@ export function buildSingleFileQuarterlyUpdates(book, lines, taxData, product, o
   return {
     taxYear: taxYearLabel(taxData, book),
     quarterlyPeriodType,
-    periods,
+    ...answeredOf(false),
     warnings,
     leftOut,
-    workbook: causes.length > 0 ? periodsOf(true) : null,
+    workbook: causes.length > 0 ? answeredOf(true) : null,
     causes,
   };
 }

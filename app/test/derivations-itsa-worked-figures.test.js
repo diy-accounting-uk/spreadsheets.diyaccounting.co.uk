@@ -253,3 +253,26 @@ describe("the turnover that decides one total, in a year that crosses two tax ye
     await expect(answerFor(product, 90000)).rejects.toThrow(/turnover of £90,000/);
   });
 });
+
+describe("pennies in a running total", () => {
+  // A fifth of 1.67 is 0.334, and of 6.68 is 1.336.
+  test.each([
+    ["se", "5600"],
+    ["bst", "5600"],
+    ["taxi", "5100"],
+  ])("%s: the total is rounded once", async (product, account) => {
+    const lines = QUARTER_DAYS.map((day) => cost(day, 1.67, account));
+    const shares = { carVanTravelExpenses: 0.2 };
+    const answer = await update(bookOf(product, { shares }), lines);
+    expect(across(answer, notAllowable("carVanTravelExpenses"))).toEqual([0.33, 0.67, 1, 1.34]);
+    const oneTotal = await update(bookOf(product, { shares: { ...shares, consolidatedExpenses: true } }), lines);
+    expect(across(oneTotal, ONE_TOTAL)).toEqual([1.34, 2.67, 4.01, 5.34]);
+  });
+
+  test("a year of separate quarters gives each in pennies, and the four come to the year", async () => {
+    const days = ["2024-04-10", "2024-07-10", "2024-10-10", "2025-01-10"];
+    const book = bookOf("se", { yearEnd: "2025-04-05", shares: { carVanTravelExpenses: 0.2 } });
+    const answer = await update(book, days.map((day) => cost(day, 1.67, "5600"))); // prettier-ignore
+    expect(across(answer, notAllowable("carVanTravelExpenses"))).toEqual([0.33, 0.33, 0.33, 0.35]);
+  });
+});
