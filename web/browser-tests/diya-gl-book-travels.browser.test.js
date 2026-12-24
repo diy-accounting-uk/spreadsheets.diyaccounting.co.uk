@@ -19,6 +19,7 @@ import { writeBookJson } from "../../app/lib/diya-gl-interchange.js";
 import { loadDiyaGlData } from "../../app/lib/diya-gl-loader.js";
 import { allowSubmit, submitTakes } from "./submit-answer.js";
 import { openView } from "./diya-gl-views.js";
+import { allowSubmit, submitTakes } from "./submit-answer.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const SUBMIT_ORIGIN = "https://submit.test.invalid";
@@ -87,6 +88,8 @@ async function captureSubmit(page) {
       return null;
     };
   }, SUBMIT_ORIGIN);
+  await allowSubmit(page, baseUrl, SUBMIT_ORIGIN);
+  await submitTakes(page, SUBMIT_ORIGIN, ["vat", "itsa-quarterly", "itsa-annual"]);
 }
 
 async function keptBooks(page) {
@@ -185,7 +188,7 @@ test.describe("the DIYA-GL book travels with the figures", () => {
     await openView(page, "book");
     await page.getByRole("button", { name: "File with DIY Accounting Submit: VAT return" }).click();
     // The boxes follow the lines' tax codes, so the dialog says so.
-    await expect(page.locator("#submit-handoff-go")).toHaveText("Open Submit with these figures", { timeout: 30_000 });
+    await expect(page.locator("#submit-handoff-go")).toHaveText("Open Submit with these figures in a new tab", { timeout: 30_000 });
     await page.locator("#submit-handoff-go").click();
     await expect(page.locator("#submit-handoff")).toHaveCount(0, { timeout: 30_000 });
     const opened = await page.evaluate(() => window.__opened);

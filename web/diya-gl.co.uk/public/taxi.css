@@ -57,6 +57,16 @@ table.offgrid-list td {
   vertical-align: middle;
 }
 
+table.week-strip th:first-child {
+  width: 9rem;
+}
+table.week-strip td:first-child {
+  white-space: nowrap;
+}
+.week-strip-scroll {
+  margin-bottom: 1rem;
+}
+
 table.week-strip td.num,
 table.day-grid td.num,
 table.fare-list td.num,

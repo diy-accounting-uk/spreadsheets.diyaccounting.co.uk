@@ -230,7 +230,7 @@ test.describe("DIYA-GL books: file with DIY Accounting Submit", () => {
     await page.locator("#submit-handoff-period-date").fill("30 September 2025");
     await expect(page.locator("#submit-handoff-message")).toContainText("follow each line's tax code", { timeout: 30_000 });
     await expect(page.locator("#submit-handoff-message")).toContainText("(workbook £");
-    await expect(page.locator("#submit-handoff-go")).toHaveText("Open Submit with these figures");
+    await expect(page.locator("#submit-handoff-go")).toHaveText("Open Submit with these figures in a new tab");
     expect(await page.evaluate(() => window.__opened)).toHaveLength(0);
 
     await page.locator("#submit-handoff-period-date").fill("31/12/2025");

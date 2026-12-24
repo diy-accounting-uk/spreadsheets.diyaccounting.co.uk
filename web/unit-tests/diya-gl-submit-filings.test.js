@@ -30,10 +30,12 @@ describe("what Submit takes from a DIYA-GL book", () => {
       return answering(file)();
     });
     expect(plain(page.DiyaGlSubmitFilings.taken())).toEqual(VAT_ALONE);
+    expect(page.DiyaGlSubmitFilings.heardFromSubmit()).toBe("nothing yet");
     const [first, second] = await Promise.all([page.DiyaGlSubmitFilings.ask(), page.DiyaGlSubmitFilings.ask()]);
     expect(plain(first)).toEqual({ kinds: ["vat", "ct600"], accountSavesItself: true });
     expect(second).toBe(first);
     expect(plain(page.DiyaGlSubmitFilings.taken())).toEqual(plain(first));
+    expect(page.DiyaGlSubmitFilings.heardFromSubmit()).toBe("an answer");
     expect(asked).toEqual(["https://submit.example/diya-gl-filings.json"]);
   });
 
@@ -49,14 +51,18 @@ describe("what Submit takes from a DIYA-GL book", () => {
       (url, { signal }) => new Promise((_, reject) => signal.addEventListener("abort", () => reject(new Error("aborted")))),
     ],
   ])("is a VAT return alone with %s", async (name, fetch) => {
-    expect(plain(await pageWith(fetch).DiyaGlSubmitFilings.ask())).toEqual(VAT_ALONE);
+    const { DiyaGlSubmitFilings: filings } = pageWith(fetch);
+    expect(plain(await filings.ask())).toEqual(VAT_ALONE);
+    expect(filings.heardFromSubmit()).toBe("no answer");
   });
 
   it("asks nothing in the offline runner, which has no Submit", async () => {
     const fetch = () => {
       throw new Error("asked");
     };
-    expect(plain(await pageWith(fetch, null).DiyaGlSubmitFilings.ask())).toEqual(VAT_ALONE);
+    const { DiyaGlSubmitFilings: filings } = pageWith(fetch, null);
+    expect(plain(await filings.ask())).toEqual(VAT_ALONE);
+    expect(filings.heardFromSubmit()).toBe("nothing yet");
   });
 
   it("does not read the account's field from anything but true", async () => {

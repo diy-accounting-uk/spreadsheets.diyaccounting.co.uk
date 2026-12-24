@@ -21,6 +21,7 @@
 
   var answer = UNANSWERED;
   var asked = null;
+  var heard = "nothing yet";
 
   /**
    * The file as { kinds, accountSavesItself }, or null when it does not read as one.
@@ -65,6 +66,7 @@
       var config = global.DIYA_GL_CLOUD_CONFIG;
       asked = (config && config.submitOrigin ? fetchFile(config.submitOrigin) : Promise.resolve(null)).then(function (read) {
         if (read) answer = read;
+        if (config && config.submitOrigin) heard = read ? "an answer" : "no answer";
         return answer;
       });
     }
@@ -76,5 +78,10 @@
     return answer;
   }
 
-  global.DiyaGlSubmitFilings = { ask: ask, taken: taken, readFile: readFile };
+  /** "nothing yet", "an answer", or "no answer" when Submit was asked and said nothing this page reads. */
+  function heardFromSubmit() {
+    return heard;
+  }
+
+  global.DiyaGlSubmitFilings = { ask: ask, taken: taken, heardFromSubmit: heardFromSubmit, readFile: readFile };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -352,7 +352,7 @@ test.describe("the page is one of Submit's", () => {
       "They go to the form inside it, with your entries when they fit, and nothing is sent to a server until you send the return.",
     );
     await expect(dialog).toContainText("To file, you need a bundle that files VAT returns");
-    await expect(dialog.getByRole("button")).toHaveText(["Cancel", "Open the form"], { timeout: 30_000 });
+    await expect(dialog.getByRole("button")).toHaveText(["Cancel", "Open the form in a new tab"], { timeout: 30_000 });
   });
 
   for (const colorScheme of ["light", "dark"]) {

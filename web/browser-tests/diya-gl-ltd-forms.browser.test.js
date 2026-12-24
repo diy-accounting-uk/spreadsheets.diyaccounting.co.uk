@@ -213,6 +213,12 @@ test.describe("DIYA-GL page — the six Ltd form views (LT-T8)", () => {
     expect(errors, "the six views raised no console error").toEqual([]);
   });
 
+  test("the working sheet prints the deferred tax rate as a percentage", async ({ page }) => {
+    await page.goto(`${baseUrl}/ltd.html?example=ltd-brickwork-pro-vat&view=corporation-tax`, { waitUntil: "domcontentloaded" });
+    const row = page.locator("#view-root tr").filter({ hasText: "Deferred tax: rate" });
+    await expect(row.locator("td").last()).toHaveText("19%", { timeout: 30_000 });
+  });
+
   test("the VAT view renders five returns and says what they cover", async ({ page }) => {
     await openPackage(page);
     await openView(page, "vat-returns");

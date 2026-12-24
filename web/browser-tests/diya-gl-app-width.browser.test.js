@@ -51,11 +51,10 @@ const layout = async (page) => {
   return (await table.isVisible()) ? "table" : "cards";
 };
 
-// Each part of the page that has more across than it shows, the page itself among them. The row of
-// journal buttons is not one of them: on a phone five of them run on past its side.
+// Each part of the page that has more across than it shows, the page itself among them.
 const sidewaysScrolls = (page) =>
   page.evaluate(() =>
-    [document.documentElement, ...document.querySelectorAll("#view-root *:not(.journal-switch)")]
+    [document.documentElement, ...document.querySelectorAll("#view-root *")]
       .filter((part) => part === document.documentElement || /auto|scroll/.test(getComputedStyle(part).overflowX))
       .filter((part) => part.scrollWidth > part.clientWidth + 1)
       .map((part) => `${part.className || part.tagName} ${part.clientWidth} < ${part.scrollWidth}`),
@@ -172,3 +171,81 @@ for (const colorScheme of ["light", "dark"]) {
     }
   });
 }
+
+test("the bank's receipts and payments by code stand one under the other in the column, and side by side when expanded", async ({
+  page,
+  context,
+}) => {
+  await signInToSubmit(context);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${submit.accountingUrl}/se.html?example=se-brickwork-pro-vat&view=bank`, { waitUntil: "domcontentloaded" });
+  const cards = page.locator(".bank-codes > .panel-card");
+  await expect(cards).toHaveCount(2, { timeout: 30_000 });
+  const lefts = () => cards.evaluateAll((all) => all.map((card) => Math.round(card.getBoundingClientRect().left)));
+  const [receipts, payments] = await lefts();
+  expect(payments).toBe(receipts);
+  await page.getByRole("button", { name: "Expand to the page's full width" }).click();
+  await expect.poll(async () => ((all) => all[1] > all[0])(await lefts())).toBe(true);
+});
+
+test("at 320 in the column, a line's name breaks between words, and the search hint reads in full", async ({ page, context }) => {
+  await signInToSubmit(context);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(`${submit.accountingUrl}/se.html?example=se-brickwork-pro-vat&view=year&month=2025-04`, {
+    waitUntil: "domcontentloaded",
+  });
+  const names = page.locator(".line-press-name");
+  await expect(names.first()).toHaveText("Acme Developments", { timeout: 30_000 });
+  const broken = await names.evaluateAll((all) =>
+    all.flatMap((name) =>
+      [...name.textContent.matchAll(/\S+/g)]
+        .filter((word) => {
+          const range = document.createRange();
+          range.setStart(name.firstChild, word.index);
+          range.setEnd(name.firstChild, word.index + word[0].length);
+          return range.getClientRects().length > 1;
+        })
+        .map((word) => word[0]),
+    ),
+  );
+  expect(broken).toEqual([]);
+  const [hint, room] = await page.locator("#line-search").evaluate((box) => {
+    const style = getComputedStyle(box, "::placeholder");
+    const pen = document.createElement("canvas").getContext("2d");
+    pen.font = `${style.fontSize} ${style.fontFamily}`;
+    const { paddingLeft, paddingRight } = getComputedStyle(box);
+    return [pen.measureText(box.placeholder).width, box.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight)];
+  });
+  expect(hint).toBeLessThanOrEqual(room);
+});
+
+test("at 390, a payroll date stands on one line", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${site.baseUrl}/ltd.html?example=ltd-brickwork-pro-vat&view=payroll`, { waitUntil: "domcontentloaded" });
+  const dates = page.locator("#view-root .ltd-payroll-scroll").first().locator("tbody td:nth-child(-n + 2)");
+  await expect(dates.first()).toHaveText("30 Apr 2025", { timeout: 30_000 });
+  const lines = await dates.evaluateAll((all) =>
+    all.map((cell) => {
+      const range = document.createRange();
+      range.selectNodeContents(cell);
+      return range.getClientRects().length;
+    }),
+  );
+  expect(new Set(lines)).toEqual(new Set([1]));
+});
+
+test("in the column, a taxi week's name takes one line and its table stands clear of the purchases", async ({ page, context }) => {
+  await signInToSubmit(context);
+  await page.goto(`${submit.accountingUrl}/taxi.html?example=taxi-scenario-basic&view=year&month=2025-04`, {
+    waitUntil: "domcontentloaded",
+  });
+  const weeks = page.locator("table.week-strip .week-row");
+  await expect(weeks.first()).toBeVisible({ timeout: 30_000 });
+  const heights = await weeks.evaluateAll((rows) => rows.map((row) => Math.round(row.getBoundingClientRect().height)));
+  expect(new Set(heights).size, `rows of ${heights}`).toBe(1);
+  const gap = await page.evaluate(() => {
+    const strip = document.querySelector(".week-strip-scroll").getBoundingClientRect();
+    return document.querySelector('.entries-table[data-journal="purchases"]').getBoundingClientRect().top - strip.bottom;
+  });
+  expect(gap).toBeGreaterThanOrEqual(16);
+});

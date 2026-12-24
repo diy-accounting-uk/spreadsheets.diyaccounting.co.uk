@@ -341,7 +341,10 @@
     return label || fallbackLabel;
   }
 
+  var DEFERRED_TAX_RATE = "CorporationTax!K42";
+
   function unitOf(productMod, sheet, cell) {
+    if (sheet + "!" + cell === DEFERRED_TAX_RATE) return "average rate";
     var entry = labelsOf(productMod)[sheet + "!" + cell];
     return (entry && entry.unit) || "money";
   }
@@ -684,6 +687,8 @@
     if (unit === "text" || unit === "identifier") return helpers.esc(String(value));
     if (typeof value !== "number") return helpers.esc(String(value));
     if (unit === "rate") return helpers.fmtRate(value);
+    // The year's tax over its profit: 19% of pounds and pence comes to 18.99999%.
+    if (unit === "average rate") return helpers.fmtRate(Math.round(value * 1000) / 1000);
     if (unit === "count") return value.toLocaleString("en-GB", { signDisplay: "negative" });
     if (unit === "date") return helpers.esc(helpers.fmtDate(value));
     return helpers.fmtMoney(value);

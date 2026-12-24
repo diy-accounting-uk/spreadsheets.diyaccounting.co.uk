@@ -64,6 +64,24 @@
     padding: 0 0.85rem;
   }
 }
+/* On a phone the five journals share the card's width, so none runs off its side. */
+@container app (max-width: 479px) {
+  .month-card .journal-switch {
+    gap: 0;
+  }
+  .month-card .journal-switch-btn {
+    flex: 1 0 auto;
+    padding: 0 0.1rem;
+    font-size: 0.78rem;
+  }
+}
+
+/* The bank's two tables by code stand side by side where each has the room for its columns. */
+@container app (width < 1200px) {
+  .bank-codes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 
 /* A table wider than the view -- the statement's twelve month columns,
    the bank book's balances and analysis columns, the payroll tables --

@@ -138,8 +138,8 @@
         heading: "File from this book",
         figures:
           "The figures are worked out in this browser. They go to the form inside it, with your entries when they fit, and nothing is sent to a server until you send the return.",
-        open: "Open the form",
-        openChecked: "Open the form with these figures",
+        open: "Open the form in a new tab",
+        openChecked: "Open the form with these figures in a new tab",
         check: " Check the figures, then open the form.",
         opening: "Opening your VAT return…",
         needs: "To file, you need ",
@@ -148,8 +148,8 @@
         heading: "Send to Submit",
         figures:
           "The figures are worked out in this browser. They go to Submit's form inside it, with your entries when they fit, and nothing is sent to a server until you send the return.",
-        open: "Open Submit",
-        openChecked: "Open Submit with these figures",
+        open: "Open Submit in a new tab",
+        openChecked: "Open Submit with these figures in a new tab",
         check: " Check the figures, then open Submit.",
         opening: "Opening your VAT return on Submit…",
         needs: "To file, you sign in to Submit and need ",
@@ -7468,6 +7468,22 @@
 
   var PREVIEW_ONLY = "DIY Accounting Submit files this kind of return on its preview site only, so there is no button here.";
 
+  // Submit was asked and gave no answer, so the page knows neither that it takes the filing nor that
+  // it does not.
+  function noAnswerHtml() {
+    return (
+      "<p>DIY Accounting Submit did not say whether it takes this filing now, so there is no button here. Reload this page later, or " +
+      '<a href="' +
+      esc(window.DIYA_GL_CLOUD_CONFIG.submitOrigin.replace(/\/$/, "") + "/") +
+      '" target="_blank" rel="noopener">see what Submit files now (opens in a new tab)</a>.</p>'
+    );
+  }
+
+  // A form that works out its own figures opens at the press, with no dialog before it.
+  function newTabWords(kind) {
+    return window.DiyaGlSubmitHandoff.ACTIVITIES[kind].fromBook ? " (opens in a new tab)" : "";
+  }
+
   function filingSlot(kind, place, periodEnd) {
     return (
       '<div class="form-file-action" data-filing-slot="' +
@@ -7492,10 +7508,18 @@
     if (kind === "vat") return vatFilingHtml(periodEnd, isTaken, !isTop);
     if (isTaken) {
       return (
-        '<button type="button" class="btn btn-primary" data-file-kind="' + kind + '">' + esc(handoff.ACTIVITIES[kind].button) + "</button>"
+        '<button type="button" class="btn btn-primary" data-file-kind="' +
+        kind +
+        '">' +
+        esc(handoff.ACTIVITIES[kind].button) +
+        newTabWords(kind) +
+        "</button>"
       );
     }
-    return isTop && handoff.ACTIVITIES[kind].onPreview ? "<p>" + PREVIEW_ONLY + "</p>" : "";
+    var heard = window.DiyaGlSubmitFilings.heardFromSubmit();
+    if (!isTop || heard === "nothing yet") return "";
+    if (heard === "no answer") return noAnswerHtml();
+    return handoff.ACTIVITIES[kind].onPreview ? "<p>" + PREVIEW_ONLY + "</p>" : "";
   }
 
   // The link is a plain tagged one to Submit's VAT return page; onFilingClick opens the filing
@@ -7544,9 +7568,9 @@
   // Asked where a view first has a place for the answer. A sample is filed nowhere.
   function askSubmitWhatItTakes() {
     if (isSample() || !els.viewRoot.querySelector("[data-filing-slot], .book-view")) return;
-    var before = window.DiyaGlSubmitFilings.taken();
-    window.DiyaGlSubmitFilings.ask().then(function (answer) {
-      if (answer === before) return;
+    var before = window.DiyaGlSubmitFilings.heardFromSubmit();
+    window.DiyaGlSubmitFilings.ask().then(function () {
+      if (window.DiyaGlSubmitFilings.heardFromSubmit() === before) return;
       Array.prototype.forEach.call(els.viewRoot.querySelectorAll("[data-filing-slot]"), function (slot) {
         slot.innerHTML = filingSlotHtml(
           slot.getAttribute("data-filing-slot"),
@@ -7627,6 +7651,7 @@
                 esc(kind) +
                 '">File with DIY Accounting Submit: ' +
                 esc(window.DiyaGlSubmitHandoff.ACTIVITIES[kind].label) +
+                newTabWords(kind) +
                 "</button></p>"
               );
             })
@@ -7800,11 +7825,10 @@
     }
 
     function showFigures(ready, engine) {
-      var period = ready.period;
-      var from = period.periodStart || period.periodStartDate;
-      ui.add(summary, "dt", from ? "Period" : "Tax year");
-      ui.add(summary, "dd", from ? handoff.periodInWords(from, period.periodEnd || period.periodEndDate) : period.taxYear);
+      // An Income Tax choice states its whole period, and a VAT one its end alone.
       if (kind === "vat") {
+        ui.add(summary, "dt", "Period");
+        ui.add(summary, "dd", handoff.periodInWords(ready.period.periodStart, ready.period.periodEnd));
         var words = engine.vatReturnBox("box5");
         var term = ui.add(summary, "dt", "", { class: "filing-summary-box" });
         ui.add(term, "span", String(words.box), { class: "box-chip" });

@@ -2123,6 +2123,15 @@ th[aria-sort="descending"] .entry-sort::after {
 .line-search input::placeholder {
   color: var(--hint);
 }
+@container app (max-width: 340px) {
+  .line-search input::placeholder {
+    font-size: 0.8rem;
+  }
+  .line-press {
+    grid-template-columns: 2.75rem minmax(0, 1fr) auto;
+    gap: 0.35rem;
+  }
+}
 .line-found-count {
   margin: 0.5rem 0 0.25rem;
 }
@@ -4298,12 +4307,18 @@ html.shows-cards #consent-banner {
 .form-file-action p {
   margin: 0;
 }
+.form-file-action p a {
+  color: var(--rule-dark);
+}
 /* A view that shows a return has its File button under its heading and after its last card. */
 .view-filing {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem 0.75rem;
   margin: 0 0 1rem;
+}
+:not(h2) + .view-filing {
+  margin-top: 1rem;
 }
 .view-filing .form-file-action {
   margin: 0;

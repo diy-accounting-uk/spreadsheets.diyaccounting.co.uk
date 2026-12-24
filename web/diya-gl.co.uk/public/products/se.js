@@ -1342,7 +1342,7 @@
       );
     }
     return (
-      '<div class="panel-grid">' +
+      '<div class="panel-grid bank-codes">' +
       table("Receipts by code", account.analysis.receiptCodes, "receipts") +
       table("Payments by code", account.analysis.paymentCodes, "payments") +
       "</div>"

@@ -24,6 +24,8 @@ const FILE = `${SUBMIT}/diya-gl-filings.json`;
 const ALL = ["vat", "micro-entity-accounts", "ct600", "itsa-quarterly", "itsa-annual"];
 const ON_PROD = ["vat", "micro-entity-accounts", "ct600"];
 const PREVIEW_ONLY = "DIY Accounting Submit files this kind of return on its preview site only, so there is no button here.";
+const NO_ANSWER =
+  "DIY Accounting Submit did not say whether it takes this filing now, so there is no button here. Reload this page later, or see what Submit files now (opens in a new tab).";
 const SAMPLE = "This is a sample, so it cannot be filed.";
 
 const BOOKS = {
@@ -32,8 +34,8 @@ const BOOKS = {
   bst: ["examples/precision-code-ltd/bst", "bst-scenario-basic"],
   taxi: ["examples/basic-taxi-driver/taxi", "taxi-scenario-basic"],
 };
-const ACCOUNTS = "File these accounts";
-const COMPANY_TAX = "File this Company Tax Return";
+const ACCOUNTS = "File these accounts (opens in a new tab)";
+const COMPANY_TAX = "File this Company Tax Return (opens in a new tab)";
 const VAT = "File this VAT return";
 const QUARTERLY = "File an Income Tax quarterly update";
 const ANNUAL = "File the Income Tax annual submission";
@@ -111,6 +113,11 @@ for (const product of Object.keys(BOOKS)) {
           });
           expect([top, bottom], `${name} in ${view}`).toEqual([true, true]);
         }
+        const above = await shown.last().evaluate((button) => {
+          const part = button.closest(".view-filing")?.previousElementSibling;
+          return part ? button.getBoundingClientRect().top - part.getBoundingClientRect().bottom : null;
+        });
+        if (name !== VAT) expect(above, `space above the last ${name} in ${view}`).toBeGreaterThanOrEqual(16);
         const count = await parts.count();
         await expect(shown, `${name} in ${view}`).toHaveCount(2 * count);
       }
@@ -160,6 +167,9 @@ test("the Income Tax button of each sole trader's view opens Submit's form with 
     await buttons(page, QUARTERLY).first().click();
     const go = page.locator("#submit-handoff-go");
     await expect(go).toBeEnabled({ timeout: 30_000 });
+    // The period stands in its box, and nowhere a second time.
+    await expect(page.locator("#submit-handoff-period option").first()).toHaveText("6 April to 5 July 2025");
+    await expect(page.locator("#submit-handoff-summary")).toBeEmpty();
     const url = new URL(await openedBy(page, () => go.click()));
     expect(url.pathname, product).toBe("/hmrc/itsa/selfEmploymentPeriod.html");
     const link = sent(url);
@@ -179,7 +189,7 @@ test("the quarter after the year end says that its sales and purchases are not i
     "This quarter runs outside the book's year. Sales and purchases after 31 March 2026 are not in these figures. Check the figures, then open Submit.",
     { timeout: 30_000 },
   );
-  await expect(go).toHaveText("Open Submit with these figures");
+  await expect(go).toHaveText("Open Submit with these figures in a new tab");
   await page.keyboard.press("Escape");
   await buttons(page, VAT).first().click();
   await expect(go).toBeEnabled({ timeout: 30_000 });
@@ -232,7 +242,7 @@ test.describe("what Submit answers", () => {
       await page.waitForTimeout(300);
       const names = await page
         .locator("#view-root .form-file-action")
-        .locator("button:not([data-mark-filed-period-end]), a")
+        .locator("button:not([data-mark-filed-period-end]), a.btn")
         .allInnerTexts();
       expect([...new Set(names)], view).toEqual(expected[view] || []);
     }
@@ -266,13 +276,56 @@ test.describe("what Submit answers", () => {
     ["a file with no kinds", (page) => answersWith(page, { formatVersion: 1 })],
     ["a later formatVersion", (page) => answersWith(page, { formatVersion: 2, kinds: ALL })],
   ]) {
-    test(`${name}: a VAT return alone`, async ({ page }) => {
+    test(`${name}: a VAT return alone, and the other views say that Submit did not answer`, async ({ page }) => {
       await answer(page);
       await offers(page, "ltd", LTD_VIEWS, { "vat-returns": [VAT] });
+      const words = page.locator("#view-root .form-file-action p").filter({ visible: true });
+      await openView(page, "vat-returns");
+      await expect(buttons(page, VAT).first()).toBeVisible();
+      await expect(words).toHaveCount(0);
+      for (const view of ["accounts", "corporation-tax", "ct600"]) {
+        await openView(page, view);
+        await expect(words, view).toHaveText([NO_ANSWER]);
+      }
+      await expect(words.getByRole("link")).toHaveAttribute("href", `${SUBMIT}/`);
       await openView(page, "book");
       await expect(page.locator("[data-submit-kind]")).toHaveText(["File with DIY Accounting Submit: VAT return"]);
     });
   }
+
+  test("with no answer an Income Tax view does not say that Submit files it on preview only", async ({ page }) => {
+    await answersWith(page, "not found", 404);
+    for (const [product, view] of [
+      ["se", "income-tax"],
+      ["bst", "income-tax"],
+      ["taxi", "quarterly"],
+    ]) {
+      await openOwnBook(page, product);
+      await openView(page, view);
+      await expect(page.locator("#view-root .form-file-action p").filter({ visible: true }), product).toHaveText([NO_ANSWER]);
+    }
+  });
+
+  for (const colorScheme of ["light", "dark"]) {
+    test(`the words for no answer pass axe, ${colorScheme}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+      await answersWith(page, "not found", 404);
+      await openOwnBook(page, "ltd");
+      await openView(page, "accounts");
+      await expect(page.locator("#view-root .form-file-action a")).toBeVisible();
+      const { violations } = await new AxeBuilder({ page }).include("#view-root .view-filing").withTags(["wcag2a", "wcag2aa"]).analyze();
+      expect(violations.map((one) => `${one.id}: ${one.nodes[0].html}`)).toEqual([]);
+    });
+  }
+
+  test("under Submit's own pages the words are the same, and a VAT return is offered", async ({ page, context }) => {
+    await signInToSubmit(context);
+    await openOwnBook(page, "ltd", ownFile("ltd"), submit.accountingUrl);
+    await openView(page, "accounts");
+    await expect(page.locator("#view-root .form-file-action p").filter({ visible: true })).toHaveText([NO_ANSWER]);
+    await openView(page, "vat-returns");
+    await expect(buttons(page, VAT).first()).toBeVisible();
+  });
 
   test("a slow answer brings its buttons to the open view, and is asked for once", async ({ page }) => {
     let release;

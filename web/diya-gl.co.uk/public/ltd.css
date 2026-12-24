@@ -149,6 +149,10 @@
 .ltd-payroll-scroll table {
   min-width: 100%;
 }
+/* A date or a name stays on one line, and the box scrolls for the rest. */
+.ltd-payroll-scroll td {
+  white-space: nowrap;
+}
 
 .dividend-voucher {
   border: 1px solid var(--rule-faint);
