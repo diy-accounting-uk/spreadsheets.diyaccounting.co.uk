@@ -162,3 +162,43 @@ describe("the days between two calendar years", () => {
     expect(await daysNamed("se", "2026-04-05", CALENDAR)).toEqual([]);
   });
 });
+
+describe("the part of an expense that is not allowable, in a Basic Sole Trader or a Taxi Driver book", () => {
+  // Travel, or fuel, with a fifth of it private.
+  const CASES = [
+    ["bst", "5600", "5500"],
+    ["taxi", "5100", "5800"],
+  ];
+
+  test.each(CASES)("%s: is each quarter's expense times the share, and one total leaves it out", async (product, travel, advertising) => {
+    const lines = [cost("2025-04-10", 100, travel), cost("2025-07-10", 50, travel), cost("2025-04-11", 10, advertising)];
+    const shares = { carVanTravelExpenses: 0.2, advertisingCosts: 0 };
+    const answer = await update(bookOf(product, { shares }), lines);
+    expect(across(answer, expense("carVanTravelExpenses"))).toEqual([100, 150, 150, 150]);
+    expect(across(answer, notAllowable("carVanTravelExpenses"))).toEqual([20, 30, 30, 30]);
+    expect(across(answer, notAllowable("advertisingCosts"))).toEqual([0, 0, 0, 0]);
+    expect(across(answer, notAllowable("professionalFees"))[0]).toBeUndefined();
+    const oneTotal = await update(bookOf(product, { shares: { ...shares, consolidatedExpenses: true } }), lines);
+    expect(across(oneTotal, ONE_TOTAL)).toEqual([90, 130, 130, 130]);
+  });
+
+  test.each(CASES)("%s: entertainment is whole and the share is of the rest of advertising", async (product, _travel, advertising) => {
+    const lines = [cost("2025-04-10", 100, advertising), cost("2025-04-10", 50, "5502")];
+    const answer = await update(bookOf(product, { shares: { advertisingCosts: 0.2 } }), lines);
+    expect(across(answer, expense("advertisingCosts"))[0]).toBe(150);
+    expect(across(answer, notAllowable("advertisingCosts"))[0]).toBe(70);
+  });
+
+  test.each(CASES)("%s: the answer names the workbook's missing column and each entry", async (product, travel) => {
+    const lines = [cost("2025-04-10", 100, travel), cost("2025-04-11", 30, "5900")];
+    const { periods } = await update(bookOf(product, { shares: { carVanTravelExpenses: 0.2 } }), lines);
+    expect(periods[0].workbookDifferences).toEqual([
+      {
+        field: notAllowable("carVanTravelExpenses"),
+        figure: 20,
+        workbookFigure: 0,
+        causes: [{ reason: expect.stringMatching(/has no column for/), entries: ["T-1"] }],
+      },
+    ]);
+  });
+});

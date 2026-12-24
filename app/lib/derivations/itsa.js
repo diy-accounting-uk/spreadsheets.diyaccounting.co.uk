@@ -296,8 +296,8 @@ function workbookDifferences(kept, { workbook, causes }, slots, isInPeriod, from
   const inPeriod = causes.filter(isInPeriod);
   const differences = differencesBetween(kept, theirs, slots, (slot) =>
     slot === CONSOLIDATED_EXPENSES_FIELD
-      ? inPeriod.filter(({ field }) => field.startsWith("periodExpenses."))
-      : inPeriod.filter(({ field }) => field === expenseFieldOf(slot)),
+      ? inPeriod.filter(({ field }) => /^period(Disallowable)?Expenses\./.test(field))
+      : inPeriod.filter(({ field }) => field === slot || field === expenseFieldOf(slot)),
   );
   return differences.length > 0 ? { workbookDifferences: differences } : {};
 }

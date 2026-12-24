@@ -44,7 +44,8 @@ import { ENTERTAINMENT_ACCOUNT, bookYearOnTaxYear, leftOutLine, linesOfTheYear }
 const PROFIT_AND_LOSS = "Profit & Loss Acc";
 const SE_SHORT = "SE Short";
 const ADVERTISING_FIELD = "periodExpenses.advertisingCosts";
-const ADVERTISING_NOT_ALLOWABLE_FIELD = "periodDisallowableExpenses.advertisingCostsDisallowable";
+const EXPENSE = "periodExpenses.";
+const notAllowableFieldOf = (field) => `${field.replace(EXPENSE, "periodDisallowableExpenses.")}Disallowable`;
 
 // Income beside the takings, on the account each chart keeps for it. The
 // Basic Sole Trader package counts every sales account as turnover.
@@ -102,7 +103,14 @@ export function buildSingleFileQuarterlyUpdates(book, lines, taxData, product, o
   const nominal = quarterlyPeriodType === "calendar" ? calendarQuarterBoundaries(startYear) : standardQuarterBoundaries(startYear);
   const year = bookYearOnTaxYear(book, startYear, quarterlyPeriodType);
   const { counted, outside } = linesOfTheYear(lines, year);
-  const pl = yearOf(book, counted, taxData, product).results[PROFIT_AND_LOSS];
+  const { scenario, results } = yearOf(book, counted, taxData, product);
+  const pl = results[PROFIT_AND_LOSS];
+  // The share of each expense that the book says is not allowable
+  // (tax.selfEmployment). The workbook has no column for it.
+  const shareOf = (field) => scenario.disallowable?.[field.replace(EXPENSE, "")];
+  const expenseFieldOfCode = Object.fromEntries(
+    mapping.quarterly.flatMap(({ field, codes }) => (field.startsWith(EXPENSE) ? (codes || []).map((code) => [code, field]) : [])),
+  );
   const quarterOf = quarterFinder(year, year.yearsMoved * 12, nominal);
 
   const codeMap = purchaseCodeMapOf(book, product);
@@ -111,6 +119,9 @@ export function buildSingleFileQuarterlyUpdates(book, lines, taxData, product, o
   const milesByQuarter = [0, 0, 0, 0];
   const entertainment = [0, 0, 0, 0];
   const causes = [];
+  // Each line of an expense, for the ones whose share the workbook leaves out.
+  const spent = [];
+  const mileageField = mapping.quarterly.find((entry) => entry.mileage)?.field;
   const leftOut = outsideTheYear(outside, year);
   const salesAccounts = new Set(mapping.quarterly.flatMap((entry) => entry.sales || []));
   const otherIncome = mapping.annual.find((entry) => entry.field === "adjustments.outstandingBusinessIncome");
@@ -122,7 +133,10 @@ export function buildSingleFileQuarterlyUpdates(book, lines, taxData, product, o
     const quarter = quarterOf(line.postingDate);
     if (carriesBusinessMiles(line)) {
       const isClaimed = line.sourceJournalID === "purchases" || product === "taxi";
-      if (quarter !== null && isClaimed) milesByQuarter[quarter] += line.measurableQuantity;
+      if (quarter !== null && isClaimed) {
+        milesByQuarter[quarter] += line.measurableQuantity;
+        spent.push({ entry: line.entryNumber ?? null, field: mileageField, quarter, isMiles: true });
+      }
       if (line.sourceJournalID === "purchases") continue;
     }
     const account = String(line.accountMainID);
@@ -130,8 +144,10 @@ export function buildSingleFileQuarterlyUpdates(book, lines, taxData, product, o
     const code = line.sourceJournalID === "purchases" ? codeMap[account] : undefined;
     if (code) boughtInTheBook[code] = (boughtInTheBook[code] ?? 0) + amount;
     if (quarter === null) continue;
-    if (code) (byCode[code] ??= [0, 0, 0, 0])[quarter] += amount;
-    else if (line.sourceJournalID === "purchases" && account === ENTERTAINMENT_ACCOUNT) {
+    if (code) {
+      (byCode[code] ??= [0, 0, 0, 0])[quarter] += amount;
+      spent.push({ entry: line.entryNumber ?? null, field: expenseFieldOfCode[code], quarter, isMiles: false });
+    } else if (line.sourceJournalID === "purchases" && account === ENTERTAINMENT_ACCOUNT) {
       entertainment[quarter] += amount;
       causes.push({
         entry: line.entryNumber ?? null,
@@ -150,7 +166,7 @@ export function buildSingleFileQuarterlyUpdates(book, lines, taxData, product, o
     }
   }
   const mileageByQuarter = mileageClaims(milesByQuarter, taxData.mileage);
-  const hasEntertainment = causes.length > 0;
+  const hasEntertainment = entertainment.some((amount) => amount !== 0);
 
   const quarters = {};
   let turnover = 0;
@@ -159,6 +175,18 @@ export function buildSingleFileQuarterlyUpdates(book, lines, taxData, product, o
     const mileageRoute = entry.mileage === "instead" && sumCells(pl, [entry.mileageCell]) > 0;
     const codesCount = entry.mileage !== "instead" || !mileageRoute;
     const mileageCounts = entry.mileage === "added" || mileageRoute;
+    if (shareOf(entry.field) > 0) {
+      for (const { entry: entryNumber, quarter } of spent.filter(
+        ({ field, isMiles }) => field === entry.field && (isMiles ? mileageCounts : codesCount),
+      )) {
+        causes.push({
+          entry: entryNumber,
+          field: notAllowableFieldOf(entry.field),
+          quarter,
+          reason: "the share of the expense that the book says is not allowable, which the workbook has no column for",
+        });
+      }
+    }
     for (let quarter = 0; quarter < 4; quarter++) {
       for (const account of entry.sales || []) values[quarter] += bySalesAccount[account]?.[quarter] || 0;
       if (codesCount) for (const code of entry.codes || []) values[quarter] += byCode[code]?.[quarter] || 0;
@@ -180,22 +208,34 @@ export function buildSingleFileQuarterlyUpdates(book, lines, taxData, product, o
   if (oneTotal) refuseOneTotalFromThreshold(turnover, taxData);
 
   const isRunningTotal = loadMapping().api.years[taxYearLabel(taxData, book)]?.quarterly === "cumulative-period-summary";
-  const periodsOf = (entertained) =>
+  // As the update answers it, or as the workbook counts the same lines: with
+  // no entertainment and no share.
+  const periodsOf = (asTheWorkbook) =>
     nominal.map((boundary, index) => {
       const period = { periodDates: { periodStartDate: boundary.start, periodEndDate: boundary.end } };
       const notCovered = uncoveredReason(year, boundary, isRunningTotal ? nominal[0].start : boundary.start);
       if (notCovered) return { ...period, notCovered };
-      let expenses = 0;
+      let allowable = 0;
       for (const { field } of mapping.quarterly) {
-        const figure = quarters[field][index] + (field === ADVERTISING_FIELD && entertained && !oneTotal ? entertainment[index] : 0);
-        if (oneTotal && field.startsWith("periodExpenses.")) expenses += figure;
-        else setPath(period, field, round2(figure));
+        const figure = quarters[field][index];
+        if (!field.startsWith(EXPENSE)) {
+          setPath(period, field, figure);
+          continue;
+        }
+        const wholly = field === ADVERTISING_FIELD && !asTheWorkbook ? entertainment[index] : 0;
+        const share = asTheWorkbook ? undefined : shareOf(field);
+        const notAllowable = figure * (share ?? 0) + wholly;
+        allowable += figure + wholly - notAllowable;
+        if (oneTotal) continue;
+        setPath(period, field, round2(figure + wholly));
+        if (share !== undefined || (field === ADVERTISING_FIELD && !asTheWorkbook && hasEntertainment)) {
+          setPath(period, notAllowableFieldOf(field), round2(notAllowable));
+        }
       }
-      if (oneTotal) setPath(period, CONSOLIDATED_EXPENSES_FIELD, round2(expenses));
-      else if (entertained) setPath(period, ADVERTISING_NOT_ALLOWABLE_FIELD, round2(entertainment[index]));
+      if (oneTotal) setPath(period, CONSOLIDATED_EXPENSES_FIELD, round2(allowable));
       return period;
     });
-  const periods = periodsOf(hasEntertainment);
+  const periods = periodsOf(false);
 
   const warnings = [...startsLateWarning(year, nominal[0].start), ...(oneTotal ? [] : [ONE_TOTAL_NOT_ASKED_FOR])];
   if (product === "taxi") {
@@ -214,7 +254,7 @@ export function buildSingleFileQuarterlyUpdates(book, lines, taxData, product, o
     periods,
     warnings,
     leftOut,
-    workbook: hasEntertainment ? periodsOf(false) : null,
+    workbook: causes.length > 0 ? periodsOf(true) : null,
     causes,
   };
 }

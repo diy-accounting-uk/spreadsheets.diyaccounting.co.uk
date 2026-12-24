@@ -105,10 +105,17 @@ describe("a book that asks for one total of expenses", () => {
     await expect(withTurnover(9000001)).rejects.toThrow("only when turnover is under £90,000");
   });
 
-  test("the shares of a Self Employed book change nothing here", async () => {
+  test("a share moves the part that is not allowable, and no expense", async () => {
     const { book, lines } = loadDiyaGlData(TAXI_MILEAGE);
     const sharing = { ...book, tax: { ...book.tax, selfEmployment: { adminCosts: 0.5 } } };
-    expect((await deriveItsaQuarterlyUpdate(sharing, lines)).periods).toEqual((await deriveItsaQuarterlyUpdate(book, lines)).periods);
+    const shared = (await deriveItsaQuarterlyUpdate(sharing, lines)).periods;
+    (await deriveItsaQuarterlyUpdate(book, lines)).periods.forEach((period, index) => {
+      expect(shared[index].periodExpenses).toEqual(period.periodExpenses);
+      expect(period).not.toHaveProperty("periodDisallowableExpenses");
+      const { adminCostsDisallowable, ...others } = shared[index].periodDisallowableExpenses;
+      expect(adminCostsDisallowable).toBeCloseTo(period.periodExpenses.adminCosts / 2, 1);
+      expect(others).toEqual({});
+    });
   });
 });
 
