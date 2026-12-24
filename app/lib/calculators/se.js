@@ -723,7 +723,7 @@ function buildSchedule(scenario, taxData, rate, entries) {
   for (const transactions of Object.values(scenario.sales || {})) {
     for (const tx of transactions) {
       if (tx.code !== "fs") continue;
-      const disposal = { proceeds: roundedNetOfVat(tx.amount, rate) };
+      const disposal = { proceeds: roundedNetOfVat(tx.amount, transactionVatRate(tx, rate)) };
       disposalOfSale.set(tx, disposal);
       disposalEntries.set(disposal, entriesOf([tx]));
     }
@@ -792,7 +792,7 @@ function buildSchedule(scenario, taxData, rate, entries) {
   const newRows = [
     ...landPurchases.map((tx) =>
       scheduleRow({
-        cost: roundedNetOfVat(tx.amount, rate),
+        cost: roundedNetOfVat(tx.amount, transactionVatRate(tx, rate)),
         depRate: depreciation[EXISTING_ASSET_BLOCKS.land.rateKey] ?? 0,
         newLand: true,
         capitalAllowances: false,
@@ -800,7 +800,7 @@ function buildSchedule(scenario, taxData, rate, entries) {
     ),
     ...plantPurchases.map((tx) =>
       scheduleRow({
-        cost: roundedNetOfVat(tx.amount, rate),
+        cost: roundedNetOfVat(tx.amount, transactionVatRate(tx, rate)),
         depRate: depreciation.plant_and_machinery ?? 0,
         aiaRate,
         privateUse: tx.private_use || 0,
@@ -808,7 +808,7 @@ function buildSchedule(scenario, taxData, rate, entries) {
     ),
     ...carPurchases.map((tx) =>
       scheduleRow({
-        cost: roundedNetOfVat(tx.amount, rate),
+        cost: roundedNetOfVat(tx.amount, transactionVatRate(tx, rate)),
         depRate: depreciation.motor_vehicles ?? 0,
         wdaRate,
         newCar: true,

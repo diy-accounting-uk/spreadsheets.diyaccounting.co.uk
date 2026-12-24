@@ -4,8 +4,8 @@
 // vat-return.js — the nine VAT boxes for one obligation period of a Self
 // Employed or Company book, with HMRC's field names, HMRC's rounding, and the
 // journal lines that fed each box. The lines are first attributed the way the
-// engine's journal rows take them (20% off every line, nil off a zero-rated or
-// exempt line) and reconciled against the product's Vatinterface quarter
+// engine's journal rows take them (each line net of the VAT in its amount) and
+// reconciled against the product's Vatinterface quarter
 // columns. A quarter whose lines are all standard rated answers the
 // interface's figures. Any other quarter answers each line's VAT from its own
 // taxCode and taxRate, by HMRC's rules for the boxes (VAT Notice 700/12
@@ -34,6 +34,7 @@ import { VAT_RATE } from "../calculators/ltd.js";
 import { splitVat, VATINTERFACE_FIRST_MONTH_ROW, VATINTERFACE_FIRST_ROW, VATINTERFACE_LAST_ROW } from "../tax/vat.js";
 import { isLoanFeeLine } from "../loans.js";
 import { postedLines } from "../posting-status.js";
+import { linesOutsideYear, linesTheYearCounts } from "../year-lines.js";
 import { isPropertySupply, propertyAccount } from "../property-accounts.js";
 
 // The products whose package carries a VAT interface, with its sheet and the
@@ -396,7 +397,7 @@ function propertyLinesLeftOut(property) {
 
 // The sentence that tells a reader how the boxes part from the workbook's
 // VAT return, or null when no box does.
-function workbookDifferenceOf(boxes, workbookBoxes, departing, standardRate, { property, besideWorkbook, inWorkbookAlone, moved }) {
+function workbookDifferenceOf(boxes, workbookBoxes, departing, { property, besideWorkbook, inWorkbookAlone, moved }) {
   const parts = boxDifferences(boxes, workbookBoxes);
   if (parts.length === 0) return null;
   if (property.length > 0 || besideWorkbook.length > 0 || inWorkbookAlone > 0 || moved > 0) {
@@ -412,9 +413,23 @@ function workbookDifferenceOf(boxes, workbookBoxes, departing, standardRate, { p
   }
   return (
     `${departing.length} sales and purchases ${departing.length === 1 ? "line is" : "lines are"} not standard rated (${codeCounts(departing)}), ` +
-    `so the boxes follow each line's tax code and differ from the workbook's VAT return, which takes ${percent(standardRate)} VAT off every line not coded Z or E: ` +
+    `so the boxes follow each line's tax code and differ from the workbook's VAT return, which counts every sale in box 6 and every purchase in box 7 and charges no VAT on a reverse charge: ` +
     `${parts.join(", ")}.`
   );
+}
+
+// The month of the year whose tab holds a line: the month its date names, and,
+// in a workbook that holds a line dated outside its year, that month of the
+// year the workbook is for.
+function tabMonthOf(book, outside) {
+  const opens = monthKey(isoDate(book.documentInfo.periodCoveredStart));
+  const strays = new Set(outside.map((line) => line.date));
+  return (line) => {
+    if (!strays.has(isoDate(line.postingDate))) return monthKey(line.postingDate);
+    const month = isoDate(line.postingDate).slice(5, 7);
+    const year = Number(opens.slice(0, 4)) + (month < opens.slice(5, 7) ? 1 : 0);
+    return `${year}-${month}`;
+  };
 }
 
 // The journal lines behind one quarter, bucketed the way the engine's month
@@ -425,12 +440,14 @@ function workbookDifferenceOf(boxes, workbookBoxes, departing, standardRate, { p
 //
 // A Self Employed book's lines on property accounts come apart from the
 // trade's, because the engine's journals take none of them.
-function linesForQuarter(lines, quarterRows, vatProduct) {
+//
+// monthOf is the month whose tab holds a line (tabMonthOf).
+function linesForQuarter(lines, quarterRows, vatProduct, monthOf) {
   const monthEnds = new Set(quarterRows.map((r) => r.periodEnd));
   const months = new Set(quarterRows.map((r) => monthKey(r.periodEnd)));
   const inQuarter = (line) => {
     if (isStraddlingLine(line)) return monthEnds.has(isoDate(line["diya-gl:vatPeriodEnd"]));
-    return months.has(monthKey(line.postingDate));
+    return months.has(monthOf(line));
   };
   const sales = lines.filter((l) => l.sourceJournalID === "sales" && LTD_SALES_CODE_MAP[l.accountMainID] && inQuarter(l));
   const purchases = lines.filter(
@@ -468,6 +485,16 @@ function atTheirTaxPoints(lines) {
   );
 }
 
+// The lines a return counts, each at its tax point: the year's own lines, and
+// one dated outside the year whose tax point is inside it.
+function countedByTaxPoint(book, everyPosted, posted) {
+  const dated = atTheirTaxPoints(everyPosted);
+  if (dated === everyPosted) return posted;
+  const byDate = new Set(posted);
+  const byTaxPoint = new Set(linesTheYearCounts(book, dated));
+  return dated.filter((line, index) => byDate.has(everyPosted[index]) || byTaxPoint.has(line));
+}
+
 // The number of lines that the tax point takes into the quarter or out of it.
 function movedByTaxPoint(quarterLines, byPostingDate, from, to) {
   const isInQuarter = (day) => day >= from && day <= to;
@@ -491,7 +518,7 @@ function taxPointWords(count) {
  * claims are priced by the sheet.
  * @returns {Array}
  */
-function linesWithNoColumn(lines, quarterRows, vatProduct) {
+function linesWithNoColumn(lines, quarterRows, vatProduct, monthOf) {
   const monthEnds = new Set(quarterRows.map((r) => r.periodEnd));
   const months = new Set(quarterRows.map((r) => monthKey(r.periodEnd)));
   const columns = { sales: LTD_SALES_CODE_MAP, purchases: vatProduct.purchaseCodeMap };
@@ -500,7 +527,7 @@ function linesWithNoColumn(lines, quarterRows, vatProduct) {
     const known = columns[line.sourceJournalID];
     if (!known || known[line.accountMainID]) return false;
     if (isSelfEmployed && (propertyAccount(line.accountMainID) || lineMileage(line) !== undefined)) return false;
-    return isStraddlingLine(line) ? monthEnds.has(isoDate(line["diya-gl:vatPeriodEnd"])) : months.has(monthKey(line.postingDate));
+    return isStraddlingLine(line) ? monthEnds.has(isoDate(line["diya-gl:vatPeriodEnd"])) : months.has(monthOf(line));
   });
 }
 
@@ -596,10 +623,9 @@ function refuseOutsideYear(book, entries, what, rows) {
 }
 
 // What the workbook's Purchases and Sales sheets take from each line: VAT at
-// the standard rate out of every line, except a zero-rated or exempt line, a
-// reverse charge line that states its VAT and a Company's loan fee, whose VAT
-// cell the writer sets to nil, and a line that states its VAT, whose VAT cell
-// the writer sets to that VAT. A book on the Flat Rate Scheme has the scheme's
+// the standard rate, except a line whose code carries no VAT and a Company's
+// loan fee, whose VAT cell the writer sets to nil, and a line that states its
+// VAT or has a rate of its own, whose VAT cell the writer sets to that VAT. A book on the Flat Rate Scheme has the scheme's
 // marks instead: a sale the marker prices takes the flat percentage of its
 // gross, and a purchase the marker leaves at the nil rate takes none.
 function sumContributions(lines, part, vatProduct, flatScheme) {
@@ -648,12 +674,13 @@ function reconcile(label, attributed, engine) {
  *   obligation's period end (YYYY-MM-DD); resources is the loader the tax data reads through (defaults to reading app/); periodStart, when given, must open that quarter; periodKey is
  *   echoed back untouched
  * @returns {Promise<Object>} { vatRegistrationNumber, periodKey, periodStart, periodEnd, dueDate, scheme,
- *   months, boxes, hmrc, followsTaxCodes, workbookBoxes, workbookDifference, lines, notes, notCovered, leftOut }:
+ *   months, boxes, hmrc, followsTaxCodes, workbookBoxes, workbookDifference, lines, notes, notCovered, leftOut, warnings? }:
  *   notCovered holds the days of the quarter that are outside the book's year, as { from, to, lines },
  *   with the number of the quarter's lines that the book holds for them;
  *   leftOut names each line on an account that the workbook has no column for and that is no supply, or that has no
- *   VAT code, rate or amount to go by;
- *   workbookBoxes are the package's own VAT return, which takes 20% off every line; followsTaxCodes
+ *   VAT code, rate or amount to go by, and each line of the quarter's days that is dated outside the book's year;
+ *   warnings, for a book read from a workbook, names the lines dated outside its year that the workbook counts here;
+ *   workbookBoxes are the package's own VAT return, which counts every line net of the VAT in it; followsTaxCodes
  *   is true when a line in the quarter is not standard rated, is on a property account or is on an
  *   account that the workbook has no column for, or when a tax point moves a line into the quarter
  *   or out of it, and
@@ -730,11 +757,14 @@ export function vatReturnFromResults(book, lines, taxData, results, { periodEnd,
   }
 
   const quarterRows = rows.slice(index - (MONTHS_IN_QUARTER - 1), index + 1);
-  const posted = postedLines(lines);
+  const everyPosted = postedLines(lines);
+  const posted = linesTheYearCounts(book, everyPosted);
+  const { leftOut: datedOutside, warnings: strays } = linesOutsideYear(book, lines);
+  const monthOf = tabMonthOf(book, strays);
   // The workbook goes by each line's date, so its figures are reconciled by it.
-  const { sales, purchases, property: propertyByDate } = linesForQuarter(posted, quarterRows, vatProduct);
+  const { sales, purchases, property: propertyByDate } = linesForQuarter(posted, quarterRows, vatProduct, monthOf);
   refuseOutsideYear(book, propertyByDate, "property entries", rows);
-  const noColumnByDate = linesWithNoColumn(posted, quarterRows, vatProduct);
+  const noColumnByDate = linesWithNoColumn(posted, quarterRows, vatProduct, monthOf);
   refuseOutsideYear(book, noColumnByDate, "entries on an account that the workbook has no column for", rows);
   // The workbook's entry sheets for the periods either side of the year take a line whatever its account.
   const onEntrySheets = new Set(noColumnByDate.filter((line) => isStraddlingLine(line) && !propertyAccount(line.accountMainID)));
@@ -742,15 +772,20 @@ export function vatReturnFromResults(book, lines, taxData, results, { periodEnd,
     sales: [...sales, ...[...onEntrySheets].filter((line) => line.sourceJournalID === "sales")],
     purchases: [...purchases, ...[...onEntrySheets].filter((line) => line.sourceJournalID === "purchases")],
   };
-  const dated = atTheirTaxPoints(posted);
-  const counted = dated === posted ? { sales, purchases, property: propertyByDate } : linesForQuarter(dated, quarterRows, vatProduct);
+  const dated = countedByTaxPoint(book, everyPosted, posted);
+  const counted =
+    dated === posted ? { sales, purchases, property: propertyByDate } : linesForQuarter(dated, quarterRows, vatProduct, monthOf);
   const property = counted.property;
-  const unlisted = dated === posted ? noColumnByDate : linesWithNoColumn(dated, quarterRows, vatProduct);
+  const unlisted = dated === posted ? noColumnByDate : linesWithNoColumn(dated, quarterRows, vatProduct, monthOf);
   const noColumn = unlisted.filter((line) => saysItsVat(line) && isSupply(line));
   const leftOut = unlisted
     .filter((line) => !noColumn.includes(line))
     .map((line) => leftOutLine(line, signedAmount(line), saysItsVat(line) ? NO_SUPPLY : NO_VAT_CODE));
   const quarterLines = [...counted.sales, ...counted.purchases, ...property, ...noColumn];
+  const isInQuarter = ({ entryNumber, date }) =>
+    quarterLines.some((line) => (line.entryNumber ?? null) === entryNumber && isoDate(line[POSTED_ON] ?? line.postingDate) === date);
+  leftOut.push(...datedOutside.filter((line) => line.date >= expectedStart && line.date <= wantedEnd && !isInQuarter(line)));
+  const warnings = strays.filter(isInQuarter);
   const besideWorkbook = noColumn.filter((line) => !onEntrySheets.has(line));
   const inWorkbookAlone = [...onEntrySheets].filter((line) => !noColumn.includes(line)).length;
   const moved = dated === posted ? 0 : movedByTaxPoint(quarterLines, [...sales, ...purchases], expectedStart, wantedEnd);
@@ -819,7 +854,7 @@ export function vatReturnFromResults(book, lines, taxData, results, { periodEnd,
       workbookDifference = `The book uses the VAT Flat Rate Scheme at ${flatPercents}, and the workbook's VAT return${property.length > 0 ? ", which leaves out the book's property lines," : ""} differs from it: ${parts.join(", ")}.${besideWorkbook.length > 0 ? ` ${noColumnWords(besideWorkbook)}.` : ""}${moved > 0 ? ` ${taxPointWords(moved)}.` : ""}`;
     }
   } else if (followsTaxCodes) {
-    workbookDifference = workbookDifferenceOf(boxes, workbookBoxes, departing, VAT_RATE, {
+    workbookDifference = workbookDifferenceOf(boxes, workbookBoxes, departing, {
       property,
       besideWorkbook,
       inWorkbookAlone,
@@ -935,5 +970,6 @@ export function vatReturnFromResults(book, lines, taxData, results, { periodEnd,
       box9: linesOfBox(treated, "box9"),
     },
     notes,
+    ...(warnings.length > 0 && { warnings }),
   };
 }

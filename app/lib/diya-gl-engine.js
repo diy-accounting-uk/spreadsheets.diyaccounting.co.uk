@@ -314,6 +314,7 @@ export { REGISTER_OWNED_ACCOUNTS } from "./journal-accounts.js";
 // which no figure takes.
 export { provisionalLines, lastStatementDay, matchProvisional, PROVISIONAL, PROVISIONAL_FIELD } from "./provisional-lines.js";
 export { provisionalTotal } from "./posting-status.js";
+export { asReadFromWorkbook, isReadFromWorkbook, linesOutsideYear } from "./year-lines.js";
 
 // Whether a book is ready to close a month: statements, reconciliation and
 // provisional lines, account by account.

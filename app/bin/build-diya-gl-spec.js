@@ -322,7 +322,8 @@ const CHECK_DESCRIPTIONS = {
     "Every payroll entry's employee has the student loan plan, postgraduate loan, pension and director's NI method the entry needs, and no entry is dated after the leaving date.",
   "book-payroll-eps-matches":
     "Every Employer Payment Summary reclaims 92% of the statutory pay paid (100% and 9% under Small Employers' Relief), uses no more Employment Allowance than the allowance or the year's employer NI, and claims no more CIS suffered than the sales withheld.",
-  "book-ltd-vat-code-not-applied": "Every sale and purchase of a VAT-registered company is standard rated at 20%.",
+  "book-ltd-vat-code-not-applied":
+    "The spreadsheet package's VAT return counts every sale and purchase of a VAT-registered company as the VAT return does: no sale is coded NA and no purchase OS, NA or RC.",
   "book-ltd-impairment-within-carrying-amount": "No fixed asset impairment exceeds the asset's carrying amount before it.",
   "book-ltd-doubtful-debts-within-debtors": "The doubtful debts provision (1310) is within the trade debtors it is made against.",
   "book-ltd-closing-debtors-listing":

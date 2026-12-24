@@ -35,7 +35,7 @@ import {
   writtenOffBadDebtsNet,
   studentLoanOf,
   payslipFiguresOf,
-  isZeroRatedOrExempt,
+  netOfLineVat,
 } from "./scenario-extractor.js";
 import { propertyAccount } from "./property-accounts.js";
 import { flatRateSchemeOf } from "./flat-rate-scheme.js";
@@ -45,6 +45,8 @@ import { tagEntry, entryOf } from "./entry-attribution.js";
 import { memberNominalValue, registerNominalValue } from "./share-nominal.js";
 import { migrateToV4 } from "./diya-gl-v4.js";
 import { postedLines } from "./posting-status.js";
+import { linesTheYearCounts } from "./year-lines.js";
+import { VAT_RATE } from "./product-sheets/vat-rate.js";
 import { inYearJournalRows, journalAnalysisAmounts } from "./journal-accounts.js";
 import { payrollSetOffsByMonth } from "./posting-rules.js";
 import { leaseOnBalanceSheet } from "./leases.js";
@@ -461,7 +463,8 @@ function flatRateByMonth(book, scheme) {
   );
 }
 
-export function diyaGlToScenario(book, bookLines, product) {
+export function diyaGlToScenario(book, everyLine, product) {
+  const bookLines = linesTheYearCounts(book, everyLine);
   // A Company book's loans add the year end's amortised cost journals.
   const allLines = product === "ltd" ? withLoanYearEndLines(book, bookLines) : bookLines;
   // A proposed or cancelled line stays in the book and reaches no figure.
@@ -522,11 +525,17 @@ export function diyaGlToScenario(book, bookLines, product) {
   // separate Bank.xlsx/Cash.xlsx journal entry rather than a flag on the
   // sales/purchases row itself.
   const carriesPaymentLabels = product === "bst";
+  // Every check that reads scenario.metadata.vat_registered treats an
+  // absent value as VAT-registered, so a book that declares itself
+  // unregistered has to say so explicitly, not by omission.
+  const entity = book.entityInformation || {};
+  const vatRegistered = entity["diya-gl:vatRegistered"] === true;
   const grouped = buildGrouped(filteredLines, purchaseCodeMap, {
     carriesSourceFields: true,
     carriesMileage,
     carriesPaymentLabels,
     marksLineVat: product === "ltd" || product === "se",
+    vatRegistered,
     flatRateScheme,
   });
   assertStatedAssetKinds(book.fixedAssets, product);
@@ -544,12 +553,6 @@ export function diyaGlToScenario(book, bookLines, product) {
   const salesLines = filteredLines.filter((l) => l.sourceJournalID === "sales");
   const purchaseLines = filteredLines.filter((l) => l.sourceJournalID === "purchases");
 
-  // Every check that reads scenario.metadata.vat_registered treats an
-  // absent value as VAT-registered, so a book that declares itself
-  // unregistered has to say so explicitly, not by omission.
-  const entity = book.entityInformation || {};
-  const vatRegistered = entity["diya-gl:vatRegistered"] === true;
-
   let totalSales;
   // A Taxi Driver book's 4001 lines are other business income, never a fare:
   // the P&L keeps them on their own row (B24) apart from turnover (B5), so
@@ -564,9 +567,8 @@ export function diyaGlToScenario(book, bookLines, product) {
     taxiOtherIncomeLines = salesLines.filter((l) => l.accountMainID === TAXI_OTHER_INCOME_ACCOUNT);
   } else {
     // SE/Ltd: net sales for turnover accounts only. The sheet's own analysis
-    // columns strip VAT as a flat gross / 1.2, a business the book declares
-    // unregistered never charged that VAT, so its invoiced total carries no
-    // divisor to strip.
+    // columns take each line's VAT off it; a business the book declares
+    // unregistered never charged VAT, so its invoiced total is its net.
     const TURNOVER_ACCOUNTS =
       product === "ltd" ? new Set(["4000", "4001", "4002", "4003", "4004"]) : new Set(["4000", "4001", "4002", "4003"]);
     const turnoverLines = salesLines.filter((l) => TURNOVER_ACCOUNTS.has(l.accountMainID));
@@ -584,15 +586,15 @@ export function diyaGlToScenario(book, bookLines, product) {
   }
 
   // Compute expense totals by code.
-  // A zero-rated or exempt line carries no VAT, so it reaches the net totals
-  // at its gross; vatFreeByCode keeps those lines' share of each code apart.
   const byCode = {};
-  const vatFreeByCode = {};
+  const netByCode = {};
+  const bookRate = vatRegistered ? VAT_RATE : 0;
+  const netOf = (l) => netOfLineVat(l, bookRate);
   purchaseLines.forEach((l) => {
     const code = purchaseCodeMap[l.accountMainID];
     if (!code) return;
     byCode[code] = (byCode[code] || 0) + signedAmount(l);
-    if (isZeroRatedOrExempt(l)) vatFreeByCode[code] = (vatFreeByCode[code] || 0) + signedAmount(l);
+    netByCode[code] = (netByCode[code] || 0) + netOf(l);
   });
 
   // Build metadata from book.toml
@@ -680,7 +682,6 @@ export function diyaGlToScenario(book, bookLines, product) {
   }
 
   if (product === "se" || product === "ltd") {
-    const vatDivisor = vatRegistered ? 1.2 : 1;
     // A mileage-log line buys nothing. The Self Employed Purchases sheet
     // prices the year's business miles itself (C2 pools them, G2 bands them
     // at the Admin rates) and files the claim under Motor Expenses with no
@@ -691,8 +692,8 @@ export function diyaGlToScenario(book, bookLines, product) {
     const cashMotor = purchaseLines
       .filter((l) => !(product === "se" && l.measurableUnitOfMeasure === "miles" && typeof l.measurableQuantity === "number"))
       .filter((l) => purchaseCodeMap[l.accountMainID] === "v")
-      .reduce((sum, l) => sum + signedAmount(l) / (isZeroRatedOrExempt(l) ? 1 : vatDivisor), 0);
-    const netOfCode = (code) => ((byCode[code] || 0) - (vatFreeByCode[code] || 0)) / vatDivisor + (vatFreeByCode[code] || 0);
+      .reduce((sum, l) => sum + netOf(l), 0);
+    const netOfCode = (code) => netByCode[code] || 0;
     const mileageClaim = product === "se" ? calculateMileageAllowance(businessMiles, FIXTURE_CAR_MILEAGE_RATES) : 0;
     // A Company's in-year journals reach the same expense lines, with no VAT
     // in them: a journal on a purchases account adds its debit less credit, and
@@ -705,7 +706,7 @@ export function diyaGlToScenario(book, bookLines, product) {
     }
     expected.total_motor_net = Math.round(cashMotor + mileageClaim + (journalByCode.purchases.v || 0));
     expected.total_legal_net = Math.round(netOfCode("l") + (journalByCode.purchases.l || 0));
-    expected.total_bad_debts_net = Math.round(writtenOffBadDebtsNet(salesLines, vatDivisor) - (journalByCode.sales.o || 0));
+    expected.total_bad_debts_net = Math.round(writtenOffBadDebtsNet(salesLines, bookRate) - (journalByCode.sales.o || 0));
     if (product === "ltd") {
       expected.total_premises_net = Math.round(netOfCode("r") + (journalByCode.purchases.r || 0));
     }

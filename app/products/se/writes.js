@@ -17,7 +17,14 @@ import { writePayslipsEmployee } from "../../lib/product-sheets/payslips.js";
 import { writeLedgerSheets } from "../../lib/product-sheets/ledgers.js";
 import { writeSalesinvoice } from "../../lib/product-sheets/salesinvoice.js";
 import { writeStraddlingPeriod, writeVatRateCell } from "../../lib/product-sheets/vat-chain.js";
-import { VAT_RATE, netOfVat, vatFlatRateMarkers, vatRateFor, writtenVatCell } from "../../lib/product-sheets/vat-rate.js";
+import {
+  VAT_RATE,
+  netOfVat,
+  transactionVatRate,
+  vatFlatRateMarkers,
+  vatRateFor,
+  writtenVatCell,
+} from "../../lib/product-sheets/vat-rate.js";
 import { MONTH_SHEETS, parseDate } from "../../lib/scenario-loader.js";
 import { toExcelSerial } from "../../lib/spreadsheet-runner.js";
 import { taxYearFileName } from "../../lib/tax-year.js";
@@ -520,7 +527,7 @@ export function composeWrites(scenario, targetStartYear) {
       // asset writer above for why the order matters.
       fa[`B${row}`] = toExcelSerial(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
       if (tx.supplier) fa[`C${row}`] = tx.supplier;
-      fa[`E${row}`] = netOfVat(tx.amount, rate);
+      fa[`E${row}`] = netOfVat(tx.amount, transactionVatRate(tx, rate));
       if (tx.private_use !== undefined) fa[`${PRIVATE_USE_COLUMN}${row}`] = tx.private_use;
     };
     landPurchases.forEach((tx, i) => writeNewAsset(tx, NEW_LAND_ROWS[i]));
@@ -561,7 +568,7 @@ export function composeWrites(scenario, targetStartYear) {
       const row = rowOfAsset.get(asset);
       const d = shiftDate(parseDate(tx.date));
       fa[`U${row}`] = toExcelSerial(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
-      fa[`V${row}`] = netOfVat(tx.amount, rate);
+      fa[`V${row}`] = netOfVat(tx.amount, transactionVatRate(tx, rate));
     }
   }
 

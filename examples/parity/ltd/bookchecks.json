@@ -597,7 +597,7 @@
   {
     "id": "book-ltd-vat-code-not-applied",
     "tier": "warning",
-    "label": "Every sale and purchase of a VAT-registered company is standard rated at 20%, zero rated or exempt",
+    "label": "The spreadsheet package's VAT return counts every sale and purchase as the VAT return does",
     "result": "pass",
     "actual": 0,
     "consequence": null,

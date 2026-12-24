@@ -209,7 +209,8 @@ describe("the VAT return of a Self Employed book with a trade and UK property", 
     Object.assign(dated.documentInfo, { periodCoveredStart: start, periodCoveredEnd: end });
     const answered = async (account, date, periodEnd, extra) => {
       try {
-        return (await deriveVatReturn(dated, [sale(date, account, 120, "S", extra)], { periodEnd })).boxes.box1;
+        const { boxes, leftOut } = await deriveVatReturn(dated, [sale(date, account, 120, "S", extra)], { periodEnd });
+        return leftOut.length > 0 ? leftOut.map((line) => [line.date, line.amount]) : boxes.box1;
       } catch (error) {
         return error.message;
       }
@@ -226,9 +227,14 @@ describe("the VAT return of a Self Employed book with a trade and UK property", 
     ])("treats a rent of %s as it treats a sale of that day", async (date, periodEnd) => {
       const trade = await answered("4000", date, periodEnd);
       const rent = await answered("4100", date, periodEnd);
-      expect(typeof rent).toBe(typeof trade);
-      if (typeof trade === "number") expect([trade, rent]).toEqual([20, 20]);
-      else expect(rent).toMatch(new RegExp(`outside the accounting year: TXN-\\d+ \\(${date}\\)`));
+      // The workbook has one April tab, and a year to 5 April opens on it.
+      if (date === "2026-04-01" && date <= end) {
+        expect(trade).toMatch(/cannot be derived/);
+        expect(rent).toMatch(/outside the accounting year: TXN-\d+ \(2026-04-01\)/);
+        return;
+      }
+      expect(trade).toEqual(date < start || date > end ? [[date, 120]] : 20);
+      expect(rent).toEqual(trade);
     });
 
     it("takes a rent of a VAT period before the year that names the period, as it takes a sale", async () => {

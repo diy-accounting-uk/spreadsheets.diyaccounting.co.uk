@@ -9,6 +9,7 @@
 // server and any other caller read the same answers.
 
 import { isStraddlingLine } from "./scenario-extractor.js";
+import { linesTheYearCounts } from "./year-lines.js";
 import { postingAccountNames, postingsOf, reasonApart, yearEndPostings } from "./posting-rules.js";
 import { accountClassesOfBook } from "./account-classes.js";
 import { provisionalTotal } from "./posting-status.js";
@@ -290,10 +291,12 @@ export function trialBalance(book, lines, { from, to, yearEndPostings = [] } = {
     }
   };
   const apart = [];
+  // With no range asked for, the balances are the year's.
+  const counted = from || to ? null : new Set(linesTheYearCounts(book, lines));
   for (const line of lines) {
     const date = isoDate(line.postingDate);
     if (!inRange(date)) continue;
-    const reason = reasonApart(book, line, lines);
+    const reason = counted && !counted.has(line) ? "Dated outside the book's year" : reasonApart(book, line, lines);
     if (reason) {
       apart.push({ entryNumber: line.entryNumber, sourceJournalID: line.sourceJournalID, postingDate: date, reason });
       continue;

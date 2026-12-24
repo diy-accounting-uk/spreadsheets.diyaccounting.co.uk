@@ -60,9 +60,10 @@ import {
   OPENING_INTANGIBLE_ACCOUNT,
   CIS_DEDUCTION_FIELD,
   isStraddlingLine,
-  isZeroRatedOrExempt,
+  lineVatRate,
   signedAmount,
 } from "./scenario-extractor.js";
+import { linesTheYearCounts } from "./year-lines.js";
 import { calculateLtdTrialBalance, VAT_RATE } from "./calculators/ltd.js";
 import { diyaGlToScenario } from "./diya-gl-loader.js";
 import { isPosted } from "./posting-status.js";
@@ -296,8 +297,7 @@ function salePostings(book, line) {
   if (LTD_SALES_CODE_MAP[line.accountMainID] === undefined) {
     throw new Error(`${lineName(line)} is a sale on account ${line.accountMainID}, which no Sales analysis column takes`);
   }
-  // A zero-rated or exempt sale carries no VAT, so the Sales sheet takes it gross.
-  const rate = isZeroRatedOrExempt(line) ? 0 : vatRateOf(book);
+  const rate = lineVatRate(line, vatRateOf(book));
   const gross = signedAmount(line);
   const vat = (gross * rate) / (1 + rate);
   const cis = line[CIS_DEDUCTION_FIELD] || 0;
@@ -313,10 +313,8 @@ function purchasePostings(book, line) {
   if (LTD_PURCHASE_CODE_MAP[line.accountMainID] === undefined) {
     throw new Error(`${lineName(line)} is a purchase on account ${line.accountMainID}, which no Purchases analysis column takes`);
   }
-  // A loan's arrangement fee is exempt from VAT whatever its code, and a
-  // zero-rated or exempt purchase carries no VAT, so the Purchases sheet
-  // takes either gross.
-  const rate = line["diya-gl:loanID"] !== undefined || isZeroRatedOrExempt(line) ? 0 : vatRateOf(book);
+  // A loan's arrangement fee is exempt from VAT whatever its code.
+  const rate = line["diya-gl:loanID"] !== undefined ? 0 : lineVatRate(line, vatRateOf(book));
   const gross = signedAmount(line);
   const vat = (gross * rate) / (1 + rate);
   const cis = line[CIS_DEDUCTION_FIELD] || 0;
@@ -469,8 +467,9 @@ export function postingsOf(book, line, lines) {
  * @param {Object} taxData - extractTaxDataFromBook(book, "ltd") or the equivalent
  * @returns {Array<{register: string, description: string, date: string, postings: Array}>}
  */
-export function yearEndPostings(book, lines, taxData) {
+export function yearEndPostings(book, everyLine, taxData) {
   assertCompany(book);
+  const lines = linesTheYearCounts(book, everyLine);
   const scenario = diyaGlToScenario(book, lines, "ltd");
   const { trialBalance, workings } = calculateLtdTrialBalance(book, lines, taxData, scenario);
   const { blocks, intangibles, stock, hp, leases, dividendDeclared, corporationTaxCharge } = workings;

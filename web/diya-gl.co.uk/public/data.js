@@ -189,7 +189,7 @@
       for (j = 0; j < journals.length; j++) monthEntries[journals[j].id] = [];
       entries[months[i].key] = monthEntries;
     }
-    // The lines no month row holds, which the year's figures may still count.
+    // The lines no month row holds, which a workbook's own year figures still count.
     var outside = { count: 0, row: emptyRow() };
     var lastKey = months[months.length - 1].key;
     var entryNumberCounts = addressableEntryNumbers(lines);
@@ -230,7 +230,7 @@
     }
 
     // A product whose year counts these lines says how their row adds up.
-    outside.counted = !!manifest.months.deriveOutside;
+    outside.counted = !!manifest.months.deriveOutside && ctx.engine.isReadFromWorkbook(book);
     if (outside.counted) manifest.months.deriveOutside(outside.row);
 
     return { monthly: monthly, entries: entries, outside: outside };
@@ -395,14 +395,18 @@
 
   function periodFromLines(lines) {
     if (lines.length === 0) throw new Error("This file carries no transaction lines to read an accounting period from.");
-    var dates = lines.map(function (l) {
-      return l.postingDate;
+    var linesOfYear = {};
+    lines.forEach(function (l) {
+      var year = Number(l.postingDate.slice(0, 4));
+      var opens = Number(l.postingDate.slice(5, 7)) >= 4 ? year : year - 1;
+      linesOfYear[opens] = (linesOfYear[opens] || 0) + 1;
     });
-    dates.sort();
-    var first = dates[0];
-    var firstYear = Number(first.slice(0, 4));
-    var firstMonth = Number(first.slice(5, 7));
-    var startYear = firstMonth >= 4 ? firstYear : firstYear - 1;
+    // One entry with a wrong year on it does not move the rest: the year holds the most entries.
+    var startYear = Object.keys(linesOfYear)
+      .map(Number)
+      .reduce(function (best, year) {
+        return linesOfYear[year] > linesOfYear[best] ? year : best;
+      });
     return { start: startYear + "-04-01", end: startYear + 1 + "-03-31" };
   }
 
@@ -693,7 +697,7 @@
     var lines = await manifest.upload.extract(engine, set);
     if (lines.length === 0) throw new Error("This file carries no transaction lines to build a book from.");
 
-    var book = await manifest.upload.bookFromWorkbook(set, lines, {
+    var extracted = await manifest.upload.bookFromWorkbook(set, lines, {
       engine: engine,
       productMod: productMod,
       manifest: manifest,
@@ -702,6 +706,7 @@
       accounts: buildAccountsChart(lines, manifest),
       fileName: sniffed.name,
     });
+    var book = engine.asReadFromWorkbook(extracted);
 
     var bookValidation = engine.validateBook(book);
     var linesValidation = engine.validateLines(lines, book);

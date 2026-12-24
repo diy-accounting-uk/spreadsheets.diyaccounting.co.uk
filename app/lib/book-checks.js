@@ -20,6 +20,7 @@ import { LTD_PRODUCT_RULES } from "./book-checks/ltd.js";
 import { TAXI_PRODUCT_RULES } from "./book-checks/taxi.js";
 import { SE_PRODUCT_RULES } from "./book-checks/se.js";
 import { isOpeningBalanceLine, isStraddlingLine, signedAmount } from "./scenario-extractor.js";
+import { isReadFromWorkbook } from "./year-lines.js";
 import { isPosted } from "./posting-status.js";
 import { payeByTaxMonth } from "./paye-report.js";
 import { describeFiling, openRevisionsOf } from "./diya-gl-filings.js";
@@ -166,7 +167,10 @@ const CHECK_SPECS = [
         ctx.period.start +
         " to " +
         ctx.period.end +
-        " is in no month of the year, so no month lists it, and the year's totals still count it."
+        " is in no month of the year, so no month lists it. " +
+        (isReadFromWorkbook(ctx.book)
+          ? "The workbook counts it in the month of its tab, and the figures read from the workbook do too."
+          : "The figures of the year leave it out.")
       );
     },
     buildHelper: function (ctx, offenders) {

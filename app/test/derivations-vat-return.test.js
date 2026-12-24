@@ -22,7 +22,7 @@ import { loadTaxDataForBook } from "../lib/product-workbook.js";
 import { buildNewBook } from "../lib/diya-gl-new-book.js";
 import { addPurchaseLine, addSaleLine } from "../lib/diya-gl-edits.js";
 import { LTD_PURCHASE_CODE_MAP, LTD_SALES_CODE_MAP } from "../lib/scenario-extractor.js";
-import { deriveVatReturn, interfaceRows, isoFromSerial } from "../lib/derivations/vat-return.js";
+import { deriveVatReturn, interfaceRows, isoFromSerial, vatReturnFromResults } from "../lib/derivations/vat-return.js";
 import { buildBooksFromPlan, companyBookPlans } from "./support/book-generators.js";
 import { cellWrites as seCellWrites } from "../products/se/writes.js";
 import { cellWrites as ltdCellWrites } from "../products/ltd/writes.js";
@@ -187,25 +187,23 @@ describe("deriveVatReturn", () => {
       expect(purchases.every((l) => l.taxCode === "OS" || l.taxCode === "E")).toBe(true);
       expect(purchases.length).toBeGreaterThan(0);
       const workbook = answer.workbookBoxes;
-      // The workbook takes a sixth of every gross not coded Z or E as VAT and
-      // the rest as net, and an exempt line whole as net. An outside the
-      // scope sale counts whole in box 6; a sale that is not a supply is in
-      // no box; an exempt purchase counts whole in box 7 in both; an outside
-      // the scope purchase is in no box.
-      const outsideScope = sales.filter((l) => l.taxCode === "OS");
+      // The workbook takes no VAT off a line whose code carries none, and
+      // counts it whole in box 6 or box 7. The return counts an outside the
+      // scope sale and an exempt purchase whole too; a sale that is not a
+      // supply and an outside the scope purchase are in none of its boxes.
       const notSupply = sales.filter((l) => l.taxCode === "NA");
       notSupplies.push(...notSupply);
       const outsideScopePurchases = purchases.filter((l) => l.taxCode === "OS");
-      expect(Math.abs(answer.boxes.box1 - (workbook.box1 - grossOf(sales) / 6))).toBeLessThan(0.011);
-      expect(Math.abs(answer.boxes.box4 - (workbook.box4 - grossOf(outsideScopePurchases) / 6))).toBeLessThan(0.011);
+      expect(Math.abs(answer.boxes.box1 - workbook.box1)).toBeLessThan(0.011);
+      expect(Math.abs(answer.boxes.box4 - workbook.box4)).toBeLessThan(0.011);
       expect(answer.boxes.box3).toBe(answer.boxes.box1);
       expect(answer.boxes.box5).toBe(pence(answer.boxes.box3 - answer.boxes.box4));
-      expect(Math.abs(answer.boxes.box6 - (workbook.box6 + grossOf(outsideScope) / 6 - grossOf(notSupply) / 1.2))).toBeLessThanOrEqual(1);
+      expect(Math.abs(answer.boxes.box6 - (workbook.box6 - grossOf(notSupply)))).toBeLessThanOrEqual(1);
       expect(answer.lines.box6.some((l) => l.taxCode === "NA")).toBe(false);
-      expect(Math.abs(answer.boxes.box7 - (workbook.box7 - grossOf(outsideScopePurchases) / 1.2))).toBeLessThanOrEqual(1);
+      expect(Math.abs(answer.boxes.box7 - (workbook.box7 - grossOf(outsideScopePurchases)))).toBeLessThanOrEqual(1);
       expect(answer.followsTaxCodes).toBe(true);
       expect(answer.workbookDifference).toMatch(/so the boxes follow each line's tax code and differ from the workbook's VAT return/);
-      expect(answer.workbookDifference).toContain(`box 4 £${answer.boxes.box4.toLocaleString("en-GB", { minimumFractionDigits: 2 })}`);
+      expect(answer.workbookDifference).toContain(`box 7 £${answer.boxes.box7.toLocaleString("en-GB")}`);
       expect(answer.notes).toContain(answer.workbookDifference);
       const total = (entries) => pence(entries.reduce((sum, entry) => sum + entry.contributes, 0));
       expect(Math.abs(total(answer.lines.box4) - answer.boxes.box4)).toBeLessThan(0.011);
@@ -477,14 +475,17 @@ describe("deriveVatReturn", () => {
     );
   });
 
-  it("refuses a book whose lines do not reconcile with its VAT interface", async () => {
+  it("leaves out a sale moved a year back, and refuses results that hold it", async () => {
     const { book, lines } = loadDiyaGlData(BRICKWORK_LTD_VAT);
-    // A sales line moved a year back lands on the same month tab in the
-    // engine (tabs are named by month, not year) but outside the quarter's
-    // months here, so the attribution and the interface disagree.
     const sale = lines.find((l) => l.sourceJournalID === "sales" && l.postingDate.startsWith("2025-08"));
     const moved = lines.map((l) => (l === sale ? { ...l, postingDate: "2024-08-15" } : l));
-    await expect(deriveVatReturn(book, moved, { periodEnd: "2025-09-30" })).rejects.toThrow(/cannot be derived/);
+    const without = lines.filter((l) => l !== sale);
+    const answer = await deriveVatReturn(book, moved, { periodEnd: "2025-09-30" });
+    expect(answer.boxes).toEqual((await deriveVatReturn(book, without, { periodEnd: "2025-09-30" })).boxes);
+    // Results worked out from other lines than the return's disagree with them.
+    const taxData = await loadTaxDataForBook(book);
+    const results = calculatedResultsFor(book, lines, taxData);
+    expect(() => vatReturnFromResults(book, moved, taxData, results, { periodEnd: "2025-09-30" })).toThrow(/cannot be derived/);
   });
 });
 

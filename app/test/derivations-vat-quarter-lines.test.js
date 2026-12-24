@@ -125,12 +125,14 @@ describe.each([
     expect(answer.leftOut).toEqual([]);
   });
 
-  test("stops the return when its month is outside the year, unless it names its VAT period", async () => {
+  test("is left out and named when its date is outside the year, unless it names its VAT period", async () => {
     const next = sale("2026-04-10", 600, { accountMainID: income });
     const book = bookOf(product, yearEnd);
-    await expect(vatOf(book, [next], "2026-04-30")).rejects.toThrow(
-      "entries on an account that the workbook has no column for are dated outside the accounting year: T-1 (2026-04-10)",
-    );
+    const without = await vatOf(book, [next], "2026-04-30");
+    expect(without.boxes.box1).toBe(0);
+    expect(without.leftOut).toMatchObject([
+      { date: "2026-04-10", amount: 600, reason: "its date is outside the book's year, so it is in no figure of this year." },
+    ]);
     const answer = await vatOf(book, [{ ...next, "diya-gl:vatPeriodEnd": "2026-04-30" }], "2026-04-30");
     expect(answer.boxes.box1).toBe(100);
     expect(answer.notCovered).toEqual([{ from: "2026-04-01", to: "2026-04-30", lines: 1 }]);
@@ -220,12 +222,12 @@ test("the Flat Rate Scheme takes the percentage of the day of the tax point", as
   expect(boxesOf(await vatOf(book, lines, "2025-09-30"))).toEqual([120, 0, 120, 0, 120, 1200, 0, 0, 0]);
 });
 
-test("a rent of the month after the year stops the return, and counts for the days not covered when it names its VAT period", async () => {
+test("a rent of the month after the year is left out and named, and counts for the days not covered when it names its VAT period", async () => {
   const book = bookOf("se", "2026-03-31");
   const rent = sale("2026-04-10", 600, { accountMainID: "4100" });
-  await expect(vatOf(book, [rent], "2026-04-30")).rejects.toThrow(
-    "property entries are dated outside the accounting year: T-1 (2026-04-10)",
-  );
+  const without = await vatOf(book, [rent], "2026-04-30");
+  expect(without.boxes.box1).toBe(0);
+  expect(without.leftOut).toMatchObject([{ date: "2026-04-10", account: "4100", amount: 600 }]);
   const answer = await vatOf(book, [{ ...rent, "diya-gl:vatPeriodEnd": "2026-04-30" }], "2026-04-30");
   expect(answer.boxes.box1).toBe(100);
   expect(answer.notCovered).toEqual([{ from: "2026-04-01", to: "2026-04-30", lines: 1 }]);
