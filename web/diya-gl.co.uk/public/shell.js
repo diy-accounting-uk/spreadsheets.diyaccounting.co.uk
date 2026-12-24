@@ -7381,11 +7381,11 @@
 
   // A helper's preview: the lines it would change, or the entries it would
   // add to the book, depending on its kind.
-  function previewFor(check) {
-    if (check.helper.kind === "book") {
+  function previewFor(check, helper) {
+    if (helper.kind === "book") {
       return SNAPSHOT.context.engine.previewBookHelper({ book: SNAPSHOT.book, lines: SNAPSHOT.lines }, check.id);
     }
-    return window.DiyaGlEdits.previewHelper(SNAPSHOT, check.id);
+    return window.DiyaGlEdits.previewHelper(SNAPSHOT, helper.id);
   }
 
   // A focus helper does not change the book; it takes the reader to each
@@ -7486,47 +7486,62 @@
           .join("") +
         (check.offenders.length > 5 ? "<li>and " + (check.offenders.length - 5) + " more</li>" : "") +
         "</ul>";
-    if (!check.helper) {
-      return '<p class="check-consequence">' + esc(withPrintedDates(check.consequence)) + "</p>" + offenders;
-    }
-    var open = state.openHelper === check.id;
-    var preview = open ? previewFor(check) : null;
-    var controls;
-    if (check.helper.kind === "focus") {
-      controls = '<div class="helper-actions">' + renderFocusHelper(check) + "</div>";
-    } else if (open && preview) {
-      controls =
-        '<p class="helper-summary">' +
-        esc(preview.summary) +
-        '</p><ul class="helper-changes">' +
-        preview.changes
-          .map(function (change) {
-            return "<li>" + esc(change.entryNumber) + " — " + esc(change.what) + " " + changeText(change) + "</li>";
-          })
-          .join("") +
-        '</ul><div class="helper-actions">' +
-        '<button type="button" class="btn btn-primary" data-helper-apply="' +
-        esc(check.id) +
-        '">Apply</button>' +
-        '<button type="button" class="btn" data-helper-cancel="' +
-        esc(check.id) +
-        '">Cancel</button></div>';
-    } else {
-      controls =
-        '<button type="button" class="btn" data-helper-preview="' + esc(check.id) + '">' + esc(check.helper.actionLabel) + "</button>";
-    }
     return (
       '<p class="check-consequence">' +
       esc(withPrintedDates(check.consequence)) +
       "</p>" +
       offenders +
-      '<div class="check-helper">' +
-      "<p><strong>" +
-      esc(withPrintedDates(check.helper.title)) +
-      "</strong></p>" +
-      controls +
-      "</div>"
+      check.helpers
+        .map(function (helper) {
+          return renderHelper(check, helper);
+        })
+        .join("")
     );
+  }
+
+  // One change of a helper's preview. A helper that is right for some of the entries has a box on
+  // each, clear until the person ticks it.
+  function helperChangeHtml(helper, change) {
+    var words = esc(change.entryNumber) + " — " + esc(change.what) + " " + changeText(change);
+    if (!helper.isChosenByEntry) return "<li>" + words + "</li>";
+    return (
+      '<li><label class="helper-choice"><input type="checkbox" data-helper-entry="' +
+      esc(change.entryNumber) +
+      '" /> <span>' +
+      words +
+      "</span></label></li>"
+    );
+  }
+
+  function renderHelper(check, helper) {
+    var open = state.openHelper === helper.id;
+    var preview = open ? previewFor(check, helper) : null;
+    var controls;
+    if (helper.kind === "focus") {
+      controls = '<div class="helper-actions">' + renderFocusHelper(check) + "</div>";
+    } else if (open && preview) {
+      controls =
+        '<p class="helper-summary">' +
+        esc(helper.isChosenByEntry ? "Tick each entry to change. Nothing else in the book moves." : preview.summary) +
+        '</p><ul class="helper-changes">' +
+        preview.changes
+          .map(function (change) {
+            return helperChangeHtml(helper, change);
+          })
+          .join("") +
+        '</ul><div class="helper-actions">' +
+        '<button type="button" class="btn btn-primary" data-helper-apply="' +
+        esc(helper.id) +
+        '"' +
+        (helper.isChosenByEntry ? " disabled" : "") +
+        ">Apply</button>" +
+        '<button type="button" class="btn" data-helper-cancel="' +
+        esc(helper.id) +
+        '">Cancel</button></div>';
+    } else {
+      controls = '<button type="button" class="btn" data-helper-preview="' + esc(helper.id) + '">' + esc(helper.actionLabel) + "</button>";
+    }
+    return '<div class="check-helper"><p><strong>' + esc(withPrintedDates(helper.title)) + "</strong></p>" + controls + "</div>";
   }
 
   function bookCheckById(checkId) {
@@ -7535,15 +7550,22 @@
     })[0];
   }
 
-  // Applies a helper's whole plan as one undo step: a lines helper through
-  // the edit path, a book helper through commitBook.
-  function applyHelper(checkId) {
+  // Applies a helper's plan as one undo step: a lines helper through the edit
+  // path, a book helper through commitBook. entryNumbers are the ones the
+  // person ticked, for a helper with a box on each entry.
+  function applyHelper(helperId, entryNumbers) {
+    var checkId = helperId.split("/")[0];
     var check = bookCheckById(checkId);
+    var helper = check
+      ? check.helpers.filter(function (one) {
+          return one.id === helperId;
+        })[0]
+      : null;
     var snapshotAtPreview = SNAPSHOT;
     state.openHelper = null;
-    var undoLabel = check ? check.helper.title.toLowerCase() : checkId;
-    var toastMessage = check ? check.helper.title + " — applied." : "Applied.";
-    if (check && check.helper.kind === "book") {
+    var undoLabel = helper ? helper.title.toLowerCase() : checkId;
+    var toastMessage = helper ? helper.title + " — applied." : "Applied.";
+    if (helper && helper.kind === "book") {
       var nextBook = snapshotAtPreview.context.engine.applyBookHelper(
         { book: snapshotAtPreview.book, lines: snapshotAtPreview.lines },
         checkId,
@@ -7553,7 +7575,7 @@
     }
     commit(
       function () {
-        return window.DiyaGlEdits.applyHelper(snapshotAtPreview, checkId);
+        return window.DiyaGlEdits.applyHelper(snapshotAtPreview, helperId, entryNumbers);
       },
       undoLabel,
       toastMessage,
@@ -7658,7 +7680,23 @@
     });
     Array.prototype.forEach.call(root.querySelectorAll("[data-helper-apply]"), function (control) {
       control.addEventListener("click", function () {
-        applyHelper(control.getAttribute("data-helper-apply"));
+        var boxes = root.querySelectorAll("[data-helper-entry]");
+        var ticked = Array.prototype.filter.call(boxes, function (box) {
+          return box.checked;
+        });
+        applyHelper(
+          control.getAttribute("data-helper-apply"),
+          boxes.length
+            ? ticked.map(function (box) {
+                return box.getAttribute("data-helper-entry");
+              })
+            : undefined,
+        );
+      });
+    });
+    Array.prototype.forEach.call(root.querySelectorAll("[data-helper-entry]"), function (box) {
+      box.addEventListener("change", function () {
+        root.querySelector("[data-helper-apply]").disabled = !root.querySelector("[data-helper-entry]:checked");
       });
     });
     Array.prototype.forEach.call(root.querySelectorAll("[data-offender-entry]"), function (control) {

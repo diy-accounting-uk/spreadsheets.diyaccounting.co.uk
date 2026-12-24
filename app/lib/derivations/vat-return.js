@@ -28,12 +28,13 @@ import {
   straddlingPeriodLabel,
 } from "../scenario-extractor.js";
 import { flatRateSchemeOf } from "../flat-rate-scheme.js";
-import { leftOutLine } from "../calculators/itsa-records.js";
+import { leftOutLine, linesWithUnclearSide } from "../calculators/itsa-records.js";
 import { dateFromExcelSerial } from "../calculators/shared.js";
 import { VAT_RATE } from "../calculators/ltd.js";
 import { splitVat, VATINTERFACE_FIRST_MONTH_ROW, VATINTERFACE_FIRST_ROW, VATINTERFACE_LAST_ROW } from "../tax/vat.js";
 import { isLoanFeeLine } from "../loans.js";
 import { postedLines } from "../posting-status.js";
+import { takesOff } from "../line-direction.js";
 import { linesOutsideYear, linesTheYearCounts } from "../year-lines.js";
 import { isPropertySupply, propertyAccount } from "../property-accounts.js";
 
@@ -189,7 +190,7 @@ function statesVat(line) {
 }
 
 function statedVat(line) {
-  return line.documentType === "credit-note" ? -line.taxAmount : line.taxAmount;
+  return takesOff(line) ? -line.taxAmount : line.taxAmount;
 }
 
 // How a line moves goods or services across the UK border, where that sends
@@ -215,10 +216,15 @@ function treatmentOf(line) {
   return treatment;
 }
 
+const SUBCONTRACTORS_CODE = "c";
+
 // A purchase under the domestic reverse charge for building and construction
-// services carries the CIS fields of a sub-contractor payment.
+// services is on the sub-contractors account, or carries the CIS fields of a
+// sub-contractor payment. One paid gross can have no CIS field, because
+// nothing is deducted, so the account tells it.
 function isConstructionReverseCharge(line) {
-  return line["diya-gl:cisRate"] !== undefined || line["diya-gl:cisDeduction"] !== undefined;
+  const isOnSubcontractors = [SE_PURCHASE_CODE_MAP, LTD_PURCHASE_CODE_MAP].some((map) => map[line.accountMainID] === SUBCONTRACTORS_CODE);
+  return isOnSubcontractors || line["diya-gl:cisRate"] !== undefined || line["diya-gl:cisDeduction"] !== undefined;
 }
 
 function rateFor(line, rates) {
@@ -331,8 +337,11 @@ function isFlatRateCapitalGoods(line, vatProduct) {
  * Notice 700/12 section 4.1: "Usually there'll be no figure in this box"); an
  * ordinary purchase fills no box. A reverse charge purchase of services puts its
  * VAT in boxes 1 and 4 (paragraph 6.4), an import under postponed VAT
- * accounting its VAT in box 1 alone (paragraph 6.5), and a Northern Ireland
- * acquisition keeps boxes 2, 4, 7 and 9.
+ * accounting its VAT in box 1 alone (paragraph 6.5). A Northern Ireland
+ * acquisition puts its VAT in box 2 at the standard rate (paragraph 6.4) and
+ * none in box 4, because "you cannot recover VAT on acquisitions from the EU"
+ * (paragraph 2.4), unless they are capital expenditure goods; its value goes
+ * in boxes 7 and 9.
  * @param {Object} line
  * @param {{standard: number, reduced: number|undefined}} rates
  * @param {number} flatPercent
@@ -352,7 +361,14 @@ function flatRateBoxesOfLine(line, rates, flatPercent, vatProduct) {
   }
   if (code === "RC") {
     const treatment = treatmentOf(line);
-    if (treatment === "eu-acquisition") return standard;
+    if (treatment === "eu-acquisition") {
+      // The line's amount leaves out the VAT that the business accounts for itself.
+      const withVat = Math.abs(gross) + Math.abs(standard.box2);
+      const isCapitalGoods = vatProduct.purchaseCodeMap[line.accountMainID] === "fa" && withVat >= FLAT_RATE_CAPITAL_GOODS_THRESHOLD;
+      if (isCapitalGoods) return standard;
+      const { box4: _notRecovered, ...due } = standard;
+      return due;
+    }
     if (treatment === "postponed-import") return { box1: standard.box1, box7: standard.box7 };
     return { box1: standard.box1, box4: standard.box4, box7: standard.box7 };
   }
@@ -543,6 +559,32 @@ function saysItsVat(line) {
   return line.taxCode !== undefined || hasRate(line) || statesVat(line);
 }
 
+// Why the boxes are the workbook's own: each line that says its VAT is at the
+// standard rate, and any other is taken at it.
+function standardRatedWords(quarterLines, noCode) {
+  const boxes = "so the boxes are the workbook's VAT return.";
+  const rate = percent(VAT_RATE);
+  if (noCode === 0) return `Every sales and purchases line in the quarter is standard rated at ${rate}, ${boxes}`;
+  if (noCode === quarterLines.length) return `Every sales and purchases line in the quarter is taken at ${rate}, ${boxes}`;
+  return `Every sales and purchases line in the quarter that states a VAT code is standard rated, and the others are taken at ${rate}, ${boxes}`;
+}
+
+function sideUnclearNote(sideUnclear) {
+  const entries = sideUnclear.map(({ entryNumber }) => entryNumber).join(", ");
+  return (
+    `A sale is entered as a debit, or a purchase as a credit: ${entries}. The boxes count each as a sale or a purchase. ` +
+    "Make each one that is a refund a credit note, and take the side off each one that is not."
+  );
+}
+
+function noCodeNote(noCode, standardRate) {
+  const one = noCode.length === 1;
+  return (
+    `${noCode.length} ${one ? "line states" : "lines state"} no VAT code and ${one ? "is" : "are"} taken at the standard rate of ${percent(standardRate)}, ` +
+    `as the workbook takes ${one ? "it" : "them"}. Give a VAT code to each line that is not standard rated, such as insurance (E), a zero-rated cost (Z) or wages (NA).`
+  );
+}
+
 const NO_VAT_CODE = "it has no VAT code, and its account does not say one, so it is in no box. Add its VAT code, and the return counts it.";
 const NO_SUPPLY = "it is no supply for VAT, by its tax code, so it is in no box.";
 
@@ -674,11 +716,13 @@ function reconcile(label, attributed, engine) {
  *   obligation's period end (YYYY-MM-DD); resources is the loader the tax data reads through (defaults to reading app/); periodStart, when given, must open that quarter; periodKey is
  *   echoed back untouched
  * @returns {Promise<Object>} { vatRegistrationNumber, periodKey, periodStart, periodEnd, dueDate, scheme,
- *   months, boxes, hmrc, followsTaxCodes, workbookBoxes, workbookDifference, lines, notes, notCovered, leftOut, warnings? }:
+ *   months, boxes, hmrc, followsTaxCodes, workbookBoxes, workbookDifference, lines, notes, notCovered, leftOut, sideUnclear, warnings? }:
  *   notCovered holds the days of the quarter that are outside the book's year, as { from, to, lines },
  *   with the number of the quarter's lines that the book holds for them;
  *   leftOut names each line on an account that the workbook has no column for and that is no supply, or that has no
  *   VAT code, rate or amount to go by, and each line of the quarter's days that is dated outside the book's year;
+ *   sideUnclear names each sale entered as a debit and each purchase entered as a credit, which the boxes
+ *   count as a sale and a purchase;
  *   warnings, for a book read from a workbook, names the lines dated outside its year that the workbook counts here;
  *   workbookBoxes are the package's own VAT return, which counts every line net of the VAT in it; followsTaxCodes
  *   is true when a line in the quarter is not standard rated, is on a property account or is on an
@@ -864,6 +908,10 @@ export function vatReturnFromResults(book, lines, taxData, results, { periodEnd,
   const reverseCharged = quarterLines.filter(
     (line) => line.sourceJournalID === "purchases" && taxCodeOf(line) === "RC" && treatmentOf(line) === null,
   );
+  // The scheme's percentage, and no rate of the line's, prices a line of a day on the Flat Rate Scheme.
+  const noCode = quarterLines.filter(
+    (line) => !saysItsVat(line) && taxCodeOf(line) === "S" && !(flatScheme?.percentOn(line.postingDate) > 0),
+  );
   const treatments = new Set(quarterLines.map(treatmentOf).filter(Boolean));
   const statingVat = quarterLines.some(statesVat);
 
@@ -882,6 +930,11 @@ export function vatReturnFromResults(book, lines, taxData, results, { periodEnd,
               "An import under postponed VAT accounting is dealt with outside the scheme: its VAT goes in box 1 (VAT Notice 733 paragraph 6.5).",
             ]
           : []),
+        ...(treatments.has("eu-acquisition")
+          ? [
+              "A Northern Ireland acquisition of goods from the EU puts its VAT in box 2 and none in box 4, because a business on the scheme cannot recover it, capital expenditure goods of £2,000 or more including VAT apart (VAT Notice 733 paragraphs 2.4, 6.4 and 15.2).",
+            ]
+          : []),
         ...(workbookDifference ? [workbookDifference] : []),
       ]
     : null;
@@ -895,7 +948,7 @@ export function vatReturnFromResults(book, lines, taxData, results, { periodEnd,
           "Box 7 leaves out purchases coded OS or NA: expenditure outside the scope of VAT because it is not consideration for a supply, such as wages, PAYE and rates (VAT Notice 700/12 section 3.8).",
           ...(reverseCharged.length > 0
             ? [
-                "A reverse charge purchase puts the VAT on its amount in boxes 1 and 4 and its amount in box 7, and in box 6 too unless it carries CIS fields and so is a construction service under the domestic reverse charge (VAT Notice 700/12 section 4.6).",
+                "A reverse charge purchase puts the VAT on its amount in boxes 1 and 4 and its amount in box 7, and in box 6 too unless it is on the sub-contractors account or carries CIS fields, and so is a construction service under the domestic reverse charge (VAT Notice 700/12 section 4.6).",
               ]
             : []),
           ...(statingVat
@@ -915,9 +968,8 @@ export function vatReturnFromResults(book, lines, taxData, results, { periodEnd,
             ? ["A Northern Ireland dispatch of goods to the EU puts its value in boxes 6 and 8 (VAT Notice 700/12 sections 3.7 and 3.9)."]
             : []),
         ]
-      : [
-          `Every sales and purchases line in the quarter is standard rated at ${percent(VAT_RATE)}, so the boxes are the workbook's VAT return.`,
-        ];
+      : [standardRatedWords(quarterLines, noCode.length)];
+  if (noCode.length > 0) notes.push(noCodeNote(noCode, rates.standard));
   if (!treatments.has("eu-acquisition") && !treatments.has("eu-dispatch")) {
     notes.push(
       "Boxes 2, 8 and 9 are nil: they carry goods moved between Northern Ireland and the EU (VAT Notice 700/12 sections 3.3, 3.9 and 3.10), and no line in the quarter carries a diya-gl:vatTreatment of eu-acquisition or eu-dispatch.",
@@ -927,6 +979,8 @@ export function vatReturnFromResults(book, lines, taxData, results, { periodEnd,
 
   const notCovered = daysNotCovered(book, expectedStart, wantedEnd, quarterLines);
   notes.push(...notCovered.map(notCoveredNote));
+  const sideUnclear = linesWithUnclearSide(quarterLines);
+  if (sideUnclear.length > 0) notes.push(sideUnclearNote(sideUnclear));
 
   const { box1, box2, box3, box4, box5, box6, box7, box8, box9 } = boxes;
   return {
@@ -936,6 +990,7 @@ export function vatReturnFromResults(book, lines, taxData, results, { periodEnd,
     periodEnd: wantedEnd,
     notCovered,
     leftOut,
+    sideUnclear,
     dueDate: row.dueDate,
     scheme: flatScheme ? "flat-rate" : "standard",
     months: quarterRows.map((r) => ({

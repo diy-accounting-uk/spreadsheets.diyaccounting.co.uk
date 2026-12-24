@@ -9,6 +9,7 @@
 // server and any other caller read the same answers.
 
 import { isStraddlingLine } from "./scenario-extractor.js";
+import { takesOff } from "./line-direction.js";
 import { linesTheYearCounts } from "./year-lines.js";
 import { postingAccountNames, postingsOf, reasonApart, yearEndPostings } from "./posting-rules.js";
 import { accountClassesOfBook } from "./account-classes.js";
@@ -41,7 +42,7 @@ function asSet(filter) {
 
 /**
  * A line's amount in pence with the sign a total wants: a credit note
- * reverses its sale or purchase, and a credit on the bank or the journal
+ * reverses its sale or purchase, whatever side either states, and a credit on the bank or the journal
  * (debitCreditCode "C", money out of a bank account) is negative.
  *
  * A credit note on the bad debts account (4005) or the fixed asset sale
@@ -55,9 +56,9 @@ function asSet(filter) {
  * @returns {number}
  */
 export function signedPence(line) {
-  const reverses = (line.sourceJournalID === "sales" || line.sourceJournalID === "purchases") && line.documentType === "credit-note";
+  const isTrade = line.sourceJournalID === "sales" || line.sourceJournalID === "purchases";
   const pence = Math.round((Number(line.amount) || 0) * 100);
-  return reverses || line.debitCreditCode === "C" ? -pence : pence;
+  return (isTrade ? takesOff(line) : line.debitCreditCode === "C") ? -pence : pence;
 }
 
 const GROUP_KEYS = {

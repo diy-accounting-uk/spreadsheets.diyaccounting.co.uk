@@ -17,6 +17,7 @@ const REPO_ROOT = resolve(__dirname, "..", "..");
 
 const SHARED_IDS = [
   "book-dates-in-period",
+  "book-sale-or-purchase-side",
   "book-accounts-in-chart",
   "book-amounts-whole-pence",
   "book-history-sequence",
@@ -77,7 +78,7 @@ describe("the three Taxi example books", () => {
     const { results, summary } = runBookChecks({ book, lines, taxData });
 
     for (const id of TAXI_IDS) expect(resultFor(results, id).result, id).toBe("pass");
-    expect(summary).toEqual({ pass: 29, warn: 0, fail: 0 });
+    expect(summary).toEqual({ pass: 30, warn: 0, fail: 0 });
   });
 
   it("Kestrel Executive Cars: all three Taxi rules pass, and the registered business passes the VAT threshold", () => {
@@ -86,7 +87,7 @@ describe("the three Taxi example books", () => {
 
     for (const id of TAXI_IDS) expect(resultFor(results, id).result, id).toBe("pass");
     expect(resultFor(results, "book-vat-threshold").result).toBe("pass");
-    expect(summary).toEqual({ pass: 29, warn: 0, fail: 0 });
+    expect(summary).toEqual({ pass: 30, warn: 0, fail: 0 });
   });
 
   it("SP Sixty Driving: crosses the higher-rate mileage band in October and every fare day carries its miles", () => {
@@ -101,7 +102,7 @@ describe("the three Taxi example books", () => {
     expect(milesBand.result).toBe("warn");
     expect(milesBand.offenders).toEqual([{ month: "2025-10", milesToDate: 11662 }]);
 
-    expect(summary).toEqual({ pass: 28, warn: 1, fail: 0 });
+    expect(summary).toEqual({ pass: 29, warn: 1, fail: 0 });
   });
 });
 

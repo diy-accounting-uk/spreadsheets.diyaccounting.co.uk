@@ -7,6 +7,7 @@
 import { totalBusinessMiles, calculateMileageAllowance, FIXTURE_CAR_MILEAGE_RATES } from "./tax/mileage.js";
 import { generateTaxYearWeeks, groupWeeksIntoMonths } from "./generator.js";
 import { tagEntry, entryOf, tagFieldEntries } from "./entry-attribution.js";
+import { takesOff } from "./line-direction.js";
 import { REDUCED_VAT_RATE, VAT_RATE, transactionVatRate } from "./product-sheets/vat-rate.js";
 import { propertyAccount } from "./property-accounts.js";
 
@@ -446,12 +447,12 @@ function byPostingDate(a, b) {
 export function buildClosingDebtors(lines, openingDebtors) {
   const invoices = openingDebtors.map((d) => ({ customer: d.customer, invoice: d.invoice, outstanding: d.amount }));
   const salesLines = lines.filter((l) => l.sourceJournalID === "sales").sort(byPostingDate);
-  for (const line of salesLines.filter((l) => l.documentType !== "credit-note")) {
+  for (const line of salesLines.filter((l) => !takesOff(l))) {
     invoices.push({ customer: line.detailComment, invoice: line.documentReference, outstanding: line.amount });
   }
 
   const customersInvoiced = new Set(invoices.map((invoice) => invoice.customer));
-  const creditNotes = salesLines.filter((l) => l.documentType === "credit-note");
+  const creditNotes = salesLines.filter(takesOff);
   const receipts = lines
     .filter((l) => l.sourceJournalID === "bank" && l["diya-gl:bankCode"] === DEBTOR_RECEIPT_CODE && l.debitCreditCode === "D")
     .sort(byPostingDate);
@@ -605,8 +606,8 @@ export function tomlLocalDate(value) {
 }
 
 // A credit note reverses part of the sale or purchase it names. The schema
-// fixes a line's amount at zero or more -- only documentType says which way
-// it points -- so every total that sums a sales or purchases line's amount
+// fixes a line's amount at zero or more -- takesOff() says which way it
+// points -- so every total that sums a sales or purchases line's amount
 // reads this instead of the raw field, or a refund inflates turnover (and a
 // supplier's credit inflates spend) instead of reducing it. A bad debt
 // written off (4005) is a credit note too, and every template books it as a
@@ -616,7 +617,7 @@ export function tomlLocalDate(value) {
 // Trader's one gross sales column feeds turnover. Only a negative entry
 // raises the expense, lowers trade debtors and lowers turnover.
 export function signedAmount(line) {
-  return line.documentType === "credit-note" ? -line.amount : line.amount;
+  return takesOff(line) ? -line.amount : line.amount;
 }
 
 // The bad debts written off expense a book's sales journal implies, net of
@@ -626,7 +627,7 @@ export function signedAmount(line) {
 // anchored to the book and fails whichever way the sign goes wrong.
 export function writtenOffBadDebtsNet(salesLines, bookRate) {
   const writtenOff = salesLines
-    .filter((line) => String(line.accountMainID) === "4005" && line.documentType === "credit-note")
+    .filter((line) => String(line.accountMainID) === "4005" && takesOff(line))
     .reduce((sum, line) => sum + line.amount / (1 + lineVatRate(line, bookRate)), 0);
   return Math.round(writtenOff);
 }
@@ -1014,7 +1015,7 @@ const FLAT_RATE_CAPITAL_GOODS_THRESHOLD = 2000;
  * @returns {{vat_exempt?: true, stated_vat?: number, flat_rate_percent?: number, flat_rate_purchase?: true}}
  */
 function flatRateVatMarks(line, { percent, purchaseCodeMap = {}, straddling = false }) {
-  const sign = line.documentType === "credit-note" ? -1 : 1;
+  const sign = takesOff(line) ? -1 : 1;
   if (line.sourceJournalID === "sales") {
     if (["OS", "NA", "RC"].includes(line.taxCode)) return { vat_exempt: true };
     if (straddling) return { stated_vat: (sign * line.amount * percent) / 100 };
@@ -1077,7 +1078,7 @@ function statedVatMarks(line) {
       `Line ${line.entryNumber} states VAT of ${line.taxAmount} on an amount of ${line.amount}; the VAT is part of the amount`,
     );
   }
-  return { stated_vat: line.documentType === "credit-note" ? -line.taxAmount : line.taxAmount };
+  return { stated_vat: takesOff(line) ? -line.taxAmount : line.taxAmount };
 }
 
 /**

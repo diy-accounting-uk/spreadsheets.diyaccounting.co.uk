@@ -24,7 +24,7 @@ import { calculateMileageAllowance } from "../tax/mileage.js";
 import { LTD_SALES_CODE_MAP, SE_PURCHASE_CODE_MAP, signedAmount } from "../scenario-extractor.js";
 import { propertyAccount } from "../property-accounts.js";
 import { entryOf } from "../entry-attribution.js";
-import { bookYearOnTaxYear, leftOutLine, linesOfTheYear } from "./itsa-records.js";
+import { bookYearOnTaxYear, leftOutLine, linesOfTheYear, unclearSidesByQuarter } from "./itsa-records.js";
 
 export function loadMapping() {
   return mapping;
@@ -616,6 +616,7 @@ export function buildSelfEmploymentQuarterlyUpdates(book, lines, taxData, option
     ...figures,
     warnings: [...startsLateWarning(year, answer.periods[0].periodDates.periodStartDate), ...answer.warnings],
     leftOut,
+    sideUnclear: unclearSidesByQuarter(counted, quarterOf),
     workbook,
     causes,
   };

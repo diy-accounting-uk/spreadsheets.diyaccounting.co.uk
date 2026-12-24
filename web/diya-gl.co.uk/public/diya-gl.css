@@ -2540,6 +2540,18 @@ ul.checks-passing-list {
   font-size: 0.72rem;
   color: var(--ink);
 }
+.helper-choice {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  min-height: 24px;
+}
+.helper-choice input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+}
 .helper-changes li {
   padding: 0.05rem 0;
 }

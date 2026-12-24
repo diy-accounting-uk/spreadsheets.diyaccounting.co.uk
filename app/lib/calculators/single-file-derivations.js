@@ -39,7 +39,7 @@ import {
   taxYearLabel,
   uncoveredReason,
 } from "./se-derivations.js";
-import { ENTERTAINMENT_ACCOUNT, bookYearOnTaxYear, leftOutLine, linesOfTheYear } from "./itsa-records.js";
+import { ENTERTAINMENT_ACCOUNT, bookYearOnTaxYear, leftOutLine, linesOfTheYear, unclearSidesByQuarter } from "./itsa-records.js";
 
 const PROFIT_AND_LOSS = "Profit & Loss Acc";
 const SE_SHORT = "SE Short";
@@ -256,6 +256,7 @@ export function buildSingleFileQuarterlyUpdates(book, lines, taxData, product, o
     ...answeredOf(false),
     warnings,
     leftOut,
+    sideUnclear: unclearSidesByQuarter(counted, quarterOf),
     workbook: causes.length > 0 ? answeredOf(true) : null,
     causes,
   };

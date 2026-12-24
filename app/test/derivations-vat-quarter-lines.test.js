@@ -237,3 +237,88 @@ test("a year that opens on 6 April names the five days before it in its first qu
   const answer = await vatOf(bookOf("se", "2026-04-05"), [sale("2025-04-06", 1200)]);
   expect(answer.notCovered).toEqual([{ from: "2025-04-01", to: "2025-04-05", lines: 0 }]);
 });
+
+describe.each(PRODUCTS)("goods acquired from the EU in Northern Ireland, in a %s book", (product, yearEnd) => {
+  const lines = [
+    sale("2025-05-10", 1200),
+    buy("2025-05-10", 1000, { "taxCode": "RC", "taxRate": undefined, "diya-gl:vatTreatment": "eu-acquisition" }),
+  ];
+
+  test("reclaim nothing in box 4 on the Flat Rate Scheme, and owe the standard rate in box 2", async () => {
+    const book = bookOf(product, yearEnd);
+    Object.assign(book.entityInformation, { "diya-gl:vatFlatRateScheme": true, "diya-gl:vatFlatRatePercent": 12.5 });
+    const answer = await vatOf(book, lines);
+    expect(boxesOf(answer)).toEqual([150, 200, 350, 0, 350, 1200, 1000, 0, 1000]);
+    expect(answer.lines.box4).toEqual([]);
+    expect(answer.notes).toContainEqual(expect.stringContaining("VAT Notice 733 paragraphs 2.4, 6.4 and 15.2"));
+  });
+
+  test("reclaim their VAT on the scheme when they are capital goods of £2,000 or more including it", async () => {
+    const book = bookOf(product, yearEnd);
+    Object.assign(book.entityInformation, { "diya-gl:vatFlatRateScheme": true, "diya-gl:vatFlatRatePercent": 12.5 });
+    const machine = (amount) => ({ ...lines[1], accountMainID: "5900", amount });
+    expect((await vatOf(book, [machine(1700)])).boxes).toMatchObject({ box2: 340, box4: 340, box7: 1700, box9: 1700 });
+    expect((await vatOf(book, [machine(1600)])).boxes).toMatchObject({ box2: 320, box4: 0, box7: 1600, box9: 1600 });
+  });
+
+  test("reclaim their VAT off the scheme", async () => {
+    expect(boxesOf(await vatOf(bookOf(product, yearEnd), lines))).toEqual([200, 200, 400, 200, 200, 1000, 1000, 0, 1000]);
+  });
+});
+
+describe.each(PRODUCTS)("a reverse charge purchase in a %s book", (product, yearEnd) => {
+  const from = (accountMainID, more) => buy("2025-05-10", 1000, { accountMainID, taxCode: "RC", taxRate: undefined, ...more });
+
+  test.each([
+    ["a sub-contractor paid gross, with no CIS field", "5001", {}, 1000],
+    ["a sub-contractor with a deduction", "5001", { "diya-gl:cisRate": 0.2 }, 1000],
+    ["construction on another account that carries a CIS field", "5501", { "diya-gl:cisRate": 0 }, 1000],
+    ["services from abroad", "5501", {}, 2000],
+  ])("from %s", async (_, account, more, box6) => {
+    const answer = await vatOf(bookOf(product, yearEnd), [sale("2025-05-10", 1200), from(account, more)]);
+    expect(boxesOf(answer)).toEqual([400, 0, 400, 200, 200, box6, 1000, 0, 0]);
+  });
+});
+
+describe.each(PRODUCTS)("a line of a %s book with no VAT code, on an account of the workbook", (product, yearEnd) => {
+  const silent = { taxCode: undefined, taxRate: undefined };
+  const notesOf = async (lines, change = {}) => {
+    const book = bookOf(product, yearEnd);
+    Object.assign(book.entityInformation, change);
+    return (await vatOf(book, lines)).notes.join(" ");
+  };
+
+  test("is taken at the standard rate, and a note counts it", async () => {
+    const answer = await vatOf(bookOf(product, yearEnd), [
+      sale("2025-05-10", 1200),
+      buy("2025-05-10", 600, silent),
+      buy("2025-05-11", 60, silent),
+    ]);
+    expect(boxesOf(answer)).toEqual([200, 0, 200, 110, 90, 1000, 550, 0, 0]);
+    const notes = answer.notes.join(" ");
+    expect(notes).toContain("2 lines state no VAT code and are taken at the standard rate of 20%, as the workbook takes them.");
+    expect(notes).toContain("that states a VAT code is standard rated, and the others are taken at 20%");
+    expect(notes).not.toContain("line in the quarter is standard rated at");
+  });
+
+  test("is counted beside lines of other codes, and in a quarter where no line has a code", async () => {
+    expect(await notesOf([buy("2025-05-10", 50, { taxCode: "Z", taxRate: 0 }), buy("2025-05-10", 600, silent)])).toContain(
+      "1 line states no VAT code and is taken",
+    );
+    const none = await notesOf([buy("2025-05-10", 600, silent)]);
+    expect(none).toContain("Every sales and purchases line in the quarter is taken at 20%");
+    expect(none).toContain("1 line states no VAT code");
+  });
+
+  test("is not counted when it states a rate or its VAT, or when the Flat Rate Scheme prices it", async () => {
+    for (const vat of [
+      { ...silent, taxRate: 0.2 },
+      { ...silent, taxAmount: 100 },
+    ]) {
+      const notes = await notesOf([buy("2025-05-10", 600, vat)]);
+      expect(notes).not.toContain("no VAT code");
+    }
+    const scheme = { "diya-gl:vatFlatRateScheme": true, "diya-gl:vatFlatRatePercent": 12.5 };
+    expect(await notesOf([sale("2025-05-10", 1200, silent)], scheme)).not.toContain("no VAT code");
+  });
+});

@@ -236,24 +236,30 @@ boxes 1, 4, 6 and 7, each with its tax code and what it contributes. A book whos
 not reconcile with its VAT interface is refused.
 
 Each line's VAT follows its `taxCode` and `taxRate`, by VAT Notice 700/12: S at the standard rate
-and R at the reduced rate of the book's tax data, unless the line states its own `taxRate`; Z, E,
-OS and NA carry no VAT. Box 6 counts zero-rated, exempt, outside the scope and reverse charge
-sales; box 7 leaves out purchases coded OS or NA. A reverse charge purchase (RC) puts the VAT on
-its amount in boxes 1 and 4 and its amount in box 7, and in box 6 too unless it carries CIS
-fields (the domestic reverse charge for construction). A line with no `taxCode` is standard
-rated. `workbookBoxes` holds the spreadsheet package's own VAT return, which takes 20% off every
-line. When a quarter has a line that is not standard rated, is on a property account or is on an
-account that the workbook has no column for,
-`followsTaxCodes` is true and `workbookDifference` states each box that differs from the package's.
+and R at the reduced rate of the book's tax data, unless the line states its own `taxRate`; Z, E, OS
+and NA carry no VAT. Box 6 counts zero-rated, exempt, outside the scope and reverse charge sales;
+box 7 leaves out purchases coded OS or NA. A reverse charge purchase (RC) puts the VAT on its amount
+in boxes 1 and 4 and its amount in box 7, and in box 6 too unless it is on the sub-contractors
+account or carries CIS fields (the domestic reverse charge for construction). A line with no
+`taxCode` is taken at the standard rate, and `notes` counts such lines. `workbookBoxes` holds the
+spreadsheet package's own VAT return, which takes 20% off every line. When a quarter has a line that
+is not standard rated, is on a property account or is on an account that the workbook has no column
+for, `followsTaxCodes` is true and `workbookDifference` states each box that differs from the
+package's.
 
 VAT follows the supply and not the account, so a line on an account that the workbook has no column
-for fills the boxes by its tax code. One with no code, rate or VAT amount is in no
-box, because its account does not say one. `leftOut` names each of those, and each one that is no
-supply, with its `entryNumber`, `date`, `account`, `amount` and `reason`.
+for fills the boxes by its tax code. One with no code, rate or VAT amount is in no box, because its
+account does not say one. `leftOut` names each of those, and each one that is no supply, with its
+`entryNumber`, `date`, `account`, `amount` and `reason`.
 
 A line that states a `taxPointDate` counts in the quarter of that day, and any other line in the
 quarter of its `postingDate`. The spreadsheet package goes by `postingDate` alone, so
 `workbookDifference` says how many lines the tax point moves.
+
+A sale is a credit and a purchase is a debit. A sale that states `debitCreditCode` D, or a purchase
+that states C, can be a refund, or an ordinary line marked with the bank's side. The boxes count it as
+a sale or a purchase, and `sideUnclear` names it in the shape of `leftOut`. Ask before you file: a
+refund is a `credit-note`, and any other line has no need of the side.
 
 `notCovered` names the days of the quarter that are outside the book's year, as `{ from, to, lines }`,
 with how many of the quarter's lines the book holds for them. It is empty for a quarter inside the
@@ -312,6 +318,7 @@ The answer:
 | `couldClaimMore` | What the company can perhaps claim and this computation does not, in words: full expensing or the 50% allowance on new plant above the annual investment allowance, and 100% of a new car with no emissions. A book does not say what was new |
 | `soldAboveCost` | Assets sold for more than they cost, as `{ description, cost, proceeds }`. A chargeable gain can arise on one, and this computation does not work it out |
 | `workbookDifferences` | Each figure that parts from the Company workbook's own, as `{ figure, workbook, amount, reason }`; empty when none does |
+| `sideUnclear` | Each sale entered as a debit and each purchase entered as a credit, in the shape of `leftOut`. The figures count it as a sale or a purchase, and it can be a refund |
 
 An accounting period holds:
 
@@ -385,10 +392,12 @@ answers the updates that its dates cover in full. The others are in `notAnswered
 with turnover or other income below nil, which HMRC does not take. A partnership's or an LLP's book
 is refused.
 
-A period can carry two lists. `leftOut` names each line that no figure holds, with its
+A period can carry three lists. `leftOut` names each line that no figure holds, with its
 `entryNumber`, `date`, `account`, `amount` and `reason`: a line dated outside the year, or other
-business income that goes in the annual submission. `workbookDifferences` names each `field` whose
-`figure` is not the `workbookFigure`, with the entries and the reason under `causes`; rounding has no entries.
+business income that goes in the annual submission. `sideUnclear` names each sale entered as a debit
+and each purchase entered as a credit, which the figures count as they stand. `workbookDifferences`
+names each `field` whose `figure` is not the `workbookFigure`, with the entries and the reason under
+`causes`; rounding has no entries.
 
 ```js
 import { deriveItsaQuarterlyUpdate } from "@diy-accounting-uk/diya-gl";

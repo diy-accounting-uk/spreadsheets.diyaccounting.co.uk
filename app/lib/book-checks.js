@@ -15,8 +15,17 @@
 // one step without reimplementing an edit. A book naming a product with
 // rules of its own runs those after the shared ones -- see book-checks/.
 
-import { changeLinePostingDate, changeLineAccount, changeLineAmount, addSaleLine, addPurchaseLine, addBankLine } from "./diya-gl-edits.js";
+import {
+  changeLinePostingDate,
+  changeLineAccount,
+  changeLineAmount,
+  addSaleLine,
+  addPurchaseLine,
+  addBankLine,
+  settleLineSide,
+} from "./diya-gl-edits.js";
 import { LTD_PRODUCT_RULES } from "./book-checks/ltd.js";
+import { hasUnclearSide, takesOff } from "./line-direction.js";
 import { TAXI_PRODUCT_RULES } from "./book-checks/taxi.js";
 import { SE_PRODUCT_RULES } from "./book-checks/se.js";
 import { isOpeningBalanceLine, isStraddlingLine, signedAmount } from "./scenario-extractor.js";
@@ -152,7 +161,70 @@ function byEntryNumber(a, b) {
 // mechanical fix exists) how to build and apply the fix-it plan. `ctx` is
 // { book, lines, period, chart }.
 
+function sidesInWords(offenders) {
+  const debits = offenders.filter((line) => line.sourceJournalID === "sales").length;
+  const credits = offenders.length - debits;
+  return [
+    debits > 0 && debits + (debits === 1 ? " sale is" : " sales are") + " entered as a debit, and a sale is a credit",
+    credits > 0 && credits + (credits === 1 ? " purchase is" : " purchases are") + " entered as a credit, and a purchase is a debit",
+  ]
+    .filter(Boolean)
+    .join(". ");
+}
+
+function settleSides(isRefund) {
+  return function (ctx, offenders) {
+    return offenders.reduce(function (lines, offender) {
+      return settleLineSide(ctx.book, lines, { entryNumber: offender.entryNumber, isRefund: isRefund });
+    }, ctx.lines);
+  };
+}
+
+function settleSidesPlan(title, becomes) {
+  return function (ctx, offenders) {
+    return {
+      title: title,
+      changes: offenders.map(function (line) {
+        return {
+          entryNumber: line.entryNumber,
+          was: line.sourceJournalID === "sales" ? "a debit" : "a credit",
+          becomes: becomes(line),
+          what: line.detailComment || "",
+        };
+      }),
+    };
+  };
+}
+
 const CHECK_SPECS = [
+  {
+    id: "book-sale-or-purchase-side",
+    label: "No sale is entered as a debit, and no purchase as a credit",
+    offenders: function (ctx) {
+      return ctx.lines.filter(hasUnclearSide);
+    },
+    consequence: function (ctx, offenders) {
+      return (
+        sidesInWords(offenders) +
+        ". The figures count each one as a sale or a purchase. If it is a refund, make it a credit note; if it is a sale or a purchase, take the side off."
+      );
+    },
+    // Two answers, and only the person knows which one each entry needs.
+    helpers: {
+      refund: {
+        buildHelper: settleSidesPlan("Make refunds into credit notes", function () {
+          return "a credit note";
+        }),
+        apply: settleSides(true),
+      },
+      sale: {
+        buildHelper: settleSidesPlan("Take the side off sales and purchases", function (line) {
+          return line.sourceJournalID === "sales" ? "a sale" : "a purchase";
+        }),
+        apply: settleSides(false),
+      },
+    },
+  },
   {
     id: "book-dates-in-period",
     label: "Every entry is dated inside the accounting period",
@@ -313,7 +385,7 @@ function runChecks(ctx) {
       label: spec.label,
       result: pass ? "pass" : "fail",
       actual: offenders.length,
-      consequence: pass ? null : spec.consequence(ctx),
+      consequence: pass ? null : spec.consequence(ctx, offenders),
       offenders: offenders.map(offenderOf),
     };
     if (!pass) {
@@ -327,6 +399,10 @@ function runChecks(ctx) {
       } else if (spec.buildHelper) {
         const plan = spec.buildHelper(ctx, offenders);
         if (plan) result.helper = { id: spec.id, label: plan.title };
+      } else if (spec.helpers) {
+        result.helpers = Object.keys(spec.helpers).map(function (name) {
+          return { id: spec.id + "/" + name, label: spec.helpers[name].buildHelper(ctx, offenders).title };
+        });
       }
     }
     return result;
@@ -1424,20 +1500,37 @@ export function bookChecksJson(results) {
   return JSON.stringify(sorted, null, 2) + "\n";
 }
 
+// A check with one helper names it by its own id. One with a choice of helpers
+// names each as "<check id>/<helper>", and takes the entries it is for.
+function helperOf(ctx, helperId) {
+  const [checkId, name] = helperId.split("/");
+  const spec = checkSpecById(ctx, checkId);
+  const helper = spec && (name === undefined ? spec : spec.helpers && spec.helpers[name]);
+  return helper && helper.buildHelper ? { spec: spec, helper: helper } : null;
+}
+
+function helperOffenders(ctx, spec, entryNumbers) {
+  const offenders = offendersFor(spec, ctx);
+  if (!entryNumbers) return offenders;
+  return offenders.filter(function (line) {
+    return entryNumbers.includes(line.entryNumber);
+  });
+}
+
 /**
  * The preview a helper shows before it is applied: exactly which lines
  * change, and how. Returns null when the check passes or has no fix-it.
  * @param {{book: Object, lines: Array}} args
- * @param {string} checkId - the id of a check the book runs
+ * @param {string} checkId - the helper's id in the check's result
  * @returns {?{title: string, summary: string, changes: Array}}
  */
 export function previewHelper({ book, lines }, checkId) {
   const ctx = contextOf(book, lines);
-  const spec = checkSpecById(ctx, checkId);
-  if (!spec || !spec.buildHelper) return null;
-  const offenders = offendersFor(spec, ctx);
+  const found = helperOf(ctx, checkId);
+  if (!found) return null;
+  const offenders = offendersFor(found.spec, ctx);
   if (offenders.length === 0) return null;
-  const plan = spec.buildHelper(ctx, offenders);
+  const plan = found.helper.buildHelper(ctx, offenders);
   if (!plan) return null;
   return {
     title: plan.title,
@@ -1451,16 +1544,17 @@ export function previewHelper({ book, lines }, checkId) {
  * Apply a helper's whole plan through the named edits in diya-gl-edits.js,
  * as one step.
  * @param {{book: Object, lines: Array}} args
- * @param {string} checkId - the id of a check the book runs
+ * @param {string} checkId - the helper's id in the check's result
+ * @param {{entryNumbers?: string[]}} [chosen] - the entries to change, for a helper that is right for some of them; every one by default
  * @returns {Array} a new lines array with the plan applied
  */
-export function applyHelper({ book, lines }, checkId) {
+export function applyHelper({ book, lines }, checkId, { entryNumbers } = {}) {
   const ctx = contextOf(book, lines);
-  const spec = checkSpecById(ctx, checkId);
-  if (!spec || !spec.apply) throw new Error('No helper called "' + checkId + '"');
-  const offenders = offendersFor(spec, ctx);
+  const found = helperOf(ctx, checkId);
+  if (!found || !found.helper.apply) throw new Error('No helper called "' + checkId + '"');
+  const offenders = helperOffenders(ctx, found.spec, entryNumbers);
   if (offenders.length === 0) throw new Error("Nothing left for this helper to fix.");
-  return spec.apply(ctx, offenders);
+  return found.helper.apply(ctx, offenders);
 }
 
 /**
@@ -1685,7 +1779,7 @@ function owedOn(line) {
 // that is unpaid.
 function settleSide(ctx, side) {
   const trades = tradeEntries(ctx.lines, side);
-  const isInvoice = (line) => line.documentType !== "credit-note" && toPence(line.amount) > 0;
+  const isInvoice = (line) => !takesOff(line) && toPence(line.amount) > 0;
   const bank = bankEntries(ctx.lines, side);
   const isPayment = (line) => line.debitCreditCode === side.moneySide;
 

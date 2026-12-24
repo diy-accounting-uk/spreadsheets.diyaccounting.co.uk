@@ -196,7 +196,8 @@ function periodLabel(period) {
  *   resources is the loader the tax data reads through (defaults to reading app/); quarterlyPeriodType defaults to standard (6 April quarters); taxYear (as 2025-26) overrides the year the
  *   book's dates imply
  * @returns {Promise<Object>} { taxYear, shape, quarterlyPeriodType, fieldSlots, periods, notAnswered, warnings }. A
- *   period can carry leftOut (each line that no figure holds, with its amount and the reason) and workbookDifferences
+ *   period can carry leftOut (each line that no figure holds, with its amount and the reason), sideUnclear (each sale
+ *   entered as a debit and each purchase entered as a credit, which the figures count) and workbookDifferences
  *   (each figure that parts from the workbook's, with the entries and the reason). notAnswered holds the periods that
  *   the book cannot answer, with the reason, which a call that names the period throws instead
  */
@@ -250,8 +251,9 @@ export async function deriveItsaQuarterlyUpdate(book, lines, { periodEndDate, qu
       ...kept,
       omitted,
       covers: covered.map(periodLabel),
+      ...(derived.sideUnclear.some(isInPeriod) && { sideUnclear: named(derived.sideUnclear.filter(isInPeriod)) }),
       ...(derived.leftOut.some(isInPeriod) && {
-        leftOut: derived.leftOut.filter(isInPeriod).map(({ quarter: _quarter, ...line }) => line),
+        leftOut: named(derived.leftOut.filter(isInPeriod)),
       }),
       ...workbookDifferences(kept, derived, slots, isInPeriod, from, index),
     });
@@ -267,6 +269,8 @@ export async function deriveItsaQuarterlyUpdate(book, lines, { periodEndDate, qu
     warnings: derived.warnings,
   };
 }
+
+const named = (lines) => lines.map(({ quarter: _quarter, ...line }) => line);
 
 // HMRC takes no turnover and no other income below nil, and takes every
 // expense either way (its schemas for the updates of 2023-24 on).

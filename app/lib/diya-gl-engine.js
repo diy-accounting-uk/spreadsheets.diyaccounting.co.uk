@@ -175,6 +175,7 @@ export {
   addJournalEntry,
   reverseEntry,
   enteredEdit,
+  settleLineSide,
   approveEntry,
   setEntryWorkings,
 } from "./diya-gl-edits.js";

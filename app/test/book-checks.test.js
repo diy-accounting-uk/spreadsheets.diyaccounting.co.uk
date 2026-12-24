@@ -89,7 +89,7 @@ describe("the three example books", () => {
     ]) {
       expect(resultFor(results, id).result, id).toBe("pass");
     }
-    expect(summary).toEqual({ pass: 26, warn: 1, fail: 0 });
+    expect(summary).toEqual({ pass: 27, warn: 1, fail: 0 });
   });
 
   it("SP Sixty Driving: every entry sits inside the declared period, and only the 180 sales without a document reference warn", () => {
@@ -108,7 +108,7 @@ describe("the three example books", () => {
     }
     expect(resultFor(results, "book-missing-document-reference").actual).toBe(180);
 
-    expect(summary).toEqual({ pass: 26, warn: 1, fail: 0 });
+    expect(summary).toEqual({ pass: 27, warn: 1, fail: 0 });
   });
 
   it("Kestrel Executive Cars: every entry sits inside the declared period", () => {
@@ -123,7 +123,7 @@ describe("the three example books", () => {
     const { results, summary } = runBookChecks({ book, lines, taxData: TAX_DATA });
 
     for (const id of ALL_IDS) expect(resultFor(results, id).result, id).toBe("pass");
-    expect(summary).toEqual({ pass: 27, warn: 0, fail: 0 });
+    expect(summary).toEqual({ pass: 28, warn: 0, fail: 0 });
   });
 });
 
@@ -249,11 +249,11 @@ function baseline() {
 }
 
 describe("the controlled fixture starts clean", () => {
-  it("passes all twenty-seven rules", () => {
+  it("passes all twenty-eight rules", () => {
     const { book, lines, taxData } = baseline();
     const { results, summary } = runBookChecks({ book, lines, taxData });
     for (const id of ALL_IDS) expect(resultFor(results, id).result, id).toBe("pass");
-    expect(summary).toEqual({ pass: 27, warn: 0, fail: 0 });
+    expect(summary).toEqual({ pass: 28, warn: 0, fail: 0 });
   });
 });
 

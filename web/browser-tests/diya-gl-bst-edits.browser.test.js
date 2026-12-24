@@ -183,6 +183,38 @@ async function downloadDiyaGlReport(page) {
 }
 
 test.describe("DIYA-GL page — in-place edits", () => {
+  test("a purchase entered as a credit is settled entry by entry, as a refund or as a purchase", async ({ page }) => {
+    await openBook(page);
+    const cost = { postingDate: "2025-04-20", accountMainID: "5501", debitCreditCode: "C" };
+    await loadPurchase(page, { ...cost, entryNumber: "SIDE-1", detailComment: "Refund from Shell", amount: 30 });
+    await loadPurchase(page, { ...cost, entryNumber: "SIDE-2", detailComment: "Printer paper", amount: 12 });
+    await checksTab(page);
+    const refund = page.getByRole("button", { name: "Make refunds into credit notes" });
+    await expect(page.getByText("2 purchases are entered as a credit, and a purchase is a debit.")).toBeVisible();
+    await refund.click();
+    const apply = page.getByRole("button", { name: "Apply", exact: true });
+    await expect(apply).toBeDisabled();
+    await page.getByLabel(/SIDE-1 — Refund from Shell a credit → a credit note/).check();
+    await apply.click();
+    const sides = () =>
+      page.evaluate(() =>
+        window.DIYA_GL_SNAPSHOT.lines.filter((l) => /^SIDE-/.test(l.entryNumber)).map((l) => [l.documentType, l.debitCreditCode ?? null]),
+      );
+    await expect.poll(sides).toEqual([
+      ["credit-note", null],
+      ["invoice", "C"],
+    ]);
+    await expect(page.getByText("1 purchase is entered as a credit")).toBeVisible();
+    await page.getByRole("button", { name: "Take the side off sales and purchases" }).click();
+    await page.getByLabel(/SIDE-2/).check();
+    await apply.click();
+    await expect.poll(sides).toEqual([
+      ["credit-note", null],
+      ["invoice", null],
+    ]);
+    await expect(refund).toHaveCount(0);
+  });
+
   test("an added purchase of X lowers profit by X and leaves turnover alone", async ({ page }) => {
     await openBook(page);
     await openAprilEntries(page);

@@ -6,6 +6,7 @@
 // whatever its year, and HMRC's figures are for days, so the lines are settled
 // here before any figure is worked out.
 
+import { hasUnclearSide } from "../line-direction.js";
 import { postedLines } from "../posting-status.js";
 import { propertyAccount } from "../property-accounts.js";
 import { parseDate } from "../scenario-loader.js";
@@ -84,4 +85,34 @@ export function linesOfTheYear(lines, { from, to }) {
     else if (!propertyAccount(String(line.accountMainID))) outside.push(line);
   }
   return { counted, outside };
+}
+
+const UNCLEAR_SIDE = {
+  sales:
+    "it is entered as a debit, and a sale is a credit. It is counted as a sale. If it is a refund, make it a credit note; if it is a sale, take the side off.",
+  purchases:
+    "it is entered as a credit, and a purchase is a debit. It is counted as a purchase. If it is a refund, make it a credit note; if it is a purchase, take the side off.",
+};
+
+/**
+ * linesWithUnclearSide, each with the quarter its day falls in; one of a day
+ * in no quarter of the year is left out.
+ * @param {Array} lines
+ * @param {function} quarterOf - a posting date's quarter, or null
+ * @returns {Array}
+ */
+export function unclearSidesByQuarter(lines, quarterOf) {
+  return lines
+    .filter((line) => hasUnclearSide(line) && quarterOf(line.postingDate) !== null)
+    .map((line) => ({ ...linesWithUnclearSide([line])[0], quarter: quarterOf(line.postingDate) }));
+}
+
+/**
+ * The sales entered as a debit and the purchases entered as a credit, for an
+ * answer to name before anything is sent.
+ * @param {Array} lines - the lines that the answer counts
+ * @returns {Array} each in the shape of leftOutLine
+ */
+export function linesWithUnclearSide(lines) {
+  return lines.filter(hasUnclearSide).map((line) => leftOutLine(line, line.amount, UNCLEAR_SIDE[line.sourceJournalID]));
 }

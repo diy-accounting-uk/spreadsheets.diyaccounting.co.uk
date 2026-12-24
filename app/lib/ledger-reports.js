@@ -20,6 +20,7 @@
 
 import { exactOf, poundsOf, toPenny, signedPence, trialBalance } from "./book-queries.js";
 import { isOpeningBalanceLine, isStraddlingLine } from "./scenario-extractor.js";
+import { takesOff } from "./line-direction.js";
 import { isPosted } from "./posting-status.js";
 import { isLtdBookOpeningBankLine } from "./ltd-layout.js";
 import { postingAccountNames, postingsOf, reasonApart, yearEndPostings } from "./posting-rules.js";
@@ -392,7 +393,7 @@ function statementItems(lines, side) {
       const charge = signedPence(line);
       items.push({
         ...base,
-        kind: line.documentType === "credit-note" ? "credit-note" : "invoice",
+        kind: takesOff(line) ? "credit-note" : "invoice",
         rank: 0,
         charge,
         payment: 0,

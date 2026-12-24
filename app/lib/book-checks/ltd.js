@@ -14,7 +14,14 @@
 // up from the book's own entityInformation["diya-gl:product"].
 
 import { changeLinePostingDate } from "../diya-gl-edits.js";
-import { LTD_PURCHASE_CODE_MAP, LTD_SALES_CODE_MAP, isOpeningBalanceLine, isStraddlingLine, lineVatRate } from "../scenario-extractor.js";
+import {
+  LTD_PURCHASE_CODE_MAP,
+  LTD_SALES_CODE_MAP,
+  isOpeningBalanceLine,
+  isStraddlingLine,
+  lineVatRate,
+  signedAmount,
+} from "../scenario-extractor.js";
 import { isPosted } from "../posting-status.js";
 import { isReadFromWorkbook } from "../year-lines.js";
 import { longTermDebtorsClosing } from "../diya-gl-roll-forward.js";
@@ -860,8 +867,8 @@ function intangibleRegisterMatchesWarning(ctx) {
   for (const line of goodwillPurchaseLines(ctx)) {
     const assetID = line["diya-gl:assetID"];
     if (!assetID) continue;
-    const net = sheetNetOfVat(line.amount, isLoanFeeLine(line) ? 0 : lineVatRate(line, rate));
-    purchased[assetID] = (purchased[assetID] || 0) + (line.debitCreditCode === "C" ? -net : net);
+    const net = sheetNetOfVat(signedAmount(line), isLoanFeeLine(line) ? 0 : lineVatRate(line, rate));
+    purchased[assetID] = (purchased[assetID] || 0) + net;
   }
   const offenders = [];
   const registered = new Set();

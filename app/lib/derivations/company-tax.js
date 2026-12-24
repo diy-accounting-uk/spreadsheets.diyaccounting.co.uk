@@ -25,6 +25,7 @@ import { loadTaxDataForBook, productOf } from "../product-workbook.js";
 import { postedLines } from "../posting-status.js";
 import { linesTheYearCounts } from "../year-lines.js";
 import { taxYearFileName } from "../tax-year.js";
+import { linesWithUnclearSide } from "../calculators/itsa-records.js";
 import { parseDate } from "../scenario-loader.js";
 import { dateFromExcelSerial } from "../calculators/shared.js";
 import { accountsFrameworkIsFrs102, ltdDonations, ltdScheduleRows } from "../calculators/ltd.js";
@@ -551,7 +552,7 @@ function allowancesNotClaimed(bought, newPlantCanTakeMore) {
  *   when it did, by assetID; associatedCompanies, in place of the book's own
  *   count. resources is the loader the tax data reads through (defaults to reading app/)
  * @returns {Promise<Object>} { periodStart, periodEnd, accountingPeriods, tax, lossesCarriedForward, poolsCarriedForward,
- *   accounts, soldAboveCost, workbookDifferences }; diya-gl/README.md describes each
+ *   accounts, soldAboveCost, workbookDifferences, sideUnclear }; diya-gl/README.md describes each
  */
 export async function deriveCompanyTax(book, lines, params = {}) {
   if (!book || !lines) throw new Error("deriveCompanyTax requires a book and its lines");
@@ -702,5 +703,6 @@ export async function companyTaxFromResults(book, lines, taxData, results, param
         proceeds: pence(row.disposalProceeds),
       })),
     workbookDifferences: workbookDifferencesOf(results, accounts, accountingPeriods, figures, wholeYear, tradeCeased),
+    sideUnclear: linesWithUnclearSide(linesTheYearCounts(book, postedLines(lines))),
   };
 }

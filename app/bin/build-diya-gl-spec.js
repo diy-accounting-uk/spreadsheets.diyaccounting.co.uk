@@ -246,6 +246,8 @@ function sa103sBoxes() {
 // this table has no line for stops the build, so the catalogue cannot fall
 // behind the engine.
 const CHECK_DESCRIPTIONS = {
+  "book-sale-or-purchase-side":
+    "No sale is entered as a debit and no purchase as a credit, unless it is a credit note. Such an entry counts as a sale or a purchase until a person says that it is a refund.",
   "book-dates-in-period": "Every entry is dated inside the accounting period the book declares.",
   "book-accounts-in-chart": "Every entry reaches an account the book's chart of accounts declares.",
   "book-amounts-whole-pence": "Every amount is a whole number of pence.",
