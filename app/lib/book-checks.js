@@ -607,8 +607,12 @@ function negativeAmountWarning(ctx) {
 
 function emptyMonthWarning(ctx) {
   // A date outside the year is the period check's to name. Counted here, one
-  // wrong year would report every month up to it as empty.
+  // wrong year would report every month up to it as empty. The months are the
+  // trade's: a rent before the trade starts is no gap in it.
   const dated = ctx.lines
+    .filter(function (line) {
+      return !propertyAccount(line.accountMainID);
+    })
     .map(function (line) {
       return line.postingDate;
     })

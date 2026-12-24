@@ -849,6 +849,27 @@ describe("book-vat-threshold counts property income by its VAT code", () => {
   });
 });
 
+describe("book-empty-month reads the trade's lines alone", () => {
+  const book = buildNewBook({ product: "se", businessName: "Lark Lane", yearEnd: "2026-04-05", property: ["uk"] });
+  const line = (postingDate, accountMainID) => ({
+    entryNumber: `${accountMainID}-${postingDate}`,
+    sourceJournalID: "sales",
+    postingDate,
+    accountMainID,
+    amount: 100,
+    detailComment: "A customer",
+    documentReference: `${accountMainID}-${postingDate}`,
+  });
+  const check = (lines) => resultFor(runBookChecks({ book, lines }).results, "book-empty-month");
+  const trade = ["2025-09-10", "2025-10-10", "2025-11-10"].map((date) => line(date, "4000"));
+
+  it("a rent before the trade starts opens no gap, and one in a gap closes none", () => {
+    expect(check([line("2025-06-01", "4100"), ...trade])).toMatchObject({ result: "pass", actual: 0 });
+    expect(check([trade[0], line("2025-10-10", "4100"), trade[2]])).toMatchObject({ result: "warn", actual: 1 });
+    expect(check([line("2025-05-01", "4100"), line("2025-12-01", "4100")])).toMatchObject({ result: "pass", actual: 0 });
+  });
+});
+
 describe("a landlord's property accounts", () => {
   const TAG = "book-property-tag-on-trade-code";
   const REF = "book-property-ref-missing";
