@@ -100,6 +100,23 @@ for (const product of Object.keys(BOOKS)) {
   });
 }
 
+for (const [product, journal] of [
+  ["bst", "sales"],
+  ["ltd", "sales"],
+]) {
+  test(`${product}: a line's name reads in full from the width of Submit's column up`, async ({ page }) => {
+    await openMonth(page, site.baseUrl, product);
+    const names = page.locator(`.entries-table[data-journal="${journal}"] tr.entry-row .entry-detail`);
+    for (const width of [768, 801, 820, 860, 899, 900, 1199, 1200, 1240, 1279, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(names.first()).toBeVisible();
+      const cut = await names.evaluateAll((all) => all.filter((name) => name.scrollWidth > name.clientWidth + 1).map((name) => name.value));
+      expect(cut, `at ${width}`).toEqual([]);
+      expect(await sidewaysScrolls(page), `at ${width}`).toEqual([]);
+    }
+  });
+}
+
 test("a tablet that turns keeps the layout while the app keeps its width, and Expand can change it", async ({ page, context }) => {
   await signInToSubmit(context);
   // Submit's gutters take 32px of the window, and the column stops at 768px.

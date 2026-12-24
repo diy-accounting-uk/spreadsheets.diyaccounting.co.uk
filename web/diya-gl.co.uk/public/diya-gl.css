@@ -1360,14 +1360,14 @@ table.entries-table th.entry-figure-head {
   text-align: right;
 }
 /* A VAT-registered book's sales and purchases, the bank and the payroll carry
-   more columns, and need this width to stand on one line. */
+   more columns, and need this width to stand on one line with a name that reads in full. */
 table.entries-table.is-wide {
   min-width: 71rem;
 }
 /* In an app too narrow for that, a line takes two lines of the table: what it is, then its
    figures. The cells keep their order, so reading and Tab go the way they look. The markup states
    the table's roles, which a change of display can take away. */
-@container app (width < 1200px) {
+@container app (width < 1280px) {
   table.entries-table.is-wide {
     display: block;
     min-width: 0;
@@ -1439,7 +1439,7 @@ table.entries-table.is-wide {
   }
 }
 /* The other journals keep one line, with less room to spare in each column. */
-@container app (width < 800px) {
+@container app (width < 900px) {
   table.entries-table:not(.is-wide) {
     min-width: 38rem;
   }

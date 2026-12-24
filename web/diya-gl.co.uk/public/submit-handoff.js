@@ -31,7 +31,7 @@
 // Submit links back to "https://diya-gl.co.uk/<product>.html#book=<base64url of deflate-raw of
 // UTF-8 JSON { bookId, product, book }>", which the page keeps under that bookId (shell.js).
 // A VAT handoff carries a notice when the boxes follow the lines' tax codes and so differ from the
-// workbook's VAT return the book's VAT view shows.
+// workbook's VAT return the book's VAT view shows, or when its quarter runs outside the book's year.
 // A manifest names the kinds its product offers in submitActivities, and the ones that each of its
 // views offers in the view's files. Submit's own answer (submit-filings.js) says which it takes.
 // A save on diya-gl.co.uk is a link to the same pages under Submit's /accounting/, which carries the
@@ -205,6 +205,33 @@
     return [{ value: annual.taxYear, label: "Tax year " + annual.taxYear }];
   }
 
+  function isoDay(date) {
+    return (typeof date === "string" ? date : date.toISOString()).slice(0, 10);
+  }
+
+  // Words for a quarter that runs outside the book's year, where the book holds no line: the rest
+  // of its sales and purchases are in another year's book. "" for a quarter that the book covers.
+  function outsideYearNotice(book, lines, from, to) {
+    var year = (book && book.documentInfo) || {};
+    if (!year.periodCoveredStart || !year.periodCoveredEnd) return "";
+    var starts = isoDay(year.periodCoveredStart);
+    var ends = isoDay(year.periodCoveredEnd);
+    var days = lines.map(function (line) {
+      return isoDay(line.postingDate);
+    });
+    var holdsEarlier = days.some(function (day) {
+      return day >= from && day < starts;
+    });
+    var holdsLater = days.some(function (day) {
+      return day > ends && day <= to;
+    });
+    var missing = [];
+    if (from < starts && !holdsEarlier) missing.push("before " + dateInWords(starts));
+    if (to > ends && !holdsLater) missing.push("after " + dateInWords(ends));
+    if (!missing.length) return "";
+    return "This quarter runs outside the book's year. Sales and purchases " + missing.join(" or ") + " are not in these figures.";
+  }
+
   // resources is the loader the engine reads tax data through; omitted under Node.
   // The handoff object for one kind and one period choice (VAT: the period end date; quarterly:
   // the period end date; annual: the tax year).
@@ -223,7 +250,8 @@
         figures: numbersOnly(boxes, "the VAT figure"),
         box5: vat.boxes.box5,
       });
-      if (vat.workbookDifference) built.notice = vat.workbookDifference;
+      var notices = [outsideYearNotice(book, lines, vat.periodStart, vat.periodEnd), vat.workbookDifference].filter(Boolean);
+      if (notices.length) built.notice = notices.join(" ");
       return built;
     }
     if (kind === "itsa-quarterly") {

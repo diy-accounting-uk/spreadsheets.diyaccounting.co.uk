@@ -481,7 +481,7 @@
   // The register: the assets the book brought into the year, then the ones
   // the purchase journal bought during it.
   function buildFixedAssets(ctx) {
-    var broughtForward = (ctx.book.fixedAssets || []).map(function (asset) {
+    var broughtForward = window.DiyaGlEntryForms.assetsHeldAtStart(ctx.book, ctx.lines).map(function (asset) {
       return {
         description: asset.description || asset.assetID || "Fixed asset",
         cost: num(asset.cost),

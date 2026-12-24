@@ -305,6 +305,18 @@ test.describe("DIYA-GL Ltd page — cards on a phone and on a desktop", () => {
     expect(await card.locator(".ltd-months-scroll").evaluate((box) => box.scrollWidth - box.clientWidth)).toBeGreaterThan(0);
   });
 
+  for (const [product, example] of [
+    ["ltd", "ltd-brickwork-pro-vat"],
+    ["se", "se-brickwork-pro-vat"],
+  ]) {
+    test(`${example}: an asset bought during the year is not one that came into it`, async ({ page }) => {
+      await page.goto(`${baseUrl}/${product}.html?example=${example}&view=fixed-assets`, { waitUntil: "domcontentloaded" });
+      const cardOf = (name) => page.locator("#view-root .panel-card").filter({ has: page.getByRole("heading", { name }) });
+      await expect(cardOf("Bought during the year").locator("tbody tr")).toHaveText(/1 Sep 2025.*£12,000\.00/, { timeout: 60_000 });
+      await expect(cardOf("Brought into the year").locator("tbody tr")).toHaveText("No assets came into the year.");
+    });
+  }
+
   for (const view of ["payroll", "fixed-assets", "company", "vat-returns"]) {
     test(`16 pixels stand between the cards of ${view}`, async ({ page }) => {
       await page.setViewportSize({ width: 1440, height: 900 });

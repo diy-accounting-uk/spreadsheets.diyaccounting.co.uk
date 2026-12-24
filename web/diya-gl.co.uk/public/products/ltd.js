@@ -547,7 +547,7 @@
   // the purchase journal bought during it, plus the two hire purchase
   // agreements the Schedule's own read scope reaches a figure for.
   function buildFixedAssets(ctx) {
-    var broughtForward = (ctx.book.fixedAssets || []).map(function (asset) {
+    var broughtForward = global.DiyaGlEntryForms.assetsHeldAtStart(ctx.book, ctx.lines).map(function (asset) {
       var cost = num(asset.cost);
       var dep = num(asset.accumulatedDepreciation);
       return {

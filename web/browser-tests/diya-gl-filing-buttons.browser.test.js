@@ -168,6 +168,24 @@ test("the Income Tax button of each sole trader's view opens Submit's form with 
   }
 });
 
+test("the quarter after the year end says that its sales and purchases are not in the figures", async ({ page }) => {
+  await takes(page, ON_PROD);
+  await openOwnBook(page, "ltd");
+  await openView(page, "vat-returns");
+  const message = page.locator("#submit-handoff-message");
+  const go = page.locator("#submit-handoff-go");
+  await buttons(page, VAT).last().click();
+  await expect(message).toHaveText(
+    "This quarter runs outside the book's year. Sales and purchases after 31 March 2026 are not in these figures. Check the figures, then open Submit.",
+    { timeout: 30_000 },
+  );
+  await expect(go).toHaveText("Open Submit with these figures");
+  await page.keyboard.press("Escape");
+  await buttons(page, VAT).first().click();
+  await expect(go).toBeEnabled({ timeout: 30_000 });
+  await expect(message).toBeEmpty();
+});
+
 // A longer book than a form's link takes: the lines do not repeat, so they do not shrink.
 const longBook = ({ book, lines }) => ({
   book,

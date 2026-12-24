@@ -157,6 +157,19 @@ describe("the figures a book hands over", () => {
     expect(sent.figures.vatReclaimedCurrPeriod).not.toBe(derived.workbookBoxes.box4);
   });
 
+  it("VAT: a quarter that runs outside the book's year says which sales and purchases are not in its figures", async () => {
+    const { book, lines } = await loadDiyaGlData(resolve(examples, "brickwork-pro", "ltd-vat"));
+    const noticeFor = async (periodEnd) => (await handoff.buildHandoff(engine, "vat", book, lines, periodEnd, source)).notice;
+    const words = (missing) => `This quarter runs outside the book's year. Sales and purchases ${missing} are not in these figures.`;
+    expect(await noticeFor("2026-06-30")).toBe(words("after 31 March 2026"));
+    expect(await noticeFor("2026-04-30")).toBe(words("after 31 March 2026"));
+    expect(await noticeFor("2025-05-31")).toBe(words("before 1 April 2025"));
+    expect(await noticeFor("2026-03-31")).toBeUndefined();
+    const full = await loadDiyaGlData(resolve(examples, "precision-code-ltd", "full"));
+    const held = await handoff.buildHandoff(engine, "vat", full.book, full.lines, "2026-05-31", source);
+    expect(held.notice || "").not.toContain("outside the book's year");
+  });
+
   it("VAT: the quarters the VAT view shows become the choices, by quarter and period end", async () => {
     const { book, lines } = await loadDiyaGlData(resolve(examples, "brickwork-pro", "ltd-vat"));
     const quarters = [
