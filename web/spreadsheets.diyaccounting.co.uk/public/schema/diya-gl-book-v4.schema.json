@@ -1538,7 +1538,7 @@
     },
     "diya-gl:properties": {
       "type": "array",
-      "description": "diya-gl: extension \u2014 The property register: each property the person lets, which a line names with diya-gl:propertyRef. Versions 1.2.123 and earlier of the diya-gl package refuse a book that holds this field",
+      "description": "diya-gl: extension \u2014 The property register: each property the person lets, which a line names with diya-gl:propertyRef. Versions 1.2.122 and earlier of the diya-gl package refuse a book that holds this field",
       "items": {
         "type": "object",
         "required": ["propertyRef", "name", "location"],
@@ -2041,7 +2041,7 @@
           "properties": {
             "consolidatedExpenses": {
               "type": "boolean",
-              "description": "Whether the business sends its self-employment expenses to HMRC as one total. HMRC takes one total only from a business whose turnover for the year is under the VAT registration threshold. Versions 1.2.123 and earlier of the diya-gl package refuse a book that holds this field."
+              "description": "Whether the business sends its self-employment expenses to HMRC as one total. HMRC takes one total only from a business whose turnover for the year is under the VAT registration threshold. Versions 1.2.122 and earlier of the diya-gl package refuse a book that holds this field."
             },
             "allowances": {
               "type": "object",
@@ -2549,7 +2549,7 @@
             "expenses.consolidatedExpenses",
             "allowances.costOfReplacingDomesticItems"
           ],
-          "description": "diya-gl: extension \u2014 the HMRC foreign property field (Property Business API names) this sales or purchases account feeds. The account is one of the foreign property accounts, 4150 to 4154 and 6550 to 6560, and each line on it names its property with diya-gl:propertyRef. Versions 1.2.123 and earlier of the diya-gl package refuse a book that holds this field"
+          "description": "diya-gl: extension \u2014 the HMRC foreign property field (Property Business API names) this sales or purchases account feeds. The account is one of the foreign property accounts, 4150 to 4154 and 6550 to 6560, and each line on it names its property with diya-gl:propertyRef. Versions 1.2.122 and earlier of the diya-gl package refuse a book that holds this field"
         },
         "diya-gl:accountClass": {
           "type": "string",

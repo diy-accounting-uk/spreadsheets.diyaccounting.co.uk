@@ -416,9 +416,9 @@ The published schemas allow no field they do not name, so a version of this pack
   Versions 1.2.121 and earlier refuse a book that holds it.
 - `diya-gl:properties`, `diya-gl:propertyRef` (on a line) and `diya-gl:foreignPropertyField` (on an account): the properties a person
   lets, the property a line belongs to, and the HMRC foreign property field an account feeds. `diya-gl:ukPropertyField` also takes
-  `income.rentARoom.rentsReceived`. Versions 1.2.123 and earlier refuse a book that holds any of these.
+  `income.rentARoom.rentsReceived`. Versions 1.2.122 and earlier refuse a book that holds any of these.
 - `consolidatedExpenses` (in `tax.selfEmployment`): whether the business sends its self-employment expenses to HMRC as
-  one total, which needs a turnover under the VAT registration threshold. Versions 1.2.123 and earlier refuse a book that holds it.
+  one total, which needs a turnover under the VAT registration threshold. Versions 1.2.122 and earlier refuse a book that holds it.
 
 ## Format version 4, journal entries and reversal
 
