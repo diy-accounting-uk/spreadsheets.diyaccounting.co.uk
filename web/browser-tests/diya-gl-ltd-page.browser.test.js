@@ -21,6 +21,7 @@ import { parse as parseTOML } from "smol-toml";
 import { startStaticServer } from "./serve.js";
 import { taxYearFileName } from "../../app/lib/product-workbook.js";
 import { openView } from "./diya-gl-views.js";
+import { submitTakes } from "./submit-answer.js";
 
 const ROOT = process.cwd();
 const PUBLIC_DIR = path.join(ROOT, "web/diya-gl.co.uk/public");
@@ -141,6 +142,7 @@ async function sweepEveryView(page) {
 test.describe("DIYA-GL page — Ltd page boots on a real package (LT-T7)", () => {
   test("every VIEWS id renders with no console error and a non-empty view root", async ({ page }) => {
     const errors = watchForErrors(page);
+    await submitTakes(page, "https://submit.diyaccounting.co.uk", ["vat", "micro-entity-accounts", "ct600"]);
     await openPackage(page);
 
     const { viewIds, rootHtmlByView } = await sweepEveryView(page);

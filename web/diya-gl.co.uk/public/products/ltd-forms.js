@@ -469,7 +469,7 @@
 
   // A heading with a comparative: this year and last year as two rows under
   // one caption, so each figure keeps its own margin and the pair stacks at
-  // mobile portrait the way the financial-year groups do.
+  // the width of the cards the way the financial-year groups do.
   function twoYearHtml(snap, helpers, row, thisYear) {
     var priorValue = rawValue(snap, row.priorCell);
     var prior = {
@@ -698,11 +698,16 @@
       })
       .join("");
     var periodEnd = rawValue(snap, vatRef(vat, quarter, vat.period.endCell));
-    var fileAction = typeof periodEnd === "number" ? helpers.form.fileVatReturn(excelDate(periodEnd)) : "";
+    var ends = typeof periodEnd === "number" ? excelDate(periodEnd) : null;
     return helpers.form.render(
       heading,
       vat.microcopy,
-      '<div class="form-period">' + dates + "</div>" + helpers.form.section("", rows) + fileAction,
+      helpers.form.fileVatReturn(ends, "top") +
+        '<div class="form-period">' +
+        dates +
+        "</div>" +
+        helpers.form.section("", rows) +
+        helpers.form.fileVatReturn(ends, "bottom"),
     );
   }
 

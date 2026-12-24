@@ -57,6 +57,16 @@ table.offgrid-list td {
   vertical-align: middle;
 }
 
+table.week-strip th:first-child {
+  width: 9rem;
+}
+table.week-strip td:first-child {
+  white-space: nowrap;
+}
+.week-strip-scroll {
+  margin-bottom: 1rem;
+}
+
 table.week-strip td.num,
 table.day-grid td.num,
 table.fare-list td.num,
@@ -255,10 +265,9 @@ table.fare-list .btn,
   font-size: 0.85rem;
 }
 
-/* Desktop portrait and mobile landscape scroll the strip and the day grid
-   inside their own box, the first column pinned; desktop landscape has the
-   room and leaves the strip in place. */
-@media (min-width: 900px) and (orientation: portrait), (max-width: 899px) and (orientation: landscape) {
+/* An app that is narrower than the strip and the day grid need scrolls them inside their own box,
+   the first column pinned. */
+@container app (width < 900px) {
   .week-strip-scroll {
     overflow-x: auto;
   }
@@ -279,7 +288,7 @@ table.fare-list .btn,
   }
 }
 
-/* Mobile portrait: the tables are not rendered; weeks, days and fares nest
+/* Under the year's own width for cards: the tables are not rendered; weeks, days and fares nest
    as cards, laid as the month cards are, with full-width add controls and
    thumb-sized targets. */
 .week-cards,

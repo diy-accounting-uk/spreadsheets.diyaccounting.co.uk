@@ -17,12 +17,16 @@ import { startStaticServer } from "./serve.js";
 import { buildNewBook } from "../../app/lib/diya-gl-new-book.js";
 import { writeBookJson } from "../../app/lib/diya-gl-interchange.js";
 import { loadDiyaGlData } from "../../app/lib/diya-gl-loader.js";
+import { allowSubmit, submitTakes } from "./submit-answer.js";
 import { openView } from "./diya-gl-views.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const SUBMIT_ORIGIN = "https://submit.test.invalid";
 const BOOK_ID = "handoff-0001-marlow";
 const MAX_ENCODED_LENGTH = 32768;
+
+// A second visit would take the page from the service worker, past the policy that a test sets.
+test.use({ serviceWorkers: "block" });
 
 let closeServer;
 let baseUrl;
@@ -73,6 +77,8 @@ function decodeFragment(url) {
 }
 
 async function captureSubmit(page) {
+  await allowSubmit(page, baseUrl, SUBMIT_ORIGIN);
+  await submitTakes(page, SUBMIT_ORIGIN, ["vat", "itsa-quarterly", "itsa-annual"]);
   await page.addInitScript((origin) => {
     window.DIYA_GL_SUBMIT_TEST_ORIGIN = origin;
     window.__opened = [];
@@ -179,7 +185,7 @@ test.describe("the DIYA-GL book travels with the figures", () => {
     await openView(page, "book");
     await page.getByRole("button", { name: "File with DIY Accounting Submit: VAT return" }).click();
     // The boxes follow the lines' tax codes, so the dialog says so.
-    await expect(page.locator("#submit-handoff-go")).toHaveText("Open Submit with these figures", { timeout: 30_000 });
+    await expect(page.locator("#submit-handoff-go")).toHaveText("Open Submit with these figures in a new tab", { timeout: 30_000 });
     await page.locator("#submit-handoff-go").click();
     await expect(page.locator("#submit-handoff")).toHaveCount(0, { timeout: 30_000 });
     const opened = await page.evaluate(() => window.__opened);

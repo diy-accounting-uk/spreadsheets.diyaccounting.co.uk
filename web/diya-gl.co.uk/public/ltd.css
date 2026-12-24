@@ -89,7 +89,7 @@
    margin it finds in a row. So the financial-year rows, and the accounts'
    two-year rows, render as a captioned group of single-box rows: each figure
    keeps a margin of its own, and the group lays them side by side at the form
-   width and stacks them at mobile portrait. */
+   width and stacks them where the year is cards. */
 
 .fy-group {
   display: grid;
@@ -149,6 +149,10 @@
 .ltd-payroll-scroll table {
   min-width: 100%;
 }
+/* A date or a name stays on one line, and the box scrolls for the rest. */
+.ltd-payroll-scroll td {
+  white-space: nowrap;
+}
 
 .dividend-voucher {
   border: 1px solid var(--rule-faint);
@@ -174,7 +178,7 @@
   font-size: 0.82rem;
 }
 
-@media (max-width: 899px) and (orientation: portrait) {
+@container app (width < 720px) {
   .fy-group {
     grid-template-columns: 1fr;
   }

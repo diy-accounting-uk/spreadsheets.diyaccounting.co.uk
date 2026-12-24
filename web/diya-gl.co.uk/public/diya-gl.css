@@ -106,6 +106,8 @@ body.diya-books {
 /* Every figure lines up in its column, in Arial and in the figures face. */
 #app {
   font-variant-numeric: tabular-nums;
+  /* Under Submit the app is narrower than the window, so its layouts follow its own width. */
+  container: app / inline-size;
 }
 
 /* Focus visibility, quality floor */
@@ -217,7 +219,7 @@ body[data-default-example] .sheet-tabs.hidden {
 }
 /* A phone header keeps the whole mark and the business name, with less
    space between them. */
-@media (max-width: 560px) {
+@container app (max-width: 560px) {
   .app-topbar {
     gap: 0.45rem;
     padding: 0 0.5rem;
@@ -266,7 +268,7 @@ body[data-default-example] .sheet-tabs.hidden {
 .icon-btn .btn-label {
   display: none;
 }
-@media (min-width: 900px) {
+@container app (min-width: 900px) {
   .icon-btn {
     width: auto;
     gap: 0.4rem;
@@ -380,6 +382,7 @@ body[data-default-example] .sheet-tabs.hidden {
   border-radius: var(--radius);
   background: var(--paper-raised);
   box-shadow: var(--shadow-md);
+  overflow-y: auto;
 }
 .menu-panel[hidden] {
   display: none;
@@ -441,6 +444,35 @@ body[data-default-example] .sheet-tabs.hidden {
   font-size: 0.8rem;
   white-space: nowrap;
 }
+/* A status with something to do takes two lines of the bar, its button at its end. */
+.save-status.is-long {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 0.6rem;
+  max-width: 24rem;
+  line-height: 1.25;
+  white-space: normal;
+}
+.save-status.is-long .save-line {
+  max-width: 15rem;
+}
+/* The business keeps its name in a bar that a long status shares: the tabs show which view is open. */
+@container app (max-width: 1000px) {
+  .app-topbar:has(.save-status.is-long) .title-view {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+}
+.save-status-action {
+  flex: none;
+  color: var(--rule);
+  font-weight: 600;
+  white-space: nowrap;
+}
 .save-status-btn {
   padding: 0.35rem 0;
   border: 0;
@@ -489,10 +521,11 @@ body[data-default-example] .sheet-tabs.hidden {
 
 /* A phone header has two rows: the mark, File and the business, then the save status, Help, Undo
    and Redo. The groups stand three to a row and scroll away with the page. */
-@media (max-width: 640px) {
-  :root {
+@container app (max-width: 640px) {
+  #app > * {
     --topbar-h: 5.25rem;
     --tabstrip-h: 0rem;
+    --sticky-bars-h: 5.75rem;
   }
   .app-topbar {
     flex-wrap: wrap;
@@ -519,6 +552,23 @@ body[data-default-example] .sheet-tabs.hidden {
     flex: 1 1 8rem;
     min-width: 0;
   }
+  /* A longer status and its button stand in a row of their own, under the others. */
+  #app:has(.save-status.is-long) > * {
+    --topbar-h: 7.75rem;
+    --sticky-bars-h: 8.25rem;
+  }
+  .app-topbar .save-status.is-long {
+    order: 6;
+    flex: 1 0 100%;
+    max-width: none;
+    justify-content: space-between;
+  }
+  .save-status.is-long .save-line {
+    max-width: none;
+  }
+  .app-topbar:has(.save-status.is-long) .topbar-help {
+    margin-left: auto;
+  }
   .app-topbar .topbar-help {
     order: 3;
   }
@@ -543,9 +593,21 @@ body[data-default-example] .sheet-tabs.hidden {
   .sheet-tabs .menu {
     position: static;
   }
+  .sheet-tabs .tab-group-btn {
+    gap: 0.25rem;
+  }
   .sheet-tabs .menu-panel {
     right: 0;
     margin: 0 0.5rem;
+  }
+}
+
+/* The narrowest phones, in Submit's column: "Tax and filing" keeps its arrow. */
+@container app (max-width: 300px) {
+  .sheet-tabs > .tab-btn,
+  .sheet-tabs .tab-group-btn {
+    padding: 0;
+    font-size: 0.76rem;
   }
 }
 
@@ -561,6 +623,20 @@ body[data-default-example] .sheet-tabs.hidden {
 .view-root {
   min-width: 0;
   padding: 1rem;
+}
+/* A view that reads as a form stands in the middle of the app, and its parts share one width. */
+.view-root.is-form-view {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 42rem;
+  margin: 0 auto;
+}
+.view-root.is-form-view.has-wide-tables {
+  max-width: 64rem;
+}
+.is-form-view .form-render,
+.is-form-view .panel-form-width {
+  max-width: none;
 }
 
 .view-root h2 {
@@ -641,7 +717,7 @@ body[data-default-example] .sheet-tabs.hidden {
   align-items: start;
   margin-top: 1rem;
 }
-@media (min-width: 1000px) {
+@container app (min-width: 1000px) {
   .start-choices {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -1330,10 +1406,101 @@ table.entries-table th.entry-figure-head {
   text-align: right;
 }
 /* A VAT-registered book's sales and purchases, the bank and the payroll carry
-   more columns; the table scrolls sideways in its place rather than squeezing
-   the account and the detail. */
+   more columns, and need this width to stand on one line with a name that reads in full. */
 table.entries-table.is-wide {
   min-width: 71rem;
+}
+/* In an app too narrow for that, a line takes two lines of the table: what it is, then its
+   figures. The cells keep their order, so reading and Tab go the way they look. The markup states
+   the table's roles, which a change of display can take away. */
+@container app (width < 1280px) {
+  table.entries-table.is-wide {
+    display: block;
+    min-width: 0;
+  }
+  .is-wide > :is(caption, thead, tbody, tfoot),
+  .is-wide tr:has(> td[colspan]),
+  .is-wide td[colspan] {
+    display: block;
+  }
+  .is-wide tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    border-bottom: 1px solid var(--rule-faint);
+  }
+  .is-wide thead tr {
+    border-bottom-color: var(--rule);
+    background: var(--paper-raised);
+  }
+  table.entries-table.is-wide tr > [data-col] {
+    box-sizing: border-box;
+    flex: 0 0 14%;
+    width: auto;
+    min-width: 0;
+    border: none;
+  }
+  table.entries-table.is-wide tr > [data-col="account"] {
+    flex-basis: 34%;
+  }
+  table.entries-table.is-wide tr > [data-col="documentReference"] {
+    flex-basis: 18%;
+  }
+  table.entries-table.is-wide tr > [data-col="detail"] {
+    flex-basis: 34%;
+  }
+  table.entries-table.is-wide tr > [data-col="employee"] {
+    flex-basis: 52%;
+  }
+  table.entries-table.is-wide tr > :is([data-col="vatCode"], [data-col="paymentMethod"]) {
+    flex-basis: 20%;
+  }
+  table.entries-table.is-wide tr > :is([data-col="net"], [data-col="vat"], [data-col="gross"], [data-col="amount"]),
+  table.entries-table.is-wide tr > :is([data-col="incomeTax"], [data-col="employeeNI"], [data-col="employerNI"]) {
+    flex-basis: 18%;
+  }
+  table.entries-table.is-wide tr > [data-col="actions"] {
+    flex-basis: 2.9rem;
+  }
+  /* The second line stands against the right side, under the detail. */
+  .is-wide tr > [data-col="detail"] + *,
+  .is-wide tr > [data-col="employee"] + * {
+    margin-left: auto;
+  }
+  /* The bank's direction and code stand on its first line, its words and amount on the second. */
+  table.entries-table.is-wide tr > [data-col="direction"] {
+    flex-basis: 18%;
+  }
+  table.entries-table.is-wide tr > [data-col="code"] {
+    flex-basis: 34%;
+  }
+  .is-wide tr > [data-col="code"] + * {
+    margin-left: 14%;
+  }
+  .is-wide tr > [data-col="code"] ~ [data-col="detail"] + * {
+    margin-left: 0;
+  }
+  table.entries-table.is-wide tr > [data-col="code"] ~ [data-col="detail"] {
+    flex: 1 1 34%;
+  }
+}
+/* The other journals keep one line, with less room to spare in each column. */
+@container app (width < 900px) {
+  table.entries-table:not(.is-wide) {
+    min-width: 38rem;
+  }
+  :not(.is-wide) > thead .entry-col-date {
+    width: 5.9rem;
+  }
+  :not(.is-wide) > thead :is(.entry-col-documentReference, .entry-col-paymentMethod) {
+    width: 5.5rem;
+  }
+  table.entries-table:not(.is-wide) th.entry-figure-head {
+    width: 7.25rem;
+  }
+  :not(.is-wide) > thead .entry-col-actions {
+    width: 2.75rem;
+  }
 }
 table.entries-table caption {
   text-align: left;
@@ -1892,20 +2059,18 @@ html:has(.line-sheet, .paste-preview) {
 }
 /* A box that takes the focus stops clear of the toast and the Add button below it, as it does of
    the sticky bars above it (--sticky-bars-h). */
-@media (max-width: 899px) and (orientation: portrait) {
-  html {
-    scroll-padding-bottom: 9rem;
-  }
-  .line-sheet {
-    scroll-padding: 5rem 0 9rem;
-  }
-  body:has(.line-add) {
-    padding-bottom: 5rem;
-  }
-  body:has(.line-add) #toast {
-    top: auto;
-    bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
-  }
+html:has(.line-add) {
+  scroll-padding-bottom: 9rem;
+}
+.line-sheet {
+  scroll-padding: 5rem 0 9rem;
+}
+body:has(.line-add) {
+  padding-bottom: 5rem;
+}
+body:has(.line-add) #toast {
+  top: auto;
+  bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
 }
 
 /* A heading that sorts, with an arrow on the one that the lines are in the order of. */
@@ -1958,6 +2123,15 @@ th[aria-sort="descending"] .entry-sort::after {
 .line-search input::placeholder {
   color: var(--hint);
 }
+@container app (max-width: 340px) {
+  .line-search input::placeholder {
+    font-size: 0.8rem;
+  }
+  .line-press {
+    grid-template-columns: 2.75rem minmax(0, 1fr) auto;
+    gap: 0.35rem;
+  }
+}
 .line-found-count {
   margin: 0.5rem 0 0.25rem;
 }
@@ -1975,7 +2149,7 @@ th[aria-sort="descending"] .entry-sort::after {
   grid-template-columns: 5.75rem minmax(0, 1fr) auto;
   padding: 0.35rem 0.6rem;
 }
-@media (max-width: 479px) {
+@container app (max-width: 479px) {
   .line-press.is-found {
     grid-template-columns: 3.25rem minmax(0, 1fr) auto;
   }
@@ -2738,7 +2912,7 @@ table.kv-table tr.total td {
 /* Narrow phones: the label column squeezed to ~130px beside the money box,
    wrapping SA103F and VAT labels to five lines. Wrap the row instead so the
    label gets the full row width and the amount box floats to the right. */
-@media (max-width: 479px) {
+@container app (max-width: 479px) {
   .form-row {
     flex-wrap: wrap;
   }
@@ -2862,9 +3036,10 @@ table.kv-table tr.total td {
 /* ============================================================================
    TWO LAYOUTS
    ============================================================================
-   Wide: every view at full width, the year as one table. Phone portrait
-   (under 900px and taller than wide): the year as month cards under sticky
-   year totals. */
+   The year is one table wherever it fits. In an app under 720px wide, which is
+   less than the table needs, it is month cards under sticky year totals. The
+   width is the app's own (showsCards() in shell.js reads the same one), so a
+   tablet that turns keeps its layout while the app keeps its width. */
 
 .month-cards,
 .year-summary-sticky {
@@ -2875,7 +3050,7 @@ table.kv-table tr.total td {
    tab strip, and the footer follows the view. A view-high scroller of its own
    left the footer below the first screen, and a page scroll then slid the
    topbar over the view's first lines. */
-@media (max-width: 899px) and (orientation: portrait) {
+@container app (width < 720px) {
   .year-table-scroll {
     display: none !important;
   }
@@ -2887,12 +3062,6 @@ table.kv-table tr.total td {
   }
   .year-summary-sticky {
     display: block !important;
-  }
-}
-
-@media (max-width: 899px) and (orientation: landscape) {
-  .view-root {
-    padding: 0.6rem;
   }
 }
 
@@ -3058,7 +3227,7 @@ table.kv-table tr.total td {
 .start-kept .account-error {
   color: var(--correction);
 }
-@media (max-width: 899px) and (orientation: portrait) {
+@container app (width < 720px) {
   .account-row {
     flex-direction: column;
   }
@@ -3104,12 +3273,12 @@ table.kv-table tr.total td {
   grid-template-columns: repeat(4, 1fr);
   gap: 1rem;
 }
-@media (max-width: 899px) {
+@container app (max-width: 899px) {
   .headline-tiles {
     grid-template-columns: repeat(2, 1fr);
   }
 }
-@media (max-width: 479px) {
+@container app (max-width: 479px) {
   .headline-tiles {
     grid-template-columns: 1fr;
   }
@@ -3496,19 +3665,27 @@ table.kv-table tr.total td {
   line-height: 1.5rem;
   color: var(--rule-dark);
 }
-/* The browser scrolls a focused control clear of the sticky bars. */
+/* The browser scrolls a focused control clear of the sticky bars, which are taller on a phone. */
 html {
   scroll-padding-top: var(--sticky-bars-h);
 }
-/* On a phone the year totals are a third sticky bar. */
-@media (max-width: 899px) and (orientation: portrait) {
-  html:has(.year-summary-sticky) {
-    --year-summary-h: 4.25rem;
-    --sticky-bars-h: calc(var(--topbar-h) + var(--tabstrip-h) + var(--year-summary-h) + 0.5rem);
+@media (max-width: 640px) {
+  html {
+    --topbar-h: 5.25rem;
+    --tabstrip-h: 0rem;
   }
-  .year-summary-sticky {
-    min-height: var(--year-summary-h);
+  html:has(.save-status.is-long) {
+    --topbar-h: 7.75rem;
   }
+}
+/* Above the month cards the year totals are a third sticky bar. shell.js marks the page while it
+   shows cards, for what stands outside the app. */
+html.shows-cards:has(.year-summary-sticky) {
+  --year-summary-h: 4.25rem;
+  --sticky-bars-h: calc(var(--topbar-h) + var(--tabstrip-h) + var(--year-summary-h) + 0.5rem);
+}
+.year-summary-sticky {
+  min-height: 4.25rem;
 }
 .form-file-action {
   margin: 0.9rem 0 0;
@@ -3522,8 +3699,8 @@ html {
    ============================================================ */
 
 /* Sticky at the foot of the page: it keeps its own place at the end of the
-   document, so the page scrolls every control clear of it. At phone
-   portrait the action bar owns the foot of the screen, so the banner sits
+   document, so the page scrolls every control clear of it. Beside the month
+   cards the action bar owns the foot of the screen, so the banner sits
    in the flow under the footer. The toast, the donation card and the
    account panel stack above it, so it never covers their controls. */
 #consent-banner {
@@ -3568,11 +3745,9 @@ html {
   background: var(--paper-raised);
   color: var(--rule);
 }
-@media (max-width: 899px) and (orientation: portrait) {
-  #consent-banner {
-    position: static;
-    box-shadow: none;
-  }
+html.shows-cards #consent-banner {
+  position: static;
+  box-shadow: none;
 }
 
 /* ============================== The VAT quick entry ============================== */
@@ -3674,7 +3849,7 @@ html {
   gap: 1.25rem;
   align-items: start;
 }
-@media (min-width: 900px) {
+@container app (min-width: 900px) {
   .summary-columns {
     grid-template-columns: minmax(0, 1fr) 22rem;
   }
@@ -3801,7 +3976,7 @@ html {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-@media (max-width: 560px) {
+@container app (max-width: 560px) {
   .summary-split-table thead {
     display: none;
   }
@@ -4125,6 +4300,35 @@ html {
   flex-wrap: wrap;
   gap: 0.5rem;
 }
+.form-file-action:empty,
+.view-filing:not(:has(.form-file-action > *)) {
+  display: none;
+}
+.form-file-action p {
+  margin: 0;
+}
+.form-file-action p a {
+  color: var(--rule-dark);
+}
+/* A view that shows a return has its File button under its heading and after its last card. */
+.view-filing {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  margin: 0 0 1rem;
+}
+:not(h2) + .view-filing {
+  margin-top: 1rem;
+}
+.view-filing .form-file-action {
+  margin: 0;
+}
+.view-filing + .view-sheets {
+  margin-top: 0;
+}
+.view-filing .form-file-action:has(> p) ~ .form-file-action:has(> p) {
+  display: none;
+}
 
 /* A figure that opens its lines, and the panel it opens. */
 .figure-btn,
@@ -4226,7 +4430,7 @@ table .lines-panel-row.lines-panel-row > td:first-child {
 .form-amount-box .figure-btn {
   min-height: 0;
 }
-@media (max-width: 479px) {
+@container app (max-width: 479px) {
   table .lines-panel-row.lines-panel-row > td:first-child {
     padding-left: 0;
   }

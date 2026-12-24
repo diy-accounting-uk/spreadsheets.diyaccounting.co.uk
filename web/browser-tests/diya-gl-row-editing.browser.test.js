@@ -501,7 +501,7 @@ test.describe("DIYA-GL page — the add row", () => {
     await expect(addBox(page, "date", "payroll")).toBeFocused();
   });
 
-  // A phone on its side keeps the grid, which is wider than its screen.
+  // A phone on its side has the width of the table, and little height.
   test("on a phone on its side a wrong figure's whole message and its box's focus ring are in view, on the add row and on a saved line", async ({
     page,
   }) => {
@@ -524,7 +524,7 @@ test.describe("DIYA-GL page — the add row", () => {
       ["payroll", "incomeTax"],
     ]) {
       await openEntries(page, "ltd", "ltd-scenario-full", journal);
-      await page.setViewportSize({ width: 667, height: 375 });
+      await page.setViewportSize({ width: 844, height: 390 });
       const box = addBox(page, name, journal);
       if (journal === "payroll") {
         await addBox(page, "employee", journal).fill("Alice Johnson");
@@ -535,7 +535,7 @@ test.describe("DIYA-GL page — the add row", () => {
       await wholeInTable(box, journal);
     }
     await openEntries(page, "ltd", "ltd-scenario-full", "bank");
-    await page.setViewportSize({ width: 667, height: 375 });
+    await page.setViewportSize({ width: 844, height: 390 });
     const saved = page.locator('.entries-table[data-journal="bank"] [data-amount-entry]').first();
     await saved.fill("12.345");
     await saved.press("Enter");

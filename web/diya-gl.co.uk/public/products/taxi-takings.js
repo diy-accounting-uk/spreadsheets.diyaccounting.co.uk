@@ -709,7 +709,7 @@
     return '<div class="fare-draft"' + draftAttrs(draft, helpers) + ">" + draftFields(draft, helpers) + "</div>";
   }
 
-  // ============================== mobile portrait cards ==============================
+  // ============================== the cards of a narrow app ==============================
 
   function figurePair(label, value) {
     return '<span class="figure-label">' + label + '</span><span class="figure-value">' + value + "</span>";
@@ -897,7 +897,7 @@
       renderSummary(month, helpers) +
       renderOffGrid(takings.offGrid, helpers) +
       "</div>" +
-      (helpers.isMobilePortrait() ? renderWeekCards(month, levels, bag, helpers) : renderWeekStrip(month, levels, bag, helpers))
+      (helpers.showsCards() ? renderWeekCards(month, levels, bag, helpers) : renderWeekStrip(month, levels, bag, helpers))
     );
   }
 

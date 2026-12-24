@@ -894,6 +894,7 @@
     page: "bst.html",
     stylesheet: "bst.css",
     multiFile: false,
+    submitActivities: ["itsa-quarterly", "itsa-annual"],
     views: [
       { id: "year", label: "Months and entries", sheets: "SalesApr–Mar, PurchasesApr–Mar", shared: "year" },
       { id: "profit-loss", label: "P&L", sheets: plSheetOf, render: renderProfitLoss },
@@ -904,6 +905,7 @@
         id: "income-tax",
         label: "Income Tax",
         sheets: "Income Tax",
+        files: ["itsa-quarterly", "itsa-annual"],
         render: function (snap, state, helpers) {
           return "<h2>Income Tax</h2>" + renderIncomeTaxForm(snap, state, helpers) + renderProfitBridge(snap, state, helpers);
         },

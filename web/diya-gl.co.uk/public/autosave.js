@@ -32,15 +32,18 @@
   var VERSION_1_KEY = "current";
   var CHANNEL_NAME = "diya-gl-books";
   var OPEN_TIMEOUT_MS = 2000;
-  // What is known of a book beside its record, by book id:
+  // What is known of a book beside its record, by book id. A note holds no figure and no line.
   //   named      a link on DIY Accounting Submit, such as a receipt's, names the book by this id
   //   inAccount  the fingerprint of the content the person's account last took or gave
+  //   accountVersion, accountSavedAt  the account's version with that content, and its time
+  //   download   the last file made of the book here: { fingerprint, format, at }
   var NOTES_KEY = "diya-gl.bookNotes";
 
   var dbPromise = null;
   var tabId = newBookId();
   // The book whose record moves to a new id before the next save under its own.
   var keptAsideId = null;
+  var afterKeptAside = null;
   var channel = null;
   try {
     channel = typeof global.BroadcastChannel === "function" ? new global.BroadcastChannel(CHANNEL_NAME) : null;
@@ -48,9 +51,18 @@
     channel = null;
   }
 
+  // A version 4 UUID, which is the one form of id that the account takes. An older browser has no randomUUID.
   function newBookId() {
-    if (global.crypto && typeof global.crypto.randomUUID === "function") return global.crypto.randomUUID();
-    return "book-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+    if (typeof global.crypto.randomUUID === "function") return global.crypto.randomUUID();
+    var bytes = global.crypto.getRandomValues(new Uint8Array(16));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    var hex = Array.prototype.map
+      .call(bytes, function (byte) {
+        return (byte + 0x100).toString(16).slice(1);
+      })
+      .join("");
+    return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join("-");
   }
 
   // Moves the version 1 record into the books store inside the upgrade's own
@@ -149,14 +161,17 @@
    */
   function saveBook(record) {
     var keepsAside = keptAsideId === record.bookId;
-    if (keepsAside) keptAsideId = null;
+    var whenAside = keepsAside ? afterKeptAside : null;
+    if (keepsAside) replaceKeptCopy(record.bookId);
+    var asideId = null;
     return withStore(
       "readwrite",
       function (store, tx, resolve) {
         if (keepsAside) {
           var read = store.get(record.bookId);
           read.onsuccess = function () {
-            if (read.result) store.put(Object.assign({}, read.result, { bookId: newBookId() }));
+            if (read.result) asideId = newBookId();
+            if (asideId) store.put(Object.assign({}, read.result, { bookId: asideId }));
             store.put(record);
           };
         } else {
@@ -164,6 +179,8 @@
         }
         tx.oncomplete = function () {
           if (channel) channel.postMessage({ bookId: record.bookId, savedAt: record.savedAt, tabId: tabId });
+          if (asideId) copyNote(record.bookId, asideId);
+          if (whenAside) whenAside();
           resolve(true);
         };
         tx.onerror = function () {
@@ -204,17 +221,20 @@
   }
 
   // What the start page lists for a record: the business's name, the product,
-  // the year end and the time it was saved.
+  // the year end, the time it was saved, and what is noted of its other copies.
   function summaryOf(record) {
     var entity = (record.book && record.book.entityInformation) || {};
     var info = (record.book && record.book.documentInfo) || {};
     var source = record.source || {};
+    var noted = noteOf(record.bookId);
     return {
       bookId: record.bookId,
       name: entity.organizationIdentifier || source.label || "Untitled book",
       product: source.product || "",
       yearEnd: isoDay(info.periodCoveredEnd),
       savedAt: record.savedAt || "",
+      account: noted.account,
+      download: noted.download,
     };
   }
 
@@ -265,6 +285,55 @@
   }
 
   /**
+   * The book kept under one id goes on under another, with its note: the id that the account knows
+   * it by. A different book kept under that id moves to a new one with the note it had, so nothing
+   * is lost. Resolves whether the book moved -- never rejects.
+   * @param {string} fromId
+   * @param {string} toId
+   */
+  function moveBook(fromId, toId) {
+    var asideId = null;
+    return withStore(
+      "readwrite",
+      function (store, tx, resolve) {
+        var isMoved = false;
+        var read = store.get(fromId);
+        read.onsuccess = function () {
+          var moving = read.result;
+          if (!moving) return;
+          var there = store.get(toId);
+          there.onsuccess = function () {
+            var held = there.result;
+            if (held && contentOf(held) !== contentOf(moving)) {
+              asideId = newBookId();
+              store.put(Object.assign({}, held, { bookId: asideId }));
+            }
+            store.put(Object.assign({}, moving, { bookId: toId }));
+            store.delete(fromId);
+            isMoved = true;
+          };
+        };
+        tx.oncomplete = function () {
+          if (asideId) copyNote(toId, asideId);
+          if (isMoved) {
+            copyNote(fromId, toId);
+            forgetNote(fromId);
+            if (channel) {
+              channel.postMessage({ bookId: fromId, deleted: true, tabId: tabId });
+              channel.postMessage({ bookId: toId, savedAt: read.result.savedAt, tabId: tabId });
+            }
+          }
+          resolve(isMoved);
+        };
+        tx.onerror = tx.onabort = function () {
+          resolve(false);
+        };
+      },
+      false,
+    );
+  }
+
+  /**
    * Save a book where one is kept: a book new to this store takes the place of the one other book
    * in it. A book already kept replaces nothing, and neither does a new one beside several, which
    * a browser holds from the time when each was kept. Resolves { saved, replaced }, replaced being
@@ -293,13 +362,17 @@
    * then moves the kept record to a new id, so both stay in this browser. replaceKeptCopy() takes
    * this back, once the page shows the kept copy itself.
    * @param {string} bookId
+   * @param {function(): void} [whenAside] - called once the kept record has moved
    */
-  function keepCopyAside(bookId) {
+  function keepCopyAside(bookId, whenAside) {
     keptAsideId = bookId;
+    afterKeptAside = whenAside || null;
   }
 
   function replaceKeptCopy(bookId) {
-    if (keptAsideId === bookId) keptAsideId = null;
+    if (keptAsideId !== bookId) return;
+    keptAsideId = null;
+    afterKeptAside = null;
   }
 
   function readNotes() {
@@ -313,11 +386,50 @@
   function note(bookId, fact) {
     var notes = readNotes();
     notes[bookId] = Object.assign({}, notes[bookId], fact);
+    writeNotes(notes);
+  }
+
+  // A copy of a book has its note under the copy's own id. A link names the book, not the copy.
+  function copyNote(fromId, toId) {
+    var notes = readNotes();
+    var copied = Object.assign({}, notes[fromId]);
+    delete copied.named;
+    if (notes[toId] && notes[toId].named) copied.named = true;
+    if (Object.keys(copied).length === 0) delete notes[toId];
+    else notes[toId] = copied;
+    writeNotes(notes);
+  }
+
+  function forgetNote(bookId) {
+    var notes = readNotes();
+    delete notes[bookId];
+    writeNotes(notes);
+  }
+
+  function writeNotes(notes) {
     try {
       global.localStorage.setItem(NOTES_KEY, JSON.stringify(notes));
     } catch (e) {
       /* storage blocked: the page asks where it would have known */
     }
+  }
+
+  /**
+   * What this browser noted of a book's other copies. A part is null when it is not known: a book
+   * saved before a part was noted, one saved in another browser, or a store that is blocked. Null
+   * never says that the account has no copy, or that no file was made.
+   * @param {string} bookId
+   * @returns {{account: {fingerprint: string, version: number|null, savedAt: string|null}|null,
+   *   download: {fingerprint: string, format: string, at: string}|null}}
+   */
+  function noteOf(bookId) {
+    var held = readNotes()[bookId] || {};
+    return {
+      account: held.inAccount
+        ? { fingerprint: held.inAccount, version: held.accountVersion || null, savedAt: held.accountSavedAt || null }
+        : null,
+      download: held.download || null,
+    };
   }
 
   function noteNamedOnSubmit(bookId) {
@@ -377,11 +489,32 @@
    * The person's account holds this content of the book now.
    * @param {string} bookId
    * @param {{book: object, lines: object[]}} copy
+   * @param {{version: number, savedAt: string}} [version] - the account's version with this content
    */
-  function noteInAccount(bookId, copy) {
+  function noteInAccount(bookId, copy, version) {
+    var known = version || {};
     return fingerprintOf(copy).then(function (fingerprint) {
-      note(bookId, { inAccount: fingerprint });
+      note(bookId, { inAccount: fingerprint, accountVersion: known.version || null, accountSavedAt: known.savedAt || null });
     });
+  }
+
+  /**
+   * A file of this content was made here. The note is of the last one. Never rejects: the file is
+   * made whether or not it can be noted.
+   * @param {string} bookId
+   * @param {{book: object, lines: object[]}} copy
+   * @param {string} format - "diya-gl-zip", "json" or "package"
+   */
+  function noteDownload(bookId, copy, format) {
+    var at = new Date().toISOString();
+    return Promise.resolve(copy)
+      .then(fingerprintOf)
+      .then(function (fingerprint) {
+        note(bookId, { download: { fingerprint: fingerprint, format: format, at: at } });
+      })
+      .catch(function (error) {
+        console.warn("The download could not be noted:", error);
+      });
   }
 
   /**
@@ -418,12 +551,16 @@
     loadBook: loadBook,
     listBooks: listBooks,
     deleteBook: deleteBook,
+    moveBook: moveBook,
     saveAsOnlyBook: saveAsOnlyBook,
     keepCopyAside: keepCopyAside,
     replaceKeptCopy: replaceKeptCopy,
     noteNamedOnSubmit: noteNamedOnSubmit,
     isNamedOnSubmit: isNamedOnSubmit,
     noteInAccount: noteInAccount,
+    noteDownload: noteDownload,
+    noteOf: noteOf,
+    fingerprintOf: fingerprintOf,
     hasUnsavedChanges: hasUnsavedChanges,
     onOtherTabChange: onOtherTabChange,
   };

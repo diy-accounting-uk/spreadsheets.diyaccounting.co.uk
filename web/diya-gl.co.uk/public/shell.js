@@ -138,8 +138,8 @@
         heading: "File from this book",
         figures:
           "The figures are worked out in this browser. They go to the form inside it, with your entries when they fit, and nothing is sent to a server until you send the return.",
-        open: "Open the form",
-        openChecked: "Open the form with these figures",
+        open: "Open the form in a new tab",
+        openChecked: "Open the form with these figures in a new tab",
         check: " Check the figures, then open the form.",
         opening: "Opening your VAT return…",
         needs: "To file, you need ",
@@ -148,8 +148,8 @@
         heading: "Send to Submit",
         figures:
           "The figures are worked out in this browser. They go to Submit's form inside it, with your entries when they fit, and nothing is sent to a server until you send the return.",
-        open: "Open Submit",
-        openChecked: "Open Submit with these figures",
+        open: "Open Submit in a new tab",
+        openChecked: "Open Submit with these figures in a new tab",
         check: " Check the figures, then open Submit.",
         opening: "Opening your VAT return on Submit…",
         needs: "To file, you sign in to Submit and need ",
@@ -159,7 +159,7 @@
   var els = {};
 
   document.addEventListener("DOMContentLoaded", init);
-  document.addEventListener("click", onFileVatReturnClick);
+  document.addEventListener("click", onFilingClick);
 
   // ============================== boot and mount ==============================
 
@@ -1040,6 +1040,7 @@
     renderUndoControls();
     renderFileMenu();
     renderSaveStatus();
+    window.DiyaGlFrame.showFormWidth(els.viewRoot, null);
     state.summaryEntry.render(els.viewRoot);
   }
 
@@ -1524,6 +1525,7 @@
     renderFileMenu();
     renderSaveStatus();
     renderHelpLinks();
+    window.DiyaGlFrame.showFormWidth(els.viewRoot, state.loaded ? (viewById(state.view) || viewById("year")).id : null);
     if (!state.loaded) {
       els.viewRoot.innerHTML = renderEmptyState();
       bindEmptyState();
@@ -1545,6 +1547,7 @@
     bindReturnBand();
     bindWorkbookNote();
     applyDriftMarks(els.viewRoot);
+    if (window.DiyaGlSubmitHandoff) mountFilingSlots(view);
     window.DiyaGlFigureLines.enhance(els.viewRoot, view.id, SNAPSHOT, helpers);
     focusScrollingCards(els.viewRoot);
     bindViewInteractions(view);
@@ -1567,8 +1570,12 @@
   function focusScrollingCards(root) {
     var hintShown = !!root.querySelector(".scroll-hint") || scrollHintSeen();
     root.querySelectorAll(SCROLLING_BOXES).forEach(function (card) {
-      if (card.scrollWidth <= card.clientWidth + 1) return;
+      if (card.scrollWidth <= card.clientWidth + 1) {
+        if (card.hasAttribute("data-scroll-region")) leaveTabOrder(card);
+        return;
+      }
       if (!card.hasAttribute("role")) {
+        card.setAttribute("data-scroll-region", "");
         var heading = card.querySelector("h3") || (card.closest(".panel-card") || card).querySelector("h3");
         card.setAttribute("tabindex", "0");
         card.setAttribute("role", "region");
@@ -1587,6 +1594,16 @@
         card.insertBefore(hint, card.firstChild);
       }
     });
+  }
+
+  // A card that got the width its table needs is a plain card again.
+  function leaveTabOrder(card) {
+    ["data-scroll-region", "tabindex", "role", "aria-label"].forEach(function (name) {
+      card.removeAttribute(name);
+    });
+    card.classList.remove("more-right");
+    var hint = card.querySelector(".scroll-hint");
+    if (hint) hint.remove();
   }
 
   function updateCardEdge(card) {
@@ -1755,6 +1772,7 @@
       window.DiyaGlStatementAndJournal.offered(active).forEach(function (one) {
         if (one.id === "statement") items.push(one);
       });
+      if (accountCopies()) items.push({ id: "account", label: "Save to my account" });
       items.push({ id: "download", label: "Download a copy" });
     }
     items.push({ id: "offline", label: "Use it offline" });
@@ -1774,6 +1792,10 @@
   function runFileAction(action) {
     if (action === "statement") {
       openEntryWindow(action);
+      return;
+    }
+    if (action === "account") {
+      window.DiyaGlCloud.act("save");
       return;
     }
     if (action === "new") {
@@ -1796,6 +1818,11 @@
     target.scrollIntoView({ block: "center" });
   }
 
+  // Whether the page has the person's account beside it, which is under Submit alone.
+  function accountCopies() {
+    return !!window.DiyaGlCloud && window.DiyaGlCloud.isEnabled();
+  }
+
   function saveStatusNow() {
     return window.DiyaGlFrame.saveStatus(
       {
@@ -1804,10 +1831,14 @@
         saveFailed: state.autosaveFailed,
         example: state.loaded && isUnsavedExample(),
         unsavedEntry: !!state.summaryEntry && !state.loaded,
+        account: accountCopies() && state.loaded ? window.DiyaGlCloud.accountStatus() : null,
       },
       new Date(),
     );
   }
+
+  // More characters than this take a row of their own in a phone's header.
+  var LONG_STATUS = 34;
 
   // The save status wherever the page shows it: the header, which is the one a screen reader is
   // told of, the quick entry's own line, and Filing and downloads.
@@ -1816,15 +1847,45 @@
     if (kept) kept.innerHTML = bookKeptHtml();
     if (!state.loaded && !state.summaryEntry) {
       els.saveStatus.replaceChildren();
+      els.saveStatus.removeAttribute("data-shown");
+      els.saveStatus.classList.remove("is-long");
       return;
     }
     var status = saveStatusNow();
     var html = window.DiyaGlFrame.saveStatusHtml(status);
     var line = document.getElementById("summary-save-line");
     if (line) line.innerHTML = html;
+    if (status.offersDownload) html = '<button type="button" class="save-status-btn">' + html + "</button>";
+    if (status.action) {
+      html +=
+        ' <button type="button" class="save-status-btn save-status-action" data-account-action="' +
+        status.action.id +
+        '">' +
+        esc(status.action.label) +
+        "</button>";
+    }
     // Written only when it changes, so a screen reader hears each status once.
-    if (els.saveStatus.textContent === status.text) return;
-    els.saveStatus.innerHTML = status.offersDownload ? '<button type="button" class="save-status-btn">' + html + "</button>" : html;
+    if (els.saveStatus.getAttribute("data-shown") === html) return;
+    var hadFocus = els.saveStatus.contains(document.activeElement);
+    els.saveStatus.setAttribute("data-shown", html);
+    els.saveStatus.classList.toggle("is-long", !!status.action || status.text.length > LONG_STATUS);
+    els.saveStatus.innerHTML = html;
+    // A press on the status's button takes the button away while the work runs. The focus waits on
+    // the status, and goes to the button that the outcome brings.
+    if (hadFocus) {
+      els.saveStatus.setAttribute("tabindex", "-1");
+      (els.saveStatus.querySelector("button") || els.saveStatus).focus();
+    }
+  }
+
+  // The section of Filing and downloads that says what an account needs, and lists its books.
+  function showAccount() {
+    state.view = "book";
+    render();
+    var heading = document.getElementById("start-kept-heading");
+    heading.setAttribute("tabindex", "-1");
+    heading.focus({ preventScroll: true });
+    heading.scrollIntoView({ block: "center" });
   }
 
   function goToDownloads() {
@@ -1887,7 +1948,7 @@
     yearState().entriesOpen = true;
     render();
     scrollViewToTop();
-    var month = isMobilePortrait()
+    var month = showsCards()
       ? els.viewRoot.querySelector('[data-month-card="' + key + '"] > .month-card-head')
       : els.viewRoot.querySelector('.year-row[data-month="' + key + '"]');
     if (month) month.focus();
@@ -2229,6 +2290,7 @@
     var words = keptInBrowserHtml();
     if (isUnsavedExample()) words = "Once you change this example, this browser keeps your copy.";
     else if (status.notSaved) words = "This browser did not keep the book. Download it before you close this page.";
+    else if (status.inAccount) words = "<strong>In your account:</strong> kept until you delete it, and this browser has a copy.";
     return '<p id="book-autosaved-at">' + window.DiyaGlFrame.saveStatusHtml(status) + "</p><p>" + words + "</p>";
   }
 
@@ -3151,6 +3213,7 @@
     // A deep link never writes the autosave record -- whatever a reader had
     // saved before following the link stays exactly as it was.
     if (!opts.skipAutosave) autosaveCurrentBook();
+    if (accountCopies()) window.DiyaGlCloud.bookChanged();
   }
 
   // The edit trail is reset before the snapshot lands, because the autosave
@@ -3174,6 +3237,7 @@
     // Only the book data.js builds from a spreadsheet's cells arrives with no source.
     state.fromWorkbook = !snapshot.source;
     applySnapshot(snapshot, opts);
+    if (accountCopies()) window.DiyaGlCloud.bookOpened();
     state.loaded = true;
     state.view = "year";
     state.openMonth = snapshot.months[0].key;
@@ -3217,7 +3281,8 @@
   }
 
   // The open book goes on under another id: in this browser, in the address, and in every link and
-  // filing made from here on. What this browser kept under the old id stays there.
+  // filing made from here on. What this browser kept under the old id stays there, unless cloud.js
+  // moved it first.
   function continueAsBook(bookId) {
     state.bookId = bookId;
     autosaveCurrentBook();
@@ -3751,11 +3816,11 @@
           "</td>" +
           cells +
           "</tr>";
-        // Mobile portrait shows the month cards instead of this table and
+        // A narrow app shows the month cards instead of this table and
         // opens the detail inside the card, so only one copy of the
         // entries grid is ever in the document.
         var detailRow =
-          isOpen && !isMobilePortrait()
+          isOpen && !showsCards()
             ? '<tr class="month-detail-row"><td colspan="' + (cats.length + 1) + '">' + renderMonthDetail(m.key) + "</td></tr>"
             : "";
         return mainRow + detailRow;
@@ -4092,7 +4157,7 @@
   // journals a switch above the grid shows one journal at a time.
   function renderEntriesTables(entries, monthKey) {
     var journals = gridJournals();
-    var onPhone = isMobilePortrait();
+    var onPhone = showsCards();
     // A phone's own list: a line is its date, its name and its amount, and a press opens the rest.
     function lineList(journal) {
       return (
@@ -4117,17 +4182,17 @@
       return (
         '<table class="entries-table' +
         (entryColumns(journal.id).length > 6 ? " is-wide" : "") +
-        '" data-journal="' +
+        '" role="table" data-journal="' +
         esc(journal.id) +
         '"><caption>' +
         esc(journal.label) +
-        "</caption><thead><tr>" +
+        '</caption><thead role="rowgroup"><tr role="row">' +
         entryColumns(journal.id)
           .map(function (column) {
             return entryHeadCell(journal.id, column);
           })
           .join("") +
-        '<th class="entry-col-actions"><span class="sr-only">Add or remove</span></th></tr></thead><tbody>' +
+        '<th class="entry-col-actions" role="columnheader" data-col="actions"><span class="sr-only">Add or remove</span></th></tr></thead><tbody role="rowgroup">' +
         sortedEntries(entries[journal.id], journal.id)
           .map(function (r) {
             return entryRow(r, journal.id);
@@ -4202,13 +4267,14 @@
 
   function entryHeadCell(journal, column) {
     var className = "entry-col-" + column.id + (column.figure ? " entry-figure-head" : "");
-    if (!SORTS[column.id]) return '<th class="' + className + '">' + esc(column.head) + "</th>";
+    var place = '" role="columnheader" data-col="' + column.id + '"';
+    if (!SORTS[column.id]) return '<th class="' + className + place + ">" + esc(column.head) + "</th>";
     var sort = sortOf(journal);
     var order = sort.column !== column.id ? "" : ' aria-sort="' + (sort.descending ? "descending" : "ascending") + '"';
     return (
       '<th class="' +
       className +
-      '"' +
+      place +
       order +
       '><button type="button" class="entry-sort" data-sort-lines="' +
       column.id +
@@ -4348,7 +4414,7 @@
     year.search = "";
     year.sheet = null;
     if (isInGrid) year.journal = journalId;
-    if (isInGrid && isMobilePortrait()) {
+    if (isInGrid && showsCards()) {
       year.sheet = { monthKey: monthKey, journal: journalId, key: key };
       state.focusAfterSheet = ".line-sheet";
     }
@@ -4367,7 +4433,7 @@
       Array.prototype.forEach.call(found.querySelectorAll("[data-found-line]"), function (press) {
         press.addEventListener("click", function () {
           var journal = press.getAttribute("data-found-journal");
-          var field = isMobilePortrait() ? null : "name";
+          var field = showsCards() ? null : "name";
           // A fare stands on its own card, which has no name box.
           if (journalById(journal).entriesGrid === false) field = "amount";
           openLine(press.getAttribute("data-found-month"), journal, press.getAttribute("data-found-line"), field);
@@ -4569,7 +4635,7 @@
   // empty one. The sheet holds the boxes that the grid holds on a wide screen, one to a row.
   function renderLineSheet(view) {
     var year = yearState();
-    var entries = view.id === "year" && isMobilePortrait() && year.entriesOpen && state.openMonth && SNAPSHOT.entries[state.openMonth];
+    var entries = view.id === "year" && showsCards() && year.entriesOpen && state.openMonth && SNAPSHOT.entries[state.openMonth];
     if (!entries) {
       year.sheet = null;
       return "";
@@ -4930,7 +4996,7 @@
   function entryRow(r, journal) {
     var isPair = r.reverses || r.reversedBy;
     return (
-      '<tr class="entry-row' +
+      '<tr role="row" class="entry-row' +
       (r.posted ? "" : " is-unposted") +
       (isPair ? " is-reversal-pair" : "") +
       '" data-entry="' +
@@ -4938,13 +5004,18 @@
       '">' +
       entryColumns(journal)
         .map(function (column) {
-          return entryCell(r, journal, column);
+          return inColumn(entryCell(r, journal, column), column.id);
         })
         .join("") +
-      entryActionsCell(r) +
+      inColumn(entryActionsCell(r), "actions") +
       "</tr>" +
       (isOpenToEdits(r) && isPayrollJournal(journal) ? payslipChangeRow(r, entryColumns(journal).length + 1) : "")
     );
+  }
+
+  // A cell of the entries table with its role and its column, which the narrow layout places it by.
+  function inColumn(cell, columnId) {
+    return cell.replace("<td", '<td role="cell" data-col="' + columnId + '"');
   }
 
   // A line takes a change where it stands unless it shares its number with another, a reversal
@@ -5337,9 +5408,9 @@
         .join("") +
       "</select></label>";
     return (
-      '<tr class="entry-payslip-row" data-payslip-entry="' +
+      '<tr role="row" class="entry-payslip-row" data-payslip-entry="' +
       esc(r.entryNumber) +
-      '"><td colspan="' +
+      '"><td role="cell" colspan="' +
       columnCount +
       '"><details class="entry-add-payrun entry-payslip"><summary>Change payslip ' +
       esc(r.entryNumber) +
@@ -5447,7 +5518,7 @@
         });
       });
       return (
-        '<tr><td colspan="' +
+        '<tr role="row"><td role="cell" colspan="' +
         (stacked ? 2 : columns.length + 1) +
         '"><details class="entry-add-payrun"' +
         (anyDrafted ? " open" : "") +
@@ -5497,15 +5568,14 @@
       esc(journal) +
       '" data-add-month="' +
       esc(monthKey) +
-      '"><tr>' +
+      '" role="rowgroup"><tr role="row">' +
       columns
         .map(function (column) {
-          return "<td" + (column.figure ? ' class="entry-amount"' : "") + ">" + box(column) + "</td>";
+          return inColumn("<td" + (column.figure ? ' class="entry-amount"' : "") + ">" + box(column) + "</td>", column.id);
         })
         .join("") +
-      '<td class="entry-actions">' +
-      addButton +
-      "</td></tr>" +
+      inColumn('<td class="entry-actions">' + addButton + "</td>", "actions") +
+      "</tr>" +
       payRunRow() +
       "</tfoot>"
     );
@@ -5524,7 +5594,7 @@
   // month's summary and its entries -- the same grid, the same commit
   // route, no navigation away from the list.
   function renderMonthCards() {
-    var portrait = isMobilePortrait();
+    var portrait = showsCards();
     var card = active.yearTable.card;
     var basis = bookIsVatRegistered() ? '<span class="col-basis">, net</span>' : "";
     return (
@@ -5607,8 +5677,21 @@
     );
   }
 
-  function isMobilePortrait() {
-    return window.matchMedia("(max-width: 899px) and (orientation: portrait)").matches;
+  // Whether the year is month cards and not one table. The width is the app's own, which under
+  // Submit is less than the window's, and diya-gl.css draws the line at the same place. The app
+  // has no width while Submit's signed-out panel stands in its place.
+  var CARDS_UNDER = 720;
+
+  function showsCards() {
+    var width = els.app.getBoundingClientRect().width || document.documentElement.clientWidth;
+    return width < CARDS_UNDER;
+  }
+
+  // What stands outside the app has no width of the app to read, so the page carries a mark.
+  function markCards() {
+    var asCards = showsCards();
+    document.documentElement.classList.toggle("shows-cards", asCards);
+    return asCards;
   }
 
   function bindYearView() {
@@ -6533,29 +6616,10 @@
       );
     },
     flatRateRefusal: flatRateRefusal,
-    // The "File this VAT return" action under a VAT quarter. Without a handoff it is a plain
-    // tagged link to Submit's VAT return page; the click handler in init opens the filing
-    // dialog with the quarter's period end when the book can file VAT.
-    fileVatReturn: function (periodEnd) {
-      if (isSample()) return '<p class="form-file-action">' + SAMPLE_NOT_FILED + "</p>";
-      var config = window.DIYA_GL_CLOUD_CONFIG || {};
-      var href = window.DiyaGlSubmitHandoff
-        ? window.DiyaGlSubmitHandoff.submitUrl(config.submitOrigin || "https://submit.diyaccounting.co.uk", "vat", "", {
-            medium: "book-vat",
-            campaign: active ? active.id : "book",
-          })
-        : "https://submit.diyaccounting.co.uk/hmrc/vat/submitVat.html";
-      return (
-        '<p class="form-file-action"><a class="btn btn-primary" href="' +
-        esc(href) +
-        '" data-submit-vat-period-end="' +
-        esc(periodEnd) +
-        '" target="_blank" rel="noopener">File this VAT return</a>' +
-        (canRecordFilings()
-          ? ' <button type="button" class="btn" data-mark-filed-period-end="' + esc(periodEnd) + '">Mark as filed</button>'
-          : "") +
-        "</p>"
-      );
+    // The "File this VAT return" action at the top and the bottom of a VAT quarter, or nothing for
+    // a quarter with no end date.
+    fileVatReturn: function (periodEnd, place) {
+      return periodEnd ? filingSlot("vat", place, periodEnd) : "";
     },
     section: function (heading, rowsHtml) {
       return '<div class="form-section"><h3>' + esc(heading) + "</h3>" + rowsHtml + "</div>";
@@ -7268,7 +7332,9 @@
     els.redoBtn.addEventListener("click", redoLastUndo);
     window.DiyaGlFrame.bindMenu(els.fileMenuBtn, els.fileMenu);
     els.saveStatus.addEventListener("click", function (e) {
-      if (e.target.closest(".save-status-btn")) goToDownloads();
+      var action = e.target.closest("[data-account-action]");
+      if (action) window.DiyaGlCloud.act(action.getAttribute("data-account-action"));
+      else if (e.target.closest(".save-status-btn")) goToDownloads();
     });
     els.fileMenu.addEventListener("click", function (e) {
       var item = e.target.closest("[data-file-action]");
@@ -7292,28 +7358,30 @@
       else undoLastEdit();
     });
 
-    // Only an open book's views have a phone-portrait layout, so a resize redraws the page only
-    // when a book is open and the resize crosses that line. A redraw empties a form being filled
-    // in, and a phone's on-screen keyboard resizes the window as it opens.
-    var drawnPortrait = isMobilePortrait();
-    window.addEventListener("resize", function () {
-      var portrait = isMobilePortrait();
-      if (portrait === drawnPortrait) return;
-      drawnPortrait = portrait;
+    // Only an open book's views have a layout of cards, so a new width redraws the page only when a
+    // book is open and the width crosses that line. A redraw empties a form being filled in, and a
+    // phone's on-screen keyboard resizes the window as it opens.
+    var drawnAsCards = markCards();
+    new ResizeObserver(function () {
+      var asCards = markCards();
+      if (asCards === drawnAsCards) return;
+      drawnAsCards = asCards;
       if (state.loaded) render();
-    });
+    }).observe(els.app);
 
     // A form view draws its cards after its layout arrives, so a card can
     // start to scroll after render() has returned.
     var cardCheckPending = false;
-    new MutationObserver(function () {
+    function checkCards() {
       if (cardCheckPending || !state.loaded) return;
       cardCheckPending = true;
       window.requestAnimationFrame(function () {
         cardCheckPending = false;
         focusScrollingCards(els.viewRoot);
       });
-    }).observe(els.viewRoot, { childList: true, subtree: true });
+    }
+    new MutationObserver(checkCards).observe(els.viewRoot, { childList: true, subtree: true });
+    new ResizeObserver(checkCards).observe(els.viewRoot);
 
     bindDropZone();
   }
@@ -7392,10 +7460,242 @@
       });
   }
 
-  function renderBookView() {
-    var current = currentBookAndLines();
+  // ============================== the filing buttons ==============================
+  // A view that shows a return has its File button at the top and at the bottom, for each kind of
+  // filing that the view's manifest names in files. Submit's answer (submit-filings.js) says which
+  // it takes, and can come after the view is drawn, so each button stands in a slot of its own that
+  // is drawn again without the view.
+
+  var PREVIEW_ONLY = "DIY Accounting Submit files this kind of return on its preview site only, so there is no button here.";
+
+  // Submit was asked and gave no answer, so the page knows neither that it takes the filing nor that
+  // it does not.
+  function noAnswerHtml() {
+    return (
+      "<p>DIY Accounting Submit did not say whether it takes this filing now, so there is no button here. Reload this page later, or " +
+      '<a href="' +
+      esc(window.DIYA_GL_CLOUD_CONFIG.submitOrigin.replace(/\/$/, "") + "/") +
+      '" target="_blank" rel="noopener">see what Submit files now (opens in a new tab)</a>.</p>'
+    );
+  }
+
+  // A form that works out its own figures opens at the press, with no dialog before it.
+  function newTabWords(kind) {
+    return window.DiyaGlSubmitHandoff.ACTIVITIES[kind].fromBook ? " (opens in a new tab)" : "";
+  }
+
+  function filingSlot(kind, place, periodEnd) {
+    return (
+      '<div class="form-file-action" data-filing-slot="' +
+      esc(kind) +
+      '" data-filing-place="' +
+      place +
+      '"' +
+      (periodEnd ? ' data-filing-period-end="' + esc(periodEnd) + '"' : "") +
+      ">" +
+      filingSlotHtml(kind, place, periodEnd) +
+      "</div>"
+    );
+  }
+
+  // The words that stand in place of a button stand once, at the top.
+  function filingSlotHtml(kind, place, periodEnd) {
     var handoff = window.DiyaGlSubmitHandoff;
-    var kinds = current && handoff ? handoff.activitiesFor(active, current.book) : [];
+    if (!handoff) return "";
+    var isTop = place === "top";
+    if (isSample()) return isTop ? "<p>" + SAMPLE_NOT_FILED + "</p>" : "";
+    var isTaken = window.DiyaGlSubmitFilings.taken().kinds.indexOf(kind) !== -1;
+    if (kind === "vat") return vatFilingHtml(periodEnd, isTaken, !isTop);
+    if (isTaken) {
+      return (
+        '<button type="button" class="btn btn-primary" data-file-kind="' +
+        kind +
+        '">' +
+        esc(handoff.ACTIVITIES[kind].button) +
+        newTabWords(kind) +
+        "</button>"
+      );
+    }
+    var heard = window.DiyaGlSubmitFilings.heardFromSubmit();
+    if (!isTop || heard === "nothing yet") return "";
+    if (heard === "no answer") return noAnswerHtml();
+    return handoff.ACTIVITIES[kind].onPreview ? "<p>" + PREVIEW_ONLY + "</p>" : "";
+  }
+
+  // The link is a plain tagged one to Submit's VAT return page; onFilingClick opens the filing
+  // dialog with the quarter's period end when the book can file VAT.
+  function vatFilingHtml(periodEnd, isTaken, marksFiled) {
+    var config = window.DIYA_GL_CLOUD_CONFIG || {};
+    var href = window.DiyaGlSubmitHandoff.submitUrl(config.submitOrigin || "https://submit.diyaccounting.co.uk", "vat", "", {
+      medium: "book-vat",
+      campaign: active ? active.id : "book",
+    });
+    return (
+      (isTaken
+        ? '<a class="btn btn-primary" href="' +
+          esc(href) +
+          '" data-submit-vat-period-end="' +
+          esc(periodEnd) +
+          '" target="_blank" rel="noopener">File this VAT return</a>'
+        : "") +
+      (marksFiled && canRecordFilings()
+        ? ' <button type="button" class="btn" data-mark-filed-period-end="' + esc(periodEnd) + '">Mark as filed</button>'
+        : "")
+    );
+  }
+
+  // The words for a kind that Submit files on preview only are the same for each such kind, so a
+  // view that names two says them once.
+  function mountFilingSlots(view) {
+    var kinds = view.files || [];
+    if (kinds.length) {
+      var heading = els.viewRoot.querySelector("h2");
+      var top = kinds.map(function (kind) {
+        return filingSlot(kind, "top");
+      });
+      var bottom = kinds.map(function (kind) {
+        return filingSlot(kind, "bottom");
+      });
+      if (heading) heading.insertAdjacentHTML("afterend", '<div class="view-filing">' + top.join("") + "</div>");
+      var sheets = els.viewRoot.querySelector(".view-sheets");
+      var end = '<div class="view-filing">' + bottom.join("") + "</div>";
+      if (sheets) sheets.insertAdjacentHTML("beforebegin", end);
+      else els.viewRoot.insertAdjacentHTML("beforeend", end);
+    }
+    askSubmitWhatItTakes();
+  }
+
+  // Submit can answer while the person is on a control that is drawn again: the focus goes to the
+  // control with the same words. draw answers the element that holds the new controls.
+  function redrawKeepingFocus(element, draw) {
+    var words = element.contains(document.activeElement) ? document.activeElement.textContent : null;
+    var drawn = draw();
+    if (words === null) return;
+    Array.prototype.some.call(drawn.querySelectorAll("a, button"), function (control) {
+      if (control.textContent !== words) return false;
+      control.focus();
+      return true;
+    });
+  }
+
+  // Asked where a view first has a place for the answer. A sample is filed nowhere.
+  function askSubmitWhatItTakes() {
+    if (isSample() || !els.viewRoot.querySelector("[data-filing-slot], .book-view")) return;
+    var before = window.DiyaGlSubmitFilings.heardFromSubmit();
+    window.DiyaGlSubmitFilings.ask().then(function () {
+      if (window.DiyaGlSubmitFilings.heardFromSubmit() === before) return;
+      Array.prototype.forEach.call(els.viewRoot.querySelectorAll("[data-filing-slot]"), function (slot) {
+        redrawKeepingFocus(slot, function () {
+          slot.innerHTML = filingSlotHtml(
+            slot.getAttribute("data-filing-slot"),
+            slot.getAttribute("data-filing-place"),
+            slot.getAttribute("data-filing-period-end"),
+          );
+          return slot;
+        });
+      });
+      var place = document.getElementById("book-submit-place");
+      if (!place) return;
+      redrawKeepingFocus(place, function () {
+        place.outerHTML = renderSubmitSection();
+        bindSubmitSection();
+        return document.getElementById("book-submit-place");
+      });
+    });
+  }
+
+  // Opens Submit's form for a filing that the form works out from the book itself. A book that is
+  // too long for the form's link is found by its id where Submit's pages are: in this browser under
+  // /accounting/. From diya-gl.co.uk it goes there first, to the same view.
+  function fileFromBook(kind, medium) {
+    var handoff = window.DiyaGlSubmitHandoff;
+    var origin = window.DIYA_GL_CLOUD_CONFIG.submitOrigin;
+    var current = currentBookAndLines();
+    return filingEngine()
+      .then(function (loaded) {
+        return withBookFields(
+          handoff.bookHandoff(kind, current.book, SNAPSHOT.period, {
+            sourceFileName: loadedSourceName || (active && active.title ? active.title + " book" : "DIYA-GL book"),
+            packageVersion: loaded.engine.PROVENANCE_DATA.engineVersion,
+          }),
+        );
+      })
+      .then(function (travelling) {
+        var fragment = handoff.encodeFragment(travelling);
+        if (!handoff.carriesBook(fragment) && savesToSubmit()) {
+          showToast("This book is too long for a link to the form. It opens on DIY Accounting Submit, where the same button files it.");
+          return saveToSubmit({ view: viewThatFiles(kind) });
+        }
+        window.open(handoff.submitUrl(origin, kind, fragment, { medium: medium, campaign: active.id }), "_blank", "noopener");
+        return true;
+      })
+      .catch(function (error) {
+        showToast("Could not open the form: " + (error && error.message ? error.message : error));
+      });
+  }
+
+  function viewThatFiles(kind) {
+    var open = viewById(state.view);
+    if (open && (open.files || []).indexOf(kind) !== -1) return open.id;
+    return active.views.filter(function (view) {
+      return (view.files || []).indexOf(kind) !== -1;
+    })[0].id;
+  }
+
+  function startFiling(kind, medium) {
+    if (window.DiyaGlSubmitHandoff.ACTIVITIES[kind].fromBook) fileFromBook(kind, medium);
+    else openSubmitDialog(currentBookAndLines(), { kind: kind, medium: medium });
+  }
+
+  function kindsToFile(book) {
+    var handoff = window.DiyaGlSubmitHandoff;
+    return handoff && book ? handoff.activitiesFor(active, book, window.DiyaGlSubmitFilings.taken().kinds) : [];
+  }
+
+  // The filings of the open book, or an empty place for Submit's answer to fill.
+  function renderSubmitSection() {
+    var kinds = kindsToFile(state.book);
+    var sample = isSample();
+    var section =
+      kinds.length || canRecordFilings()
+        ? '<section class="book-submit" aria-labelledby="book-submit-heading">' +
+          '<h3 id="book-submit-heading">' +
+          FILING_WORDS.heading +
+          "</h3>" +
+          (sample && kinds.length ? "<p>" + SAMPLE_NOT_FILED + "</p>" : "") +
+          (sample ? [] : kinds)
+            .map(function (kind) {
+              return (
+                '<p><button type="button" class="btn" data-submit-kind="' +
+                esc(kind) +
+                '">File with DIY Accounting Submit: ' +
+                esc(window.DiyaGlSubmitHandoff.ACTIVITIES[kind].label) +
+                newTabWords(kind) +
+                "</button></p>"
+              );
+            })
+            .join("") +
+          (canRecordFilings() ? '<p><button type="button" class="btn" id="book-record-filing">Mark as filed</button></p>' : "") +
+          "</section>"
+        : "";
+    return '<div id="book-submit-place">' + section + "</div>";
+  }
+
+  function bindSubmitSection() {
+    Array.prototype.forEach.call(els.viewRoot.querySelectorAll("[data-submit-kind]"), function (button) {
+      button.addEventListener("click", function () {
+        startFiling(button.getAttribute("data-submit-kind"), "book-tab");
+      });
+    });
+    var recordFiling = document.getElementById("book-record-filing");
+    if (recordFiling) {
+      recordFiling.addEventListener("click", function () {
+        openRecordFilingDialog(null);
+      });
+    }
+  }
+
+  function renderBookView() {
     return (
       '<div class="book-view">' +
       "<h2>Filing and downloads</h2>" +
@@ -7419,26 +7719,7 @@
         .join("") +
       "</ul>" +
       "</section>" +
-      (kinds.length || canRecordFilings()
-        ? '<section class="book-submit" aria-labelledby="book-submit-heading">' +
-          '<h3 id="book-submit-heading">' +
-          FILING_WORDS.heading +
-          "</h3>" +
-          (kinds.length && isSample() ? "<p>" + SAMPLE_NOT_FILED + "</p>" : "") +
-          (isSample() ? [] : kinds)
-            .map(function (kind) {
-              return (
-                '<p><button type="button" class="btn" data-submit-kind="' +
-                esc(kind) +
-                '">File with DIY Accounting Submit: ' +
-                esc(handoff.ACTIVITIES[kind].label) +
-                "</button></p>"
-              );
-            })
-            .join("") +
-          (canRecordFilings() ? '<p><button type="button" class="btn" id="book-record-filing">Mark as filed</button></p>' : "") +
-          "</section>"
-        : "") +
+      renderSubmitSection() +
       '<section class="book-open" aria-labelledby="book-open-heading">' +
       '<h3 id="book-open-heading">Open another book</h3>' +
       renderStartChoices(4) +
@@ -7464,17 +7745,7 @@
         saveToSubmit({});
       });
     }
-    Array.prototype.forEach.call(els.viewRoot.querySelectorAll("[data-submit-kind]"), function (button) {
-      button.addEventListener("click", function () {
-        openSubmitDialog(current, { kind: button.getAttribute("data-submit-kind"), medium: "book-tab" });
-      });
-    });
-    var recordFiling = document.getElementById("book-record-filing");
-    if (recordFiling) {
-      recordFiling.addEventListener("click", function () {
-        openRecordFilingDialog(null);
-      });
-    }
+    bindSubmitSection();
     bindDonationLine();
     bindEmptyState();
     mountAccount();
@@ -7573,11 +7844,10 @@
     }
 
     function showFigures(ready, engine) {
-      var period = ready.period;
-      var from = period.periodStart || period.periodStartDate;
-      ui.add(summary, "dt", from ? "Period" : "Tax year");
-      ui.add(summary, "dd", from ? handoff.periodInWords(from, period.periodEnd || period.periodEndDate) : period.taxYear);
+      // An Income Tax choice states its whole period, and a VAT one its end alone.
       if (kind === "vat") {
+        ui.add(summary, "dt", "Period");
+        ui.add(summary, "dd", handoff.periodInWords(ready.period.periodStart, ready.period.periodEnd));
         var words = engine.vatReturnBox("box5");
         var term = ui.add(summary, "dt", "", { class: "filing-summary-box" });
         ui.add(term, "span", String(words.box), { class: "box-chip" });
@@ -7994,16 +8264,17 @@
     });
   }
 
-  // A "File this VAT return" link in a VAT view: a book that can file VAT opens the filing
-  // dialog with that quarter's period end; any other book follows the link to Submit.
-  function onFileVatReturnClick(event) {
+  // The filing buttons of a view. For a "File this VAT return" link a book that can file VAT opens
+  // the filing dialog with that quarter's period end; any other book follows the link to Submit.
+  function onFilingClick(event) {
+    var file = event.target.closest ? event.target.closest("[data-file-kind]") : null;
+    if (file) startFiling(file.getAttribute("data-file-kind"), "book-" + state.view);
     var mark = event.target.closest ? event.target.closest("[data-mark-filed-period-end]") : null;
     if (mark) openRecordFilingDialog(null, mark.getAttribute("data-mark-filed-period-end"));
     var link = event.target.closest ? event.target.closest("[data-submit-vat-period-end]") : null;
     if (!link) return;
     var current = currentBookAndLines();
-    if (!current || !window.DiyaGlSubmitHandoff || window.DiyaGlSubmitHandoff.activitiesFor(active, current.book).indexOf("vat") === -1)
-      return;
+    if (!current || kindsToFile(current.book).indexOf("vat") === -1) return;
     event.preventDefault();
     openSubmitDialog(current, { kind: "vat", periodEnd: link.getAttribute("data-submit-vat-period-end"), medium: "book-vat" });
   }
@@ -8093,11 +8364,13 @@
 
   // notice { message, label, onClick } takes the place of the "Saved ..." toast.
   function runSave(current, format, notice) {
+    var bookId = state.bookId;
     showToast("Generating " + saveFormatLabel(format) + "...");
     setMakingDownload(format);
     buildSaveArtifactFor(current, format)
       .then(function (built) {
         built.saveModule.downloadArtifact(built.artifact);
+        if (bookId) window.DiyaGlAutosave.noteDownload(bookId, current, format);
         setMakingDownload(null);
         sendBookSavedEvent(active.id, format);
         if (notice) showToast(notice.message, notice);
@@ -8224,7 +8497,7 @@
     showToast: showToast,
     render: render,
     viewState: viewState,
-    isMobilePortrait: isMobilePortrait,
+    showsCards: showsCards,
     form: form,
     field: field,
     readOnlyField: readOnlyField,
@@ -8285,6 +8558,8 @@
     deleteSavedBook: deleteSavedBook,
     openSavedBook: openSavedBook,
     continueAsBook: continueAsBook,
+    renderSaveStatus: renderSaveStatus,
+    showAccount: showAccount,
     productTitle: productTitle,
     get manifest() {
       return active;

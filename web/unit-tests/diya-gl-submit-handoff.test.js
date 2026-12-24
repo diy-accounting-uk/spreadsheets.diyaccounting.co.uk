@@ -102,17 +102,19 @@ describe("submitUrl placement tags", () => {
 describe("activitiesFor", () => {
   const company = (registered) => ({ entityInformation: { "diya-gl:vatRegistered": registered } });
   it("offers VAT to a VAT registered company book only", () => {
-    expect(handoff.activitiesFor({ submitActivities: ["vat"] }, company(true))).toEqual(["vat"]);
-    expect(handoff.activitiesFor({ submitActivities: ["vat"] }, company(false))).toEqual([]);
+    expect(handoff.activitiesFor({ submitActivities: ["vat"] }, company(true), ["vat"])).toEqual(["vat"]);
+    expect(handoff.activitiesFor({ submitActivities: ["vat"] }, company(false), ["vat"])).toEqual([]);
   });
-  it("offers a self employed book the two Income Tax filings", () => {
-    expect(handoff.activitiesFor({ submitActivities: ["itsa-quarterly", "itsa-annual"] }, company(false))).toEqual([
+  it("offers a self employed book the Income Tax filings that Submit takes", () => {
+    const soleTrader = { submitActivities: ["itsa-quarterly", "itsa-annual"] };
+    expect(handoff.activitiesFor(soleTrader, company(false), ["vat", "itsa-quarterly", "itsa-annual"])).toEqual([
       "itsa-quarterly",
       "itsa-annual",
     ]);
+    expect(handoff.activitiesFor(soleTrader, company(false), ["vat"])).toEqual([]);
   });
   it("offers nothing for a manifest that names no activity", () => {
-    expect(handoff.activitiesFor({}, company(true))).toEqual([]);
+    expect(handoff.activitiesFor({}, company(true), ["vat"])).toEqual([]);
   });
 });
 
@@ -153,6 +155,19 @@ describe("the figures a book hands over", () => {
     expect(Object.keys(sent).sort()).toEqual(["figures", "kind", "packageVersion", "period", "sourceFileName"]);
     handoff.VAT_BOX_IDS.forEach((id) => expect(sent.figures[id]).toBe(derived.hmrc[id]));
     expect(sent.figures.vatReclaimedCurrPeriod).not.toBe(derived.workbookBoxes.box4);
+  });
+
+  it("VAT: a quarter that runs outside the book's year says which sales and purchases are not in its figures", async () => {
+    const { book, lines } = await loadDiyaGlData(resolve(examples, "brickwork-pro", "ltd-vat"));
+    const noticeFor = async (periodEnd) => (await handoff.buildHandoff(engine, "vat", book, lines, periodEnd, source)).notice;
+    const words = (missing) => `This quarter runs outside the book's year. Sales and purchases ${missing} are not in these figures.`;
+    expect(await noticeFor("2026-06-30")).toBe(words("after 31 March 2026"));
+    expect(await noticeFor("2026-04-30")).toBe(words("after 31 March 2026"));
+    expect(await noticeFor("2025-05-31")).toBe(words("before 1 April 2025"));
+    expect(await noticeFor("2026-03-31")).toBeUndefined();
+    const full = await loadDiyaGlData(resolve(examples, "precision-code-ltd", "full"));
+    const held = await handoff.buildHandoff(engine, "vat", full.book, full.lines, "2026-05-31", source);
+    expect(held.notice || "").not.toContain("outside the book's year");
   });
 
   it("VAT: the quarters the VAT view shows become the choices, by quarter and period end", async () => {

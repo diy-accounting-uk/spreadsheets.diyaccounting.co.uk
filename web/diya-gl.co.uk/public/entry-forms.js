@@ -266,7 +266,27 @@
     });
   }
 
+  // The register's assets that the business owned when the year began. One that it bought during
+  // the year has a purchase line that names it, or a date inside the year.
+  function assetsHeldAtStart(book, lines) {
+    function day(date) {
+      return typeof date === "string" ? date.slice(0, 10) : date.toISOString().slice(0, 10);
+    }
+    var bought = lines
+      .filter(function (line) {
+        return line.sourceJournalID === "purchases";
+      })
+      .map(function (line) {
+        return line["diya-gl:assetID"];
+      });
+    return (book.fixedAssets || []).filter(function (asset) {
+      if (asset.assetID && bought.indexOf(asset.assetID) !== -1) return false;
+      return !asset.acquiredDate || day(asset.acquiredDate) < day(book.documentInfo.periodCoveredStart);
+    });
+  }
+
   global.DiyaGlEntryForms = {
+    assetsHeldAtStart: assetsHeldAtStart,
     bookWithEmployee: bookWithEmployee,
     employeeBox: employeeBox,
     wayIn: wayIn,

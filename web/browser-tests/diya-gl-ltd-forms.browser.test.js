@@ -17,6 +17,7 @@ import fs from "node:fs";
 import path from "node:path";
 import JSZip from "jszip";
 import { startStaticServer } from "./serve.js";
+import { submitTakes } from "./submit-answer.js";
 import { openView as openTab } from "./diya-gl-views.js";
 
 const ROOT = process.cwd();
@@ -200,6 +201,7 @@ test.describe("DIYA-GL page — the six Ltd form views (LT-T8)", () => {
 
   test("the six form views render with no console error", async ({ page }) => {
     const errors = watchForErrors(page);
+    await submitTakes(page, "https://submit.diyaccounting.co.uk", ["vat", "micro-entity-accounts", "ct600"]);
     await openPackage(page);
     for (const viewId of ["accounts", "corporation-tax", "ct600", "vat-returns", "payroll", "company"]) {
       await openTab(page, viewId);
@@ -209,6 +211,12 @@ test.describe("DIYA-GL page — the six Ltd form views (LT-T8)", () => {
       expect((await root.innerHTML()).trim().length, `${viewId} renders something`).toBeGreaterThan(0);
     }
     expect(errors, "the six views raised no console error").toEqual([]);
+  });
+
+  test("the working sheet prints the deferred tax rate as a percentage", async ({ page }) => {
+    await page.goto(`${baseUrl}/ltd.html?example=ltd-brickwork-pro-vat&view=corporation-tax`, { waitUntil: "domcontentloaded" });
+    const row = page.locator("#view-root tr").filter({ hasText: "Deferred tax: rate" });
+    await expect(row.locator("td").last()).toHaveText("19%", { timeout: 30_000 });
   });
 
   test("the VAT view renders five returns and says what they cover", async ({ page }) => {

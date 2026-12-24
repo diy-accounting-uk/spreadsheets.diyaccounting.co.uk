@@ -341,7 +341,10 @@
     return label || fallbackLabel;
   }
 
+  var DEFERRED_TAX_RATE = "CorporationTax!K42";
+
   function unitOf(productMod, sheet, cell) {
+    if (sheet + "!" + cell === DEFERRED_TAX_RATE) return "average rate";
     var entry = labelsOf(productMod)[sheet + "!" + cell];
     return (entry && entry.unit) || "money";
   }
@@ -547,7 +550,7 @@
   // the purchase journal bought during it, plus the two hire purchase
   // agreements the Schedule's own read scope reaches a figure for.
   function buildFixedAssets(ctx) {
-    var broughtForward = (ctx.book.fixedAssets || []).map(function (asset) {
+    var broughtForward = global.DiyaGlEntryForms.assetsHeldAtStart(ctx.book, ctx.lines).map(function (asset) {
       var cost = num(asset.cost);
       var dep = num(asset.accumulatedDepreciation);
       return {
@@ -684,6 +687,8 @@
     if (unit === "text" || unit === "identifier") return helpers.esc(String(value));
     if (typeof value !== "number") return helpers.esc(String(value));
     if (unit === "rate") return helpers.fmtRate(value);
+    // The year's tax over its profit: 19% of pounds and pence comes to 18.99999%.
+    if (unit === "average rate") return helpers.fmtRate(Math.round(value * 1000) / 1000);
     if (unit === "count") return value.toLocaleString("en-GB", { signDisplay: "negative" });
     if (unit === "date") return helpers.esc(helpers.fmtDate(value));
     return helpers.fmtMoney(value);
@@ -768,7 +773,7 @@
     page: "ltd.html",
     stylesheet: "ltd.css",
     multiFile: true,
-    submitActivities: ["vat"],
+    submitActivities: ["vat", "micro-entity-accounts", "ct600"],
     vatQuickEntry: true,
     // The VAT returns view's quarters, the period choices for a VAT handoff.
     vatQuarterEnds: function (snap) {
@@ -865,6 +870,7 @@
         id: "accounts",
         label: "Accounts",
         sheets: "PubBalSht, PubP&L, PubNotes, Report",
+        files: ["micro-entity-accounts"],
         render: function (snap, state, helpers) {
           return global.DiyaGlLtdForms.renderAccounts(snap, state, helpers);
         },
@@ -873,6 +879,7 @@
         id: "corporation-tax",
         label: "Corporation tax",
         sheets: "CorporationTax",
+        files: ["ct600"],
         render: function (snap, state, helpers) {
           return global.DiyaGlLtdForms.renderComputation(snap, state, helpers);
         },
@@ -881,6 +888,7 @@
         id: "ct600",
         label: "CT600",
         sheets: "CT600",
+        files: ["ct600"],
         render: function (snap, state, helpers) {
           return global.DiyaGlLtdForms.renderCt600(snap, state, helpers);
         },

@@ -243,8 +243,18 @@ test.describe("the addresses under /accounting/", () => {
         product: "se",
         yearEnd: "2026-03-31",
         savedAt: expect.any(String),
+        account: null,
+        download: null,
       },
-      { bookId: BOOK_ID, name: "Marlow Brickwork", product: "se", yearEnd: "2026-03-31", savedAt: expect.any(String) },
+      {
+        bookId: BOOK_ID,
+        name: "Marlow Brickwork",
+        product: "se",
+        yearEnd: "2026-03-31",
+        savedAt: expect.any(String),
+        account: null,
+        download: null,
+      },
     ]);
   });
 });
@@ -342,7 +352,7 @@ test.describe("the page is one of Submit's", () => {
       "They go to the form inside it, with your entries when they fit, and nothing is sent to a server until you send the return.",
     );
     await expect(dialog).toContainText("To file, you need a bundle that files VAT returns");
-    await expect(dialog.getByRole("button")).toHaveText(["Cancel", "Open the form"], { timeout: 30_000 });
+    await expect(dialog.getByRole("button")).toHaveText(["Cancel", "Open the form in a new tab"], { timeout: 30_000 });
   });
 
   for (const colorScheme of ["light", "dark"]) {
@@ -399,8 +409,98 @@ test.describe("the page is one of Submit's", () => {
       topbarBackdrop: "none",
       headerBackdrop: '""',
       headerWidth: 768,
-      appWidth: 1440,
+      appWidth: 768,
     });
+  });
+
+  test("a hidden part of the app does not show", async ({ page }) => {
+    await signInToSubmit(page);
+    await page.goto(`${server.accountingUrl}/ltd.html?example=ltd-scenario-full&view=summary`, { waitUntil: "load" });
+    await expect(page.locator(".headline-tooltip")).toHaveCount(2, { timeout: 30_000 });
+    const shown = await page.locator("#app [hidden]").evaluateAll((parts) => parts.filter((part) => part.offsetParent !== null).length);
+    expect(shown).toBe(0);
+  });
+
+  const edges = (page) =>
+    page.evaluate(() =>
+      Object.fromEntries(
+        [".submit-header .main-nav", ".app-topbar", ".sheet-tabs", ".app-body"].map((selector) => {
+          const box = document.querySelector(selector).getBoundingClientRect();
+          return [selector, [box.left, box.right]];
+        }),
+      ),
+    );
+  const sidewaysScroll = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+  test("the app's bars and view stand between the edges of Submit's menu bar at 1920, 1280, 390 and 320", async ({ page }) => {
+    await signInToSubmit(page);
+    await page.goto(`${server.accountingUrl}/ltd.html?example=ltd-scenario-full`, { waitUntil: "domcontentloaded" });
+    await expect(title(page)).toContainText("Precision Code Ltd", { timeout: 30_000 });
+    for (const [width, column] of [
+      [1920, [576, 1344]],
+      [1280, [256, 1024]],
+      [390, [16, 374]],
+      [320, [16, 304]],
+    ]) {
+      await page.setViewportSize({ width, height: 900 });
+      await settled(page);
+      for (const [part, sides] of Object.entries(await edges(page))) expect(sides, `${part} at ${width}`).toEqual(column);
+      expect(await sidewaysScroll(page), `the page at ${width}`).toBeLessThanOrEqual(0);
+    }
+  });
+
+  test("Expand gives the app the page's width, the browser keeps the choice, and the same button takes it back", async ({ page }) => {
+    await signInToSubmit(page);
+    await page.setViewportSize({ width: 1920, height: 900 });
+    await page.goto(`${server.accountingUrl}/se.html?example=se-brickwork-pro-vat`, { waitUntil: "domcontentloaded" });
+    await expect(title(page)).toContainText("BrickWork Pro Trading", { timeout: 30_000 });
+    const bar = async () => {
+      const at = await edges(page);
+      expect(at[".sheet-tabs"]).toEqual(at[".app-topbar"]);
+      expect(at[".submit-header .main-nav"]).toEqual([576, 1344]);
+      return at[".app-topbar"];
+    };
+    expect(await bar()).toEqual([576, 1344]);
+
+    await page.getByRole("button", { name: "Expand to the page's full width" }).press("Enter");
+    const reduce = page.getByRole("button", { name: "Reduce to the page's column" });
+    await expect(reduce).toBeFocused();
+    await expect(reduce).toHaveText("Reduce");
+    expect(await bar()).toEqual([0, 1920]);
+
+    await page.goto(`${server.accountingUrl}/ltd.html?example=ltd-brickwork-pro-vat`, { waitUntil: "domcontentloaded" });
+    await expect(title(page)).toContainText("BrickWork Pro Ltd", { timeout: 30_000 });
+    expect(await bar()).toEqual([0, 1920]);
+    await reduce.click();
+    expect(await bar()).toEqual([576, 1344]);
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await expect(title(page)).toContainText("BrickWork Pro Ltd", { timeout: 30_000 });
+    expect(await bar()).toEqual([576, 1344]);
+  });
+
+  test("a menu that opens stays inside the window, in the column and expanded", async ({ page }) => {
+    await signInToSubmit(page);
+    await page.goto(`${server.accountingUrl}/ltd.html?example=ltd-brickwork-pro-vat`, { waitUntil: "domcontentloaded" });
+    await expect(title(page)).toContainText("BrickWork Pro Ltd", { timeout: 30_000 });
+    for (const [width, height] of [
+      [1280, 620],
+      [700, 620],
+      [660, 900],
+      [390, 844],
+      [320, 640],
+    ]) {
+      await page.setViewportSize({ width, height });
+      for (const button of await page.locator("#app .menu-btn, #app .tab-group-btn").all()) {
+        await button.click();
+        const box = await page.locator("#app .menu-panel:visible").boundingBox();
+        const name = `${await button.textContent()} at ${width}`;
+        expect(box.x, name).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width, name).toBeLessThanOrEqual(width);
+        expect(box.y + box.height, name).toBeLessThanOrEqual(height);
+        expect(await sidewaysScroll(page), name).toBeLessThanOrEqual(0);
+        await page.keyboard.press("Escape");
+      }
+    }
   });
 
   test("a sign-out in Submit's header closes the page to the signed-out panel", async ({ page }) => {

@@ -13,10 +13,14 @@ import { startStaticServer } from "./serve.js";
 import AxeBuilder from "@axe-core/playwright";
 import { loadDiyaGlData } from "../../app/lib/diya-gl-loader.js";
 import { writeBookJson } from "../../app/lib/diya-gl-engine.js";
+import { allowSubmit, submitTakes } from "./submit-answer.js";
 import { openedBy, readSaveLink, openView } from "./diya-gl-views.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const SUBMIT_ORIGIN = "https://submit.test.invalid";
+
+// A second visit would take the page from the service worker, past the policy that a test sets.
+test.use({ serviceWorkers: "block" });
 
 let closeServer;
 let baseUrl;
@@ -131,9 +135,11 @@ function decodeFragment(url) {
 
 test.describe("DIYA-GL books: file with DIY Accounting Submit", () => {
   test("a self employed book offers the quarterly update and opens Submit's period page with the figures", async ({ page }) => {
+    await allowSubmit(page, baseUrl, SUBMIT_ORIGIN);
+    await submitTakes(page, SUBMIT_ORIGIN, ["vat", "itsa-quarterly", "itsa-annual"]);
     await openOwnBook(page, "se", "se-brickwork-pro-vat");
     await openBookTab(page);
-    expect(await page.locator(".book-submit").getByRole("button").allInnerTexts()).toEqual([
+    await expect(page.locator(".book-submit").getByRole("button")).toHaveText([
       "File with DIY Accounting Submit: VAT return",
       "File with DIY Accounting Submit: Income Tax quarterly update",
       "File with DIY Accounting Submit: Income Tax annual submission",
@@ -224,7 +230,7 @@ test.describe("DIYA-GL books: file with DIY Accounting Submit", () => {
     await page.locator("#submit-handoff-period-date").fill("30 September 2025");
     await expect(page.locator("#submit-handoff-message")).toContainText("follow each line's tax code", { timeout: 30_000 });
     await expect(page.locator("#submit-handoff-message")).toContainText("(workbook £");
-    await expect(page.locator("#submit-handoff-go")).toHaveText("Open Submit with these figures");
+    await expect(page.locator("#submit-handoff-go")).toHaveText("Open Submit with these figures in a new tab");
     expect(await page.evaluate(() => window.__opened)).toHaveLength(0);
 
     await page.locator("#submit-handoff-period-date").fill("31/12/2025");
@@ -330,7 +336,7 @@ test.describe("DIYA-GL books: a sample is not filed", () => {
 
   async function expectNoFiling(page) {
     await openView(page, "vat-returns");
-    await expect(page.locator(".form-file-action")).toHaveText(Array(5).fill(SENTENCE), { timeout: 30_000 });
+    await expect(page.locator(".form-file-action:not(:empty)")).toHaveText(Array(5).fill(SENTENCE), { timeout: 30_000 });
     await openBookTab(page);
     await expect(page.locator(".book-submit")).toContainText(SENTENCE);
     await expect(page.locator("[data-submit-kind], [data-submit-vat-period-end]")).toHaveCount(0);

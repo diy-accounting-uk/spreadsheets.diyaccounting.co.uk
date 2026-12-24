@@ -317,8 +317,17 @@
       })
       .join("");
     var periodEnd = rawValue(snap, vatRef(v, quarter, v.period));
-    var fileAction = typeof periodEnd === "number" ? form.fileVatReturn(excelDate(periodEnd)) : "";
-    return form.render(heading, v.notice, '<div class="form-period">' + dates + "</div>" + form.section("", rows) + fileAction);
+    var ends = typeof periodEnd === "number" ? excelDate(periodEnd) : null;
+    return form.render(
+      heading,
+      v.notice,
+      form.fileVatReturn(ends, "top") +
+        '<div class="form-period">' +
+        dates +
+        "</div>" +
+        form.section("", rows) +
+        form.fileVatReturn(ends, "bottom"),
+    );
   }
 
   function isVatRegistered(book) {
