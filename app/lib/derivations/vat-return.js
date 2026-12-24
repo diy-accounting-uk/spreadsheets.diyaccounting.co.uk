@@ -445,10 +445,15 @@ function propertyLinesLeftOut(property) {
 
 // The sentence that tells a reader how the boxes part from the workbook's
 // VAT return, or null when no box does.
-function workbookDifferenceOf(boxes, workbookBoxes, departing, { property, besideWorkbook, inWorkbookAlone, moved, mileageClaim }) {
+function workbookDifferenceOf(
+  boxes,
+  workbookBoxes,
+  departing,
+  { property, besideWorkbook, inWorkbookAlone, moved, mileageClaim, beforeStart },
+) {
   const parts = boxDifferences(boxes, workbookBoxes);
   if (parts.length === 0) return null;
-  if (property.length > 0 || besideWorkbook.length > 0 || inWorkbookAlone > 0 || moved > 0 || mileageClaim > 0) {
+  if (property.length > 0 || besideWorkbook.length > 0 || inWorkbookAlone > 0 || moved > 0 || mileageClaim > 0 || beforeStart > 0) {
     const count = departing.length;
     const codes = count > 0 ? `, and ${count} ${count === 1 ? "line is" : "lines are"} not standard rated (${codeCounts(departing)})` : "";
     const taken = [
@@ -456,6 +461,7 @@ function workbookDifferenceOf(boxes, workbookBoxes, departing, { property, besid
       besideWorkbook.length > 0 && noColumnWords(besideWorkbook),
       inWorkbookAlone > 0 && inWorkbookAloneWords(inWorkbookAlone),
       moved > 0 && taxPointWords(moved),
+      beforeStart > 0 && beforeStartWords(beforeStart),
       mileageClaim > 0 && mileageClaimWords(mileageClaim),
     ].filter(Boolean);
     return `${taken.join(". ")}${codes}: ${parts.join(", ")}.`;
@@ -697,6 +703,20 @@ function daysNotCovered(book, from, to, quarterLines) {
   }));
 }
 
+const COUNTS_BY_INVOICE_DATE =
+  "The boxes count each invoice on its own date, or on its tax point when it states one, whether or not it is paid. " +
+  "A business on the VAT Cash Accounting Scheme counts the payments instead (VAT Notice 700/12 section 4.2 and VAT Notice 731), so these boxes are not its return.";
+
+function startsOnNote(start, isLater) {
+  if (isLater)
+    return `The boxes count from ${dayInWords(start)}, the day given as the start of this VAT period, and no line dated before it.`;
+  return `The boxes count from ${dayInWords(start)}. A business in its first VAT period counts from the day it registered for VAT, so give that day as the start of the period.`;
+}
+
+function beforeStartWords(count) {
+  return `The workbook's VAT return counts ${count} ${count === 1 ? "line" : "lines"} dated before this VAT period starts`;
+}
+
 function notCoveredNote({ from, to, lines }) {
   const held = lines === 0 ? "holds no line" : `holds ${lines} ${lines === 1 ? "line" : "lines"}`;
   return (
@@ -777,7 +797,7 @@ function reconcile(label, attributed, engine) {
  * @param {Object} book - parsed book.toml
  * @param {Array} lines - parsed lines.jsonl entries
  * @param {{periodEnd: string, periodStart?: string, periodKey?: string}} params - periodEnd is the
- *   obligation's period end (YYYY-MM-DD); resources is the loader the tax data reads through (defaults to reading app/); periodStart, when given, must open that quarter; periodKey is
+ *   obligation's period end (YYYY-MM-DD); resources is the loader the tax data reads through (defaults to reading app/); periodStart is the period's first day, for a period that opens inside that quarter, as a first one does on the day of registration; periodKey is
  *   echoed back untouched
  * @returns {Promise<Object>} { vatRegistrationNumber, periodKey, periodStart, periodEnd, dueDate, scheme,
  *   months, boxes, hmrc, followsTaxCodes, workbookBoxes, workbookDifference, lines, notes, notCovered, leftOut, sideUnclear, warnings? }:
@@ -858,7 +878,9 @@ export function vatReturnFromResults(book, lines, taxData, results, { periodEnd,
     );
   }
   const expectedStart = firstOfMonthsBefore(wantedEnd, MONTHS_IN_QUARTER - 1);
-  if (periodStart && isoDate(periodStart) !== expectedStart) {
+  // The first VAT period of a business opens on the day it registered.
+  const start = periodStart ? isoDate(periodStart) : expectedStart;
+  if (start < expectedStart || start > wantedEnd) {
     throw new Error(
       `DIYA-GL works out VAT periods of three whole months, and ${dayInWords(isoDate(periodStart))} to ${dayInWords(wantedEnd)} is not one. The quarter that ends on ${dayInWords(wantedEnd)} starts on ${dayInWords(expectedStart)}.`,
     );
@@ -883,17 +905,20 @@ export function vatReturnFromResults(book, lines, taxData, results, { periodEnd,
   const dated = countedByTaxPoint(book, everyPosted, posted);
   const counted =
     dated === posted ? { sales, purchases, property: propertyByDate } : linesForQuarter(dated, quarterRows, vatProduct, monthOf);
-  const property = counted.property;
-  const unlisted = dated === posted ? noColumnByDate : linesWithNoColumn(dated, quarterRows, vatProduct, monthOf);
+  const isInPeriod = (line) => isStraddlingLine(line) || isoDate(line.postingDate) >= start;
+  const property = counted.property.filter(isInPeriod);
+  const everyUnlisted = dated === posted ? noColumnByDate : linesWithNoColumn(dated, quarterRows, vatProduct, monthOf);
+  const unlisted = everyUnlisted.filter(isInPeriod);
+  const beforeStart = [...counted.sales, ...counted.purchases].filter((line) => !isInPeriod(line)).length;
   const noColumn = unlisted.filter((line) => saysItsVat(line) && isSupply(line));
   const leftOut = unlisted
     .filter((line) => !noColumn.includes(line))
     .map((line) => leftOutLine(line, signedAmount(line), saysItsVat(line) ? NO_SUPPLY : NO_VAT_CODE));
-  const quarterLines = [...counted.sales, ...counted.purchases, ...property, ...noColumn];
+  const quarterLines = [...counted.sales.filter(isInPeriod), ...counted.purchases.filter(isInPeriod), ...property, ...noColumn];
   const isInQuarter = ({ entryNumber, date }) =>
     quarterLines.some((line) => (line.entryNumber ?? null) === entryNumber && isoDate(line[POSTED_ON] ?? line.postingDate) === date);
-  leftOut.push(...datedOutside.filter((line) => line.date >= expectedStart && line.date <= wantedEnd && !isInQuarter(line)));
-  leftOut.push(...vatOnOtherJournals(posted, expectedStart, wantedEnd));
+  leftOut.push(...datedOutside.filter((line) => line.date >= start && line.date <= wantedEnd && !isInQuarter(line)));
+  leftOut.push(...vatOnOtherJournals(posted, start, wantedEnd));
   const warnings = strays.filter(isInQuarter);
   const besideWorkbook = noColumn.filter((line) => !onEntrySheets.has(line));
   const inWorkbookAlone = [...onEntrySheets].filter((line) => !noColumn.includes(line)).length;
@@ -941,6 +966,7 @@ export function vatReturnFromResults(book, lines, taxData, results, { periodEnd,
     departing.length > 0 ||
     property.length > 0 ||
     besideWorkbook.length > 0 ||
+    beforeStart > 0 ||
     inWorkbookAlone > 0 ||
     moved > 0 ||
     mileageClaim > 0 ||
@@ -977,6 +1003,7 @@ export function vatReturnFromResults(book, lines, taxData, results, { periodEnd,
       inWorkbookAlone,
       moved,
       mileageClaim,
+      beforeStart,
     });
   }
   const reverseCharged = quarterLines.filter(
@@ -1051,7 +1078,8 @@ export function vatReturnFromResults(book, lines, taxData, results, { periodEnd,
   }
   notes.push("Boxes 1 to 5 are to the penny and boxes 6 to 9 whole pounds; box 5 is the rounded box 3 less the rounded box 4.");
 
-  const notCovered = daysNotCovered(book, expectedStart, wantedEnd, quarterLines);
+  notes.push(COUNTS_BY_INVOICE_DATE, startsOnNote(start, start !== expectedStart));
+  const notCovered = daysNotCovered(book, start, wantedEnd, quarterLines);
   notes.push(...notCovered.map(notCoveredNote));
   const sideUnclear = linesWithUnclearSide(quarterLines);
   if (sideUnclear.length > 0) notes.push(sideUnclearNote(sideUnclear));
@@ -1060,7 +1088,8 @@ export function vatReturnFromResults(book, lines, taxData, results, { periodEnd,
   return {
     vatRegistrationNumber: entity["diya-gl:vatNumber"] ?? null,
     periodKey: periodKey ?? null,
-    periodStart: expectedStart,
+    periodStart: start,
+    countsByInvoiceDate: true,
     periodEnd: wantedEnd,
     notCovered,
     leftOut,

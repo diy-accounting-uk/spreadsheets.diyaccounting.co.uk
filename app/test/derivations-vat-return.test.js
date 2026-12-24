@@ -153,15 +153,15 @@ describe("deriveVatReturn", () => {
         expect(answer.lines.box1.map((l) => l.entryNumber).sort()).toEqual(afterYear.map((l) => l.entryNumber).sort());
       });
 
-      it("refuses a period end the book does not carry, and a start that does not open the quarter", async () => {
+      it("refuses a period end the book does not carry, and a start before the quarter opens", async () => {
         await expect(deriveVatReturn(book, lines, { periodEnd: "2025-09-15" })).rejects.toThrow(
           "DIYA-GL works out VAT periods that end on the last day of a month, and 15 September 2025 is not one. The month ends next to it are 31 August 2025 and 30 September 2025.",
         );
         await expect(deriveVatReturn(book, lines, { periodEnd: "2030-06-30" })).rejects.toThrow(
           /^This DIYA-GL book has no VAT period that ends on 30 June 2030\. Its VAT periods end on a month end from 30 April 2025 to \d+ \w+ 2026\.$/,
         );
-        await expect(deriveVatReturn(book, lines, { periodEnd: "2025-09-30", periodStart: "2025-08-01" })).rejects.toThrow(
-          "DIYA-GL works out VAT periods of three whole months, and 1 August 2025 to 30 September 2025 is not one. The quarter that ends on 30 September 2025 starts on 1 July 2025.",
+        await expect(deriveVatReturn(book, lines, { periodEnd: "2025-09-30", periodStart: "2025-06-01" })).rejects.toThrow(
+          "DIYA-GL works out VAT periods of three whole months, and 1 June 2025 to 30 September 2025 is not one. The quarter that ends on 30 September 2025 starts on 1 July 2025.",
         );
         await expect(deriveVatReturn(book, lines, { periodEnd: "2025-03-31" })).rejects.toThrow(
           /earliest quarter this book answers ends 2025-04-30/,

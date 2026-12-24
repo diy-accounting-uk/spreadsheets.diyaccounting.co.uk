@@ -435,3 +435,41 @@ test.each(PRODUCTS)(
     if (product === "ltd") expect(answer.leftOut[1].reason).toContain("Enter it as a purchase when the VAT is to be claimed");
   },
 );
+
+describe.each(PRODUCTS)("the start of a VAT period of a %s book", (product, yearEnd) => {
+  const book = bookOf(product, yearEnd);
+  const lines = [sale("2025-05-01", 1200), sale("2025-05-12", 600), buy("2025-05-11", 60), buy("2025-06-02", 120)];
+  const from = (periodStart, some = lines) =>
+    deriveVatReturn(
+      book,
+      some.map((line, index) => ({ entryNumber: `T-${index + 1}`, ...line })),
+      { periodStart, periodEnd: "2025-06-30" },
+    );
+
+  test("can be a day inside a month, and nothing dated before it is counted", async () => {
+    const answer = await from("2025-05-12");
+    expect(answer).toMatchObject({ periodStart: "2025-05-12", periodEnd: "2025-06-30", countsByInvoiceDate: true });
+    expect(boxesOf(answer)).toEqual([100, 0, 100, 20, 80, 500, 100, 0, 0]);
+    expect(answer.workbookDifference).toContain(
+      "The workbook's VAT return counts 2 lines dated before this VAT period starts: box 1 £100.00 (workbook £300.00)",
+    );
+    expect(answer.notes).toContainEqual(
+      expect.stringContaining("The boxes count from 12 May 2025, the day given as the start of this VAT period"),
+    );
+    expect(boxesOf(await from("2025-05-12", [sale("2025-05-01", 1200)]))).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0]);
+  });
+
+  test("is the quarter's first day when none is given, and the notes say what to give for a first period", async () => {
+    const answer = await from(undefined);
+    expect(answer).toMatchObject({ periodStart: "2025-04-01", countsByInvoiceDate: true });
+    expect(answer.workbookDifference).toBeNull();
+    const notes = answer.notes.join(" ");
+    expect(notes).toContain("counts from the day it registered for VAT");
+    expect(notes).toContain("A business on the VAT Cash Accounting Scheme counts the payments instead");
+    expect(await from("2025-04-01")).toEqual(answer);
+  });
+
+  test("is refused before the quarter opens, or after it ends", async () => {
+    for (const day of ["2025-03-31", "2025-07-01"]) await expect(from(day)).rejects.toThrow("is not one");
+  });
+});
