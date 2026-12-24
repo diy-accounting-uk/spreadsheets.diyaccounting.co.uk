@@ -403,7 +403,7 @@ function workbookDifferencesOf(results, accounts, periods, figures, wholeYear, t
     }
     if (hasSale) {
       reasons.push(
-        "The workbook closes an asset's allowances in the year you sell it, but the law puts your assets in one pool, takes the sale off the pool and writes down what is left while you go on trading.",
+        `The workbook closes an asset's allowances in the year you sell it, but the law puts your assets in one pool and takes the sale off the pool${tradeCeased ? "" : ", and what is left writes down while you go on trading"}.`,
       );
     }
     if (accounts.boughtForSpecialRatePool > 0 || accounts.heldInSpecialRatePool > 0) {

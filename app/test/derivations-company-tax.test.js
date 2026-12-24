@@ -333,6 +333,18 @@ describe("the reasons a person reads", () => {
     expect(reasonOf(answer, "annualInvestmentAllowance")).not.toContain("stops at");
   });
 
+  it("say nothing of going on with a trade that has ended", async () => {
+    const press = { ...VAN, assetID: "A-2", class: "plantMachinery", description: "Press", cost: 1000, acquiredDate: "2025-06-01" };
+    const answer = await deriveCompanyTax(
+      company({ assets: [HELD_VAN, press] }),
+      [TURNOVER, sell("2025-09-01", 1000, "A-1"), buy("2025-06-01", 1000, "A-2")],
+      { tradeCeased: true, marketValues: { "A-2": 0 } },
+    );
+    const reasons = answer.workbookDifferences.map((one) => one.reason).join(" ");
+    expect(reasons).toContain("the trade has ended");
+    expect(reasons).not.toContain("go on trading");
+  });
+
   it("name the days, and their amount, beside a sale in a short period", async () => {
     const assets = [HELD_VAN, { ...HELD_VAN, assetID: "A-2" }];
     const answer = await deriveCompanyTax(company({ start: "2025-07-01", assets }), [
