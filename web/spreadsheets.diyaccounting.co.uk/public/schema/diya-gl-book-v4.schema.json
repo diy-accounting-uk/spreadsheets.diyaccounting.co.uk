@@ -2036,9 +2036,13 @@
         },
         "selfEmployment": {
           "type": "object",
-          "description": "The trader's own self-assessment inputs, none of them a rate any year file carries. The scalar fields are the disallowable proportion of each expense category -- private use or otherwise not allowable -- behind SA103F boxes 32 to 45, entered on the package's VitalTax sheet. Business entertainment and depreciation take no proportion: they are wholly disallowable and have their own boxes. allowances and adjustments hold the annual figures the trader states by hand on the SE Full sheet, keyed by HMRC's own Self Employment Business API field names.",
+          "description": "The trader's own self-assessment inputs, none of them a rate any year file carries. The number fields other than lossesBroughtForward are the disallowable proportion of each expense category -- private use or otherwise not allowable -- behind SA103F boxes 32 to 45, entered on the package's VitalTax sheet. Business entertainment and depreciation take no proportion: they are wholly disallowable and have their own boxes. allowances and adjustments hold the annual figures the trader states by hand on the SE Full sheet, keyed by HMRC's own Self Employment Business API field names.",
           "additionalProperties": false,
           "properties": {
+            "consolidatedExpenses": {
+              "type": "boolean",
+              "description": "Whether the business sends its self-employment expenses to HMRC as one total. HMRC takes one total only from a business whose turnover for the year is under the VAT registration threshold. Versions 1.2.123 and earlier of the diya-gl package refuse a book that holds this field."
+            },
             "allowances": {
               "type": "object",
               "description": "Capital allowance claims the fixed asset schedule does not compute, written to the SA103F boxes the trader would otherwise fill by hand: box 52 (zeroEmissionsGoodsVehicleAllowance, SE Full!D150), box 52.1 (zeroEmissionsCarAllowance, D152), box 53 (structuredBuildingAllowance[], the Schedule's SBA block sums into D156) and box 53.1 (enhancedStructuredBuildingAllowance[], D160) and box 54 (electricChargePointAllowance, O139). Box 57 totals them. HMRC's schema dropped the box 52 and box 54 fields from 2025-26; the sheet still totals a stated figure, and the derivation warns.",

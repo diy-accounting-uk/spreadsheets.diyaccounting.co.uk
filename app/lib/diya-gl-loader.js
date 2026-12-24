@@ -743,7 +743,14 @@ export function diyaGlToScenario(book, bookLines, product) {
   // them the calculator adds back only the wholly disallowable pair and
   // charges tax on a larger profit than the package's own sheet does.
   if (book.tax?.selfEmployment) {
-    const { allowances, adjustments, basisPeriod, lossesBroughtForward, ...disallowable } = book.tax.selfEmployment;
+    const {
+      allowances,
+      adjustments,
+      basisPeriod,
+      lossesBroughtForward,
+      consolidatedExpenses: _sentToHmrcAlone,
+      ...disallowable
+    } = book.tax.selfEmployment;
     if (Object.keys(disallowable).length > 0) scenario.disallowable = disallowable;
     // Losses from earlier years, a stated figure the writer puts on
     // Business Details!D50.

@@ -518,10 +518,11 @@ function seBankClosings(results) {
 
 // What the next year keeps of the book's tax tables beside the new year's
 // rates: the facts about the business (associated companies, the
-// disallowable shares, the Structures and Buildings Allowance claims that run
-// for years, the basis period record with its transition profit moved on,
-// the loss carried forward as the next year's losses brought forward), and
-// nothing the year itself stated by hand.
+// disallowable shares and the choice of one total of expenses, the
+// Structures and Buildings Allowance claims that run for years, the basis
+// period record with its transition profit moved on, the loss carried
+// forward as the next year's losses brought forward), and nothing the year
+// itself stated by hand.
 function rolledTax(book, rateData, product, results) {
   const tax = taxTablesForProduct(rateData, product);
   const associated = book.tax?.corporationTax?.associatedCompanies;
@@ -529,8 +530,8 @@ function rolledTax(book, rateData, product, results) {
   // A book that states nothing of its own there can still close on a loss.
   const selfEmployment = book.tax?.selfEmployment ?? {};
   if (product === "se" || book.tax?.selfEmployment) {
-    const { allowances, adjustments, basisPeriod, lossesBroughtForward, ...disallowable } = selfEmployment;
-    const kept = { ...disallowable };
+    const { allowances, adjustments, basisPeriod, lossesBroughtForward, ...settings } = selfEmployment;
+    const kept = { ...settings };
     const claims = {};
     if (allowances?.structuredBuildingAllowance) claims.structuredBuildingAllowance = allowances.structuredBuildingAllowance;
     if (allowances?.enhancedStructuredBuildingAllowance)

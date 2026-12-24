@@ -1004,6 +1004,44 @@ function propertyChecks(ctx) {
   return tagged.length === 0 ? [] : [propertyTagOnTradeCodeCheck(tagged), propertyRefMissingCheck(ctx)];
 }
 
+// ============================== one total of expenses ==============================
+// HMRC takes a trade's expenses as one total only from a business whose
+// turnover for the year is under the VAT registration threshold. Rent is not
+// the trade's turnover. Run only for a book that asks for the one total.
+
+function oneTotalOfExpensesChecks(ctx, taxData) {
+  const selfEmployment = (ctx.book && ctx.book.tax && ctx.book.tax.selfEmployment) || {};
+  if (selfEmployment.consolidatedExpenses !== true) return [];
+  const vat = (taxData && taxData.vat) || {};
+  const threshold = typeof vat.registration_threshold === "number" ? vat.registration_threshold : null;
+  const tradeLines = ctx.lines.filter(function (line) {
+    return !propertyAccount(line.accountMainID);
+  });
+  const rate = isVatRegistered(ctx.book) && typeof vat.standard_rate === "number" ? vat.standard_rate : 0;
+  const turnover = round2(salesTotal(tradeLines) / (1 + rate));
+  const fail = threshold !== null && turnover >= threshold;
+  return [
+    {
+      id: "book-one-total-of-expenses",
+      tier: "check",
+      label:
+        threshold === null
+          ? "The book sends its expenses to HMRC as one total; no turnover limit is available for this year."
+          : "The book sends its expenses to HMRC as one total, which needs a turnover under " + formatMoney(threshold) + ".",
+      result: fail ? "fail" : "pass",
+      actual: turnover,
+      consequence: fail
+        ? "Turnover for the year is " +
+          formatMoney(turnover) +
+          ". HMRC takes one total of expenses only under " +
+          formatMoney(threshold) +
+          ", so send each kind of expense on its own."
+        : null,
+      offenders: [],
+    },
+  ];
+}
+
 // With an approval threshold set, each journal entry whose debits reach it
 // and each bank payment that reaches it carries an approval mark. The opening
 // journal (an OB- reference) is the roll forward's, not an entry anyone made.
@@ -1202,7 +1240,12 @@ function runWarnings(ctx, taxData, results) {
  */
 export function runBookChecks({ book, lines, taxData, results }) {
   const ctx = contextOf(book, lines);
-  const checkResults = runChecks(ctx).concat([historySequenceCheck(ctx)], propertyChecks(ctx), runWarnings(ctx, taxData, results));
+  const checkResults = runChecks(ctx).concat(
+    [historySequenceCheck(ctx)],
+    propertyChecks(ctx),
+    oneTotalOfExpensesChecks(ctx, taxData),
+    runWarnings(ctx, taxData, results),
+  );
   markAnswers(book, lines, checkResults);
   const summary = { pass: 0, warn: 0, fail: 0 };
   for (const result of checkResults) summary[result.result]++;

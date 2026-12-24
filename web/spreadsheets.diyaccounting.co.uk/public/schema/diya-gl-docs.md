@@ -1243,6 +1243,7 @@ written as v4.
 | each account | `diya-gl:labels` | `{ cy = "..." }`: the account's Welsh name; `accountMainDescription` is the English name |
 | book root | `diya-gl:filings` | an array of `{ kind, periodStart, periodEnd, filedDate, reference, figures, revises }`: `kind` is `vat`, `accounts` or `ct600`; `figures` holds numbers keyed by their name on the filing: `box1` to `box9` of a VAT return, the filed regime's lines of accounts (`turnover`, `fixedAssets` and the rest) |
 | each filing | `revises` | `{ filedDate, reference }`: on revised accounts or an amended Company Tax Return, the filing of the same kind and period it revises |
+| `tax.selfEmployment` | `consolidatedExpenses` | `true` when the business sends its self-employment expenses to HMRC as one total, which needs a turnover under the VAT registration threshold |
 | `tax.selfEmployment` | `lossesBroughtForward` | trading losses from earlier years not yet used: Business Details!D50, read by SA103F box 74; the year's loss carried forward (box 80) becomes the next year's figure on roll forward |
 | book root | `diya-gl:statementBalances` | `{ <bank account code> = [{ date, balance }] }`: the balances the bank's own statements show |
 | line | `entryType` | `standard`, `adjusting`, `recurring`, `reclassifying`, `other` (XBRL GL `gl-cor:entryType`) |

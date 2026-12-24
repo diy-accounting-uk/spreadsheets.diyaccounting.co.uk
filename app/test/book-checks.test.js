@@ -814,3 +814,35 @@ describe("a landlord's property accounts", () => {
     expect(resultFor(results, REF).offenders.map((offender) => offender.entryNumber)).toEqual(["P-3"]);
   });
 });
+
+// ============================== one total of expenses ==============================
+
+describe("a book that sends its self-employment expenses as one total", () => {
+  const ID = "book-one-total-of-expenses";
+  const LIMIT = TAX_DATA.vat.registration_threshold;
+  const checked = (amount, { extraLines = [], asked = true, vatRegistered = false, taxData = TAX_DATA } = {}) => {
+    const book = structuredClone(BASE_BOOK);
+    book.entityInformation = { "diya-gl:vatRegistered": vatRegistered };
+    if (asked) book.tax = { selfEmployment: { consolidatedExpenses: true } };
+    const sale = { sourceJournalID: "sales", postingDate: "2025-05-05", accountMainID: "4000", amount };
+    return resultFor(runBookChecks({ book, lines: [sale, ...extraLines], taxData }).results, ID);
+  };
+
+  it("passes under the VAT registration threshold and fails from it up", () => {
+    expect(LIMIT).toBe(90000);
+    expect(checked(LIMIT - 0.01)).toMatchObject({ tier: "check", result: "pass", actual: 89999.99 });
+    expect(checked(LIMIT)).toMatchObject({ result: "fail", actual: 90000 });
+    expect(checked(LIMIT).consequence).toContain("HMRC takes one total of expenses only under £90,000.00");
+  });
+
+  it("measures the trade's turnover: rent stays out, and so does the VAT a registered business charges", () => {
+    const rent = { sourceJournalID: "sales", postingDate: "2025-05-05", accountMainID: "4100", amount: 50000 };
+    expect(checked(60000, { extraLines: [rent] })).toMatchObject({ result: "pass", actual: 60000 });
+    expect(checked(96000, { vatRegistered: true })).toMatchObject({ result: "pass", actual: 80000 });
+  });
+
+  it("does not run for a book that does not ask, and refuses nothing for a year with no threshold", () => {
+    expect(checked(200000, { asked: false })).toBeUndefined();
+    expect(checked(200000, { taxData: {} })).toMatchObject({ result: "pass" });
+  });
+});

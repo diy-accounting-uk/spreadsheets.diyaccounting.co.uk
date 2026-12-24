@@ -396,6 +396,11 @@
       "reason": "Class 2 is a self-employed contribution. app/data/ltd-<year>.toml carries the employer side of Class 1 instead, so a Company package has no provenance for it."
     },
     {
+      "path": "tax.selfEmployment.consolidatedExpenses",
+      "products": ["bst", "taxi", "se"],
+      "reason": "Whether the expenses go to HMRC as one total is the business's choice for its updates. The workbooks print each kind of expense in its own box and have no cell for the choice, so it stays in the book only."
+    },
+    {
       "path": "tax.nationalInsurance.class4LowerProfits",
       "products": ["ltd"],
       "reason": "Class 4 is a self-employed contribution. app/data/ltd-<year>.toml carries the employer side of Class 1 instead, so a Company package has no provenance for it."

@@ -7,6 +7,7 @@ import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { parse as parseTOML } from "smol-toml";
 import { loadDiyaGlData, parseDiyaGlData, diyaGlToScenario, extractTaxDataFromBook } from "../lib/diya-gl-loader.js";
+import { validateBook } from "../lib/diya-gl-schema.js";
 import { MONTH_ORDER } from "../lib/scenario-extractor.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -427,5 +428,18 @@ describe("extractTaxDataFromBook with rates the book does not state", () => {
     const stated = { ...bookWithoutRates("2027-03-31"), tax: { ...book.tax, mileage: { carFirst10000: 0.5, carOver10000: 0.3 } } };
     const taxData = extractTaxDataFromBook(stated, "se");
     expect(taxData.mileage).toMatchObject({ higher_rate_pence: 0.5, lower_rate_pence: 0.3 });
+  });
+});
+
+describe("one total of expenses", () => {
+  it("is no disallowable share: a workbook and its figures take nothing from it", () => {
+    const { book, lines } = loadDiyaGlData(ADV_DATA);
+    const chosen = structuredClone(book);
+    chosen.tax.selfEmployment.consolidatedExpenses = true;
+    expect(validateBook(chosen)).toMatchObject({ valid: true });
+    expect(diyaGlToScenario(chosen, lines, "se")).toEqual(diyaGlToScenario(book, lines, "se"));
+    delete chosen.tax.selfEmployment;
+    chosen.tax.selfEmployment = { consolidatedExpenses: true };
+    expect(diyaGlToScenario(chosen, lines, "se").disallowable).toBeUndefined();
   });
 });

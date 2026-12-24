@@ -305,6 +305,8 @@ const CHECK_DESCRIPTIONS = {
     "A book that keeps a landlord's rents: every account that feeds a property return is a property account, so no line is in the trade's profit as well.",
   "book-property-ref-missing":
     "A book that keeps a landlord's rents: every foreign property entry names its property with diya-gl:propertyRef.",
+  "book-one-total-of-expenses":
+    "A book that sends its self-employment expenses to HMRC as one total has a turnover for the year under the VAT registration threshold.",
   "book-large-unapproved":
     "With an approval threshold set, every journal entry whose debits reach it, and every bank payment that reaches it, carries an approval.",
   "book-employee-identity-for-rti":
@@ -395,8 +397,8 @@ function exampleBooksByProduct() {
   return found;
 }
 
-// An example book with what the checks on property accounts wait for: a book
-// that holds none runs none of them.
+// An example book with what the checks on property accounts and on one total
+// of expenses wait for: a book that holds neither runs none of them.
 function withOptionalChecks(book) {
   const accounts = structuredClone(book.accounts);
   for (const chart of Object.values(PROPERTY_CHARTS)) {
@@ -405,6 +407,7 @@ function withOptionalChecks(book) {
   return {
     ...book,
     accounts,
+    tax: { ...book.tax, selfEmployment: { ...book.tax?.selfEmployment, consolidatedExpenses: true } },
   };
 }
 
