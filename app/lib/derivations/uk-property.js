@@ -10,7 +10,7 @@
 // diya-gl:ukPropertyField, in HMRC's own dotted names (income.periodAmount,
 // expenses.repairsAndMaintenance, allowances.costOfReplacingDomesticItems).
 // Lines posted through the sales and purchases journals to a named account
-// are summed net of VAT, and each field is rounded once, on its total. A
+// are summed without the VAT that the business reclaims or pays over, and each field is rounded once, on its total. A
 // proposed or cancelled line is left out. A field with no posting is omitted,
 // never sent as a zero. Elections and facts about the landlord (the property income
 // allowance, non-resident landlord, rent a room jointly let) are not in a
@@ -20,7 +20,7 @@
 import { postedLines } from "../posting-status.js";
 import { productOf } from "../product-workbook.js";
 import { PROPERTIES_FIELD, PROPERTY_REF_FIELD, UK_PROPERTY_ACCOUNT_FIELD, propertyAccount } from "../property-accounts.js";
-import { signedAmount } from "../scenario-extractor.js";
+import { netAmountIn } from "./property-lines.js";
 
 export const PERIOD_INCOME_FIELDS = [
   "periodAmount",
@@ -133,14 +133,11 @@ function accountFields(book) {
   return fields;
 }
 
-function netAmount(line) {
-  return signedAmount(line) / (1 + (line.taxRate || 0));
-}
-
 // Each posting on an account that feeds one of the fields, inside [start, end].
 // Its net amount is unrounded.
 function contributionsBetween(book, lines, fieldsWanted, start, end) {
   const fields = accountFields(book);
+  const netAmount = netAmountIn(book);
   const contributions = [];
   for (const line of postedLines(lines)) {
     if (line.sourceJournalID !== "sales" && line.sourceJournalID !== "purchases") continue;

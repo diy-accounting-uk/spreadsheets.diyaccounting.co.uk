@@ -39,7 +39,7 @@ function account(description, field) {
 function landlordBook(extraPurchases = {}) {
   return {
     documentInfo: { periodCoveredStart: "2025-04-06", periodCoveredEnd: "2026-04-05" },
-    entityInformation: { "diya-gl:product": "SelfEmployed", "diya-gl:vatRegistered": false },
+    entityInformation: { "diya-gl:product": "SelfEmployed", "diya-gl:vatRegistered": true },
     accounts: {
       sales: {
         4100: account("Rent received", "income.periodAmount"),

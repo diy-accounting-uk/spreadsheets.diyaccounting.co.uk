@@ -22,7 +22,7 @@ import {
   PROPERTY_REF_FIELD,
   propertyAccount,
 } from "../property-accounts.js";
-import { signedAmount } from "../scenario-extractor.js";
+import { netAmountIn } from "./property-lines.js";
 
 const ANNUAL_SECTIONS = ["adjustments.", "allowances."];
 const isAnnual = (field) => ANNUAL_SECTIONS.some((section) => field.startsWith(section));
@@ -131,9 +131,10 @@ function accountFields(book) {
   return fields;
 }
 
-// Every posting on a foreign property account between two days, with its field and amount net of VAT.
+// Every posting on a foreign property account between two days, with its field and the amount that Income Tax counts.
 function postingsBetween(book, lines, start, end) {
   const fields = accountFields(book);
+  const netAmount = netAmountIn(book);
   return lines
     .filter(
       (line) =>
@@ -146,7 +147,7 @@ function postingsBetween(book, lines, start, end) {
     .map((line) => ({
       line,
       field: fields.get(String(line.accountMainID)),
-      amount: round2(signedAmount(line) / (1 + (line.taxRate || 0))),
+      amount: round2(netAmount(line)),
     }));
 }
 

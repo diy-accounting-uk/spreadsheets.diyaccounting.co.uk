@@ -37,6 +37,7 @@ function landlordBook(yearStart, properties = PROPERTIES) {
     { product: "se", businessName: "Holt Lettings", yearEnd: `${yearStart + 1}-04-05`, property: ["uk", "foreign"] },
     rateData,
   );
+  book.entityInformation["diya-gl:vatRegistered"] = true;
   return { ...book, "diya-gl:properties": structuredClone(properties) };
 }
 

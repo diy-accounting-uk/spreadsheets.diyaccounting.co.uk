@@ -24,6 +24,7 @@ import { isPosted } from "./posting-status.js";
 import { payeByTaxMonth } from "./paye-report.js";
 import { describeFiling, openRevisionsOf } from "./diya-gl-filings.js";
 import { payrollWarnings } from "./book-checks/payroll.js";
+import { netAmountIn } from "./derivations/property-lines.js";
 import { REGISTER_OWNED_ACCOUNTS, isInYearJournalLine, journalEntryRegister } from "./journal-accounts.js";
 import { markAnswers, withCheckAnswer } from "./check-answers.js";
 import {
@@ -352,12 +353,6 @@ function isVatRegistered(book) {
 // 'out of scope'." Most residential rent is exempt; a holiday let is not.
 const CODES_OUTSIDE_TAXABLE_TURNOVER = new Set(["E", "OS", "NA"]);
 
-function vatRateOf(line, vat) {
-  if (typeof line.taxRate === "number") return line.taxRate;
-  const rate = { S: vat.standard_rate, R: vat.reduced_rate }[line.taxCode ?? "S"];
-  return typeof rate === "number" ? rate : 0;
-}
-
 // The year's sales as the registration threshold counts them. A trade line
 // counts whatever its code. A property line counts by its code, and one with no
 // code counts, as it does on the VAT return.
@@ -371,8 +366,9 @@ function taxableTurnoverOf(ctx, vat) {
     return line.sourceJournalID === "sales" && isPropertySupply(line) && isPosted(line) && !isStraddlingLine(line);
   });
   const registered = isVatRegistered(ctx.book);
+  const netAmount = netAmountIn(ctx.book || {});
   const net = function (total, line) {
-    return total + signedAmount(line) / (1 + (registered ? vatRateOf(line, vat) : 0));
+    return total + netAmount(line);
   };
   const isTaxable = function (line) {
     return !CODES_OUTSIDE_TAXABLE_TURNOVER.has(line.taxCode);
