@@ -107,3 +107,37 @@ describe("one total of expenses and an asset sold in the year", () => {
     });
   });
 });
+
+describe("miles", () => {
+  const trip = (product, date, measurableQuantity) =>
+    cost(date, 0.01, product === "taxi" ? "5100" : "5601", {
+      documentType: "mileage-log",
+      measurableQuantity,
+      measurableUnitOfMeasure: "miles",
+    });
+  const claimed = async (product, lines, params) => across(await update(bookOf(product), lines, params), expense("carVanTravelExpenses"));
+  const PRODUCTS = [["se"], ["bst"], ["taxi"]];
+
+  test.each(PRODUCTS)("%s: a trip is in the quarter of its own day", async (product) => {
+    expect(await claimed(product, [trip(product, "2025-07-03", 100)])).toEqual([45, 45, 45, 45]);
+    expect(await claimed(product, [trip(product, "2025-07-06", 100)])).toEqual([0, 45, 45, 45]);
+    expect(await claimed(product, [trip(product, "2026-04-03", 100)])).toEqual([0, 0, 0, 45]);
+    const calendar = { quarterlyPeriodType: "calendar" };
+    expect(await claimed(product, [trip(product, "2025-07-03", 100)], calendar)).toEqual([0, 45, 45, 45]);
+  });
+
+  test.each(PRODUCTS)("%s: the lower rate starts when the year's miles so far pass 10,000", async (product) => {
+    // 9,000 at 45p to 5 July; then 1,000 at 45p and 1,000 at 25p.
+    const lines = [trip(product, "2025-07-03", 9000), trip(product, "2025-07-08", 2000)];
+    expect(await claimed(product, lines)).toEqual([4050, 4750, 4750, 4750]);
+  });
+
+  test.each([
+    ["se", [0, 0, 0, 0]],
+    ["bst", [0, 0, 0, 0]],
+    ["taxi", [45, 45, 45, 45]],
+  ])("%s: the miles of a sale are claimed by the Taxi Driver alone", async (product, right) => {
+    const lines = [sale("2025-04-10", 500, "4000", { measurableQuantity: 100, measurableUnitOfMeasure: "miles" })];
+    expect(await claimed(product, lines)).toEqual(right);
+  });
+});

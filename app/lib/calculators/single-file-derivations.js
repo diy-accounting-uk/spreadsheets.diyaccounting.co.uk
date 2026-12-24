@@ -67,6 +67,9 @@ function purchaseCodeMapOf(book, product) {
   return product === "taxi" ? TAXI_PURCHASE_CODE_MAP : resolveBstPurchaseCodeMap(book);
 }
 
+// Miles in a mileage log are claimed. The miles a day's fares carry are
+// claimed too, by the Taxi Driver alone, whose sheet weighs the year's claim
+// against the running costs; the Basic Sole Trader's adds the claim to them.
 function carriesBusinessMiles(line) {
   return line.measurableUnitOfMeasure === "miles" && typeof line.measurableQuantity === "number";
 }
@@ -118,7 +121,8 @@ export function buildSingleFileQuarterlyUpdates(book, lines, taxData, product, o
     if (line.sourceJournalID !== "purchases" && line.sourceJournalID !== "sales") continue;
     const quarter = quarterOf(line.postingDate);
     if (carriesBusinessMiles(line)) {
-      if (quarter !== null) milesByQuarter[quarter] += line.measurableQuantity;
+      const isClaimed = line.sourceJournalID === "purchases" || product === "taxi";
+      if (quarter !== null && isClaimed) milesByQuarter[quarter] += line.measurableQuantity;
       if (line.sourceJournalID === "purchases") continue;
     }
     const account = String(line.accountMainID);

@@ -327,22 +327,6 @@ const SALES_QUARTERLY_ROW = { a: 5, b: 6, c: 7, d: 8 };
 // box 24's own combined figure -- so both land on it here too.
 const PURCHASES_QUARTERLY_ROW = { s: 14, c: 15, o: 16, w: 21, p: 22, m: 23, g: 24, v: 25, h: 26, a: 27, e: 27, l: 28, y: 32 };
 
-const MONTH_KEYS = ["apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec", "jan", "feb", "mar"];
-const MONTH_SHEET_NAMES = {
-  apr: "Apr",
-  may: "May",
-  jun: "Jun",
-  jul: "Jul",
-  aug: "Aug",
-  sep: "Sep",
-  oct: "Oct",
-  nov: "Nov",
-  dec: "Dec",
-  jan: "Jan",
-  feb: "Feb",
-  mar: "Mar",
-};
-
 // The quarter that a day falls in, once it is moved into the tax year asked
 // for; null for a day of a book whose year crosses two tax years, when the
 // day is in the other one.
@@ -364,10 +348,8 @@ export function quarterFinder(year, monthOffset, nominalBoundaries) {
 // the lines cannot carry are added separately: the depreciation pair, which
 // the schedule spreads evenly across the year regardless of period type, and
 // the stock movement, which sits wholly in the quarter holding the
-// accounting period end. The mileage claim is banded monthly rather than
-// per line, so its month's whole claim is bucketed by the calendar quarter
-// its month falls in either way, the same routing the calendar election uses.
-function quarterlyFromLines(scenario, rawResults, rate, quarterOf, { year, mileageRates } = {}) {
+// accounting period end.
+function quarterlyFromLines(scenario, rawResults, rate, quarterOf, { year, mileageRates }) {
   const rows = {};
   for (const row of [5, 6, 7, 8, 14, 15, 16, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 38, ENTERTAINMENT_ROW]) {
     rows[row] = [0, 0, 0, 0];
@@ -413,16 +395,9 @@ function quarterlyFromLines(scenario, rawResults, rate, quarterOf, { year, milea
     if (!isCash && tx.direction === "in" && tx.code === "K") rows[38][quarter] += tx.amount;
   }
 
-  // The month tabs hold a year from April, so a year that opens in another
-  // month has its miles banded off its own lines instead.
-  let mileageByQuarter = [0, 0, 0, 0];
-  if (mileageRates) mileageByQuarter = mileageClaims(milesByQuarter, mileageRates);
-  else {
-    MONTH_KEYS.forEach((key, index) => {
-      const claim = rawResults[`Purchases.xlsx!${MONTH_SHEET_NAMES[key]}`]?.G2 || 0;
-      mileageByQuarter[Math.floor(index / 3)] += claim;
-    });
-  }
+  // The month tabs claim a month's miles at once, and a standard quarter cuts
+  // three of the months, so the miles are banded off the lines' own days.
+  const mileageByQuarter = mileageClaims(milesByQuarter, mileageRates);
 
   // The stock movement sits only in the closing month's own cell, which
   // carries no code of its own to bucket by line. Isolating it as the gap
@@ -650,7 +625,7 @@ function selfEmploymentQuarters(book, lines, taxData, options, year) {
   const usesMonthlyGrid = !explicitPeriods && quarterlyPeriodType === "calendar" && tabsFit;
   const quarterly = usesMonthlyGrid
     ? quarterlyFromMonthlyGrid(pl)
-    : quarterlyFromLines(scenario, rawResults, rate, quarterOf, { year, mileageRates: tabsFit ? undefined : taxData.mileage });
+    : quarterlyFromLines(scenario, rawResults, rate, quarterOf, { year, mileageRates: taxData.mileage });
 
   const annualAnchor = {
     turnover: seFull.D55,
