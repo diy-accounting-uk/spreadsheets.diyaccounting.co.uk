@@ -21,6 +21,13 @@ export function bookFor(yearStart, { product = "se", vatRegistered = false, prop
   return book;
 }
 
+/** The same book with its accounting year from 1 April to 31 March. */
+export function bookToEndOfMarch(yearStart, options) {
+  const book = bookFor(yearStart, options);
+  Object.assign(book.documentInfo, { periodCoveredStart: `${yearStart}-04-01`, periodCoveredEnd: `${yearStart + 1}-03-31` });
+  return book;
+}
+
 let entry = 0;
 export function line(journal, date, account, amount, propertyRef, extra = {}) {
   entry += 1;

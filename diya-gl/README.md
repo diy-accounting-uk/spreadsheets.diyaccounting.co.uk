@@ -334,6 +334,11 @@ book's chart names the HMRC field each one feeds with `diya-gl:ukPropertyField` 
 these accounts, so one book can hold a trade and property. A book with the field on any other
 account is refused, because the trade's figures would count the same lines.
 
+A period inside one tax year is answered, and a period over two is refused. A book whose year ends on
+31 March stands for the tax year, as HMRC lets a landlord treat it. The update that opens or closes
+the year takes each line of the book's year, also one between 31 March and 5 April that the dates
+asked for leave out, and a warning names it.
+
 The function sums the sales and purchases postings on those accounts between the two dates
 inclusive, with a credit note taking from its field. A book that is VAT registered counts each line
 without its VAT, by the line's own tax code, rate and stated VAT; a book that is not counts the whole
@@ -370,7 +375,8 @@ The year's adjustments (`balancingCharge`, `privateUseAdjustment`,
 `businessPremisesRenovationAllowance`, `otherCapitalAllowance`, `costOfReplacingDomesticItems`,
 `zeroEmissionsCarAllowance`) from the postings on the UK property accounts (4106, 4107 and 6510 to
 6512 in the chart of a new book), for the tax year `taxYear` (as `2025-26`; the default is the year
-the book's period end falls in). The property income allowance, `nonResidentLandlord` and
+the book's period end falls in). A book whose year ends on 31 March takes 1 April to 31 March. The
+property income allowance, `nonResidentLandlord` and
 `rentARoom.jointlyLet` are choices and facts about the landlord, not ledger figures; the answer
 lists them under `leftToPage`.
 
@@ -401,8 +407,9 @@ stay beside the total, on their own.
 
 The residential finance costs brought forward from last year have no account, so the caller gives
 them, by country code up to 2025-26 and by HMRC property ID from 2026-27. A jointly let property
-marked `expensesAtYearEnd` keeps its expenses back until the period that ends the year, and a warning
-names them.
+marked `expensesAtYearEnd` keeps its expenses back until the period that ends the year, which takes the
+whole year's, and a warning names them. The days of a period and of the year are the ones of
+`deriveUkPropertyPeriod`.
 
 ```js
 import { deriveForeignPropertyPeriod } from "@diy-accounting-uk/diya-gl";

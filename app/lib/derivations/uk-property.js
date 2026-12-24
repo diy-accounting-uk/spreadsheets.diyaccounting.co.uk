@@ -21,6 +21,7 @@ import { postedLines } from "../posting-status.js";
 import { productOf } from "../product-workbook.js";
 import { PROPERTIES_FIELD, PROPERTY_REF_FIELD, UK_PROPERTY_ACCOUNT_FIELD, propertyAccount } from "../property-accounts.js";
 import { netAmountIn } from "./property-lines.js";
+import { linesBetweenYearEnds, propertyUpdate, propertyYear } from "./property-year.js";
 
 export const PERIOD_INCOME_FIELDS = [
   "periodAmount",
@@ -87,8 +88,6 @@ const RECEIPT_FIELDS = PERIOD_INCOME_FIELDS.filter((field) => field !== "income.
 
 const PERIOD_FIELD_SLOTS = [...PERIOD_FIELDS, COST_BROUGHT_FORWARD];
 
-const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
-const TAX_YEAR_LABEL = /^(\d{4})-(\d{2})$/;
 const OPENING_BALANCE_PREFIX = "OB-";
 
 function round2(value) {
@@ -175,16 +174,6 @@ function figuresOf(contributions, fieldsWanted) {
   return { figures, present };
 }
 
-// The first day of the year whose fourth quarterly update ends on a day:
-// 5 April for the standard periods, 31 March for the calendar ones. Undefined
-// for a day that ends an earlier update.
-function firstDayOfYearEndingOn(isoDay) {
-  const year = Number(isoDay.slice(0, 4)) - 1;
-  if (isoDay.endsWith("-04-05")) return `${year}-04-06`;
-  if (isoDay.endsWith("-03-31")) return `${year}-04-01`;
-  return undefined;
-}
-
 // The jointly let properties whose expenses the register keeps for the fourth
 // update, by reference.
 function propertiesWithExpensesAtYearEnd(book) {
@@ -203,7 +192,11 @@ function pounds(value) {
  * One period of HMRC's UK property income and expenses from a sole trader
  * book whose chart names the property accounts. The answer is the period's
  * own figures; a cumulative year's running total is the same call with the
- * period starting on 6 April.
+ * period starting on 6 April, or on 1 April for calendar periods.
+ *
+ * An accounting year that ends on 31 March stands for the tax year. A line of
+ * the book's year between 31 March and 5 April is in the update that opens or
+ * closes the year, and a warning names it when the dates asked for leave it out.
  *
  * The expenses of a jointly let property that the register marks
  * expensesAtYearEnd stay out of every period but the one that ends on the
@@ -223,23 +216,18 @@ export function deriveUkPropertyPeriod(
   { periodStartDate, periodEndDate, residentialFinancialCostsCarriedForward: costBroughtForward } = {},
 ) {
   requirePropertyBook(book, lines, "deriveUkPropertyPeriod");
-  if (!ISO_DAY.test(periodStartDate ?? "") || !ISO_DAY.test(periodEndDate ?? "")) {
-    throw new Error("periodStartDate and periodEndDate must be YYYY-MM-DD days");
-  }
-  if (periodStartDate > periodEndDate) throw new Error(`the period starts ${periodStartDate}, after it ends ${periodEndDate}`);
-
+  const update = propertyUpdate(book, { periodStartDate, periodEndDate });
   if (costBroughtForward !== undefined && !(Number.isFinite(costBroughtForward) && costBroughtForward >= 0)) {
     throw new Error(`residentialFinancialCostsCarriedForward must be an amount of nil or more, not "${costBroughtForward}"`);
   }
 
   const atYearEnd = propertiesWithExpensesAtYearEnd(book);
   const waits = ({ field, propertyRef }) => field.startsWith("expenses.") && atYearEnd.has(propertyRef);
-  const inPeriod = contributionsBetween(book, lines, PERIOD_FIELDS, periodStartDate, periodEndDate);
-  const yearStart = firstDayOfYearEndingOn(periodEndDate);
-  const heldToYearEnd = yearStart ? [] : inPeriod.filter(waits);
-  const contributions = yearStart
-    ? contributionsBetween(book, lines, PERIOD_FIELDS, yearStart < periodStartDate ? yearStart : periodStartDate, periodEndDate).filter(
-        (entry) => entry.date >= periodStartDate || waits(entry),
+  const inPeriod = contributionsBetween(book, lines, PERIOD_FIELDS, update.start, update.end);
+  const heldToYearEnd = update.closesYear ? [] : inPeriod.filter(waits);
+  const contributions = update.closesYear
+    ? contributionsBetween(book, lines, PERIOD_FIELDS, update.yearOpened, update.end).filter(
+        (entry) => entry.date >= update.start || waits(entry),
       )
     : inPeriod.filter((entry) => !waits(entry));
 
@@ -256,12 +244,18 @@ export function deriveUkPropertyPeriod(
     );
   }
 
-  const taxYear = taxYearLabelOf(periodEndDate);
-  const { start, end } = taxYearBounds(taxYear);
+  const {
+    taxYear,
+    year: { start, end },
+  } = update;
   const incomeForYear = sumOf(contributionsBetween(book, lines, RECEIPT_FIELDS, start, end));
   const offered = incomeForYear < ONE_TOTAL_INCOME_LIMIT;
 
-  const warnings = [];
+  const warnings = linesBetweenYearEnds(
+    contributions.filter((entry) => !(waits(entry) && entry.date < periodStartDate)),
+    update,
+    { periodStartDate, periodEndDate },
+  );
   if (contributions.length === 0 && heldToYearEnd.length === 0) warnings.push("no posting on a UK property account falls in the period");
   for (const [propertyRef, { name }] of atYearEnd) {
     const held = heldToYearEnd.filter((entry) => entry.propertyRef === propertyRef);
@@ -287,25 +281,11 @@ export function deriveUkPropertyPeriod(
   };
 }
 
-function taxYearBounds(label) {
-  const match = TAX_YEAR_LABEL.exec(label ?? "");
-  if (!match) throw new Error(`taxYear must look like 2025-26, not "${label}"`);
-  const start = Number(match[1]);
-  if (String(start + 1).slice(-2) !== match[2]) throw new Error(`taxYear "${label}" does not name two consecutive years`);
-  return { start: `${start}-04-06`, end: `${start + 1}-04-05` };
-}
-
-// The tax year (6 April to 5 April) a day falls in.
-function taxYearLabelOf(isoDay) {
-  const [year, month, day] = isoDay.split("-").map(Number);
-  const start = month > 4 || (month === 4 && day >= 6) ? year : year - 1;
-  return `${start}-${String(start + 1).slice(-2)}`;
-}
-
 /**
  * The year's adjustments and allowances for HMRC's UK property annual
  * submission, from a sole trader book whose chart names the accounts. The
- * year defaults to the one the book's period end falls in.
+ * year defaults to the one the book's period end falls in. A book whose year
+ * ends on 31 March takes the days of that year.
  * @param {Object} book - parsed book.toml
  * @param {Array} lines - parsed lines.jsonl entries
  * @param {{taxYear?: string}} [params] - taxYear as 2025-26
@@ -313,10 +293,7 @@ function taxYearLabelOf(isoDay) {
  */
 export function deriveUkPropertyAnnual(book, lines, { taxYear } = {}) {
   requirePropertyBook(book, lines, "deriveUkPropertyAnnual");
-  const label =
-    taxYear ?? (book.documentInfo?.periodCoveredEnd ? taxYearLabelOf(String(book.documentInfo.periodCoveredEnd).slice(0, 10)) : undefined);
-  if (!label) throw new Error("the book declares no period end, so taxYear is required");
-  const { start, end } = taxYearBounds(label);
+  const { taxYear: label, start, end } = propertyYear(book, taxYear);
 
   const contributions = contributionsBetween(book, lines, ANNUAL_FIELDS, start, end);
   const { figures, present } = figuresOf(contributions, ANNUAL_FIELDS);

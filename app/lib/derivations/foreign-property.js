@@ -23,6 +23,7 @@ import {
   propertyAccount,
 } from "../property-accounts.js";
 import { netAmountIn } from "./property-lines.js";
+import { linesBetweenYearEnds, propertyUpdate, propertyYear } from "./property-year.js";
 
 const ANNUAL_SECTIONS = ["adjustments.", "allowances."];
 const isAnnual = (field) => ANNUAL_SECTIONS.some((section) => field.startsWith(section));
@@ -64,8 +65,6 @@ export const FOREIGN_ANNUAL_LEFT_TO_PAGE = [
   })),
 ];
 
-const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
-const TAX_YEAR_LABEL = /^(\d{4})-(\d{2})$/;
 const OPENING_BALANCE_PREFIX = "OB-";
 const FIRST_YEAR_BY_PROPERTY = 2026;
 
@@ -89,22 +88,6 @@ function requirePropertyBook(book, lines, caller) {
   if (productOf(book) === "ltd") {
     throw new Error(`The book is a "ltd" book; foreign property income is an individual's, so ${caller} reads a sole trader book`);
   }
-}
-
-// The year a tax year starts in, for the tax year (6 April to 5 April) a day falls in.
-function taxYearStartOf(isoDay) {
-  const [year, month, day] = isoDay.split("-").map(Number);
-  return month > 4 || (month === 4 && day >= 6) ? year : year - 1;
-}
-
-const taxYearLabel = (start) => `${start}-${String(start + 1).slice(-2)}`;
-
-function taxYearStartFromLabel(label) {
-  const match = TAX_YEAR_LABEL.exec(label ?? "");
-  if (!match) throw new Error(`taxYear must look like 2025-26, not "${label}"`);
-  const start = Number(match[1]);
-  if (taxYearLabel(start) !== label) throw new Error(`taxYear "${label}" does not name two consecutive years`);
-  return start;
 }
 
 const entryKeyOf = (taxYearStart) => (taxYearStart >= FIRST_YEAR_BY_PROPERTY ? "propertyId" : "countryCode");
@@ -215,11 +198,11 @@ function requireDistinctIds(properties) {
 }
 
 // The entry each property of the book reports under, for the properties the answer uses.
-function entryResolver(book, taxYearStart) {
+function entryResolver(book, taxYearStart, taxYear) {
   const entryKey = entryKeyOf(taxYearStart);
   const properties = foreignRegister(book);
   if (entryKey === "propertyId") requireDistinctIds(properties);
-  return { entryKey, properties, entryIdOf: (property) => entryIdOf(property, entryKey, taxYearLabel(taxYearStart)) };
+  return { entryKey, properties, entryIdOf: (property) => entryIdOf(property, entryKey, taxYear) };
 }
 
 // The figures of each entry, in the order the book lists its properties.
@@ -322,36 +305,29 @@ export function deriveForeignPropertyPeriod(
   { periodStartDate, periodEndDate, oneTotalOfExpenses = false, residentialFinancialCostsBroughtForward } = {},
 ) {
   requirePropertyBook(book, lines, "deriveForeignPropertyPeriod");
-  if (!ISO_DAY.test(periodStartDate ?? "") || !ISO_DAY.test(periodEndDate ?? "")) {
-    throw new Error("periodStartDate and periodEndDate must be YYYY-MM-DD days");
-  }
-  if (periodStartDate > periodEndDate) throw new Error(`the period starts ${periodStartDate}, after it ends ${periodEndDate}`);
-  const taxYearStart = taxYearStartOf(periodEndDate);
-  const taxYear = taxYearLabel(taxYearStart);
-  // A landlord who reports by calendar quarters starts the year on 1 April.
-  if (periodStartDate < `${taxYearStart}-04-01`) {
-    throw new Error(`the period starts ${periodStartDate}, before the tax year ${taxYear} that it ends in`);
-  }
-  const byCalendarQuarters = periodStartDate < `${taxYearStart}-04-06`;
-  const [yearStart, yearEnd] = byCalendarQuarters
-    ? [`${taxYearStart}-04-01`, `${taxYearStart + 1}-03-31`]
-    : [`${taxYearStart}-04-06`, `${taxYearStart + 1}-04-05`];
+  const update = propertyUpdate(book, { periodStartDate, periodEndDate });
+  const { taxYear, year } = update;
 
-  const resolver = entryResolver(book, taxYearStart);
+  const resolver = entryResolver(book, update.startYear, taxYear);
   const { entryKey } = resolver;
   const yearIncome = round2(
-    postingsBetween(book, lines, yearStart, yearEnd)
+    postingsBetween(book, lines, year.start, year.end)
       .filter(({ field }) => INCOME_FIELDS.includes(field))
       .reduce((sum, { amount }) => sum + amount, 0),
   );
-  const inPeriod = withProperties(
-    book,
-    postingsBetween(book, lines, periodStartDate, periodEndDate).filter(({ field }) => FOREIGN_PERIOD_FIELDS.includes(field)),
-  );
-  // A joint let can leave its expenses to the update that closes the year.
-  const isHeldBack = ({ field, property }) => isExpense(field) && property.expensesAtYearEnd === true && periodEndDate < yearEnd;
-  const heldBack = inPeriod.filter(isHeldBack);
-  const postings = inPeriod.filter((posting) => !isHeldBack(posting));
+  const postingsFrom = (start) =>
+    withProperties(
+      book,
+      postingsBetween(book, lines, start, update.end).filter(({ field }) => FOREIGN_PERIOD_FIELDS.includes(field)),
+    );
+  // A joint let can leave its expenses to the update that closes the year,
+  // which takes the whole year's, whichever day it starts on.
+  const waits = ({ field, property }) => isExpense(field) && property.expensesAtYearEnd === true;
+  const inPeriod = postingsFrom(update.start);
+  const heldBack = update.closesYear ? [] : inPeriod.filter(waits);
+  const postings = update.closesYear
+    ? postingsFrom(update.yearOpened).filter((posting) => posting.line.postingDate >= update.start || waits(posting))
+    : inPeriod.filter((posting) => !waits(posting));
 
   const sendOneTotal = sendsOneTotal(postings, oneTotalOfExpenses, yearIncome);
   const figures = new Map();
@@ -365,8 +341,14 @@ export function deriveForeignPropertyPeriod(
     addTo(figures, id, RESIDENTIAL_COST_BROUGHT_FORWARD, amount);
   }
 
-  const warnings = [];
-  if (inPeriod.length === 0) warnings.push("no posting on a foreign property account falls in the period");
+  const warnings = linesBetweenYearEnds(
+    postings
+      .filter((posting) => !(waits(posting) && posting.line.postingDate < periodStartDate))
+      .map(({ line }) => ({ entryNumber: line.entryNumber, date: line.postingDate })),
+    update,
+    { periodStartDate, periodEndDate },
+  );
+  if (postings.length === 0 && heldBack.length === 0) warnings.push("no posting on a foreign property account falls in the period");
   if (sendOneTotal && yearIncome >= ONE_TOTAL_INCOME_LIMIT) {
     warnings.push(
       `foreign property income for the year is ${yearIncome.toFixed(2)}, and HMRC takes one total of expenses only under ` +
@@ -375,7 +357,7 @@ export function deriveForeignPropertyPeriod(
   }
   if (heldBack.length > 0) {
     warnings.push(
-      `the expenses of ${listed(heldBack.map(({ property }) => property.name))} go with the update that ends ${yearEnd}, ` +
+      `the expenses of ${listed(heldBack.map(({ property }) => property.name))} go with the update that ends the year, ` +
         `so this one leaves out ${listed(heldBack.map(({ line }) => line.entryNumber))}`,
     );
   }
@@ -405,17 +387,13 @@ export function deriveForeignPropertyPeriod(
  */
 export function deriveForeignPropertyAnnual(book, lines, { taxYear } = {}) {
   requirePropertyBook(book, lines, "deriveForeignPropertyAnnual");
-  const periodEnd = book.documentInfo?.periodCoveredEnd;
-  if (!taxYear && !periodEnd) throw new Error("the book declares no period end, so taxYear is required");
-  const taxYearStart = taxYear ? taxYearStartFromLabel(taxYear) : taxYearStartOf(String(periodEnd).slice(0, 10));
+  const year = propertyYear(book, taxYear);
 
-  const resolver = entryResolver(book, taxYearStart);
+  const resolver = entryResolver(book, year.startYear, year.taxYear);
   const { entryKey } = resolver;
   const postings = withProperties(
     book,
-    postingsBetween(book, lines, `${taxYearStart}-04-06`, `${taxYearStart + 1}-04-05`).filter(({ field }) =>
-      FOREIGN_ANNUAL_FIELDS.includes(field),
-    ),
+    postingsBetween(book, lines, year.start, year.end).filter(({ field }) => FOREIGN_ANNUAL_FIELDS.includes(field)),
   );
   const figures = new Map();
   const contributions = postings.map((posting) => {
@@ -425,7 +403,7 @@ export function deriveForeignPropertyAnnual(book, lines, { taxYear } = {}) {
   });
 
   return {
-    taxYear: taxYearLabel(taxYearStart),
+    taxYear: year.taxYear,
     entryKey,
     entries: entriesFrom(figures, resolver, FOREIGN_ANNUAL_FIELDS),
     fieldSlots: FOREIGN_ANNUAL_FIELDS,
