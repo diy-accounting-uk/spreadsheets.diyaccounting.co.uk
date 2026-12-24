@@ -31,6 +31,7 @@ import {
   buildSingleFileAnnualSubmission,
   buildSingleFileQuarterlyUpdates,
 } from "../calculators/single-file-derivations.js";
+import { businessStructureOf } from "../calculators/partnership.js";
 import { loadTaxDataForBook, productOf } from "../product-workbook.js";
 
 export const QUARTERLY_PERIOD_TYPES = ["standard", "calendar"];
@@ -39,9 +40,18 @@ const TAX_YEAR_LABEL = /^(\d{4})-(\d{2})$/;
 
 const SOLE_TRADER_PRODUCTS = ["se", ...SINGLE_FILE_PRODUCTS];
 
+const FIRMS = { partnership: "a partnership", llp: "a limited liability partnership" };
+
 function requireSoleTraderBook(book, lines, caller) {
   if (!book || !lines) throw new Error(`${caller} requires a book and its lines`);
   const product = productOf(book);
+  const firm = FIRMS[businessStructureOf(book)];
+  if (firm) {
+    throw new Error(
+      `The book is ${firm}'s, and an Income Tax update is for one person's own trade. ` +
+        "The partnership sends its own tax return, and each partner puts their share of the profit on their own.",
+    );
+  }
   if (!SOLE_TRADER_PRODUCTS.includes(product)) {
     throw new Error(`The book is a "${product}" book; the ITSA derivations read a sole trader's book (${SOLE_TRADER_PRODUCTS.join(", ")})`);
   }
