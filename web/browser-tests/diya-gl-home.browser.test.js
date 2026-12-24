@@ -16,8 +16,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { startStaticServer } from "./serve.js";
 import { contrastUnderPointer } from "./button-contrast.js";
+import { submitTakes } from "./submit-answer.js";
 import { openView } from "./diya-gl-views.js";
 
+const SUBMIT = "https://submit.diyaccounting.co.uk";
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const screenshotsDir = path.join(process.cwd(), "reports/screenshots");
 fs.mkdirSync(screenshotsDir, { recursive: true });
@@ -206,6 +208,7 @@ test.describe("DIYA-GL homepage — a new book asks for the kind of business fir
     test(`${kind.id}: the kind's own form makes a book with that kind's tabs, and each opens`, async ({ page }) => {
       const pageErrors = [];
       page.on("pageerror", (error) => pageErrors.push(String(error)));
+      await submitTakes(page, SUBMIT, ["vat"]);
       await page.setViewportSize(DESKTOP_LANDSCAPE);
       await page.goto(homeUrl(), { waitUntil: "domcontentloaded" });
       await page.getByRole("button", { name: "Start a new book" }).click();
@@ -217,7 +220,11 @@ test.describe("DIYA-GL homepage — a new book asks for the kind of business fir
 
       await page.getByRole("radio", { name: kind.radio }).check();
       await expect(page.locator(`[data-start-product="${kind.id}"]`)).toHaveAttribute("aria-pressed", "true");
-      const labels = await page.evaluate((id) => window.DiyaGlProducts[id].newBook.fields.map((field) => field.label), kind.id);
+      // A field that names a kind of filing shows only where Submit takes that kind.
+      const labels = await page.evaluate(async (id) => {
+        await window.DiyaGlSubmitFilings.ask();
+        return window.DiyaGlProducts[id].newBook.fields.filter((field) => !field.kind).map((field) => field.label);
+      }, kind.id);
       expect((await page.locator("#new-book-form label").allInnerTexts()).map((text) => text.trim())).toEqual(labels);
 
       await page.locator("#new-book-name").fill("Alder Joinery");

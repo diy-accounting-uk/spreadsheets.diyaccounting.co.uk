@@ -23,7 +23,14 @@ let handoff;
 beforeAll(() => {
   const context = createContext({ TextEncoder, URLSearchParams, Intl, btoa });
   context.window = context;
-  for (const name of ["line-vat.js", "submit-handoff.js", "summary-entry.js", "summary-entry-itsa.js", "summary-entry-property.js"]) {
+  for (const name of [
+    "line-vat.js",
+    "submit-handoff.js",
+    "submit-filings.js",
+    "summary-entry.js",
+    "summary-entry-itsa.js",
+    "summary-entry-property.js",
+  ]) {
     const file = resolve(process.cwd(), "web/diya-gl.co.uk/public", name);
     runInContext(readFileSync(file, "utf8"), context, { filename: file });
   }
