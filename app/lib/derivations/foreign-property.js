@@ -14,6 +14,7 @@
 // entry is refused, because leaving it out would understate the return. A
 // field with no posting is omitted, never sent as a zero.
 
+import { postedLines } from "../posting-status.js";
 import { productOf } from "../product-workbook.js";
 import {
   FOREIGN_PROPERTY_ACCOUNT_FIELD,
@@ -110,11 +111,12 @@ function accountFields(book) {
   return fields;
 }
 
-// Every posting on a foreign property account between two days, with its field and the amount that Income Tax counts.
+// Every posted line on a foreign property account between two days, with its
+// field and the amount that Income Tax counts, unrounded.
 function postingsBetween(book, lines, start, end) {
   const fields = accountFields(book);
   const netAmount = netAmountIn(book);
-  return lines
+  return postedLines(lines)
     .filter(
       (line) =>
         (line.sourceJournalID === "sales" || line.sourceJournalID === "purchases") &&
@@ -126,7 +128,7 @@ function postingsBetween(book, lines, start, end) {
     .map((line) => ({
       line,
       field: fields.get(String(line.accountMainID)),
-      amount: round2(netAmount(line)),
+      amount: netAmount(line),
     }));
 }
 
@@ -207,6 +209,9 @@ function entriesFrom(figures, { entryKey, properties }, fieldsWanted) {
       return entry;
     });
 }
+
+// The lines an answer lists, each with its amount to the penny.
+const listedLines = (contributions) => contributions.map((entry) => ({ ...entry, amount: round2(entry.amount) }));
 
 // Refuses an entry's total that HMRC would refuse, before any reaches the answer.
 function refuseEntriesUnderNil(contributions, entryKey, startYear) {
@@ -367,7 +372,7 @@ export function deriveForeignPropertyPeriod(
     fieldSlots: FOREIGN_PERIOD_FIELDS,
     omitted: omittedFrom(figures, FOREIGN_PERIOD_FIELDS),
     leftToPage: FOREIGN_PERIOD_LEFT_TO_PAGE,
-    lines: contributions,
+    lines: listedLines(contributions),
     warnings,
   };
 }
@@ -407,7 +412,7 @@ export function deriveForeignPropertyAnnual(book, lines, { taxYear } = {}) {
     fieldSlots: FOREIGN_ANNUAL_FIELDS,
     omitted: omittedFrom(figures, FOREIGN_ANNUAL_FIELDS),
     leftToPage: FOREIGN_ANNUAL_LEFT_TO_PAGE,
-    lines: contributions,
+    lines: listedLines(contributions),
     warnings: [
       ...amountsWithNoField(book, lines, "foreign", { start: year.start, end: year.end, annual: true }),
       ...(contributions.length === 0 ? ["no posting on a foreign property allowance account falls in the tax year"] : []),

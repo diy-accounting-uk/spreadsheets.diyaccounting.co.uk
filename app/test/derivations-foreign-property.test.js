@@ -170,6 +170,37 @@ describe.each(MODELS)("deriveForeignPropertyPeriod, %s", (_name, { year, key, en
     expect(answer.leftToPage.map(({ field }) => field)).toEqual(["income.foreignTaxCreditRelief"]);
   });
 
+  test.each(["proposed", "cancelled", "provisional"])(
+    "a %s line is left out of the figures, the lines and the year's income",
+    (postingStatus) => {
+      const lines = [
+        sale(`${year}-05-01`, "4150", 1000, "gite"),
+        sale(`${year}-05-02`, "4150", 400, "gite", { postingStatus }),
+        purchase(`${year}-05-03`, "6551", 50, "gite", { postingStatus }),
+        sale(`${year}-05-04`, "4150", 9, undefined, { postingStatus }),
+      ];
+      const answer = derive(year, { lines });
+      expect(answer.entries).toEqual([{ [key]: gite, income: { rentIncome: { rentAmount: 1000 } } }]);
+      expect(answer.oneTotal.incomeForYear).toBe(1000);
+      expect(answer.lines.map(({ entryNumber }) => entryNumber)).toEqual([lines[0].entryNumber]);
+      const items = [400, 60].map((amount) => purchase(`${year}-05-03`, "6560", amount, "gite"));
+      items[1].postingStatus = postingStatus;
+      expect(deriveForeignPropertyAnnual(landlordBook(year), items).entries).toEqual([
+        { [key]: gite, allowances: { costOfReplacingDomesticItems: 400 } },
+      ]);
+    },
+  );
+
+  test("a field is rounded once in each entry, on its total after the VAT is taken out, and each listed line once", () => {
+    const three = (account) => [1, 2, 3].map(() => purchase(`${year}-05-03`, account, 0.1, "gite", { taxCode: "S", taxRate: 0.2 }));
+    const answer = derive(year, { lines: three("6551") });
+    expect(answer.entries).toEqual([{ [key]: gite, expenses: { repairsAndMaintenance: 0.25 } }]);
+    expect(answer.lines.map(({ amount }) => amount)).toEqual([0.08, 0.08, 0.08]);
+    const annual = deriveForeignPropertyAnnual(landlordBook(year), three("6560"));
+    expect(annual.entries).toEqual([{ [key]: gite, allowances: { costOfReplacingDomesticItems: 0.25 } }]);
+    expect(annual.lines.map(({ amount }) => amount)).toEqual([0.08, 0.08, 0.08]);
+  });
+
   test("one total goes for every entry, with the residential cost and the cost brought forward beside it", () => {
     const answer = derive(year, { oneTotalOfExpenses: true, residentialFinancialCostsBroughtForward: { [flat]: 846.13 } });
     const spain = entryOf(answer, flat);
