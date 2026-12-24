@@ -1,0 +1,237 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
+// Copyright (C) 2006-2026 DIY Accounting Limited
+//
+// derivations-vat-quarter-lines.test.js — which lines a VAT quarter counts,
+// over small books whose nine boxes are worked out by hand.
+
+import { describe, expect, test } from "vitest";
+import { buildNewBook } from "../lib/diya-gl-new-book.js";
+import { deriveVatReturn } from "../lib/derivations/vat-return.js";
+
+const PRODUCTS = [
+  ["se", "2026-03-31"],
+  ["ltd", "2026-03-31"],
+];
+const STANDARD = { taxCode: "S", taxRate: 0.2 };
+
+const bookOf = (product, yearEnd) => buildNewBook({ product, businessName: "Alder Trading", yearEnd, vatRegistered: true });
+const entry = (sourceJournalID, postingDate, accountMainID, amount, more) => ({
+  sourceJournalID,
+  postingDate,
+  accountMainID,
+  amount,
+  documentType: "invoice",
+  detailComment: "Somebody",
+  ...STANDARD,
+  ...more,
+});
+const sale = (date, amount, more) => entry("sales", date, "4000", amount, more);
+const buy = (date, amount, more) => entry("purchases", date, "5000", amount, more);
+const vatOf = (book, lines, periodEnd = "2025-06-30") =>
+  deriveVatReturn(
+    book,
+    lines.map((line, index) => ({ entryNumber: `T-${index + 1}`, ...line })),
+    { periodEnd },
+  );
+const boxesOf = ({ boxes }) => Object.values(boxes).map((value) => value + 0);
+
+describe.each(PRODUCTS)("a quarter that crosses the year end of a %s book", (product, yearEnd) => {
+  test("names the days after the year, and that the book holds nothing for them", async () => {
+    const answer = await vatOf(bookOf(product, yearEnd), [sale("2026-02-10", 1200), sale("2026-03-10", 1200)], "2026-04-30");
+    expect(boxesOf(answer)).toEqual([400, 0, 400, 0, 400, 2000, 0, 0, 0]);
+    expect(answer.notCovered).toEqual([{ from: "2026-04-01", to: "2026-04-30", lines: 0 }]);
+    expect(answer.notes).toContainEqual(
+      expect.stringContaining("days from 1 April 2026 to 30 April 2026 are outside the book's year, and the book holds no line for them"),
+    );
+  });
+
+  test("names the days before the year", async () => {
+    const answer = await vatOf(bookOf(product, "2027-03-31"), [sale("2026-04-10", 1200)], "2026-04-30");
+    expect(answer.notCovered).toEqual([{ from: "2026-02-01", to: "2026-03-31", lines: 0 }]);
+  });
+
+  test("counts the lines that name a period end in those days, and says how many", async () => {
+    const next = { "diya-gl:vatPeriodEnd": "2026-04-30" };
+    const lines = [sale("2026-02-10", 1200), sale("2026-03-10", 1200), sale("2026-04-10", 1200, next), buy("2026-04-11", 60, next)];
+    const answer = await vatOf(bookOf(product, yearEnd), lines, "2026-04-30");
+    expect(boxesOf(answer)).toEqual([600, 0, 600, 10, 590, 3000, 50, 0, 0]);
+    expect(answer.notCovered).toEqual([{ from: "2026-04-01", to: "2026-04-30", lines: 2 }]);
+  });
+
+  test("covers a quarter inside the year, with no day named", async () => {
+    for (const periodEnd of ["2025-06-30", "2026-03-31"]) {
+      expect((await vatOf(bookOf(product, yearEnd), [sale("2025-05-10", 1200)], periodEnd)).notCovered).toEqual([]);
+    }
+  });
+});
+
+describe.each([
+  ["se", "2026-03-31", "4900", "5950"],
+  ["ltd", "2026-03-31", "4100", "5950"],
+])("a line of a %s book on an account that the workbook has no column for", (product, yearEnd, income, expense) => {
+  test("fills the boxes by its own tax code, and the difference from the workbook names its account", async () => {
+    const lines = [
+      sale("2025-05-10", 1200),
+      sale("2025-05-10", 600, { accountMainID: income }),
+      buy("2025-05-10", 210, { accountMainID: expense, taxCode: "R", taxRate: 0.05 }),
+    ];
+    const answer = await vatOf(bookOf(product, yearEnd), lines);
+    expect(boxesOf(answer)).toEqual([300, 0, 300, 10, 290, 1500, 200, 0, 0]);
+    expect(answer.workbookBoxes).toMatchObject({ box1: 200, box4: 0, box6: 1000, box7: 0 });
+    expect(answer.workbookDifference).toContain(
+      `The boxes take 2 lines on accounts ${income}, ${expense}, which the workbook's VAT return has no column for`,
+    );
+    expect(answer.workbookDifference).toContain("box 1 £300.00 (workbook £200.00)");
+    expect(answer.lines.box1.map(({ entryNumber }) => entryNumber)).toEqual(["T-1", "T-2"]);
+    expect(answer.leftOut).toEqual([]);
+  });
+
+  test("is named, and is in no box, when it is no supply", async () => {
+    const lines = [
+      sale("2025-05-10", 1200),
+      sale("2025-05-11", 500, { accountMainID: income, taxCode: "NA", taxRate: 0 }),
+      buy("2025-05-12", 90, { accountMainID: expense, taxCode: "OS", taxRate: 0 }),
+    ];
+    const answer = await vatOf(bookOf(product, yearEnd), lines);
+    expect(boxesOf(answer)).toEqual([200, 0, 200, 0, 200, 1000, 0, 0, 0]);
+    expect(answer.leftOut.map(({ entryNumber, account, amount }) => [entryNumber, account, amount])).toEqual([
+      ["T-2", income, 500],
+      ["T-3", expense, 90],
+    ]);
+    expect(answer.workbookDifference).toBeNull();
+  });
+
+  test("is in no box, and is named with what to add, when it says nothing of its VAT", async () => {
+    const wages = buy("2025-05-10", 600, { accountMainID: expense, taxCode: undefined, taxRate: undefined });
+    const answer = await vatOf(bookOf(product, yearEnd), [sale("2025-05-10", 1200), wages]);
+    expect(boxesOf(answer)).toEqual([200, 0, 200, 0, 200, 1000, 0, 0, 0]);
+    expect(answer.leftOut).toEqual([
+      expect.objectContaining({
+        entryNumber: "T-2",
+        amount: 600,
+        reason: expect.stringContaining("it has no VAT code, and its account does not say one"),
+      }),
+    ]);
+    expect(answer.workbookDifference).toBeNull();
+  });
+
+  test.each([
+    ["a code alone", { taxCode: "S", taxRate: undefined }, 100, 500],
+    ["a rate alone", { taxCode: undefined, taxRate: 0.05 }, 28.57, 571],
+    ["a stated VAT alone", { taxCode: undefined, taxRate: undefined, taxAmount: 60 }, 60, 540],
+  ])("is counted when it says %s", async (_, vat, box4, box7) => {
+    const answer = await vatOf(bookOf(product, yearEnd), [buy("2025-05-10", 600, { accountMainID: expense, ...vat })]);
+    expect(answer.boxes).toMatchObject({ box4, box7 });
+    expect(answer.leftOut).toEqual([]);
+  });
+
+  test("stops the return when its month is outside the year, unless it names its VAT period", async () => {
+    const next = sale("2026-04-10", 600, { accountMainID: income });
+    const book = bookOf(product, yearEnd);
+    await expect(vatOf(book, [next], "2026-04-30")).rejects.toThrow(
+      "entries on an account that the workbook has no column for are dated outside the accounting year: T-1 (2026-04-10)",
+    );
+    const answer = await vatOf(book, [{ ...next, "diya-gl:vatPeriodEnd": "2026-04-30" }], "2026-04-30");
+    expect(answer.boxes.box1).toBe(100);
+    expect(answer.notCovered).toEqual([{ from: "2026-04-01", to: "2026-04-30", lines: 1 }]);
+  });
+
+  test("is counted once when it names a VAT period after the year, where the workbook's own entry sheet takes it", async () => {
+    const next = { "accountMainID": expense, "diya-gl:vatPeriodEnd": "2026-04-30" };
+    const answer = await vatOf(bookOf(product, yearEnd), [buy("2026-04-10", 600, next)], "2026-04-30");
+    expect(answer.boxes).toMatchObject({ box4: 100, box7: 500 });
+    expect(answer.workbookDifference).toBeNull();
+
+    const silent = buy("2026-04-10", 600, { ...next, taxCode: undefined, taxRate: undefined });
+    const without = await vatOf(bookOf(product, yearEnd), [silent], "2026-04-30");
+    expect(without.boxes).toMatchObject({ box4: 0, box7: 0 });
+    expect(without.leftOut).toHaveLength(1);
+    expect(without.workbookDifference).toContain("The workbook's VAT return takes 1 line that the boxes leave out");
+  });
+
+  test("stays out of another quarter, and out of every figure when it is proposed", async () => {
+    const lines = [
+      sale("2025-08-10", 600, { accountMainID: income }),
+      sale("2025-05-10", 600, { accountMainID: income, postingStatus: "proposed" }),
+    ];
+    const answer = await vatOf(bookOf(product, yearEnd), lines);
+    expect(boxesOf(answer)).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    expect(answer.leftOut).toEqual([]);
+  });
+});
+
+test("the Flat Rate Scheme takes its percentage of a sale on an account with no column", async () => {
+  const book = bookOf("ltd", "2026-03-31");
+  Object.assign(book.entityInformation, { "diya-gl:vatFlatRateScheme": true, "diya-gl:vatFlatRatePercent": 12.5 });
+  const answer = await vatOf(book, [sale("2025-05-10", 1200), sale("2025-05-10", 600, { accountMainID: "4100" })]);
+  expect(boxesOf(answer)).toEqual([225, 0, 225, 0, 225, 1800, 0, 0, 0]);
+  expect(answer.workbookDifference).toContain("on account 4100");
+});
+
+describe.each(PRODUCTS)("a line of a %s book that states its own tax point", (product, yearEnd) => {
+  const book = bookOf(product, yearEnd);
+  const lines = [
+    sale("2025-05-10", 1200),
+    sale("2025-06-28", 600, { taxPointDate: "2025-07-05" }),
+    sale("2025-07-08", 240, { taxPointDate: "2025-06-30" }),
+    buy("2025-06-29", 60, { taxPointDate: "2025-07-01" }),
+  ];
+
+  test("counts in the quarter of the tax point, once, and the difference from the workbook says so", async () => {
+    const first = await vatOf(book, lines);
+    expect(boxesOf(first)).toEqual([240, 0, 240, 0, 240, 1200, 0, 0, 0]);
+    expect(first.workbookBoxes).toMatchObject({ box1: 300, box4: 10 });
+    expect(first.workbookDifference).toContain(
+      "3 lines count by the tax point and not by the date, which the workbook's VAT return goes by: box 1 £240.00",
+    );
+    expect(boxesOf(await vatOf(book, lines, "2025-09-30"))).toEqual([100, 0, 100, 10, 90, 500, 50, 0, 0]);
+  });
+
+  test("keeps its own date in the answer, beside the tax point", async () => {
+    const [, moved] = (await vatOf(book, lines)).lines.box1;
+    expect(moved).toMatchObject({ entryNumber: "T-3", date: "2025-07-08", taxPointDate: "2025-06-30" });
+  });
+
+  test("changes nothing when the tax point is in the same quarter, or is the line's own date", async () => {
+    const inside = [sale("2025-05-10", 1200, { taxPointDate: "2025-05-20" }), sale("2025-05-11", 120, { taxPointDate: "2025-05-11" })];
+    const answer = await vatOf(book, inside);
+    expect(boxesOf(answer)).toEqual([220, 0, 220, 0, 220, 1100, 0, 0, 0]);
+    expect(answer.workbookDifference).toBeNull();
+  });
+
+  test("goes by the period end that it names before its tax point", async () => {
+    const named = [sale("2026-04-10", 1200, { "diya-gl:vatPeriodEnd": "2026-04-30", "taxPointDate": "2026-03-10" })];
+    expect(boxesOf(await vatOf(book, named, "2026-04-30"))[0]).toBe(200);
+    expect(boxesOf(await vatOf(book, named, "2026-03-31"))[0]).toBe(0);
+  });
+});
+
+test("the Flat Rate Scheme takes the percentage of the day of the tax point", async () => {
+  const book = bookOf("ltd", "2026-03-31");
+  Object.assign(book.entityInformation, {
+    "diya-gl:vatFlatRateScheme": true,
+    "diya-gl:vatFlatRatePeriods": [
+      { from: "2025-04-01", percent: 0 },
+      { from: "2025-07-01", percent: 10 },
+    ],
+  });
+  const lines = [sale("2025-06-28", 1200, { taxPointDate: "2025-07-05" }), sale("2025-07-08", 240, { taxPointDate: "2025-06-30" })];
+  expect(boxesOf(await vatOf(book, lines))).toEqual([40, 0, 40, 0, 40, 200, 0, 0, 0]);
+  expect(boxesOf(await vatOf(book, lines, "2025-09-30"))).toEqual([120, 0, 120, 0, 120, 1200, 0, 0, 0]);
+});
+
+test("a rent of the month after the year stops the return, and counts for the days not covered when it names its VAT period", async () => {
+  const book = bookOf("se", "2026-03-31");
+  const rent = sale("2026-04-10", 600, { accountMainID: "4100" });
+  await expect(vatOf(book, [rent], "2026-04-30")).rejects.toThrow(
+    "property entries are dated outside the accounting year: T-1 (2026-04-10)",
+  );
+  const answer = await vatOf(book, [{ ...rent, "diya-gl:vatPeriodEnd": "2026-04-30" }], "2026-04-30");
+  expect(answer.boxes.box1).toBe(100);
+  expect(answer.notCovered).toEqual([{ from: "2026-04-01", to: "2026-04-30", lines: 1 }]);
+});
+
+test("a year that opens on 6 April names the five days before it in its first quarter", async () => {
+  const answer = await vatOf(bookOf("se", "2026-04-05"), [sale("2025-04-06", 1200)]);
+  expect(answer.notCovered).toEqual([{ from: "2025-04-01", to: "2025-04-05", lines: 0 }]);
+});

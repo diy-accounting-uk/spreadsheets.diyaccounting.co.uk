@@ -242,8 +242,24 @@ sales; box 7 leaves out purchases coded OS or NA. A reverse charge purchase (RC)
 its amount in boxes 1 and 4 and its amount in box 7, and in box 6 too unless it carries CIS
 fields (the domestic reverse charge for construction). A line with no `taxCode` is standard
 rated. `workbookBoxes` holds the spreadsheet package's own VAT return, which takes 20% off every
-line. When a quarter has a line that is not standard rated or is on a property account,
+line. When a quarter has a line that is not standard rated, is on a property account or is on an
+account that the workbook has no column for,
 `followsTaxCodes` is true and `workbookDifference` states each box that differs from the package's.
+
+VAT follows the supply and not the account, so a line on an account that the workbook has no column
+for fills the boxes by its tax code. One with no code, rate or VAT amount is in no
+box, because its account does not say one. `leftOut` names each of those, and each one that is no
+supply, with its `entryNumber`, `date`, `account`, `amount` and `reason`.
+
+A line that states a `taxPointDate` counts in the quarter of that day, and any other line in the
+quarter of its `postingDate`. The spreadsheet package goes by `postingDate` alone, so
+`workbookDifference` says how many lines the tax point moves.
+
+`notCovered` names the days of the quarter that are outside the book's year, as `{ from, to, lines }`,
+with how many of the quarter's lines the book holds for them. It is empty for a quarter inside the
+year. A line of the next year that goes on this quarter's return names its period end with
+`diya-gl:vatPeriodEnd`. Ask before you file a quarter with days that are not covered, because their
+sales and purchases can be in another book.
 
 A person has one VAT registration for a trade and for property, so the boxes of a Self Employed
 book take the lines on its property accounts too, each by its tax code. Give a residential rent the
