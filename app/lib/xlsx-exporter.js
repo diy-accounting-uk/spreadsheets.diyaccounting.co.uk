@@ -17,11 +17,14 @@ import {
   PAYSLIPS_STATUTORY_PAY_KINDS,
 } from "./scenario-extractor.js";
 import { calculateMileageAllowance } from "./tax/mileage.js";
+import { REDUCED_VAT_RATE } from "./product-sheets/vat-rate.js";
 import { flatRateFieldsOfMarkers, isMarkerSet } from "./flat-rate-scheme.js";
 import { accountClassesOfBook } from "./account-classes.js";
+import { accountOfJournalCell } from "./journal-codes.js";
 import { everyLeaseOnBalanceSheet, leaseAt } from "./leases.js";
 import { LOAN_JOURNAL_REFERENCE_PREFIX } from "./loans.js";
 import { bookAsV4 } from "./diya-gl-v4.js";
+import { asReadFromWorkbook } from "./year-lines.js";
 import { NoEntriesError } from "./no-entries-error.js";
 import { PRIOR_YEAR_PROFIT_AND_LOSS_ROWS, ltdBankEntryOfRow } from "./ltd-layout.js";
 import {
@@ -792,11 +795,15 @@ export async function extractMultiFileTransactions(set, product, extractionMap) 
   // rated at it, and a company with the rate at zero charges no VAT at all.
   const ltdTaxCode = product === "ltd" ? { taxCode: taxRate > 0 ? "S" : "NA" } : {};
   // A row whose VAT cell holds a nil value in place of the sheet's formula
-  // carries no VAT: the writer enters it for a zero-rated or exempt line and
-  // for a Company loan's arrangement fee. The sheet does not tell zero rated
-  // from exempt; both take the line whole in box 6 or box 7, so it reads as
-  // exempt.
+  // carries no VAT: the writer enters it for a line whose code carries none and
+  // for a Company loan's arrangement fee. The sheet does not tell one such code
+  // from another and takes the line whole in box 6 or box 7, so it reads as
+  // exempt. A row with other VAT typed over the formula carries that VAT: at
+  // the reduced rate it reads as reduced rated, and otherwise as a line that
+  // states its VAT.
   const vatCol = product === "ltd" ? "G" : "H";
+  // How far a VAT cell can stand from the figure it was worked out as.
+  const SHEET_NOISE = 1e-6;
   // On the Flat Rate Scheme a zero-rated or exempt sale is turnover and keeps
   // the sheet's formula, so a nil there is a sale outside the scope. A purchase
   // with VAT typed over the formula is the capital goods the business reclaims.
@@ -807,9 +814,12 @@ export async function extractMultiFileTransactions(set, product, extractionMap) 
     if (vat === 0) {
       line.taxCode = onFlatRate && line.sourceJournalID === "sales" ? "OS" : "E";
       line.taxRate = 0;
-    } else if (vat !== undefined && onFlatRate && line.sourceJournalID === "purchases") {
-      const atTheRate = (line.amount * line.taxRate) / (1 + line.taxRate);
-      if (Math.abs(vat - atTheRate) >= 0.005) line.taxAmount = Math.abs(Math.round(vat * 100) / 100);
+    } else if (vat !== undefined && !(onFlatRate && line.sourceJournalID === "sales")) {
+      const vatAt = (rate) => (line.amount * rate) / (1 + rate);
+      if (Math.abs(vat - vatAt(REDUCED_VAT_RATE)) < SHEET_NOISE) {
+        line.taxCode = "R";
+        line.taxRate = REDUCED_VAT_RATE;
+      } else if (Math.abs(vat - vatAt(line.taxRate)) >= 0.005) line.taxAmount = Math.abs(Math.round(vat * 100) / 100);
     }
   };
 
@@ -1550,7 +1560,8 @@ async function fixedAssetRegisterFrom(set, product) {
         assign(asset, "depreciationRate", numberAt(xml, `${LTD_SCHEDULE_OWN_RATE_COLUMN}${row}`, sharedStrings));
       }
       if (bought) {
-        const saysMore = assetClass !== "plantMachinery" || privateUse > 0 || asset.depreciationRate !== undefined;
+        const saysMore =
+          assetClass !== "plantMachinery" || privateUse > 0 || asset.depreciationRate !== undefined || asset.disposedDate !== undefined;
         if (saysMore && asset.leaseID === undefined) newAssets.push(asset);
         continue;
       }
@@ -1859,6 +1870,19 @@ function splitCellRef(cellRef) {
   return { col: match[1], row: Number(match[2]) };
 }
 
+const JOURNAL_ROWS = JOURNALS_LAST_ROW - JOURNALS_FIRST_ROW + 1;
+const JOURNALS_DATE_HEADING = "Date";
+
+// The row of the Journals sheet's column headings, which the entries follow.
+function journalHeadingRow({ xml, sharedStrings }) {
+  for (let row = 1; row <= JOURNALS_LAST_ROW; row++) {
+    if (readCellValue(xml, `${JOURNALS_COLUMNS.date}${row}`, sharedStrings) === JOURNALS_DATE_HEADING) return row;
+  }
+  throw new Error(
+    `The Journals sheet has no "${JOURNALS_DATE_HEADING}" heading in column ${JOURNALS_COLUMNS.date}, so its entries cannot be found`,
+  );
+}
+
 /**
  * Extract journal entries: the opening balances -- Ltd from the OpenAccounts
  * sheet, SE from the Fixedassets.xlsx Schedule's existing-asset rows -- and,
@@ -1962,10 +1986,13 @@ export async function extractJournalEntries(set, product, period, extractionMap)
     // A loan's year-end journals are worked out from the Loans register, so
     // with the register read back they are left for the book to rebuild.
     const rebuildsLoanJournals = (await loanRegisterFrom(set, product)).length > 0;
-    for (let row = JOURNALS_FIRST_ROW; row <= JOURNALS_LAST_ROW; row++) {
+    const headings = journalHeadingRow(journalsSheet);
+    for (let row = headings + 1; row <= headings + JOURNAL_ROWS; row++) {
       const at = (column) => readCellValue(journalsSheet.xml, `${column}${row}`, journalsSheet.sharedStrings);
-      const account = at(JOURNALS_COLUMNS.account);
-      if (account === null || account === "") continue;
+      const named = at(JOURNALS_COLUMNS.account);
+      if (named === null || named === "") continue;
+      const account = accountOfJournalCell(named);
+      if (account === undefined) throw new Error(`Journals row ${row} names "${named}", which is not a journal code`);
       if (rebuildsLoanJournals && String(at(JOURNALS_COLUMNS.reference) ?? "").startsWith(LOAN_JOURNAL_REFERENCE_PREFIX)) continue;
       const debit = Number(at(JOURNALS_COLUMNS.debit) || 0);
       const credit = Number(at(JOURNALS_COLUMNS.credit) || 0);
@@ -1974,7 +2001,7 @@ export async function extractJournalEntries(set, product, period, extractionMap)
       const line = {
         sourceJournalID: "journal",
         postingDate: excelSerialToDate(date),
-        accountMainID: String(account),
+        accountMainID: account,
         debitCreditCode: debit - credit >= 0 ? "D" : "C",
         amount: Math.abs(debit - credit),
         documentType: "journal",
@@ -2015,7 +2042,9 @@ export async function extractPeriodStartMonth(set, product) {
 
 /**
  * The accounting period the exported postings cover, to the month: the start
- * month comes from the tab order and the year from the postings themselves.
+ * month comes from the tab order and the year from the postings themselves:
+ * the year that most of them are dated in, so that one posting with a wrong
+ * year on it moves no other.
  * Opening balances are brought forward from before the period, so they take no
  * part in it. A package with no postings yet, a book just rolled forward,
  * takes the period its own sheet states, where one is given.
@@ -2030,12 +2059,13 @@ export function periodCovered(startMonthIndex, lines, statedPeriod = null) {
     throw new NoEntriesError();
   }
 
-  let startYear = Infinity;
+  const postingsOfYear = new Map();
   for (const line of postings) {
     const [year, month] = line.postingDate.split("-").map(Number);
     const yearPeriodStarts = month - 1 >= startMonthIndex ? year : year - 1;
-    if (yearPeriodStarts < startYear) startYear = yearPeriodStarts;
+    postingsOfYear.set(yearPeriodStarts, (postingsOfYear.get(yearPeriodStarts) || 0) + 1);
   }
+  const [[startYear]] = [...postingsOfYear].sort(([yearA, countA], [yearB, countB]) => countB - countA || yearA - yearB);
 
   const isoDay = (d) => d.toISOString().slice(0, 10);
   return {
@@ -2068,7 +2098,7 @@ export async function extractLines(set, product, extractionMap) {
   await nameLoanFees(journalLines, await loanRegisterFrom(set, product));
   const { held, bought } = await fixedAssetRegisterFrom(set, product);
   nameStatedAssetPurchases(journalLines, bought);
-  if (product === "se") nameAssetDisposals(journalLines, held);
+  nameAssetDisposals(journalLines, product === "se" ? held : [], bought);
   const period = periodCovered(await extractPeriodStartMonth(set, product), journalLines, await statedAccountingPeriod(set, product));
   return journalLines.concat(
     await extractBankTransactions(set, product, period, extractionMap),
@@ -2087,7 +2117,7 @@ function nameStatedAssetPurchases(lines, fixedAssets) {
   const stated = fixedAssets.filter(
     (asset) => asset.class || asset.car || asset.van || asset.purposeBuiltTaxi || asset.privateUseProportion > 0,
   );
-  const costs = (line) => [line.amount, line.amount / (1 + (line.taxRate || 0))];
+  const costs = (line) => [line.amount, line.amount / (1 + (line.taxRate || 0)), line.amount - (line.taxAmount || 0)];
   for (const asset of stated) {
     const line = lines.find(
       (candidate) =>
@@ -2105,15 +2135,19 @@ function nameStatedAssetPurchases(lines, fixedAssets) {
 // an unnamed sale with the asset sold on its date, so a sale needs its asset
 // named only where two assets were sold on the same day: such a sale on the
 // disposals account is matched to the asset whose Schedule row carries its
-// date and net proceeds, the earliest such sale to each asset.
-function nameAssetDisposals(lines, fixedAssets) {
-  const sold = fixedAssets.filter((asset) => asset.disposedDate !== undefined && asset.disposalProceeds !== undefined);
+// date and net proceeds, the earliest such sale to each asset. The sale of an
+// asset bought in the same year is always named, because an unnamed one goes
+// to an asset brought forward.
+function nameAssetDisposals(lines, held, bought) {
+  const isSold = (asset) => asset.disposedDate !== undefined && asset.disposalProceeds !== undefined;
+  const sold = held.filter(isSold);
   const soldOn = new Map();
   for (const asset of sold) soldOn.set(asset.disposedDate, (soldOn.get(asset.disposedDate) || 0) + 1);
-  const shared = sold.filter((asset) => soldOn.get(asset.disposedDate) > 1);
+  const shared = [...sold.filter((asset) => soldOn.get(asset.disposedDate) > 1), ...bought.filter(isSold)];
   for (const line of lines) {
     if (line.sourceJournalID !== "sales" || LTD_SALES_CODE_MAP[line.accountMainID] !== "fs") continue;
-    const net = Math.round((line.amount / (1 + (line.taxRate || 0))) * 100) / 100;
+    const vat = line.taxAmount ?? line.amount - line.amount / (1 + (line.taxRate || 0));
+    const net = Math.round((line.amount - vat) * 100) / 100;
     const index = shared.findIndex(
       (asset) => asset.disposedDate === String(line.postingDate).slice(0, 10) && Math.abs(asset.disposalProceeds - net) < 0.005,
     );
@@ -3549,7 +3583,7 @@ export async function extractBook(set, product, lines, cellMap, options = {}) {
   if (sample) book[SAMPLE_PROPERTY] = sample;
 
   if (Object.keys(tax).length > 0) book.tax = tax;
-  return book;
+  return asReadFromWorkbook(book);
 }
 
 // ─── The extraction map ─────────────────────────────────────────────────

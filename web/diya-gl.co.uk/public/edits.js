@@ -101,8 +101,12 @@
       results: snapshot.results,
     }).results;
     return checkResults.map(function (r) {
+      var helpers = (r.helpers || []).map(function (one) {
+        return { id: one.id, title: one.label, actionLabel: one.label, isChosenByEntry: true };
+      });
       var helper = r.helper
         ? {
+            id: r.id,
             title: r.helper.label,
             actionLabel: ACTION_LABELS[r.id] ? ACTION_LABELS[r.id](r.actual) : r.helper.label,
             kind: r.helper.kind,
@@ -118,6 +122,7 @@
         consequence: r.consequence,
         offenders: r.offenders,
         helper: helper,
+        helpers: helper ? [helper] : helpers,
       };
     });
   }
@@ -128,10 +133,10 @@
     return api.previewHelper({ book: snapshot.book, lines: snapshot.lines }, checkId);
   }
 
-  /** Apply a helper's whole plan through the edit path, as one undoable step. */
-  async function applyHelper(snapshot, checkId) {
+  /** Apply a helper's plan through the edit path, as one undoable step: to every entry, or to the ones named. */
+  async function applyHelper(snapshot, helperId, entryNumbers) {
     var api = await engine();
-    return api.applyHelper({ book: snapshot.book, lines: snapshot.lines }, checkId);
+    return api.applyHelper({ book: snapshot.book, lines: snapshot.lines }, helperId, { entryNumbers: entryNumbers });
   }
 
   // ============================== hand edits ==============================

@@ -32,6 +32,7 @@ import { fileURLToPath } from "url";
 import { loadDiyaGlData, diyaGlToScenario, extractTaxDataFromBook } from "../lib/diya-gl-loader.js";
 import { calculateFromDiyaGl } from "../lib/diya-gl-calculator.js";
 import { runBookChecks } from "../lib/book-checks.js";
+import { PROPERTY_CHARTS } from "../lib/property-accounts.js";
 import { submitPlacementHref } from "../lib/submit-step.js";
 import { shareTags } from "../lib/share-tags.js";
 import { LIBRARY_URL, SPEC_URL } from "../lib/library-site.js";
@@ -245,6 +246,8 @@ function sa103sBoxes() {
 // this table has no line for stops the build, so the catalogue cannot fall
 // behind the engine.
 const CHECK_DESCRIPTIONS = {
+  "book-sale-or-purchase-side":
+    "No sale is entered as a debit and no purchase as a credit, unless it is a credit note. Such an entry counts as a sale or a purchase until a person says that it is a refund.",
   "book-dates-in-period": "Every entry is dated inside the accounting period the book declares.",
   "book-accounts-in-chart": "Every entry reaches an account the book's chart of accounts declares.",
   "book-amounts-whole-pence": "Every amount is a whole number of pence.",
@@ -300,6 +303,15 @@ const CHECK_DESCRIPTIONS = {
   "book-revision-left-open":
     "No filed accounts period stays open for revision: correcting lines that name a filing are followed by the revised accounts recorded against it.",
   "book-history-sequence": "The book's history counts its events 1, 2, 3 with no gap or repeat, each made no earlier than the one before.",
+  "book-property-tag-on-trade-code":
+    "A book that keeps a landlord's rents: every account that feeds a property return is a property account, so no line is in the trade's profit as well.",
+  "book-property-field-missing": "A book that keeps a landlord's rents: every property entry is on an account that names its HMRC field.",
+  "book-property-on-other-side":
+    "A book that keeps a landlord's rents: every property entry names a property where its account is, in the UK or abroad.",
+  "book-property-ref-missing":
+    "A book that keeps a landlord's rents: every foreign property entry names its property with diya-gl:propertyRef.",
+  "book-one-total-of-expenses":
+    "A book that sends its self-employment expenses to HMRC as one total has a turnover for the year under the VAT registration threshold.",
   "book-large-unapproved":
     "With an approval threshold set, every journal entry whose debits reach it, and every bank payment that reaches it, carries an approval.",
   "book-employee-identity-for-rti":
@@ -315,7 +327,8 @@ const CHECK_DESCRIPTIONS = {
     "Every payroll entry's employee has the student loan plan, postgraduate loan, pension and director's NI method the entry needs, and no entry is dated after the leaving date.",
   "book-payroll-eps-matches":
     "Every Employer Payment Summary reclaims 92% of the statutory pay paid (100% and 9% under Small Employers' Relief), uses no more Employment Allowance than the allowance or the year's employer NI, and claims no more CIS suffered than the sales withheld.",
-  "book-ltd-vat-code-not-applied": "Every sale and purchase of a VAT-registered company is standard rated at 20%.",
+  "book-ltd-vat-code-not-applied":
+    "The spreadsheet package's VAT return counts every sale and purchase of a VAT-registered company as the VAT return does: no sale is coded NA and no purchase OS, NA or RC.",
   "book-ltd-impairment-within-carrying-amount": "No fixed asset impairment exceeds the asset's carrying amount before it.",
   "book-ltd-doubtful-debts-within-debtors": "The doubtful debts provision (1310) is within the trade debtors it is made against.",
   "book-ltd-closing-debtors-listing":
@@ -390,11 +403,27 @@ function exampleBooksByProduct() {
   return found;
 }
 
+// An example book with what the checks on property accounts and on one total
+// of expenses wait for: a book that holds neither runs none of them.
+function withOptionalChecks(book) {
+  const accounts = structuredClone(book.accounts);
+  for (const chart of Object.values(PROPERTY_CHARTS)) {
+    for (const [table, declared] of Object.entries(chart)) Object.assign(accounts[table], declared);
+  }
+  return {
+    ...book,
+    accounts,
+    tax: { ...book.tax, selfEmployment: { ...book.tax?.selfEmployment, consolidatedExpenses: true } },
+  };
+}
+
 function checkCatalogue() {
   const byProduct = exampleBooksByProduct();
   const catalogue = new Map();
   for (const packageName of PRODUCT_ORDER) {
-    const { book, lines } = loadDiyaGlData(byProduct[packageName]);
+    const example = loadDiyaGlData(byProduct[packageName]);
+    const book = packageName === "ltd" ? example.book : withOptionalChecks(example.book);
+    const { lines } = example;
     const taxData = extractTaxDataFromBook(book, packageName);
     const scenario = diyaGlToScenario(book, lines, packageName);
     const results = calculateFromDiyaGl(book, lines, packageName, taxData, scenario);

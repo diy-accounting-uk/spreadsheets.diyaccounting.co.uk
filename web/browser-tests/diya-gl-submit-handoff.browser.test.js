@@ -336,7 +336,7 @@ test.describe("DIYA-GL books: a sample is not filed", () => {
 
   async function expectNoFiling(page) {
     await openView(page, "vat-returns");
-    await expect(page.locator(".form-file-action:not(:empty)")).toHaveText(Array(5).fill(SENTENCE), { timeout: 30_000 });
+    await expect(page.locator(".form-file-action > p")).toHaveText(Array(5).fill(SENTENCE), { timeout: 30_000 });
     await openBookTab(page);
     await expect(page.locator(".book-submit")).toContainText(SENTENCE);
     await expect(page.locator("[data-submit-kind], [data-submit-vat-period-end]")).toHaveCount(0);

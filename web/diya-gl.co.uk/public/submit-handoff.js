@@ -15,11 +15,16 @@
 //   kind "itsa-quarterly"  period { taxYear, periodStartDate, periodEndDate }
 //                          figures { periodIncome, periodExpenses, periodDisallowableExpenses }
 //   kind "itsa-annual"     period { taxYear }, figures { allowances, adjustments }
+//   kind "uk-property"     period as itsa-quarterly, from 6 April
+//                          figures { income, expenses }, in the field names of HMRC's Property Business API
+//   kind "foreign-property"  period as itsa-quarterly, from 6 April
+//                          figures { entryKey, entries: [{ countryCode or propertyId, income, expenses }] }
+//                          entryKey is "countryCode" up to 2025-26 and "propertyId" from 2026-27
 //   kinds "micro-entity-accounts" and "ct600"  period { periodStart, periodEnd }, and no figures:
 //                          Submit's form works them out from the book, and sends accounts that are
 //                          too big for the micro-entity form on to the small company one
 // A handoff can name the route the figures came by, which Submit records: "summary-entry" for
-// the VAT quick entry's quarter totals (summary-entry.js).
+// a quick entry's quarter totals (summary-entry.js).
 // The book travels with the figures in three more fields, each optional and each one Submit
 // validates on its own:
 //   bookId   the id the book is kept under in this browser (autosave.js newBookId),
@@ -27,11 +32,17 @@
 //   product  "se", "ltd", "bst" or "taxi", sent whenever known
 //   bookDeflated  base64url of deflate-raw of the UTF-8 JSON of the book as the DIYA-GL JSON
 //            download writes it ({ format, version, product, book, lines }), sent only while the
-//            whole fragment stays within MAX_ENCODED_LENGTH
+//            whole fragment stays within the characters that Submit takes (submit-filings.js)
 // Submit links back to "https://diya-gl.co.uk/<product>.html#book=<base64url of deflate-raw of
 // UTF-8 JSON { bookId, product, book }>", which the page keeps under that bookId (shell.js).
 // A VAT handoff carries a notice when the boxes follow the lines' tax codes and so differ from the
-// workbook's VAT return the book's VAT view shows, or when its quarter runs outside the book's year.
+// workbook's VAT return the book's VAT view shows. When its quarter runs outside the book's year it
+// carries notCovered, one entry for each run of days that the book does not cover:
+//   { from, to, lines, confirmed: true, linesFromAnotherBook }
+// lines is how many of the book's lines are for those days. confirmed says that the person was asked
+// and that the figures hold everything the business sold and bought on them. linesFromAnotherBook is
+// there when the rest came from another file, and counts the lines it added to the figures. A return
+// with days that no one confirmed makes no link (vat-gaps.js asks).
 // A manifest names the kinds its product offers in submitActivities, and the ones that each of its
 // views offers in the view's files. Submit's own answer (submit-filings.js) says which it takes.
 // A save on diya-gl.co.uk is a link to the same pages under Submit's /accounting/, which carries the
@@ -45,10 +56,9 @@
 
   var FRAGMENT_PREFIX = "#books=";
   var SAMPLE_FIELD = "diya-gl:sample";
-  var MAX_ENCODED_LENGTH = 32768;
   // The most characters of a save link's "#book=" data. A longer book is downloaded instead. The
-  // link opens the page that reads it, so it takes far more than MAX_ENCODED_LENGTH, the cap of
-  // the "#books=" links to Submit's forms.
+  // link opens the page that reads it, so its cap is not the one of the "#books=" links to
+  // Submit's forms, which Submit states (submit-filings.js handoffMaxCharacters).
   var MAX_BOOK_LINK_LENGTH = 1000000;
   var MAX_TEXT_LENGTH = 200;
 
@@ -91,6 +101,20 @@
       path: "/hmrc/itsa/annualSubmission.html",
       button: "File the Income Tax annual submission",
       onPreview: true,
+    },
+    "uk-property": {
+      label: "UK property quarterly update",
+      path: "/hmrc/itsa/ukPropertyPeriod.html",
+      button: "File a UK property update",
+      onPreview: true,
+      accountField: "diya-gl:ukPropertyField",
+    },
+    "foreign-property": {
+      label: "foreign property quarterly update",
+      path: "/hmrc/itsa/foreignPropertyPeriod.html",
+      button: "File a foreign property update",
+      onPreview: true,
+      accountField: "diya-gl:foreignPropertyField",
     },
   };
 
@@ -172,13 +196,51 @@
     return copy;
   }
 
-  // The kinds this book can file: the ones the product's manifest names and Submit takes, and VAT
-  // only for a book that declares itself VAT registered.
+  // The figures of a property update keep their shape: numbers in named groups, and a list of entries.
+  function numbersWithin(source, label) {
+    var copy = {};
+    Object.keys(source || {}).forEach(function (name) {
+      if (source[name] && typeof source[name] === "object") copy[name] = numbersWithin(source[name], label + " " + name);
+      else Object.assign(copy, numbersOnly({ [name]: source[name] }, label));
+    });
+    return copy;
+  }
+
+  // The first year of the tax year that a day falls in.
+  function taxYearStart(iso) {
+    return Number(iso.slice(0, 4)) - (iso.slice(5) < "04-06" ? 1 : 0);
+  }
+
+  // HMRC's four quarters of a tax year, each with the days it runs from and to.
+  function taxYearQuarters(start) {
+    var next = start + 1;
+    return [
+      { from: start + "-04-06", to: start + "-07-05" },
+      { from: start + "-07-06", to: start + "-10-05" },
+      { from: start + "-10-06", to: next + "-01-05" },
+      { from: next + "-01-06", to: next + "-04-05" },
+    ];
+  }
+
+  function hasAccountsFor(kind, book) {
+    var field = ACTIVITIES[kind].accountField;
+    if (!field) return true;
+    var accounts = (book && book.accounts) || {};
+    return ["sales", "purchases"].some(function (table) {
+      return Object.keys(accounts[table] || {}).some(function (id) {
+        return accounts[table][id][field] !== undefined;
+      });
+    });
+  }
+
+  // The kinds this book can file: the ones the product's manifest names and Submit takes, VAT only
+  // for a book that declares itself VAT registered, and a property update only for a book with the
+  // accounts of that property.
   function activitiesFor(manifest, book, takenKinds) {
     var named = (manifest && manifest.submitActivities) || [];
     var vatRegistered = !!(book && book.entityInformation && book.entityInformation["diya-gl:vatRegistered"] === true);
     return named.filter(function (kind) {
-      return takenKinds.indexOf(kind) !== -1 && (kind !== "vat" || vatRegistered);
+      return takenKinds.indexOf(kind) !== -1 && (kind !== "vat" || vatRegistered) && hasAccountsFor(kind, book);
     });
   }
 
@@ -201,6 +263,12 @@
         };
       });
     }
+    if (ACTIVITIES[kind].accountField) {
+      var start = taxYearStart(isoDay(book.documentInfo.periodCoveredEnd));
+      return taxYearQuarters(start).map(function (quarter) {
+        return { value: quarter.to, label: periodInWords(start + "-04-06", quarter.to) };
+      });
+    }
     var annual = await engine.deriveItsaAnnualSubmission(book, lines, { resources: resources });
     return [{ value: annual.taxYear, label: "Tax year " + annual.taxYear }];
   }
@@ -209,27 +277,51 @@
     return (typeof date === "string" ? date : date.toISOString()).slice(0, 10);
   }
 
-  // Words for a quarter that runs outside the book's year, where the book holds no line: the rest
-  // of its sales and purchases are in another year's book. "" for a quarter that the book covers.
-  function outsideYearNotice(book, lines, from, to) {
-    var year = (book && book.documentInfo) || {};
-    if (!year.periodCoveredStart || !year.periodCoveredEnd) return "";
-    var starts = isoDay(year.periodCoveredStart);
-    var ends = isoDay(year.periodCoveredEnd);
-    var days = lines.map(function (line) {
-      return isoDay(line.postingDate);
+  function vatFigures(vat) {
+    var figures = {};
+    VAT_BOX_IDS.forEach(function (id) {
+      figures[id] = vat.hmrc[id];
     });
-    var holdsEarlier = days.some(function (day) {
-      return day >= from && day < starts;
+    return numbersOnly(figures, "the VAT figure");
+  }
+
+  // The days that the book does not cover, each confirmed when the return is made of the totals that
+  // the person typed for its whole period in the quick entry, which hold those days.
+  function daysNotCovered(vat, lines) {
+    var totals = {};
+    lines.forEach(function (line) {
+      if (line["diya-gl:summary"] === true) totals[line.entryNumber] = true;
     });
-    var holdsLater = days.some(function (day) {
-      return day > ends && day <= to;
+    var behind = [].concat.apply([], Object.values(vat.lines));
+    var isOfTotals =
+      behind.length > 0 &&
+      behind.every(function (line) {
+        return totals[line.entryNumber];
+      });
+    if (!isOfTotals) return vat.notCovered;
+    return vat.notCovered.map(function (days) {
+      return Object.assign({}, days, { confirmed: true });
     });
-    var missing = [];
-    if (from < starts && !holdsEarlier) missing.push("before " + dateInWords(starts));
-    if (to > ends && !holdsLater) missing.push("after " + dateInWords(ends));
-    if (!missing.length) return "";
-    return "This quarter runs outside the book's year. Sales and purchases " + missing.join(" or ") + " are not in these figures.";
+  }
+
+  function hasUnanswered(notCovered) {
+    return notCovered.some(function (days) {
+      return days.confirmed !== true;
+    });
+  }
+
+  /**
+   * A VAT handoff with the person's answer about the days that the book does not cover.
+   * @param {object} built - as buildHandoff gives it
+   * @param {{vat: object, notCovered: object[]}} answer - as vat-gaps.js gives it
+   */
+  function withAnswer(built, answer) {
+    return Object.assign({}, built, {
+      vat: answer.vat,
+      figures: vatFigures(answer.vat),
+      box5: answer.vat.boxes.box5,
+      notCovered: answer.notCovered,
+    });
   }
 
   // resources is the loader the engine reads tax data through; omitted under Node.
@@ -241,17 +333,14 @@
     if (book && book[SAMPLE_FIELD]) head[SAMPLE_FIELD] = book[SAMPLE_FIELD];
     if (kind === "vat") {
       var vat = await engine.deriveVatReturn(book, lines, { periodEnd: choice, resources: resources });
-      var boxes = {};
-      VAT_BOX_IDS.forEach(function (id) {
-        boxes[id] = vat.hmrc[id];
-      });
       var built = Object.assign(head, {
         period: { periodStart: vat.periodStart, periodEnd: vat.periodEnd },
-        figures: numbersOnly(boxes, "the VAT figure"),
+        figures: vatFigures(vat),
         box5: vat.boxes.box5,
+        vat: vat,
       });
-      var notices = [outsideYearNotice(book, lines, vat.periodStart, vat.periodEnd), vat.workbookDifference].filter(Boolean);
-      if (notices.length) built.notice = notices.join(" ");
+      if (vat.notCovered.length) built.notCovered = daysNotCovered(vat, lines);
+      if (vat.workbookDifference) built.notice = vat.workbookDifference;
       return built;
     }
     if (kind === "itsa-quarterly") {
@@ -268,6 +357,33 @@
           periodExpenses: numbersOnly(period.periodExpenses, "the expense figure"),
           periodDisallowableExpenses: numbersOnly(period.periodDisallowableExpenses, "the disallowable expense figure"),
         },
+      });
+    }
+    if (ACTIVITIES[kind] && ACTIVITIES[kind].accountField) {
+      var firstYear = taxYearStart(choice);
+      var updated = { periodStartDate: firstYear + "-04-06", periodEndDate: choice };
+      var property =
+        kind === "uk-property"
+          ? engine.deriveUkPropertyPeriod(book, lines, updated)
+          : engine.deriveForeignPropertyPeriod(book, lines, updated);
+      return Object.assign(head, {
+        period: Object.assign({ taxYear: firstYear + "-" + String(firstYear + 1).slice(-2) }, updated),
+        figures:
+          kind === "uk-property"
+            ? {
+                income: numbersWithin(property.income, "the property income figure"),
+                expenses: numbersWithin(property.expenses, "the property expense figure"),
+              }
+            : {
+                entryKey: property.entryKey,
+                entries: property.entries.map(function (entry) {
+                  return {
+                    [property.entryKey]: entry[property.entryKey],
+                    income: numbersWithin(entry.income, "the foreign income figure"),
+                    expenses: numbersWithin(entry.expenses, "the foreign expense figure"),
+                  };
+                }),
+              },
       });
     }
     if (kind === "itsa-annual") {
@@ -297,6 +413,7 @@
   }
 
   function encodeFragment(handoff) {
+    var most = global.DiyaGlSubmitFilings.taken().handoffMaxCharacters;
     ["sourceFileName", "packageVersion"].forEach(function (name) {
       var text = handoff[name];
       if (typeof text !== "string" || text.length === 0) throw new Error("The handoff has no " + name);
@@ -312,6 +429,11 @@
     if (handoff.figures) sent.figures = handoff.figures;
     else if (!ACTIVITIES[handoff.kind].fromBook) throw new Error("The handoff has no figures");
     if (handoff[SAMPLE_FIELD]) sent[SAMPLE_FIELD] = handoff[SAMPLE_FIELD];
+    if (handoff.notCovered) {
+      if (hasUnanswered(handoff.notCovered))
+        throw new Error("First say what the business sold and bought on the days that this DIYA-GL book does not cover.");
+      sent.notCovered = handoff.notCovered;
+    }
     if (handoff.route) {
       if (!Object.values(ROUTES).includes(handoff.route)) throw new Error("Unknown handoff route " + handoff.route);
       sent.route = handoff.route;
@@ -327,11 +449,17 @@
     // The book rides along while it fits; any figures, the id and the product always do.
     if (handoff.bookDeflated) {
       var withBook = encodeBase64Url(JSON.stringify(Object.assign({}, sent, { bookDeflated: handoff.bookDeflated })));
-      if (withBook.length <= MAX_ENCODED_LENGTH) return FRAGMENT_PREFIX + withBook;
+      if (withBook.length <= most) return FRAGMENT_PREFIX + withBook;
     }
     var encoded = encodeBase64Url(JSON.stringify(sent));
-    if (encoded.length > MAX_ENCODED_LENGTH) throw new Error("The figures are too large to send in a link.");
+    if (encoded.length > most) throw new Error("The figures are too large to send in a link.");
     return FRAGMENT_PREFIX + encoded;
+  }
+
+  // The practice's client that an address names, or null.
+  function clientIdFrom(params) {
+    var clientId = params.get("clientId") || "";
+    return BOOK_ID_PATTERN.test(clientId) ? clientId : null;
   }
 
   // tags names the placement that sent the reader: { medium, campaign }. The link carries
@@ -350,15 +478,18 @@
     ROUTES: ROUTES,
     deflateToBase64Url: deflateToBase64Url,
     BOOK_ID_PATTERN: BOOK_ID_PATTERN,
+    clientIdFrom: clientIdFrom,
     PRODUCTS: PRODUCTS,
     SAMPLE_FIELD: SAMPLE_FIELD,
     VAT_BOX_IDS: VAT_BOX_IDS,
-    MAX_ENCODED_LENGTH: MAX_ENCODED_LENGTH,
     MAX_BOOK_LINK_LENGTH: MAX_BOOK_LINK_LENGTH,
     accountingUrl: accountingUrl,
     bookLinkFragment: bookLinkFragment,
     activitiesFor: activitiesFor,
     periodChoices: periodChoices,
+    daysNotCovered: daysNotCovered,
+    hasUnanswered: hasUnanswered,
+    withAnswer: withAnswer,
     buildHandoff: buildHandoff,
     bookHandoff: bookHandoff,
     carriesBook: carriesBook,
@@ -366,6 +497,7 @@
     submitUrl: submitUrl,
     returnFromParams: returnFromParams,
     periodInWords: periodInWords,
+    taxYearQuarters: taxYearQuarters,
     dateInWords: dateInWords,
   };
 })(typeof window !== "undefined" ? window : globalThis);

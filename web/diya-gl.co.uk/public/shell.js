@@ -110,13 +110,22 @@
     autosaveDone: null, // the last autosave, resolved once the browser has answered
     // The download being made, { format, startedAt }, which its button shows until it ends.
     makingDownload: null,
-    // The VAT quick entry (summary-entry.js) the address opened, until the reader opens the book.
+    // The quick entry (summary-entry.js) the address opened, until the reader opens the book.
     summaryEntry: null,
     // The address's ?summary= link when it could not be read: the start page says why.
     summaryEntryError: null,
     // The { bookId, product } of an ?open= link that this browser and the account did not hold:
     // the start page says so.
     openMissing: null,
+    // The VAT return that a link opened on a page of its own (filing-view.js): { to, source, kept,
+    // hasOtherCopy, fromAssistant, campaign, clientId, chatBoxes }, and once it is worked out, ready.
+    filing: null,
+    // Gives the filing that the next book to load opens at, for a link to the filing view.
+    arrivingFiling: null,
+    // What a link opened when this page kept its book before a sign-in, for the page after it.
+    keptArrival: null,
+    // The { kind, filing } of a filing link that opened no book: a panel says why.
+    linkFailure: null,
     // The VAT return on Submit the address came from (?return=vat&from=&to=): the book shows a
     // band that files that period again in this tab.
     returnTo: null,
@@ -179,6 +188,10 @@
     bindGlobalControls();
     window.DiyaGlAutosave.onOtherTabChange(onOtherTabChange);
     window.addEventListener("popstate", onHistoryStep);
+    // Back from Submit can show the page as it was left, with its File buttons off.
+    window.addEventListener("pageshow", function (event) {
+      if (event.persisted && state.filing) render();
+    });
 
     var productId = document.body.dataset.product;
     var manifest = window.DiyaGlProducts && window.DiyaGlProducts[productId];
@@ -204,9 +217,17 @@
   // page.
   function bootLink(deepLink) {
     var namesBook = deepLink.open !== null || deepLink.book !== null || deepLink.bookUrl || deepLink.example;
+    if (deepLink.filing && (!namesBook || deepLink.filing.isCut)) {
+      showLinkFailure("damaged", deepLink);
+      return;
+    }
     state.openingFromLink = !deepLink.summary && !!(namesBook || (deepLink.company && deepLink.company.yearEnd));
     if (deepLink.summary) {
-      bootSummaryEntry(deepLink.summary, deepLink.book, deepLink.open);
+      window.DiyaGlSummaryEntry.whenOffered(deepLink.summary, function (offered) {
+        if (state.loaded) return;
+        if (offered) bootSummaryEntry(deepLink.summary, deepLink.book, deepLink.open);
+        else bootLink(Object.assign({}, deepLink, { summary: null }));
+      });
     } else if (deepLink.open !== null) {
       bootFromOpenLink(deepLink);
     } else if (deepLink.book !== null) {
@@ -250,15 +271,9 @@
   function keepArrivingBook(deepLink) {
     return readBookFragment(deepLink.book)
       .then(function (arrived) {
-        return window.DiyaGlAutosave.saveBook({
-          bookId: arrived.bookId,
-          book: arrived.book,
-          lines: arrived.lines,
-          source: { kind: "link", label: arrived.book.entityInformation.organizationIdentifier, product: arrived.product },
-          savedAt: new Date().toISOString(),
-        }).then(function (kept) {
-          if (!kept) return;
-          if (arrived.isNamed) window.DiyaGlAutosave.noteNamedOnSubmit(arrived.bookId);
+        return keepArrivedBook(arrived).then(function (arrival) {
+          if (!arrival.kept) return;
+          state.keptArrival = { bookId: arrived.bookId, source: sourceOfLink(deepLink), hasOtherCopy: arrival.hasOtherCopy };
           clearBookFragmentFromUrl();
           setQuery({ open: arrived.bookId });
         });
@@ -266,6 +281,48 @@
       .catch(function (error) {
         console.warn("The book in the link was not kept:", error);
       });
+  }
+
+  // Keeps a book that a link brought, under its id, for diya-gl.co.uk and for /accounting/. A
+  // different copy under that id first moves to a new one, so it stays in the list of this browser.
+  // Resolves { kept, hasOtherCopy, savedAt, replaced }: replaced is the site's one other book, whose
+  // place this one took.
+  function keepArrivedBook(arrived) {
+    var store = window.DiyaGlAutosave;
+    var record = {
+      bookId: arrived.bookId,
+      book: arrived.book,
+      lines: arrived.lines,
+      source: { kind: "link", label: arrived.book.entityInformation.organizationIdentifier, product: arrived.product },
+      savedAt: new Date().toISOString(),
+    };
+    return store
+      .loadBook(arrived.bookId)
+      .then(function (held) {
+        return !!held && store.hasUnsavedChanges(arrived.bookId, held, arrived);
+      })
+      .then(function (differs) {
+        if (differs) store.keepCopyAside(arrived.bookId);
+        var saving = savesToSubmit()
+          ? store.saveAsOnlyBook(record)
+          : store.saveBook(record).then(function (saved) {
+              return { saved: saved, replaced: null };
+            });
+        return saving.then(function (result) {
+          if (result.saved && arrived.isNamed) store.noteNamedOnSubmit(arrived.bookId);
+          return { kept: result.saved, hasOtherCopy: result.saved && differs, savedAt: record.savedAt, replaced: result.replaced };
+        });
+      });
+  }
+
+  // A link from an assistant says so in its campaign tags. A saved book comes by its address.
+  function sourceOfLink(deepLink) {
+    if (deepLink.bookUrl) return "account";
+    return isFromAssistant() ? "chat" : "link";
+  }
+
+  function isFromAssistant() {
+    return new URLSearchParams(window.location.search).get("utm_medium") === "mcp";
   }
 
   // The { bookId, isNamed, product, book, lines } of a #book= link, under the id it names
@@ -465,6 +522,7 @@
   // ?company=<number> opens the Ltd page's "New book from a company" for that company, and
   // &yearEnd=YYYY-MM-DD builds the book for that period straight away.
   // ?new=1&yearEnd=YYYY-MM-DD opens the new book form for the year that ends then.
+  // &clientId=<id> beside ?open= under /accounting/ names the practice's client whose book it is.
   // ?download=package or ?download=book beside ?open= starts that download of the book.
   // Unknown view/month values are ignored; an unknown example shows the
   // start page with a message naming the ids the manifest knows.
@@ -483,24 +541,72 @@
       company: active && active.newBookFromCompany ? companyFromLinkParams(params) : null,
       newBook: params.get("new") === "1" ? { yearEnd: parseRealDate(params.get("yearEnd") || "") } : null,
       open: params.get("open"),
+      clientId: window.DiyaGlSubmitHandoff.clientIdFrom(params),
       product: params.get("product"),
-      summary:
-        active && active.vatQuickEntry && window.DiyaGlSummaryEntry ? window.DiyaGlSummaryEntry.parseParams(window.location.search) : null,
+      summary: active && window.DiyaGlSummaryEntry ? window.DiyaGlSummaryEntry.parseParams(window.location.search, active) : null,
       returnTo: window.DiyaGlSubmitHandoff.returnFromParams(window.location.search),
+      filing: filingFromLinkParams(params),
     };
   }
 
+  // ?view=file-vat&to=YYYY-MM-DD opens the VAT return for the period that ends then on a page of its
+  // own. The fragment can name the book of a ?book= address (bookId), the practice's client it
+  // belongs to (clientId), and the nine boxes that the chat showed (boxes). A page with no Submit to
+  // file with, such as the offline runner, has no such view.
+  function filingFromLinkParams(params) {
+    var to = parseRealDate(params.get("to") || "");
+    if (!window.DiyaGlFilingView || !window.DIYA_GL_CLOUD_CONFIG) return null;
+    if (params.get("view") !== window.DiyaGlFilingView.VIEW || !to) return null;
+    var fragment = fragmentParams();
+    var campaign = params.get("utm_source") || "";
+    var chatBoxes = fragment.has("boxes") ? readBoxes(fragment.get("boxes")) : null;
+    return {
+      to: to,
+      fromAssistant: isFromAssistant(),
+      campaign: /^[A-Za-z0-9_-]{1,40}$/.test(campaign) ? campaign : null,
+      clientId: window.DiyaGlSubmitHandoff.clientIdFrom(fragment),
+      chatBoxes: chatBoxes,
+      // The link names the chat's figures and they do not read, so the page could not compare them.
+      isCut: fragment.has("boxes") && !chatBoxes,
+    };
+  }
+
+  // "5610.00,0.00,…": the boxes 1 to 9 in order, with their signs. Null for anything else.
+  function readBoxes(text) {
+    var figures = text.split(",");
+    var isWhole =
+      figures.length === 9 &&
+      figures.every(function (figure) {
+        return /^-?\d+\.\d\d$/.test(figure);
+      });
+    return isWhole ? figures.map(Number) : null;
+  }
+
   var BOOK_FRAGMENT_KEY = "book";
+  var FILING_FRAGMENT_KEYS = [BOOK_FRAGMENT_KEY, "bookId", "clientId", "boxes"];
   var MAX_BOOK_FRAGMENT_BYTES = 25 * 1024 * 1024;
 
+  function fragmentParams() {
+    return new URLSearchParams(window.location.hash.replace(/^#/, ""));
+  }
+
   function bookFragmentData() {
-    return new URLSearchParams(window.location.hash.replace(/^#/, "")).get(BOOK_FRAGMENT_KEY);
+    return fragmentParams().get(BOOK_FRAGMENT_KEY);
   }
 
   function clearBookFragmentFromUrl() {
-    var params = new URLSearchParams(window.location.hash.replace(/^#/, ""));
-    if (!params.has(BOOK_FRAGMENT_KEY)) return;
-    params.delete(BOOK_FRAGMENT_KEY);
+    clearFragmentKeys([BOOK_FRAGMENT_KEY]);
+  }
+
+  function clearFragmentKeys(keys) {
+    var params = fragmentParams();
+    var held = keys.filter(function (key) {
+      return params.has(key);
+    });
+    if (!held.length) return;
+    held.forEach(function (key) {
+      params.delete(key);
+    });
     var rest = params.toString();
     window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search + (rest ? "#" + rest : ""));
   }
@@ -511,7 +617,7 @@
   // problem, which the empty state shows.
   async function decodeBookFragment(data) {
     if (typeof DecompressionStream !== "function") {
-      throw new Error("This browser cannot open a book link: it has no DecompressionStream.");
+      throw linkError("browser", "This browser cannot open a book link: it has no DecompressionStream.");
     }
     if (data === "" || !/^[A-Za-z0-9_-]+$/.test(data)) {
       throw new Error("The book link is damaged: its data is not base64url text.");
@@ -555,6 +661,13 @@
     return document;
   }
 
+  // An error of a link that opened no book. failure names the panel a filing link shows for it.
+  function linkError(failure, message) {
+    var error = new Error(message);
+    error.linkFailure = failure;
+    return error;
+  }
+
   // The ?download= values and the format each one saves.
   var DOWNLOAD_PACKAGE = "package";
   var LINK_DOWNLOADS = { package: "package", book: "diya-gl-zip" };
@@ -568,42 +681,97 @@
   // one this page does not write). A shared link carries { toml, lines } and keeps nothing until
   // the book is changed.
   function bootFromBookFragment(deepLink) {
+    var arrival = { source: sourceOfLink(deepLink) };
+    expectFiling(deepLink, arrival);
     decodeBookFragment(deepLink.book)
       .then(
         function (document) {
           if (!document.book) {
             return {
               sniffing: window.DiyaGlLoader.sniffBookText("Shared link", document.toml, document.lines),
+              loadWith: loadSniffed,
               opts: { skipAutosave: true },
             };
           }
           var file = new File([JSON.stringify(document.book)], "book.json", { type: "application/json" });
-          return { sniffing: window.DiyaGlLoader.sniff(file), opts: { bookId: bookIdOf(document) } };
+          var bookId = bookIdOf(document) || window.DiyaGlAutosave.newBookId();
+          return {
+            sniffing: window.DiyaGlLoader.sniff(file),
+            loadWith: loadSniffedAndKeep(bookId, bookIdOf(document) !== null, arrival),
+            opts: { bookId: bookId, skipAutosave: true },
+          };
         },
         function (error) {
-          return { sniffing: Promise.reject(error), opts: { skipAutosave: true } };
+          return { sniffing: Promise.reject(error), loadWith: loadSniffed, opts: { skipAutosave: true } };
         },
       )
-      .then(function (arrival) {
+      .then(function (reading) {
         return loadThrough(
           "Opening the book from the link…",
-          arrival.sniffing,
-          function (sniffed, manifest) {
-            return window.DiyaGlLoader.loadSniffed(sniffed, manifest);
-          },
-          arrival.opts,
+          reading.sniffing,
+          reading.loadWith,
+          Object.assign({ onLinkFailure: linkFailureOf(deepLink) }, reading.opts),
         );
       })
       .then(function (snapshot) {
-        clearBookFragmentFromUrl();
+        // A panel in place of the book leaves the address, for the person who copies it.
+        if (!snapshot && state.linkFailure) return;
+        if (!snapshot || !deepLink.filing || arrival.kept) clearFragmentKeys(deepLink.filing ? FILING_FRAGMENT_KEYS : [BOOK_FRAGMENT_KEY]);
         if (snapshot) {
-          sendBookLoadedEvent(snapshot.source.product, "link");
-          showToast("Loaded " + snapshot.businessDetails.organizationIdentifier + " (from a link)");
-          applyDeepLinkViewAndMonth(deepLink, snapshot);
+          showArrivedBook(deepLink, snapshot, arrival);
           if (deepLink.download === DOWNLOAD_PACKAGE) runSave(currentBookAndLines(), "package");
         }
         clearDownloadFromQuery();
       });
+  }
+
+  // A link to the filing view opens its book there. arrival says how the book came, once it is
+  // here. A reload keeps what the step holds of the first arrival.
+  function expectFiling(deepLink, arrival) {
+    if (!deepLink.filing) return;
+    state.arrivingFiling = function () {
+      if (deepLink.step && deepLink.step.filing) return deepLink.step.filing;
+      return Object.assign({}, deepLink.filing, {
+        source: arrival.source,
+        kept: !!arrival.kept,
+        hasOtherCopy: !!arrival.hasOtherCopy,
+      });
+    };
+  }
+
+  function loadSniffed(sniffed, manifest) {
+    return window.DiyaGlLoader.loadSniffed(sniffed, manifest);
+  }
+
+  // Loads a link's book and keeps it, with what keepArrivedBook answers added to arrival.
+  function loadSniffedAndKeep(bookId, isNamed, arrival) {
+    return function (sniffed, manifest) {
+      return loadSniffed(sniffed, manifest).then(function (snapshot) {
+        return keepArrivedBook({
+          bookId: bookId,
+          isNamed: isNamed,
+          product: manifest.id,
+          book: snapshot.book,
+          lines: snapshot.lines,
+        }).then(function (kept) {
+          Object.assign(arrival, kept);
+          return snapshot;
+        });
+      });
+    };
+  }
+
+  // The page of a book that a link brought, once it is open.
+  function showArrivedBook(deepLink, snapshot, arrival) {
+    sendBookLoadedEvent(snapshot.source.product, "link");
+    if ("kept" in arrival) {
+      state.autosavedAt = arrival.kept ? arrival.savedAt : null;
+      state.autosaveFailed = !arrival.kept;
+      if (arrival.kept) requestStoragePersistence();
+    }
+    if (!deepLink.filing) showToast("Loaded " + snapshot.businessDetails.organizationIdentifier + " (from a link)");
+    applyDeepLinkViewAndMonth(deepLink, snapshot);
+    if (arrival.replaced) offerReplacedBook(arrival.replaced);
   }
 
   // ?open=<bookId>: the book kept in this browser under that id. Under Submit's /accounting/ the
@@ -615,11 +783,17 @@
     var bookId = deepLink.open;
     var pattern = window.DiyaGlSubmitHandoff.BOOK_ID_PATTERN;
     var valid = pattern.test(bookId);
+    var arrival = { source: "browser", kept: true, hasOtherCopy: false };
+    if (state.keptArrival && state.keptArrival.bookId === bookId) Object.assign(arrival, state.keptArrival);
+    expectFiling(deepLink, arrival);
     return (valid ? browserCopyOf(bookId) : Promise.resolve(null))
       .then(function (browserCopy) {
         if (!valid || !mode.embedded) return browserCopy && browserCopy.open();
-        return window.DiyaGlCloud.openBookById(bookId, browserCopy).then(function (opened) {
-          if (opened === "account") return SNAPSHOT;
+        return window.DiyaGlCloud.openBookById(bookId, browserCopy, deepLink.clientId).then(function (opened) {
+          if (opened === "account") {
+            arrival.source = "account-now";
+            return SNAPSHOT;
+          }
           if (opened === "browser") return browserCopy && browserCopy.open();
           return undefined;
         });
@@ -634,8 +808,13 @@
           return;
         }
         state.openingFromLink = false;
+        state.arrivingFiling = null;
         if (!mode.embedded) setQuery({ open: null, product: null });
-        state.openMissing = { bookId: bookId, product: deepLink.product };
+        state.openMissing = {
+          bookId: bookId,
+          product: deepLink.product,
+          filing: (deepLink.step && deepLink.step.filing) || deepLink.filing,
+        };
         render();
         var notice = document.getElementById("open-missing-heading");
         if (notice) notice.focus();
@@ -704,7 +883,10 @@
   function accountingBookUrl(missing) {
     var handoff = window.DiyaGlSubmitHandoff;
     var product = handoff.PRODUCTS.indexOf(missing.product) !== -1 ? missing.product : active.id;
-    return handoff.accountingUrl(window.DIYA_GL_CLOUD_CONFIG.submitOrigin, product, { open: missing.bookId });
+    var query = { open: missing.bookId };
+    if (missing.filing) Object.assign(query, { view: window.DiyaGlFilingView.VIEW, to: missing.filing.to });
+    if (missing.filing && missing.filing.clientId) query.clientId = missing.filing.clientId;
+    return handoff.accountingUrl(window.DIYA_GL_CLOUD_CONFIG.submitOrigin, product, query);
   }
 
   function renderOpenMissing() {
@@ -759,12 +941,16 @@
     try {
       response = await fetch(checked.url, { credentials: "omit" });
     } catch (error) {
-      throw new Error(
+      throw linkError(
+        "unavailable",
         "The book link could not be fetched (" + error.message + "). The link may have expired or the host refused this page.",
       );
     }
     if (!response.ok) {
-      throw new Error("The book link returned " + response.status + ". The link may have expired.");
+      throw linkError(
+        response.status >= 500 || response.status === 429 ? "unavailable" : "stopped",
+        "The book link returned " + response.status + ". The link may have expired.",
+      );
     }
     var bytes = new Uint8Array(await response.arrayBuffer());
     if (bytes.byteLength > MAX_BOOK_FRAGMENT_BYTES) {
@@ -809,26 +995,119 @@
   function bootFromBookUrl(deepLink) {
     var checked = window.DiyaGlLinkHosts.checkBookUrl(deepLink.bookUrl);
     if (!checked.ok) {
+      if (deepLink.filing && !isWebAddress(deepLink.bookUrl)) {
+        showLinkFailure("damaged", deepLink);
+        return;
+      }
       state.openingFromLink = false;
       clearBookUrlFromQuery();
       showEmptyStateMessage(checked.message, true);
       return;
     }
+    var arrival = { source: sourceOfLink(deepLink) };
+    expectFiling(deepLink, arrival);
+    // Only an address that comes with the book's own id keeps the book.
+    var bookId = bookIdOf({ bookId: fragmentParams().get("bookId") });
     loadThrough(
       "Opening the book from the link…",
       fetchBookFromUrl(checked),
-      function (sniffed, manifest) {
-        return window.DiyaGlLoader.loadSniffed(sniffed, manifest);
+      bookId ? loadSniffedAndKeep(bookId, true, arrival) : loadSniffed,
+      {
+        bookId: bookId,
+        skipAutosave: true,
+        onLinkFailure: linkFailureOf(deepLink),
       },
-      { skipAutosave: true },
     ).then(function (snapshot) {
-      clearBookUrlFromQuery();
-      if (snapshot) {
-        sendBookLoadedEvent(snapshot.source.product, "link");
-        showToast("Loaded " + snapshot.businessDetails.organizationIdentifier + " (from a link)");
-        applyDeepLinkViewAndMonth(deepLink, snapshot);
+      if (!snapshot && state.linkFailure) return;
+      if (!snapshot || !deepLink.filing || arrival.kept) {
+        clearBookUrlFromQuery();
+        clearFragmentKeys(FILING_FRAGMENT_KEYS);
       }
+      if (snapshot) showArrivedBook(deepLink, snapshot, arrival);
     });
+  }
+
+  function isWebAddress(text) {
+    try {
+      return !!new URL(text);
+    } catch (error) {
+      return false;
+    }
+  }
+
+  // For a link to the filing view, what loadThrough calls when the link opens no book: a panel says
+  // why. An error that is not the link's own keeps the start page's message.
+  function linkFailureOf(deepLink) {
+    if (!deepLink.filing) return null;
+    return function (error) {
+      if (!error || !error.linkFailure) return false;
+      showLinkFailure(error.linkFailure, deepLink);
+      return true;
+    };
+  }
+
+  function showLinkFailure(kind, deepLink) {
+    state.openingFromLink = false;
+    state.linkFailure = {
+      kind: kind,
+      filing: deepLink.filing,
+      bookId: deepLink.open || bookIdOf({ bookId: fragmentParams().get("bookId") }),
+    };
+    render();
+    document.getElementById("link-failure-heading").focus();
+  }
+
+  function renderLinkFailure() {
+    var failure = state.linkFailure;
+    var view = window.DiyaGlFilingView;
+    var origin = window.DIYA_GL_CLOUD_CONFIG.submitOrigin;
+    var inAccount = failure.bookId
+      ? accountingBookUrl({ bookId: failure.bookId, product: active.id, filing: failure.filing })
+      : window.DiyaGlSubmitHandoff.accountingUrl(origin);
+    els.viewRoot.innerHTML = view.renderFailure(failure.kind, inAccount, esc);
+    view.bindFailure(els.viewRoot, {
+      retry: function () {
+        window.location.reload();
+      },
+      copyAddress: function () {
+        return copyText(window.location.href);
+      },
+      openFile: function (file) {
+        openFileForFiling(file, failure.filing);
+      },
+    });
+  }
+
+  // A file opened in place of a filing link's book shows the same period.
+  function openFileForFiling(file, filing) {
+    state.linkFailure = null;
+    render();
+    state.arrivingFiling = function () {
+      return Object.assign({}, filing, { source: "file", kept: true, hasOtherCopy: false, chatBoxes: null });
+    };
+    loadFromAnySource(file).then(function (snapshot) {
+      if (!snapshot) return;
+      clearFragmentKeys(FILING_FRAGMENT_KEYS);
+      openFiling();
+      state.autosaveDone.then(function () {
+        if (!state.filing || !state.autosaveFailed) return;
+        state.filing.kept = false;
+        render();
+      });
+    });
+  }
+
+  function copyText(text) {
+    var copying = navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject(new Error("no clipboard"));
+    return copying.then(
+      function () {
+        return true;
+      },
+      function (error) {
+        console.warn("The link could not be copied:", error);
+        return false;
+      },
+    );
   }
 
   function examplesOf(productId) {
@@ -877,6 +1156,10 @@
   function applyDeepLinkViewAndMonth(deepLink, snapshot) {
     var step = deepLink.step;
     state.loadKey = step ? step.loadKey : window.DiyaGlAutosave.newBookId();
+    if (state.filing) {
+      openFiling();
+      return;
+    }
     if (deepLink.view && viewById(deepLink.view)) state.view = deepLink.view;
     var monthKnown = snapshot.months.some(function (m) {
       return m.key === deepLink.month;
@@ -897,7 +1180,9 @@
   // its example id and a book of the reader's own by its book id. A book from
   // a shared link has no id until it is changed, so its address stays as it is.
   function searchForOpenBook() {
+    if (state.filing) return searchForFiling(state.filing);
     var params = new URLSearchParams(window.location.search);
+    if (window.DiyaGlFilingView && params.get("view") === window.DiyaGlFilingView.VIEW) params.delete("to");
     if (showsUnchangedExample()) {
       params = new URLSearchParams();
       params.set("example", SNAPSHOT.source.label);
@@ -905,6 +1190,8 @@
       params.delete("example");
       params.delete("product");
       params.set("open", state.bookId);
+      if (clientOfOpenBook()) params.set("clientId", clientOfOpenBook());
+      else params.delete("clientId");
     } else {
       return window.location.search;
     }
@@ -912,6 +1199,18 @@
     if (state.openMonth) params.set("month", state.openMonth);
     else params.delete("month");
     return "?" + params.toString();
+  }
+
+  // A book that this browser does not keep has the link itself for its address, which opens it again.
+  function searchForFiling(filing) {
+    if (!filing.kept) return window.location.search;
+    var query = { open: state.bookId, view: window.DiyaGlFilingView.VIEW, to: filing.to };
+    if (clientOfOpenBook()) query.clientId = clientOfOpenBook();
+    return "?" + new URLSearchParams(query).toString();
+  }
+
+  function clientOfOpenBook() {
+    return accountCopies() ? window.DiyaGlCloud.clientOf(state.bookId) : null;
   }
 
   // Keeps the address current with the open book, the view and the open month,
@@ -924,6 +1223,10 @@
     var address = window.location.pathname + search + window.location.hash;
     var shown = window.history.state;
     var step = { loadKey: state.loadKey, view: state.view, month: state.openMonth, entriesOpen: yearState().entriesOpen };
+    if (state.filing) {
+      var { ready, workingOn, ...filing } = state.filing;
+      Object.assign(step, { view: window.DiyaGlFilingView.VIEW, month: null, filing: filing });
+    }
     var sameBook = !!shown && shown.loadKey === step.loadKey;
     if (state.startPageStep) {
       state.startPageStep = false;
@@ -960,6 +1263,12 @@
       yearState().paste = null;
     }
     if (state.loaded && !isStartPage && isStepOfOpenBook(link)) {
+      state.filing = (step && step.filing) || null;
+      if (state.filing) {
+        render();
+        scrollViewToTop();
+        return;
+      }
       state.view = viewById(link.view) ? link.view : "year";
       state.openMonth = link.month;
       if (step) {
@@ -980,8 +1289,9 @@
     return !!link.example && showsUnchangedExample() && link.example === SNAPSHOT.source.label;
   }
 
-  // ============================== the VAT quick entry ==============================
-  // ?summary=vat&from=&to= opens summary-entry.js's three screens in place of the start page.
+  // ============================== the quick entry ==============================
+  // ?summary=vat&from=&to=, or ?summary=itsa-quarterly&taxYear=&to= (uk-property and foreign-property
+  // too), opens summary-entry.js's three screens in place of the start page.
   // The shell lends it the ways in and out that every other route uses: the loader, the
   // autosave, the downloads and the handoff to Submit.
 
@@ -1021,7 +1331,7 @@
 
   // The { book, lines, bookId } the quick entry takes, read without loading it as the live book.
   function openedForSummary(kept) {
-    if (!kept) throw new Error("This browser no longer holds the DIYA-GL book to take the VAT totals.");
+    if (!kept) throw new Error("This browser no longer holds the DIYA-GL book to take the totals.");
     return window.DiyaGlLoader.productIdOfBook(kept.book).then(function (productId) {
       if (productId !== active.id) {
         throw new Error("The book link carries a " + productId + " book, and this page enters " + active.id + " totals.");
@@ -1034,7 +1344,7 @@
 
   function renderSummaryEntry() {
     document.body.classList.remove("is-loaded");
-    els.topbarTitle.textContent = "VAT quick entry";
+    els.topbarTitle.textContent = state.summaryEntry.title;
     els.sheetTabs.innerHTML = "";
     els.sheetTabs.classList.add("hidden");
     renderUndoControls();
@@ -1099,7 +1409,7 @@
           .then(function (loaded) {
             return handoff.buildHandoff(
               loaded.engine,
-              "vat",
+              period.kind,
               current.book,
               current.lines,
               period.to,
@@ -1111,14 +1421,18 @@
               loaded.resources,
             );
           })
-          .then(withBookFields)
+          .then(askAboutDays.bind(null, current))
+          .then(function (answered) {
+            return answered && withBookFields(answered);
+          })
           .then(function (built) {
-            var url = handoff.submitUrl(config.submitOrigin, "vat", handoff.encodeFragment(built), {
+            if (!built) return null;
+            var url = handoff.submitUrl(config.submitOrigin, period.kind, handoff.encodeFragment(built), {
               medium: "summary-entry",
               campaign: active.id,
             });
             // The person came from Submit's form for this period in this tab, so it goes back there.
-            var returning = state.returnTo && state.returnTo.to === period.to;
+            var returning = state.returnTo && state.returnTo.kind === period.kind && state.returnTo.to === period.to;
             if (returning) window.location.assign(url);
             else window.open(url, "_blank", "noopener");
             return { sameTab: !!returning };
@@ -1148,7 +1462,7 @@
   // A return=vat link keeps its period, which the book's return band names.
   function clearSummaryFromQuery() {
     var params = new URLSearchParams(window.location.search);
-    (params.get("return") === "vat" ? ["summary"] : ["summary", "from", "to"]).forEach(function (key) {
+    (params.get("return") === "vat" ? ["summary"] : ["summary", "taxYear", "from", "to"]).forEach(function (key) {
       params.delete(key);
     });
     var rest = params.toString();
@@ -1201,7 +1515,13 @@
             loaded.resources,
           );
         })
+        .then(askAboutDays.bind(null, current))
         .then(function (built) {
+          if (!built) {
+            message.textContent = "";
+            button.disabled = false;
+            return;
+          }
           if (built.notice && !returnNoticeShown) {
             returnNoticeShown = true;
             message.textContent = built.notice + " Check the figures, then press the button again.";
@@ -1517,6 +1837,7 @@
       return;
     }
     document.body.classList.toggle("is-loaded", state.loaded);
+    document.body.classList.toggle("is-filing-view", !!(state.loaded ? state.filing : state.linkFailure));
     // Ahead of the tabs, whose links are built from the address.
     if (state.loaded) syncDeepLinkUrl();
     renderTopbarTitle();
@@ -1526,10 +1847,18 @@
     renderSaveStatus();
     renderHelpLinks();
     window.DiyaGlFrame.showFormWidth(els.viewRoot, state.loaded ? (viewById(state.view) || viewById("year")).id : null);
+    if (!state.loaded && state.linkFailure) {
+      renderLinkFailure();
+      return;
+    }
     if (!state.loaded) {
       els.viewRoot.innerHTML = renderEmptyState();
       bindEmptyState();
       mountAccount();
+      return;
+    }
+    if (state.filing) {
+      renderFiling();
       return;
     }
 
@@ -1958,6 +2287,10 @@
   // open, and a view name beside the business ran into it for a screen
   // reader.
   function renderTopbarTitle() {
+    if (state.loaded ? state.filing : state.linkFailure) {
+      els.topbarTitle.textContent = "VAT return";
+      return;
+    }
     if (!state.loaded) {
       els.topbarTitle.textContent = "Open a DIYA-GL book";
       return;
@@ -2460,10 +2793,31 @@
   // The manifest's own short form -- a business name and a year end for a
   // sole trader -- that builds an empty but valid book and loads it into the
   // same state path an upload or example uses.
+  // The form's fields. One that names a kind of filing shows when Submit takes that kind.
+  function newBookFields(manifest) {
+    var taken = window.DiyaGlSubmitFilings.taken().kinds;
+    return manifest.newBook.fields.filter(function (field) {
+      return !field.kind || taken.indexOf(field.kind) !== -1;
+    });
+  }
+
+  // Submit's answer can come after the form is drawn: the fields it brings join the end.
+  function askForNewBookFields(form, manifest) {
+    var shown = newBookFields(manifest);
+    if (shown.length === manifest.newBook.fields.length) return;
+    window.DiyaGlSubmitFilings.ask().then(function () {
+      if (!form.isConnected) return;
+      var added = newBookFields(manifest).filter(function (field) {
+        return !document.getElementById(field.id);
+      });
+      document.getElementById("new-book-error").insertAdjacentHTML("beforebegin", added.map(renderNewBookField).join(""));
+    });
+  }
+
   function renderNewBookForm(manifest) {
     return (
       '<form id="new-book-form" class="new-book-form" novalidate>' +
-      manifest.newBook.fields.map(renderNewBookField).join("") +
+      newBookFields(manifest).map(renderNewBookField).join("") +
       '<p id="new-book-error" class="upload-error hidden" role="alert"></p>' +
       '<div class="new-book-form-actions">' +
       '<button type="submit" class="btn btn-primary">Create book</button>' +
@@ -2478,7 +2832,7 @@
     var manifest = startManifest();
     var draft = Object.assign({}, state.newBookDraft);
     if (!manifest) return draft;
-    manifest.newBook.fields.forEach(function (field) {
+    newBookFields(manifest).forEach(function (field) {
       var input = document.getElementById(field.id);
       if (input) draft[field.name] = field.type === "checkbox" ? input.checked : input.value;
     });
@@ -2721,6 +3075,7 @@
         picker.click();
       });
     }
+    var missedFiling = state.openMissing && state.openMissing.filing;
     picker.addEventListener("change", function () {
       var file = picker.files && picker.files[0];
       if (!file) return;
@@ -2729,7 +3084,8 @@
         picker.value = "";
         return;
       }
-      loadFromAnySource(file);
+      if (missedFiling) openFileForFiling(file, missedFiling);
+      else loadFromAnySource(file);
     });
 
     var companyBookRoot = document.getElementById("company-book");
@@ -2762,6 +3118,7 @@
           return field.wholeMonths;
         })
         .forEach(bindWholeMonths);
+      askForNewBookFields(newBookForm, startManifest());
       newBookForm.addEventListener("submit", function (e) {
         e.preventDefault();
         handleCreateNewBook();
@@ -2851,7 +3208,7 @@
     var errorEl = document.getElementById("new-book-error");
     var values = {};
     var errors = [];
-    manifest.newBook.fields.forEach(function (field) {
+    newBookFields(manifest).forEach(function (field) {
       var input = document.getElementById(field.id);
       if (field.type === "checkbox") {
         values[field.name] = !!input.checked;
@@ -2981,6 +3338,10 @@
     setPickerBusy(true);
     showEmptyStateMessage(busyMessage, false);
     return sniffing
+      .catch(function (error) {
+        if (!error.linkFailure) error.linkFailure = "damaged";
+        throw error;
+      })
       .then(function (sniffed) {
         return ensureManifest(sniffed.productId).then(function (manifest) {
           setPickerBusy(true);
@@ -2994,6 +3355,8 @@
         return snapshot;
       })
       .catch(function (error) {
+        state.arrivingFiling = null;
+        if (opts && opts.onLinkFailure && opts.onLinkFailure(error)) return null;
         state.openingFromLink = false;
         setPickerBusy(false);
         showEmptyStateMessage(error && error.message ? error.message : String(error), true);
@@ -3174,6 +3537,7 @@
   // never saved.
   function closeCurrentBook() {
     state.loaded = false;
+    state.filing = null;
     state.bookId = null;
     state.autosavedAt = null;
     state.autosaveFailed = false;
@@ -3197,7 +3561,7 @@
   // kept in this browser and the examples.
   function startNewBook() {
     markStartPageStep();
-    setQuery({ example: null, open: null, product: null, view: null, month: null });
+    setQuery({ example: null, open: null, clientId: null, product: null, view: null, month: null });
     closeCurrentBook();
     document.getElementById("start-open-heading").focus();
   }
@@ -3220,6 +3584,9 @@
   // applySnapshot writes records whether the book is edited.
   function applyLoadedSnapshot(snapshot, opts) {
     state.openMissing = null;
+    state.linkFailure = null;
+    state.filing = state.arrivingFiling ? state.arrivingFiling() : null;
+    state.arrivingFiling = null;
     state.startPageStep = !state.loaded && !state.openingFromLink && !state.summaryEntry;
     state.openingFromLink = false;
     state.newBookFormOpen = false;
@@ -7033,11 +7400,11 @@
 
   // A helper's preview: the lines it would change, or the entries it would
   // add to the book, depending on its kind.
-  function previewFor(check) {
-    if (check.helper.kind === "book") {
+  function previewFor(check, helper) {
+    if (helper.kind === "book") {
       return SNAPSHOT.context.engine.previewBookHelper({ book: SNAPSHOT.book, lines: SNAPSHOT.lines }, check.id);
     }
-    return window.DiyaGlEdits.previewHelper(SNAPSHOT, check.id);
+    return window.DiyaGlEdits.previewHelper(SNAPSHOT, helper.id);
   }
 
   // A focus helper does not change the book; it takes the reader to each
@@ -7138,47 +7505,62 @@
           .join("") +
         (check.offenders.length > 5 ? "<li>and " + (check.offenders.length - 5) + " more</li>" : "") +
         "</ul>";
-    if (!check.helper) {
-      return '<p class="check-consequence">' + esc(withPrintedDates(check.consequence)) + "</p>" + offenders;
-    }
-    var open = state.openHelper === check.id;
-    var preview = open ? previewFor(check) : null;
-    var controls;
-    if (check.helper.kind === "focus") {
-      controls = '<div class="helper-actions">' + renderFocusHelper(check) + "</div>";
-    } else if (open && preview) {
-      controls =
-        '<p class="helper-summary">' +
-        esc(preview.summary) +
-        '</p><ul class="helper-changes">' +
-        preview.changes
-          .map(function (change) {
-            return "<li>" + esc(change.entryNumber) + " — " + esc(change.what) + " " + changeText(change) + "</li>";
-          })
-          .join("") +
-        '</ul><div class="helper-actions">' +
-        '<button type="button" class="btn btn-primary" data-helper-apply="' +
-        esc(check.id) +
-        '">Apply</button>' +
-        '<button type="button" class="btn" data-helper-cancel="' +
-        esc(check.id) +
-        '">Cancel</button></div>';
-    } else {
-      controls =
-        '<button type="button" class="btn" data-helper-preview="' + esc(check.id) + '">' + esc(check.helper.actionLabel) + "</button>";
-    }
     return (
       '<p class="check-consequence">' +
       esc(withPrintedDates(check.consequence)) +
       "</p>" +
       offenders +
-      '<div class="check-helper">' +
-      "<p><strong>" +
-      esc(withPrintedDates(check.helper.title)) +
-      "</strong></p>" +
-      controls +
-      "</div>"
+      check.helpers
+        .map(function (helper) {
+          return renderHelper(check, helper);
+        })
+        .join("")
     );
+  }
+
+  // One change of a helper's preview. A helper that is right for some of the entries has a box on
+  // each, clear until the person ticks it.
+  function helperChangeHtml(helper, change) {
+    var words = esc(change.entryNumber) + " — " + esc(change.what) + " " + changeText(change);
+    if (!helper.isChosenByEntry) return "<li>" + words + "</li>";
+    return (
+      '<li><label class="helper-choice"><input type="checkbox" data-helper-entry="' +
+      esc(change.entryNumber) +
+      '" /> <span>' +
+      words +
+      "</span></label></li>"
+    );
+  }
+
+  function renderHelper(check, helper) {
+    var open = state.openHelper === helper.id;
+    var preview = open ? previewFor(check, helper) : null;
+    var controls;
+    if (helper.kind === "focus") {
+      controls = '<div class="helper-actions">' + renderFocusHelper(check) + "</div>";
+    } else if (open && preview) {
+      controls =
+        '<p class="helper-summary">' +
+        esc(helper.isChosenByEntry ? "Tick each entry to change. Nothing else in the book moves." : preview.summary) +
+        '</p><ul class="helper-changes">' +
+        preview.changes
+          .map(function (change) {
+            return helperChangeHtml(helper, change);
+          })
+          .join("") +
+        '</ul><div class="helper-actions">' +
+        '<button type="button" class="btn btn-primary" data-helper-apply="' +
+        esc(helper.id) +
+        '"' +
+        (helper.isChosenByEntry ? " disabled" : "") +
+        ">Apply</button>" +
+        '<button type="button" class="btn" data-helper-cancel="' +
+        esc(helper.id) +
+        '">Cancel</button></div>';
+    } else {
+      controls = '<button type="button" class="btn" data-helper-preview="' + esc(helper.id) + '">' + esc(helper.actionLabel) + "</button>";
+    }
+    return '<div class="check-helper"><p><strong>' + esc(withPrintedDates(helper.title)) + "</strong></p>" + controls + "</div>";
   }
 
   function bookCheckById(checkId) {
@@ -7187,15 +7569,22 @@
     })[0];
   }
 
-  // Applies a helper's whole plan as one undo step: a lines helper through
-  // the edit path, a book helper through commitBook.
-  function applyHelper(checkId) {
+  // Applies a helper's plan as one undo step: a lines helper through the edit
+  // path, a book helper through commitBook. entryNumbers are the ones the
+  // person ticked, for a helper with a box on each entry.
+  function applyHelper(helperId, entryNumbers) {
+    var checkId = helperId.split("/")[0];
     var check = bookCheckById(checkId);
+    var helper = check
+      ? check.helpers.filter(function (one) {
+          return one.id === helperId;
+        })[0]
+      : null;
     var snapshotAtPreview = SNAPSHOT;
     state.openHelper = null;
-    var undoLabel = check ? check.helper.title.toLowerCase() : checkId;
-    var toastMessage = check ? check.helper.title + " — applied." : "Applied.";
-    if (check && check.helper.kind === "book") {
+    var undoLabel = helper ? helper.title.toLowerCase() : checkId;
+    var toastMessage = helper ? helper.title + " — applied." : "Applied.";
+    if (helper && helper.kind === "book") {
       var nextBook = snapshotAtPreview.context.engine.applyBookHelper(
         { book: snapshotAtPreview.book, lines: snapshotAtPreview.lines },
         checkId,
@@ -7205,7 +7594,7 @@
     }
     commit(
       function () {
-        return window.DiyaGlEdits.applyHelper(snapshotAtPreview, checkId);
+        return window.DiyaGlEdits.applyHelper(snapshotAtPreview, helperId, entryNumbers);
       },
       undoLabel,
       toastMessage,
@@ -7310,7 +7699,23 @@
     });
     Array.prototype.forEach.call(root.querySelectorAll("[data-helper-apply]"), function (control) {
       control.addEventListener("click", function () {
-        applyHelper(control.getAttribute("data-helper-apply"));
+        var boxes = root.querySelectorAll("[data-helper-entry]");
+        var ticked = Array.prototype.filter.call(boxes, function (box) {
+          return box.checked;
+        });
+        applyHelper(
+          control.getAttribute("data-helper-apply"),
+          boxes.length
+            ? ticked.map(function (box) {
+                return box.getAttribute("data-helper-entry");
+              })
+            : undefined,
+        );
+      });
+    });
+    Array.prototype.forEach.call(root.querySelectorAll("[data-helper-entry]"), function (box) {
+      box.addEventListener("change", function () {
+        root.querySelector("[data-helper-apply]").disabled = !root.querySelector("[data-helper-entry]:checked");
       });
     });
     Array.prototype.forEach.call(root.querySelectorAll("[data-offender-entry]"), function (control) {
@@ -7460,6 +7865,294 @@
       });
   }
 
+  // ============================== the filing view ==============================
+  // One VAT return on a page of its own (filing-view.js), which a link opens. The File button opens
+  // Submit's form in this tab, so Back returns to the figures.
+
+  function openFiling() {
+    // The "Opened ..." message says what the page itself shows.
+    els.toast.classList.remove("is-visible");
+    render();
+    scrollViewToTop();
+    // Asked now, so that a press of File knows how long a link Submit takes.
+    window.DiyaGlSubmitFilings.ask();
+  }
+
+  function closeFiling() {
+    var ready = state.filing.ready;
+    var month = ready && ready.vat ? ready.vat.periodStart.slice(0, 7) : null;
+    state.filing = null;
+    state.view = "year";
+    var isInYear = SNAPSHOT.months.some(function (one) {
+      return one.key === month;
+    });
+    state.openMonth = isInYear ? month : SNAPSHOT.months[0].key;
+    yearState().entriesOpen = true;
+    render();
+    scrollViewToTop();
+    els.appBody.focus({ preventScroll: true });
+  }
+
+  function renderFiling() {
+    var filing = state.filing;
+    var view = window.DiyaGlFilingView;
+    var head = { esc: esc, business: SNAPSHOT.businessDetails.organizationIdentifier, period: "" };
+    if (!filing.ready || filing.ready.lines !== state.lines) {
+      els.viewRoot.innerHTML = view.renderBusy(head);
+      if (filing.workingOn !== state.lines) workOutFiling(filing);
+      return;
+    }
+    if (filing.ready.reason) {
+      els.viewRoot.innerHTML = view.renderNoReturn(Object.assign(head, { reason: filing.ready.reason }));
+      view.bindOpenBook(els.viewRoot, { openBook: closeFiling });
+      return;
+    }
+    var model = Object.assign(head, filingModel(filing));
+    els.viewRoot.innerHTML = view.render(model);
+    function answer(given) {
+      filing.ready.answer = given;
+      filing.ready.openLines = {};
+      filing.ready.asking = {};
+      render();
+      var next = els.viewRoot.querySelector(given ? "#filing-view-said" : ".vat-gap-question");
+      next.focus();
+      next.scrollIntoView({ block: "nearest" });
+    }
+    view.bind(els.viewRoot, model, {
+      file: fileFromFilingView,
+      ask: function (parent) {
+        window.DiyaGlVatGaps.mount(
+          parent,
+          Object.assign(questionAbout(currentBookAndLines(), filing.ready.vat), {
+            id: "filing-view-gap",
+            kept: filing.ready.asking,
+            answered: answer,
+          }),
+        );
+      },
+      askAgain: function () {
+        answer(null);
+      },
+      openBook: closeFiling,
+      download: function () {
+        runSave(currentBookAndLines(), "diya-gl-zip");
+      },
+      copyLink: function () {
+        return copyText(filing.ready.link);
+      },
+      addNeeds: function (parent) {
+        var config = window.DIYA_GL_CLOUD_CONFIG;
+        var price = SNAPSHOT.context.engine.SUBMIT_PRICE;
+        window.DiyaGlFilingDialog.submitNeeds(parent, FILING_WORDS.needs, "vat", price, config.submitOrigin);
+      },
+    });
+  }
+
+  function filingModel(filing) {
+    var handoff = window.DiyaGlSubmitHandoff;
+    var engine = SNAPSHOT.context.engine;
+    var ownVat = filing.ready.vat;
+    var answer = filing.ready.answer;
+    var vat = answer ? answer.vat : ownVat;
+    // The chat's figures are of the book as it came: a person who changed a line here expects others.
+    var chatBoxes = isEdited() ? null : filing.chatBoxes;
+    var differences = engine.VAT_RETURN_BOXES.map(function (box) {
+      return { box: box, chat: chatBoxes && chatBoxes[box.box - 1], here: ownVat.boxes[box.name] };
+    }).filter(function (one) {
+      return chatBoxes && Math.round(one.chat * 100) !== Math.round(one.here * 100);
+    });
+    return {
+      period: handoff.periodInWords(vat.periodStart, vat.periodEnd),
+      boxes: vat.boxes,
+      // A line that adds nothing to a box, such as a wage in box 4, is not behind its figure.
+      lines: Object.fromEntries(
+        Object.entries(vat.lines).map(function (entry) {
+          return [
+            entry[0],
+            entry[1].filter(function (line) {
+              return line.contributes !== 0;
+            }),
+          ];
+        }),
+      ),
+      openLines: filing.ready.openLines,
+      boxList: engine.VAT_RETURN_BOXES,
+      source: filing.source,
+      kept: filing.kept,
+      hasOtherCopy: filing.hasOtherCopy,
+      fromAssistant: filing.fromAssistant,
+      isSample: isSample(),
+      differences: differences,
+      asks: !answer && handoff.hasUnanswered(handoff.daysNotCovered(ownVat, state.lines)),
+      said: answer ? answer.said : "",
+      leftOut: window.DiyaGlVatGaps.leftOutHtml(vat, { date: fmtDate, money: fmtMoney }),
+      refusal: flatRateRefusal(state.book),
+      canCopyLink: filing.ready.link !== null,
+      formatBox: engine.formatVatBox,
+      formatMoney: fmtMoney,
+      formatDate: fmtDate,
+    };
+  }
+
+  // The return for the period, and a link that carries the whole open book, or null for a book that
+  // is too long for one.
+  function workOutFiling(filing) {
+    var current = currentBookAndLines();
+    filing.workingOn = current.lines;
+    function show(ready) {
+      if (state.filing !== filing || state.lines !== current.lines) return;
+      filing.ready = Object.assign({ lines: current.lines }, ready);
+      render();
+    }
+    filingEngine()
+      .then(function (loaded) {
+        return loaded.engine.deriveVatReturn(current.book, current.lines, { periodEnd: filing.to, resources: loaded.resources });
+      })
+      .then(function (vat) {
+        return linkWithWholeBook(filing, vat).then(function (link) {
+          show({ vat: vat, link: link, openLines: {}, asking: {} });
+        });
+      })
+      .catch(function (error) {
+        show({ reason: error && error.message ? error.message : String(error) });
+      });
+  }
+
+  function linkWithWholeBook(filing, vat) {
+    return bookDocument()
+      .then(function (document) {
+        return window.DiyaGlSubmitHandoff.bookLinkFragment({ bookId: state.bookId || undefined, product: active.id, book: document });
+      })
+      .then(
+        function (fragment) {
+          if (fragment === null) return null;
+          var query = new URLSearchParams({ view: window.DiyaGlFilingView.VIEW, to: filing.to });
+          return (
+            new URL(active.id + ".html", window.location.href).href.split(/[?#]/)[0] +
+            "?" +
+            query.toString() +
+            fragment +
+            "&boxes=" +
+            SNAPSHOT.context.engine.VAT_RETURN_BOXES.map(function (box) {
+              return vat.boxes[box.name].toFixed(2);
+            }).join(",")
+          );
+        },
+        function (error) {
+          console.warn("The link with the book could not be made:", error);
+          return null;
+        },
+      );
+  }
+
+  function fileFromFilingView() {
+    var handoff = window.DiyaGlSubmitHandoff;
+    var filing = state.filing;
+    var current = currentBookAndLines();
+    return Promise.all([filingEngine(), window.DiyaGlSubmitFilings.ask()])
+      .then(function (answers) {
+        var loaded = answers[0];
+        return handoff.buildHandoff(
+          loaded.engine,
+          "vat",
+          current.book,
+          current.lines,
+          filing.to,
+          {
+            sourceFileName: current.book.entityInformation.organizationIdentifier + " DIYA-GL book",
+            packageVersion: loaded.engine.PROVENANCE_DATA.engineVersion,
+          },
+          loaded.resources,
+        );
+      })
+      .then(function (built) {
+        return withBookFields(filing.ready.answer ? handoff.withAnswer(built, filing.ready.answer) : built);
+      })
+      .then(function (travelling) {
+        window.location.assign(
+          handoff.submitUrl(window.DIYA_GL_CLOUD_CONFIG.submitOrigin, "vat", handoff.encodeFragment(travelling), {
+            medium: "filing-view",
+            campaign: filing.campaign || active.id,
+          }),
+        );
+      });
+  }
+
+  // ============================== the days that a book does not cover ==============================
+  // vat-gaps.js asks what the business sold and bought on them, wherever a return goes to Submit.
+
+  function questionAbout(current, vat) {
+    return { vat: vat, own: current, loadEngine: filingEngine, readFile: readOtherBook, format: { date: fmtDate, money: fmtMoney } };
+  }
+
+  // The book and lines of a file, with the open book left as it is.
+  function readOtherBook(file) {
+    return window.DiyaGlLoader.sniff(file).then(function (sniffed) {
+      if (sniffed.book) return sniffed;
+      if (sniffed.productId !== active.id) {
+        throw new Error("That spreadsheet is a " + productTitle(sniffed.productId) + " package. Choose a " + active.title + " one.");
+      }
+      return window.DiyaGlLoader.loadSniffed(sniffed, active);
+    });
+  }
+
+  // Resolves the handoff with the answer in it, as it was when there is nothing to ask, or null when
+  // the person leaves the question.
+  function askAboutDays(current, built) {
+    if (!built.notCovered || !window.DiyaGlSubmitHandoff.hasUnanswered(built.notCovered)) return Promise.resolve(built);
+    return window.DiyaGlVatGaps.askInDialog(Object.assign(questionAbout(current, built.vat), { id: "vat-gap-dialog-ask" })).then(
+      function (answer) {
+        return answer && window.DiyaGlSubmitHandoff.withAnswer(built, answer);
+      },
+    );
+  }
+
+  // The returns of the VAT quarters on the view, by period end, for the words beside their boxes.
+  // Worked out after the view is drawn, and again when a line changes.
+  function vatOfQuarter(periodEnd) {
+    var known = state.quarterReturns;
+    return known && known.lines === state.lines && known.book === state.book ? known.byEnd[periodEnd] : undefined;
+  }
+
+  function lacksDays(vat) {
+    var handoff = window.DiyaGlSubmitHandoff;
+    return !!vat && handoff.hasUnanswered(handoff.daysNotCovered(vat, state.lines));
+  }
+
+  function workOutQuarters() {
+    var ends = Array.from(els.viewRoot.querySelectorAll('[data-filing-slot="vat"][data-filing-period-end]'), function (slot) {
+      return slot.getAttribute("data-filing-period-end");
+    }).filter(function (end, at, all) {
+      return all.indexOf(end) === at && vatOfQuarter(end) === undefined;
+    });
+    if (!ends.length) return;
+    var current = currentBookAndLines();
+    filingEngine()
+      .then(function (loaded) {
+        return Promise.all(
+          ends.map(function (end) {
+            return loaded.engine
+              .deriveVatReturn(current.book, current.lines, { periodEnd: end, resources: loaded.resources })
+              .catch(function (error) {
+                console.warn("The VAT return to " + end + " could not be worked out:", error);
+                return null;
+              });
+          }),
+        );
+      })
+      .then(function (returns) {
+        if (state.lines !== current.lines || state.book !== current.book) return;
+        var known = state.quarterReturns;
+        var isSame = known && known.lines === current.lines && known.book === current.book;
+        var byEnd = isSame ? known.byEnd : {};
+        ends.forEach(function (end, at) {
+          byEnd[end] = returns[at];
+        });
+        state.quarterReturns = { book: current.book, lines: current.lines, byEnd: byEnd };
+        redrawFilingSlots();
+      });
+  }
+
   // ============================== the filing buttons ==============================
   // A view that shows a return has its File button at the top and at the bottom, for each kind of
   // filing that the view's manifest names in files. Submit's answer (submit-filings.js) says which
@@ -7500,6 +8193,19 @@
 
   // The words that stand in place of a button stand once, at the top.
   function filingSlotHtml(kind, place, periodEnd) {
+    var vat = kind === "vat" ? vatOfQuarter(periodEnd) : null;
+    var controls = filingControlsHtml(kind, place, periodEnd);
+    if (!vat) return controls;
+    if (place !== "top") return window.DiyaGlVatGaps.leftOutHtml(vat, { date: fmtDate, money: fmtMoney }) + controls;
+    if (!lacksDays(vat)) return controls;
+    return '<div class="vat-gap-note" id="' + gapNoteId(periodEnd) + '">' + esc(window.DiyaGlVatGaps.statement(vat)) + "</div>" + controls;
+  }
+
+  function gapNoteId(periodEnd) {
+    return "vat-gap-" + periodEnd;
+  }
+
+  function filingControlsHtml(kind, place, periodEnd) {
     var handoff = window.DiyaGlSubmitHandoff;
     if (!handoff) return "";
     var isTop = place === "top";
@@ -7530,9 +8236,13 @@
       medium: "book-vat",
       campaign: active ? active.id : "book",
     });
+    var vat = vatOfQuarter(periodEnd);
+    var describedBy = lacksDays(vat) ? ' aria-describedby="' + gapNoteId(periodEnd) + '"' : "";
     return (
       (isTaken
-        ? '<a class="btn btn-primary" href="' +
+        ? '<a class="btn btn-primary"' +
+          describedBy +
+          ' href="' +
           esc(href) +
           '" data-submit-vat-period-end="' +
           esc(periodEnd) +
@@ -7563,6 +8273,7 @@
       else els.viewRoot.insertAdjacentHTML("beforeend", end);
     }
     askSubmitWhatItTakes();
+    workOutQuarters();
   }
 
   // Submit can answer while the person is on a control that is drawn again: the focus goes to the
@@ -7578,22 +8289,26 @@
     });
   }
 
+  function redrawFilingSlots() {
+    Array.prototype.forEach.call(els.viewRoot.querySelectorAll("[data-filing-slot]"), function (slot) {
+      redrawKeepingFocus(slot, function () {
+        slot.innerHTML = filingSlotHtml(
+          slot.getAttribute("data-filing-slot"),
+          slot.getAttribute("data-filing-place"),
+          slot.getAttribute("data-filing-period-end"),
+        );
+        return slot;
+      });
+    });
+  }
+
   // Asked where a view first has a place for the answer. A sample is filed nowhere.
   function askSubmitWhatItTakes() {
     if (isSample() || !els.viewRoot.querySelector("[data-filing-slot], .book-view")) return;
     var before = window.DiyaGlSubmitFilings.heardFromSubmit();
     window.DiyaGlSubmitFilings.ask().then(function () {
       if (window.DiyaGlSubmitFilings.heardFromSubmit() === before) return;
-      Array.prototype.forEach.call(els.viewRoot.querySelectorAll("[data-filing-slot]"), function (slot) {
-        redrawKeepingFocus(slot, function () {
-          slot.innerHTML = filingSlotHtml(
-            slot.getAttribute("data-filing-slot"),
-            slot.getAttribute("data-filing-place"),
-            slot.getAttribute("data-filing-period-end"),
-          );
-          return slot;
-        });
-      });
+      redrawFilingSlots();
       var place = document.getElementById("book-submit-place");
       if (!place) return;
       redrawKeepingFocus(place, function () {
@@ -7823,6 +8538,8 @@
       }
     }
     var summary = ui.add(dialog.box, "dl", "", { "id": "submit-handoff-summary", "class": "filing-summary", "aria-live": "polite" });
+    var gapPlace = ui.add(dialog.box, "div", "", { id: "submit-handoff-gap" });
+    var leftOutPlace = ui.add(dialog.box, "div", "");
     var message = ui.add(dialog.box, "p", "", { id: "submit-handoff-message", class: "filing-dialog-message", role: "status" });
     ui.add(dialog.box, "p", FILING_WORDS.figures);
     ui.submitNeeds(dialog.box, FILING_WORDS.needs, kind, SNAPSHOT.context.engine.SUBMIT_PRICE, config.submitOrigin);
@@ -7854,17 +8571,53 @@
         term.append(" " + words.label);
         ui.add(summary, "dd", engine.formatVatBox("box5", ready.box5));
       }
+      if (kind === "vat") leftOutPlace.innerHTML = window.DiyaGlVatGaps.leftOutHtml(ready.vat, { date: fmtDate, money: fmtMoney });
       message.textContent = ready.notice ? ready.notice + FILING_WORDS.check : "";
       go.textContent = ready.notice ? FILING_WORDS.openChecked : FILING_WORDS.open;
     }
 
-    function choose(choice) {
-      var mine = ++choiceCount;
+    function showReady(ready, engine) {
+      built = ready;
+      showFigures(ready, engine);
+      go.disabled = false;
+    }
+
+    // The figures wait for the answer, and the button to Submit with them.
+    function askAboutGap(ready, engine) {
+      window.DiyaGlVatGaps.mount(
+        gapPlace,
+        Object.assign(questionAbout(current, ready.vat), {
+          id: "submit-handoff-ask",
+          answered: function (answer) {
+            gapPlace.replaceChildren();
+            ui.add(gapPlace, "p", answer.said, { id: "submit-handoff-said" });
+            ui.add(gapPlace, "button", "Change that answer", { type: "button", class: "btn" }).addEventListener("click", function () {
+              clearFigures();
+              askAboutGap(ready, engine);
+              gapPlace.querySelector(".vat-gap-question").focus();
+            });
+            showReady(handoff.withAnswer(ready, answer), engine);
+            go.setAttribute("aria-describedby", "submit-handoff-said");
+            go.focus();
+          },
+        }),
+      );
+    }
+
+    function clearFigures() {
       built = null;
       go.disabled = true;
       go.textContent = FILING_WORDS.open;
+      go.removeAttribute("aria-describedby");
       summary.replaceChildren();
+      gapPlace.replaceChildren();
+      leftOutPlace.replaceChildren();
       message.textContent = "";
+    }
+
+    function choose(choice) {
+      var mine = ++choiceCount;
+      clearFigures();
       if (!choice) return;
       engineLoad
         .then(function (loaded) {
@@ -7883,9 +8636,8 @@
             )
             .then(function (ready) {
               if (mine !== choiceCount) return;
-              built = ready;
-              showFigures(ready, loaded.engine);
-              go.disabled = false;
+              if (ready.notCovered && handoff.hasUnanswered(ready.notCovered)) askAboutGap(ready, loaded.engine);
+              else showReady(ready, loaded.engine);
             });
         })
         .catch(function (error) {
@@ -8054,6 +8806,7 @@
         })
         .then(function (vat) {
           if (mine !== quarterCount) return;
+          message.textContent = lacksDays(vat) ? window.DiyaGlVatGaps.statement(vat) : "";
           fields["period-start"].value = handoff.dateInWords(vat.periodStart);
           fields["period-end"].value = handoff.dateInWords(vat.periodEnd);
           link.VAT_BOXES.forEach(function (name) {

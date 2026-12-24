@@ -6,23 +6,31 @@
 // period's income and expenses; deriveUkPropertyAnnual answers the year's
 // adjustments and allowances the book can show.
 //
-// A book names the HMRC field an account feeds with the account's
+// A book names the HMRC field a UK property account feeds with the account's
 // diya-gl:ukPropertyField, in HMRC's own dotted names (income.periodAmount,
 // expenses.repairsAndMaintenance, allowances.costOfReplacingDomesticItems).
 // Lines posted through the sales and purchases journals to a named account
-// are summed net of VAT. A field with no posting is omitted, never sent as a
-// zero. Elections and facts about the landlord (the property income
+// are summed without the VAT that the business reclaims or pays over, and each field is rounded once, on its total. A
+// proposed or cancelled line is left out. A field with no posting is omitted,
+// never sent as a zero. Elections and facts about the landlord (the property income
 // allowance, non-resident landlord, rent a room jointly let) are not in a
-// ledger; they are listed under leftToPage.
+// ledger; they are listed under leftToPage. The residential finance cost
+// brought forward is last year's figure, so the caller gives it.
 
+import { postedLines } from "../posting-status.js";
 import { productOf } from "../product-workbook.js";
-import { signedAmount } from "../scenario-extractor.js";
+import { PROPERTIES_FIELD, PROPERTY_REF_FIELD, UK_PROPERTY_ACCOUNT_FIELD, propertyAccount } from "../property-accounts.js";
+import { amountsWithNoField, netAmountIn, refuseMisplacedLines, refuseTotalsUnderNil } from "./property-lines.js";
+import { linesBetweenYearEnds, propertyUpdate, propertyYear } from "./property-year.js";
 
-export const UK_PROPERTY_ACCOUNT_FIELD = "diya-gl:ukPropertyField";
-
-export const PERIOD_INCOME_FIELDS = ["periodAmount", "premiumsOfLeaseGrant", "reversePremiums", "otherIncome", "taxDeducted"].map(
-  (name) => `income.${name}`,
-);
+export const PERIOD_INCOME_FIELDS = [
+  "periodAmount",
+  "premiumsOfLeaseGrant",
+  "reversePremiums",
+  "otherIncome",
+  "taxDeducted",
+  "rentARoom.rentsReceived",
+].map((name) => `income.${name}`);
 
 export const PERIOD_EXPENSE_FIELDS = [
   "premisesRunningCosts",
@@ -64,8 +72,24 @@ export const ANNUAL_LEFT_TO_PAGE = [
   { field: "adjustments.rentARoom.jointlyLet", reason: "a fact about how the room is let, not a ledger figure." },
 ];
 
-const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
-const TAX_YEAR_LABEL = /^(\d{4})-(\d{2})$/;
+const ONE_TOTAL = "expenses.consolidatedExpenses";
+const COST_BROUGHT_FORWARD = "expenses.residentialFinancialCostsCarriedForward";
+
+// HMRC takes one total of expenses beside these two, because their tax relief
+// is worked out apart from the profit, and beside no other expense.
+const TAKEN_BESIDE_ONE_TOTAL = ["expenses.residentialFinancialCost", COST_BROUGHT_FORWARD];
+
+// HMRC takes one total from a landlord with a "total UK property turnover of
+// less than £90,000", whatever the income from abroad
+// (https://www.gov.uk/guidance/use-making-tax-digital-for-income-tax/create-digital-records).
+// Its API does not check it.
+export const ONE_TOTAL_INCOME_LIMIT = 90000;
+
+// What the landlord receives for letting. Tax taken off the rent is no income.
+const RECEIPT_FIELDS = PERIOD_INCOME_FIELDS.filter((field) => field !== "income.taxDeducted");
+
+const PERIOD_FIELD_SLOTS = [...PERIOD_FIELDS, COST_BROUGHT_FORWARD];
+
 const OPENING_BALANCE_PREFIX = "OB-";
 
 function round2(value) {
@@ -87,13 +111,20 @@ function requirePropertyBook(book, lines, caller) {
   }
 }
 
-// Account id -> HMRC field, from the book's own chart.
+// Account id -> HMRC field, from the book's own chart. The trade figures count
+// every line on a trade account, so a property field on one is refused.
 function accountFields(book) {
   const fields = new Map();
   for (const journal of ["sales", "purchases"]) {
     for (const [id, account] of Object.entries(book.accounts?.[journal] || {})) {
       const field = account[UK_PROPERTY_ACCOUNT_FIELD];
       if (field === undefined) continue;
+      if (propertyAccount(id)?.location !== "uk") {
+        throw new Error(
+          `account ${id} names ${UK_PROPERTY_ACCOUNT_FIELD} "${field}", and it is not a UK property account, ` +
+            "so its lines are counted elsewhere too; post them to the property accounts",
+        );
+      }
       if (!UK_PROPERTY_FIELDS.includes(field)) {
         throw new Error(`account ${id} names ${UK_PROPERTY_ACCOUNT_FIELD} "${field}", which is not a UK property field`);
       }
@@ -103,95 +134,169 @@ function accountFields(book) {
   return fields;
 }
 
-function netAmount(line) {
-  return signedAmount(line) / (1 + (line.taxRate || 0));
-}
-
-// The postings inside [start, end] on a mapped account, summed by field.
-function figuresBetween(book, lines, fieldsWanted, start, end) {
+// Each posting on an account that feeds one of the fields, inside [start, end].
+// Its net amount is unrounded.
+function contributionsBetween(book, lines, fieldsWanted, start, end) {
   const fields = accountFields(book);
-  const totals = new Map();
+  const netAmount = netAmountIn(book);
   const contributions = [];
-  for (const line of lines) {
+  for (const line of postedLines(lines)) {
     if (line.sourceJournalID !== "sales" && line.sourceJournalID !== "purchases") continue;
     if (String(line.documentReference || "").startsWith(OPENING_BALANCE_PREFIX)) continue;
     const field = fields.get(String(line.accountMainID));
     if (!field || !fieldsWanted.includes(field)) continue;
     if (line.postingDate < start || line.postingDate > end) continue;
-    const amount = round2(netAmount(line));
-    totals.set(field, (totals.get(field) ?? 0) + amount);
     contributions.push({
       entryNumber: line.entryNumber,
       date: line.postingDate,
       account: String(line.accountMainID),
       field,
+      propertyRef: line[PROPERTY_REF_FIELD] ?? null,
       reference: line.documentReference ?? null,
       counterparty: line.detailComment ?? null,
-      amount,
+      net: netAmount(line),
     });
   }
+  return contributions;
+}
+
+function sumOf(contributions) {
+  return round2(contributions.reduce((total, { net }) => total + net, 0));
+}
+
+// The lines an answer lists, each with its amount to the penny.
+function listed(contributions) {
+  return contributions.map(({ net, ...entry }) => ({ ...entry, amount: round2(net) }));
+}
+
+function figuresOf(contributions, fieldsWanted, startYear) {
+  const totals = fieldsWanted
+    .map((field) => ({ field, lines: contributions.filter((entry) => entry.field === field) }))
+    .filter(({ lines }) => lines.length > 0)
+    .map(({ field, lines }) => ({ name: field, field, lines, total: sumOf(lines) }));
+  refuseTotalsUnderNil(totals, startYear);
+  const present = totals.map(({ field }) => field);
   const figures = {};
-  for (const field of fieldsWanted) {
-    if (totals.has(field)) setPath(figures, field, round2(totals.get(field)));
-  }
-  return { figures, contributions, present: fieldsWanted.filter((field) => totals.has(field)) };
+  for (const { field, total } of totals) setPath(figures, field, total);
+  return { figures, present };
+}
+
+// The jointly let properties whose expenses the register keeps for the fourth
+// update, by reference.
+function propertiesWithExpensesAtYearEnd(book) {
+  return new Map(
+    (book[PROPERTIES_FIELD] ?? [])
+      .filter((property) => property.jointlyLet === true && property.expensesAtYearEnd === true)
+      .map((property) => [property.propertyRef, property]),
+  );
+}
+
+function pounds(value) {
+  return `£${value.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 /**
  * One period of HMRC's UK property income and expenses from a sole trader
  * book whose chart names the property accounts. The answer is the period's
  * own figures; a cumulative year's running total is the same call with the
- * period starting on 6 April.
+ * period starting on 6 April, or on 1 April for calendar periods.
+ *
+ * An accounting year that ends on 31 March stands for the tax year. A line of
+ * the book's year between 31 March and 5 April is in the update that opens or
+ * closes the year, and a warning names it when the dates asked for leave it out.
+ *
+ * The expenses of a jointly let property that the register marks
+ * expensesAtYearEnd stay out of every period but the one that ends on the
+ * year's last day (5 April, or 31 March for calendar periods). That period
+ * takes the whole year's, whichever day it starts on.
  * @param {Object} book - parsed book.toml
  * @param {Array} lines - parsed lines.jsonl entries
- * @param {{periodStartDate: string, periodEndDate: string}} params - the period, both ends inclusive, as YYYY-MM-DD
- * @returns {Object} { periodDates, income, expenses, fieldSlots, omitted, lines, warnings }
+ * @param {{periodStartDate: string, periodEndDate: string, residentialFinancialCostsCarriedForward?: number}} params -
+ *   the period, both ends inclusive, as YYYY-MM-DD, and the residential finance costs brought forward from last year
+ * @returns {Object} { periodDates, income, expenses, fieldSlots, omitted, lines, heldToYearEnd, oneTotal, warnings }:
+ *   heldToYearEnd is the period's expense lines that wait for the fourth update; oneTotal is
+ *   { offered, incomeForYear, incomeLimit }, whether the year's income lets the landlord send one total of expenses
  */
-export function deriveUkPropertyPeriod(book, lines, { periodStartDate, periodEndDate } = {}) {
+export function deriveUkPropertyPeriod(
+  book,
+  lines,
+  { periodStartDate, periodEndDate, residentialFinancialCostsCarriedForward: costBroughtForward } = {},
+) {
   requirePropertyBook(book, lines, "deriveUkPropertyPeriod");
-  if (!ISO_DAY.test(periodStartDate ?? "") || !ISO_DAY.test(periodEndDate ?? "")) {
-    throw new Error("periodStartDate and periodEndDate must be YYYY-MM-DD days");
+  const update = propertyUpdate(book, { periodStartDate, periodEndDate });
+  refuseMisplacedLines(book, lines, "uk", update.closesYear ? update.yearOpened : update.start, update.end);
+  if (costBroughtForward !== undefined && !(Number.isFinite(costBroughtForward) && costBroughtForward >= 0)) {
+    throw new Error(`residentialFinancialCostsCarriedForward must be an amount of nil or more, not "${costBroughtForward}"`);
   }
-  if (periodStartDate > periodEndDate) throw new Error(`the period starts ${periodStartDate}, after it ends ${periodEndDate}`);
 
-  const { figures, contributions, present } = figuresBetween(book, lines, PERIOD_FIELDS, periodStartDate, periodEndDate);
-  const warnings = [];
-  const itemised = present.filter((field) => field.startsWith("expenses.") && field !== "expenses.consolidatedExpenses");
-  if (present.includes("expenses.consolidatedExpenses") && itemised.length > 0) {
-    throw new Error(`the period carries consolidated expenses and itemised expenses (${itemised.join(", ")}); HMRC takes one or the other`);
+  const atYearEnd = propertiesWithExpensesAtYearEnd(book);
+  const waits = ({ field, propertyRef }) => field.startsWith("expenses.") && atYearEnd.has(propertyRef);
+  const inPeriod = contributionsBetween(book, lines, PERIOD_FIELDS, update.start, update.end);
+  const heldToYearEnd = update.closesYear ? [] : inPeriod.filter(waits);
+  const contributions = update.closesYear
+    ? contributionsBetween(book, lines, PERIOD_FIELDS, update.yearOpened, update.end).filter(
+        (entry) => entry.date >= update.start || waits(entry),
+      )
+    : inPeriod.filter((entry) => !waits(entry));
+
+  const { figures, present } = figuresOf(contributions, PERIOD_FIELDS, update.startYear);
+  if (costBroughtForward !== undefined) {
+    setPath(figures, COST_BROUGHT_FORWARD, round2(costBroughtForward));
+    present.push(COST_BROUGHT_FORWARD);
   }
-  if (contributions.length === 0) warnings.push("no posting on a UK property account falls in the period");
+  const single = present.filter((field) => field.startsWith("expenses.") && field !== ONE_TOTAL && !TAKEN_BESIDE_ONE_TOTAL.includes(field));
+  if (present.includes(ONE_TOTAL) && single.length > 0) {
+    throw new Error(
+      `the period carries one total of expenses (${ONE_TOTAL}) and single expenses (${single.join(", ")}); ` +
+        "HMRC takes the total beside the residential finance costs alone",
+    );
+  }
+
+  const {
+    taxYear,
+    year: { start, end },
+  } = update;
+  const incomeForYear = sumOf(contributionsBetween(book, lines, RECEIPT_FIELDS, start, end));
+  const offered = incomeForYear < ONE_TOTAL_INCOME_LIMIT;
+
+  const warnings = [
+    ...amountsWithNoField(book, lines, "uk", { start: update.start, end: update.end, annual: false }),
+    ...linesBetweenYearEnds(
+      contributions.filter((entry) => !(waits(entry) && entry.date < periodStartDate)),
+      update,
+      { periodStartDate, periodEndDate },
+    ),
+  ];
+  if (contributions.length === 0 && heldToYearEnd.length === 0) warnings.push("no posting on a UK property account falls in the period");
+  for (const [propertyRef, { name }] of atYearEnd) {
+    const held = heldToYearEnd.filter((entry) => entry.propertyRef === propertyRef);
+    if (held.length > 0) warnings.push(`${pounds(sumOf(held))} of expenses on ${name} waits for the year's fourth update`);
+  }
+  if (!offered && contributionsBetween(book, lines, [ONE_TOTAL], start, end).length > 0) {
+    warnings.push(
+      `UK property income for ${taxYear} is ${pounds(incomeForYear)}, and one total of expenses is for income under ` +
+        `${pounds(ONE_TOTAL_INCOME_LIMIT)}; post each expense to its own account`,
+    );
+  }
 
   return {
     periodDates: { periodStartDate, periodEndDate },
     income: figures.income ?? {},
     expenses: figures.expenses ?? {},
-    fieldSlots: PERIOD_FIELDS,
-    omitted: PERIOD_FIELDS.filter((field) => !present.includes(field)),
-    lines: contributions,
+    fieldSlots: PERIOD_FIELD_SLOTS,
+    omitted: PERIOD_FIELD_SLOTS.filter((field) => !present.includes(field)),
+    lines: listed(contributions),
+    heldToYearEnd: listed(heldToYearEnd),
+    oneTotal: { offered, incomeForYear, incomeLimit: ONE_TOTAL_INCOME_LIMIT },
     warnings,
   };
-}
-
-function taxYearBounds(label) {
-  const match = TAX_YEAR_LABEL.exec(label ?? "");
-  if (!match) throw new Error(`taxYear must look like 2025-26, not "${label}"`);
-  const start = Number(match[1]);
-  if (String(start + 1).slice(-2) !== match[2]) throw new Error(`taxYear "${label}" does not name two consecutive years`);
-  return { start: `${start}-04-06`, end: `${start + 1}-04-05` };
-}
-
-// The tax year (6 April to 5 April) a day falls in.
-function taxYearLabelOf(isoDay) {
-  const [year, month, day] = isoDay.split("-").map(Number);
-  const start = month > 4 || (month === 4 && day >= 6) ? year : year - 1;
-  return `${start}-${String(start + 1).slice(-2)}`;
 }
 
 /**
  * The year's adjustments and allowances for HMRC's UK property annual
  * submission, from a sole trader book whose chart names the accounts. The
- * year defaults to the one the book's period end falls in.
+ * year defaults to the one the book's period end falls in. A book whose year
+ * ends on 31 March takes the days of that year.
  * @param {Object} book - parsed book.toml
  * @param {Array} lines - parsed lines.jsonl entries
  * @param {{taxYear?: string}} [params] - taxYear as 2025-26
@@ -199,12 +304,11 @@ function taxYearLabelOf(isoDay) {
  */
 export function deriveUkPropertyAnnual(book, lines, { taxYear } = {}) {
   requirePropertyBook(book, lines, "deriveUkPropertyAnnual");
-  const label =
-    taxYear ?? (book.documentInfo?.periodCoveredEnd ? taxYearLabelOf(String(book.documentInfo.periodCoveredEnd).slice(0, 10)) : undefined);
-  if (!label) throw new Error("the book declares no period end, so taxYear is required");
-  const { start, end } = taxYearBounds(label);
+  const { taxYear: label, startYear, start, end } = propertyYear(book, taxYear);
+  refuseMisplacedLines(book, lines, "uk", start, end);
 
-  const { figures, contributions, present } = figuresBetween(book, lines, ANNUAL_FIELDS, start, end);
+  const contributions = contributionsBetween(book, lines, ANNUAL_FIELDS, start, end);
+  const { figures, present } = figuresOf(contributions, ANNUAL_FIELDS, startYear);
   return {
     taxYear: label,
     adjustments: figures.adjustments ?? {},
@@ -212,7 +316,10 @@ export function deriveUkPropertyAnnual(book, lines, { taxYear } = {}) {
     fieldSlots: ANNUAL_FIELDS,
     omitted: ANNUAL_FIELDS.filter((field) => !present.includes(field)),
     leftToPage: ANNUAL_LEFT_TO_PAGE,
-    lines: contributions,
-    warnings: contributions.length === 0 ? ["no posting on a UK property account falls in the tax year"] : [],
+    lines: listed(contributions),
+    warnings: [
+      ...amountsWithNoField(book, lines, "uk", { start, end, annual: true }),
+      ...(contributions.length === 0 ? ["no posting on a UK property account falls in the tax year"] : []),
+    ],
   };
 }

@@ -339,16 +339,21 @@ describe("the packed diya-gl package imported by name", () => {
     execFileSync("tar", ["-xzf", tarball, "-C", installed, "--strip-components=1"]);
   }, 180000);
 
-  it("exports the five filing derivations and the VAT box list from the package root", () => {
+  it("exports the filing derivations and the VAT box list from the package root", () => {
     const names = importByName('const m = await import("@diy-accounting-uk/diya-gl"); console.log(JSON.stringify(Object.keys(m).sort()));');
     expect(names).toEqual([
       "VAT_RETURN_BOXES",
+      "companyTaxFromResults",
+      "deriveCompanyTax",
+      "deriveForeignPropertyAnnual",
+      "deriveForeignPropertyPeriod",
       "deriveItsaAnnualSubmission",
       "deriveItsaQuarterlyUpdate",
       "deriveUkPropertyAnnual",
       "deriveUkPropertyPeriod",
       "deriveVatReturn",
       "formatVatBox",
+      "linesOutsideYear",
       "vatReturnBox",
     ]);
   });
@@ -387,8 +392,50 @@ describe("the packed diya-gl package imported by name", () => {
       bookValid: true,
       lines: 528,
       resultKeys: 9,
-      validators: ["validateBookV2", "validateBookV3", "validateBookV4", "validateLinesV2", "validateLinesV3", "validateLinesV4"],
+      validators: [
+        "validateBookV2",
+        "validateBookV3",
+        "validateBookV4",
+        "validateBookV5",
+        "validateLinesV2",
+        "validateLinesV3",
+        "validateLinesV4",
+        "validateLinesV5",
+      ],
       linesValid: true,
+    });
+  });
+
+  it("answers UK and foreign property from the installed browser engine", () => {
+    const answers = importByName(`
+      const engine = await import("@diy-accounting-uk/diya-gl/dist/browser/diya-gl-engine.js");
+      const rate = { taxRate: 0, taxCode: "OS" };
+      const entry = (entryNumber, sourceJournalID, accountMainID, amount, extra) =>
+        ({ entryNumber, sourceJournalID, postingDate: "2025-05-01", accountMainID, amount, ...rate, ...extra });
+      const abroad = { "diya-gl:propertyRef": "gite" };
+      const book = {
+        ...engine.buildNewBook({ product: "se", businessName: "Holt Lettings", yearEnd: "2026-04-05", property: ["uk", "foreign"] }),
+        "diya-gl:properties": [{ propertyRef: "gite", name: "Gite", location: "foreign", countryCode: "FRA" }],
+      };
+      const lines = [
+        entry("E-1", "sales", "4100", 900),
+        entry("E-2", "purchases", "6510", 80),
+        entry("E-3", "sales", "4150", 700, abroad),
+        entry("E-4", "purchases", "6560", 60, abroad),
+      ];
+      const quarter = { periodStartDate: "2025-04-06", periodEndDate: "2025-07-05" };
+      console.log(JSON.stringify({
+        ukPeriod: engine.deriveUkPropertyPeriod(book, lines, quarter).income,
+        ukAnnual: engine.deriveUkPropertyAnnual(book, lines).allowances,
+        foreignPeriod: engine.deriveForeignPropertyPeriod(book, lines, quarter).entries,
+        foreignAnnual: engine.deriveForeignPropertyAnnual(book, lines).entries,
+      }));
+    `);
+    expect(answers).toEqual({
+      ukPeriod: { periodAmount: 900 },
+      ukAnnual: { costOfReplacingDomesticItems: 80 },
+      foreignPeriod: [{ countryCode: "FRA", income: { rentIncome: { rentAmount: 700 } } }],
+      foreignAnnual: [{ countryCode: "FRA", allowances: { costOfReplacingDomesticItems: 60 } }],
     });
   });
 

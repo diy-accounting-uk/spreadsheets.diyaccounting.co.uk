@@ -215,6 +215,8 @@ const ADVERTISING_PL_ROW = 27;
 // it back out of the trial balance as a third add-back beside goodwill and
 // depreciation, the way HMRC disallows client entertaining in full.
 const TRIAL_BALANCE_ENTERTAINMENT_ROW = 90;
+const DONATIONS_CODE = "y";
+const TRIAL_BALANCE_DONATIONS_ROW = 84;
 
 // WagesInterface holds a month a row in two blocks, employees above
 // directors, twelve rows each.
@@ -717,6 +719,7 @@ function buildSchedule(scenario, rate, depreciationRates, investmentAllowancePer
         acquiredInYear: true,
         depreciationRate: transaction.depreciation_rate,
         entryNumber: entryOf(transaction),
+        asset_id: transaction.asset_id,
         purchasedOn: serialOf(parseDate(transaction.date)),
         description: transaction.supplier,
         cost: transaction.vat_exempt ? transaction.amount : writerNet(transaction.amount, transactionVatRate(transaction, rate)),
@@ -772,6 +775,7 @@ function buildSchedule(scenario, rate, depreciationRates, investmentAllowancePer
     target.disposalProceeds = transaction.vat_exempt
       ? transaction.amount
       : writerNet(transaction.amount, transactionVatRate(transaction, rate));
+    target.disposedOn = serialOf(parseDate(transaction.date));
     addEntry(entriesFor(target), "disposal", transaction);
   }
 
@@ -1416,6 +1420,30 @@ export function ltdScheduleRows(book, taxData, scenario) {
   const rate = scenario?.metadata?.vat_registered === false ? 0 : VAT_RATE;
   const admin = buildAdmin(taxData, periodFrom(book), scenario.business?.associated_companies ?? 0, rate);
   return buildSchedule(scenario, rate, depreciationRatesOf(taxData), admin.G5, admin.G6, periodFrom(book));
+}
+
+/**
+ * Each donation to charity of the year with its own day: the purchases the
+ * donations column takes, net of VAT as the sheet takes them, and the journal
+ * lines on the account. They add up to the year's figure, MnthP&L B37.
+ * @param {Array} lines - the posted lines the year counts
+ * @param {Object} scenario - diyaGlToScenario's output
+ * @returns {Array<{ date: Date, amount: number }>}
+ */
+export function ltdDonations(lines, scenario) {
+  const rate = scenario?.metadata?.vat_registered === false ? 0 : VAT_RATE;
+  const bought = Object.values(scenario.purchases ?? {})
+    .flat()
+    .filter((transaction) => transaction.code?.toLowerCase() === DONATIONS_CODE)
+    .map((transaction) => ({
+      date: parseDate(transaction.date),
+      amount: sheetNet(transaction.amount, transactionVatRate(transaction, rate)),
+    }));
+  const journalled = lines
+    .filter((line) => postsAsInYearJournal(line, lines) && !isPriorPeriodAdjustment(line))
+    .filter((line) => journalTrialBalanceRow(line.accountMainID) === TRIAL_BALANCE_DONATIONS_ROW)
+    .map((line) => ({ date: parseDate(line.postingDate), amount: line.debitCreditCode === "D" ? line.amount : -line.amount }));
+  return [...bought, ...journalled];
 }
 
 export function calculateLtdResults(book, lines, taxData, scenario, attribution) {
@@ -2331,7 +2359,7 @@ function buildTrialBalance(input) {
   monthly[79] = monthly[79].map((value, month) => value - leases[LEASE_MONTH_COLUMNS[month]]);
   monthly[82] = payments("J").map((value) => value + leases.AA / 12);
   monthly[83] = payments("B");
-  monthly[84] = purchasesMonthly("AG");
+  monthly[TRIAL_BALANCE_DONATIONS_ROW] = purchasesMonthly(PURCHASE_ANALYSIS_COLUMNS[DONATIONS_CODE]);
   // Goodwill written off, with the year's amortisation of the intangible
   // register a twelfth a month, less the register's additions, which the
   // purchases on 5802 bought and row 4 now carries at cost.
@@ -2888,7 +2916,12 @@ function buildCorporationTax({ admin, trialBalance, blocks, publishedPl, openAcc
 const FRS_102_SECTION_1A_LABEL = "FRS 102 Section 1A";
 const FRS_105_LABEL = "FRS 105";
 export function accountsFrameworkLabel(book) {
-  return book?.entityInformation?.["diya-gl:accountsFramework"] === "frs102-section-1a" ? FRS_102_SECTION_1A_LABEL : FRS_105_LABEL;
+  return accountsFrameworkIsFrs102(book) ? FRS_102_SECTION_1A_LABEL : FRS_105_LABEL;
+}
+
+/** Whether the book's accounts follow FRS 102 Section 1A; FRS 105 is the other framework. */
+export function accountsFrameworkIsFrs102(book) {
+  return book?.entityInformation?.["diya-gl:accountsFramework"] === "frs102-section-1a";
 }
 
 function corporationTaxReads(sheet) {
@@ -3353,7 +3386,7 @@ function attributeLtdResults(attribution, context) {
   tbMonthly[81] = salesMonthly("T");
   tbMonthly[82] = payments("J");
   tbMonthly[83] = payments("B");
-  tbMonthly[84] = purchasesMonthly("AG");
+  tbMonthly[TRIAL_BALANCE_DONATIONS_ROW] = purchasesMonthly(PURCHASE_ANALYSIS_COLUMNS[DONATIONS_CODE]);
   tbMonthly[85] = purchasesMonthly("AH");
   const lossOnDisposal = unionOf(blocks.whole.W, blocks.whole.X, blocks.whole.V);
   tbMonthly[86] = tabs.map(() => lossOnDisposal);

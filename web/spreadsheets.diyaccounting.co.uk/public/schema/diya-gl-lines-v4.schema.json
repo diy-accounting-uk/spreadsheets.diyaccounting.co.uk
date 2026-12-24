@@ -493,6 +493,11 @@
       "type": "string",
       "description": "diya-gl: extension — The book.toml leases[] id a purchase line pays. On a lease on the balance sheet the year end moves the payment off 5701 as interest and capital."
     },
+    "diya-gl:propertyRef": {
+      "type": "string",
+      "minLength": 1,
+      "description": "diya-gl: extension — The book.toml diya-gl:properties[] entry this line's rent or cost belongs to. Every line on a foreign property account names one; a line on a UK property account names one when the property is jointly let. Versions 1.2.122 and earlier of the diya-gl package refuse a book that holds this field"
+    },
     "diya-gl:projectID": {
       "type": "string",
       "minLength": 1,

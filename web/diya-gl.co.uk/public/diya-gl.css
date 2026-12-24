@@ -2540,6 +2540,18 @@ ul.checks-passing-list {
   font-size: 0.72rem;
   color: var(--ink);
 }
+.helper-choice {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  min-height: 24px;
+}
+.helper-choice input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+}
 .helper-changes li {
   padding: 0.05rem 0;
 }
@@ -4082,6 +4094,146 @@ html.shows-cards #consent-banner {
   background: var(--tint);
   font-size: 0.9rem;
 }
+/* summary-entry-itsa.js: a column for each quarter so far, which wrap where the page is narrow. */
+.summary-band-hint {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--ink-faint);
+  font-size: 0.9rem;
+}
+.summary-quarters-note,
+.summary-reading {
+  max-width: 46rem;
+  margin: 0 0 0.75rem;
+}
+.summary-structure a:not(:only-of-type) {
+  display: block;
+  margin: 0.4rem 0 0;
+}
+.summary-quarters-box {
+  container: quarters / inline-size;
+}
+/* summary-entry-property.js: a block of rows for each property that stands on its own. */
+.summary-block-name,
+.summary-property h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+  color: var(--ink);
+  text-transform: none;
+  letter-spacing: normal;
+}
+.summary-property {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 2px solid var(--rule);
+}
+.summary-property-details {
+  max-width: 32rem;
+}
+.summary-property-details .summary-place {
+  margin-top: 0.75rem;
+}
+.summary-property > .btn-small,
+.summary-add-property {
+  margin-top: 0.75rem;
+}
+.summary-add-property p {
+  margin: 0 0 0.5rem;
+}
+.summary-boxes h4 {
+  margin: 0.75rem 0 0.2rem;
+  font-size: 0.95rem;
+}
+.summary-boxes > div > .summary-box-note {
+  margin: 0.6rem 0 0;
+  color: var(--ink-faint);
+  font-size: 0.85rem;
+}
+.summary-row-top {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+.summary-row-top h3,
+.summary-row-top .summary-row-hint {
+  margin: 0;
+}
+.summary-row-top .btn-small {
+  flex: none;
+}
+.summary-quarter-cells {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(8.5rem, 100%), 1fr));
+  gap: 0.5rem 0.75rem;
+  align-items: end;
+}
+.summary-quarter .editable-field {
+  margin: 0;
+}
+.summary-quarter-name,
+.summary-quarter .editable-field label {
+  font-size: 0.85rem;
+}
+.summary-quarter-name {
+  display: block;
+  font-weight: 700;
+}
+.summary-held {
+  min-height: 44px;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.summary-held-note {
+  display: block;
+  color: var(--ink-faint);
+  font-size: 0.8rem;
+}
+.summary-share input {
+  text-align: right;
+}
+.summary-held-lines {
+  margin-top: 0.75rem;
+}
+.summary-held-lines summary {
+  min-height: 24px;
+  cursor: pointer;
+}
+.summary-held-lines table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+.summary-held-lines th,
+.summary-held-lines td {
+  padding: 0.25rem 0.5rem 0.25rem 0;
+  border-bottom: 1px solid var(--rule-faint);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.summary-held-lines td:first-child {
+  white-space: nowrap;
+}
+.summary-held-lines th:last-child,
+.summary-held-lines td:last-child {
+  padding-right: 0;
+  text-align: right;
+  white-space: nowrap;
+}
+.summary-answer-period {
+  margin: 0 0 0.3rem;
+  font-weight: 700;
+}
+@container quarters (min-width: 680px) {
+  .summary-quarter-cells {
+    grid-template-columns: repeat(var(--quarters), minmax(0, 12rem));
+  }
+  [data-shares] .summary-quarter-cells {
+    grid-template-columns: repeat(var(--quarters), minmax(0, 12rem)) 6.5rem;
+  }
+}
 .summary-flat-note {
   max-width: 46rem;
   margin: 0 0 1rem;
@@ -4622,4 +4774,317 @@ table .lines-panel-row.lines-panel-row > td:first-child {
   background: var(--paper-raised);
   border: 1px solid var(--rule);
   border-radius: var(--radius);
+}
+
+/* ============================== The filing view ============================== */
+
+/* One VAT return on a page of its own (filing-view.js), with none of the book's own controls. */
+body.is-filing-view .file-menu,
+body.is-filing-view #save-status,
+body.is-filing-view .undo-btn,
+body.is-filing-view .sheet-tabs {
+  display: none;
+}
+.filing-view {
+  display: grid;
+  gap: 1rem;
+  max-width: 68rem;
+  margin: 0 auto;
+}
+.filing-view p,
+.link-failure p {
+  margin: 0 0 0.6rem;
+  color: var(--ink);
+}
+.filing-view > :is(.filing-view-source, .filing-view-head) p,
+.filing-view p:last-child {
+  margin-bottom: 0;
+}
+.filing-view h2,
+.link-failure h2 {
+  margin: 0 0 0.35rem;
+}
+.filing-view h3 {
+  margin: 1.4rem 0 0.35rem;
+  color: var(--ink);
+  font-size: 1rem;
+}
+.filing-view-more h3:first-child {
+  margin-top: 0;
+}
+.filing-view-more p {
+  max-width: 40rem;
+}
+.filing-view-who span {
+  display: block;
+}
+.filing-view .filing-view-comma {
+  display: none;
+}
+.filing-view-act,
+.filing-view-needs {
+  min-width: 0;
+}
+.filing-view-amount {
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.filing-view-file {
+  width: 100%;
+  min-height: 48px;
+  margin-bottom: 0.6rem;
+}
+.filing-view-note + .filing-view-file {
+  margin-top: 0.6rem;
+}
+.filing-view-note ul {
+  margin: 0 0 0.6rem;
+  padding-left: 1.1rem;
+}
+/* Off, the button does not look like one to press. */
+.filing-view-file:disabled,
+.filing-dialog-buttons .btn-primary:disabled {
+  border: 2px dashed var(--field-border);
+  background: transparent;
+  color: var(--ink);
+  opacity: 1;
+  cursor: not-allowed;
+}
+.filing-view-note {
+  padding: 0.6rem 0.8rem;
+  border-left: 4px solid var(--caution);
+  background: var(--caution-tint);
+}
+.filing-view-status:empty {
+  display: none;
+}
+.filing-view-needs a {
+  color: var(--rule-dark);
+}
+.filing-view-boxes {
+  min-width: 0;
+  margin: 0;
+  padding: 0 1rem;
+  border: 1px solid var(--rule-faint);
+  border-radius: var(--radius-lg);
+  background: var(--paper-raised);
+  list-style: none;
+}
+.filing-view-box {
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--rule-faint);
+}
+.filing-view-box:first-child {
+  border-top: none;
+}
+.filing-view .filing-view-box-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.6rem;
+  align-items: baseline;
+  margin: 0;
+}
+.filing-view-box-label {
+  flex: 1 1 9.5rem;
+  min-width: 0;
+}
+.filing-view-box-amount {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.filing-view-box.is-total :is(.filing-view-box-label, .filing-view-box-amount) {
+  font-weight: 700;
+}
+.filing-view-lines-btn {
+  min-height: 44px;
+  margin: 0 0 -0.6rem 2.2rem;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--rule-dark);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.filing-view-table {
+  width: 100%;
+  margin-top: 0.6rem;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+.filing-view-table :is(th, td) {
+  padding: 0.35rem 0.25rem;
+  border-top: 1px solid var(--rule-faint);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: break-word;
+}
+.filing-view-table thead th {
+  border-top: none;
+  font-weight: 600;
+}
+.filing-view-table td.num {
+  white-space: nowrap;
+}
+.filing-view-table .num {
+  text-align: right;
+}
+.filing-view-table thead .num {
+  font-family: inherit;
+  white-space: normal;
+}
+.filing-view-table tfoot :is(th, td) {
+  border-top: 2px solid var(--rule);
+  font-weight: 700;
+}
+/* The question about the days that the book does not cover (vat-gaps.js), one answer above the other. */
+.vat-gap {
+  display: grid;
+  gap: 0.6rem;
+  max-width: 40rem;
+  padding: 0.8rem 1rem;
+  border-left: 4px solid var(--caution);
+  background: var(--caution-tint);
+  color: var(--ink);
+}
+.vat-gap p {
+  margin: 0;
+  color: inherit;
+}
+.vat-gap .vat-gap-question {
+  font-weight: 700;
+}
+.vat-gap .btn {
+  justify-self: start;
+  min-height: 44px;
+  max-width: 100%;
+  text-align: left;
+  white-space: normal;
+}
+#submit-handoff-gap:not(:empty),
+.filing-dialog .vat-left-out {
+  margin-bottom: 1rem;
+}
+.vat-gap-file:not([hidden]) {
+  margin-left: 1.2rem;
+}
+.vat-gap-status:empty {
+  display: none;
+}
+.vat-gap-question:focus-visible,
+#filing-view-said:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.vat-gap-note {
+  padding: 0.6rem 0.8rem;
+  border-left: 4px solid var(--caution);
+  background: var(--caution-tint);
+}
+.filing-view-figures {
+  min-width: 0;
+}
+.filing-view-said {
+  margin-bottom: 0.8rem;
+}
+.vat-left-out {
+  margin-top: 0.8rem;
+  color: var(--ink);
+}
+.vat-left-out ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.vat-left-out li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 0.6rem;
+  justify-content: space-between;
+  padding: 0.45rem 0;
+  border-top: 1px solid var(--rule-faint);
+}
+.vat-left-out-amount {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.vat-left-out-reason {
+  flex-basis: 100%;
+  font-size: 0.9rem;
+}
+.link-failure {
+  max-width: 40rem;
+  margin: 1rem auto;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--rule-faint);
+  border-left: 4px solid var(--caution);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: var(--paper-raised);
+}
+.link-failure a.btn {
+  text-decoration: none;
+}
+/* The page moves the focus to this heading, so a screen reader starts there. It is no control. */
+#link-failure-heading:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+/* Where there is room, the boxes stand beside what to do with them. */
+@container app (min-width: 720px) {
+  .filing-view {
+    grid-template-columns: minmax(0, 1fr) 19rem;
+    grid-template-rows: auto auto auto 1fr;
+    gap: 1rem 1.25rem;
+  }
+  .filing-view > :is(.filing-view-head, .filing-view-source, .filing-view-note, .filing-view-more, p) {
+    grid-column: 1 / -1;
+  }
+  .filing-view-who span {
+    display: inline;
+  }
+  .filing-view .filing-view-comma {
+    display: inline;
+  }
+  .filing-view-table td:first-child {
+    white-space: nowrap;
+  }
+  .filing-view-head {
+    grid-row: 1;
+  }
+  .filing-view-source {
+    grid-row: 2;
+  }
+  .filing-view-figures {
+    grid-row: 3 / span 2;
+    grid-column: 1;
+  }
+  .filing-view-asks {
+    grid-column: 1 / -1;
+  }
+  .filing-view-act {
+    grid-row: 3;
+    grid-column: 2;
+    padding: 1rem 1rem 0;
+    border: 1px solid var(--rule-faint);
+    border-bottom: none;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    background: var(--paper-raised);
+  }
+  .filing-view-again {
+    display: none;
+  }
+  .filing-view-needs {
+    grid-row: 4;
+    grid-column: 2;
+    align-self: start;
+    margin-top: -1rem;
+    padding: 0.6rem 1rem 1rem;
+    border: 1px solid var(--rule-faint);
+    border-top: none;
+    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+    background: var(--paper-raised);
+  }
 }

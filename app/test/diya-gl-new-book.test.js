@@ -8,17 +8,23 @@
 
 import { describe, it, expect } from "vitest";
 import { execFileSync } from "child_process";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import { dirname, join, resolve } from "path";
 import { fileURLToPath } from "url";
+import JSZip from "jszip";
 import { parse as parseTOML } from "smol-toml";
 
 import { createMethods } from "../lib/mcp/server.js";
-import { NEW_BOOK_CHARTS } from "../lib/diya-gl-new-book.js";
+import { NEW_BOOK_CHARTS, buildNewBook } from "../lib/diya-gl-new-book.js";
+import { canonicalBookToml } from "../lib/diya-gl-canonical.js";
+import { PURCHASE_CODE_MAPS, parseDiyaGlData } from "../lib/diya-gl-loader.js";
+import { LTD_SALES_CODE_MAP } from "../lib/scenario-extractor.js";
+import { PROPERTY_CHARTS } from "../lib/property-accounts.js";
 import { taxTablesForProduct } from "../lib/xlsx-exporter.js";
 import { validateBook } from "../lib/diya-gl-schema.js";
-import { accountClasses } from "../lib/account-classes.js";
+import { accountClasses, standardChartWelshName } from "../lib/account-classes.js";
+import { runBookChecks } from "../lib/book-checks.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..", "..");
@@ -224,6 +230,127 @@ describe("new_book", () => {
     expect(tool.description).toMatch(/Answers: .+\?/);
     expect(tool.inputSchema.required).toEqual(["product", "businessName", "yearEnd"]);
   });
+});
+
+describe("a new book with property accounts", () => {
+  const params = { businessName: "Lark Lane", yearEnd: "2027-04-05" };
+  const codesOf = (accounts) => Object.keys(accounts).map(Number);
+
+  it.each(["bst", "taxi", "se"])("adds the accounts asked for to a %s book, each with its class and its HMRC field", (product) => {
+    const book = buildNewBook({ product, ...params, property: ["uk", "foreign"] });
+    const trade = newBookAccounts(product);
+    expect(codesOf(book.accounts.sales)).toEqual([
+      ...codesOf(trade.sales),
+      4100,
+      4101,
+      4102,
+      4103,
+      4104,
+      4105,
+      4106,
+      4107,
+      4150,
+      4151,
+      4152,
+      4153,
+      4154,
+    ]);
+    expect(codesOf(book.accounts.purchases).filter((code) => code >= 6500 && code < 6600)).toEqual([
+      6500, 6501, 6502, 6503, 6504, 6505, 6506, 6507, 6508, 6510, 6511, 6512, 6550, 6551, 6552, 6553, 6554, 6555, 6556, 6557, 6558, 6560,
+    ]);
+    expect(book.accounts.sales[4100]).toEqual({
+      "accountMainDescription": "Total rent",
+      "diya-gl:ukPropertyField": "income.periodAmount",
+      "diya-gl:accountClass": "income",
+    });
+    expect(book.accounts.purchases[6551]).toEqual({
+      "accountMainDescription": "Property repairs and maintenance, foreign property",
+      "diya-gl:foreignPropertyField": "expenses.repairsAndMaintenance",
+      "diya-gl:accountClass": "expense",
+    });
+    expect(validateBook(book)).toMatchObject({ valid: true });
+    expect(runBookChecks({ book, lines: [] }).summary.fail).toBe(0);
+    const reread = parseDiyaGlData(canonicalBookToml(book), "");
+    expect(reread.book.accounts).toEqual(book.accounts);
+    for (const chart of Object.values(PROPERTY_CHARTS)) {
+      for (const code of [...Object.keys(chart.sales), ...Object.keys(chart.purchases)]) {
+        expect(standardChartWelshName(product, code), code).toBeTruthy();
+      }
+    }
+  });
+
+  it("adds one location's accounts alone, and none when none is asked for", () => {
+    const uk = buildNewBook({ product: "se", ...params, property: ["uk"] });
+    expect(uk.accounts.sales[4100]).toBeDefined();
+    expect(uk.accounts.sales[4150]).toBeUndefined();
+    expect(buildNewBook({ product: "se", ...params, property: [] })).toEqual(buildNewBook({ product: "se", ...params }));
+    expect(newBookAccounts("se").sales[4100]).toBeUndefined();
+  });
+
+  it("refuses a Company book and a location that is neither", () => {
+    expect(() => buildNewBook({ product: "ltd", ...params, property: ["uk"] })).toThrow(/A Company book takes no property accounts/);
+    expect(() => buildNewBook({ product: "se", ...params, property: ["france"] })).toThrow(
+      /property is a list of uk, foreign; got "france"/,
+    );
+    expect(standardChartWelshName("ltd", "4100")).toBeUndefined();
+  });
+
+  function newBookAccounts(product) {
+    return buildNewBook({ product, ...params }).accounts;
+  }
+
+  it("uses codes that no trade chart maps", () => {
+    const property = Object.values(PROPERTY_CHARTS).flatMap(({ sales, purchases }) => [...Object.keys(sales), ...Object.keys(purchases)]);
+    const mapped = new Set([LTD_SALES_CODE_MAP, ...Object.values(PURCHASE_CODE_MAPS)].flatMap(Object.keys));
+    expect(property).toHaveLength(35);
+    expect(property.filter((code) => mapped.has(code))).toEqual([]);
+  });
+});
+
+describe("a new book that states no tax rates", () => {
+  // The books pages start a book this way, and the year's own rates stand for the ones it does not state.
+  it.each(["bst", "taxi", "se"])(
+    "gives a report from the command line and from the MCP server for %s",
+    async (product) => {
+      const dir = mkdtempSync(join(tmpdir(), "diya-gl-no-rates-"));
+      try {
+        const book = buildNewBook({ product, businessName: "Lark Lane", yearEnd: "2027-04-05" });
+        expect(book.tax).toBeUndefined();
+        const sale = {
+          entryNumber: "TXN-0001",
+          sourceJournalID: "sales",
+          postingDate: "2026-05-01",
+          accountMainID: "4000",
+          amount: 40000,
+          documentType: "invoice",
+          documentReference: "INV-1",
+          detailComment: "Work",
+          taxCode: "NA",
+          taxRate: 0,
+        };
+        const input = join(dir, "book.zip");
+        const zip = new JSZip();
+        zip.file("book.toml", canonicalBookToml(book));
+        zip.file("lines.jsonl", `${JSON.stringify(sale)}\n`);
+        writeFileSync(input, await zip.generateAsync({ type: "nodebuffer" }));
+        execFileSync(process.execPath, [resolve(ROOT, "app", "bin", "export.js"), "--file", input, "--output-dir", dir], {
+          encoding: "utf8",
+        });
+        const written = JSON.parse(readFileSync(join(dir, "report.json"), "utf8"));
+
+        const methods = createMethods();
+        await callTool(methods, "extract_book", { path: input });
+        const answered = await callTool(methods, "report", {});
+        const valueOf = (report, name) => report.values.find((entry) => entry.key === name)?.value;
+        const rateKey = { bst: "cell/Admin!L17", taxi: "cell/Admin!L16", se: "cell/Financialaccounts.xlsx!Admin!L16" }[product];
+        expect(valueOf(written, rateKey)).toBe("3.65");
+        expect(valueOf(answered.report ?? answered, rateKey)).toBe("3.65");
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    },
+    60000,
+  );
 });
 
 describe("diya-gl new-book", () => {

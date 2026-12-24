@@ -20,6 +20,7 @@
 // by its entryNumber, or a filed VAT return by its periodEnd in vatReturn.
 
 import { filingsOf } from "./diya-gl-filings.js";
+import { takesOff } from "./line-direction.js";
 import { subcontractorPaymentFigures } from "./cis-report.js";
 import { isPosted } from "./posting-status.js";
 
@@ -67,7 +68,7 @@ export function directionOf(bankLine) {
 const isCancelled = (line) => line.postingStatus === "cancelled";
 // A credit note takes money off what a customer owes or what is owed to a
 // supplier, and a refund going the other way settles it.
-export const isCreditNote = (line) => line.documentType === "credit-note";
+export const isCreditNote = takesOff;
 
 /**
  * The key a match entry settles: a line's entryNumber, or "vatReturn:" and a

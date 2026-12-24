@@ -579,6 +579,7 @@ metadata needed for the spreadsheet mapping:
 | `diya-gl:ct600Box`           | CT600 box reference                          | book.toml |
 | `diya-gl:vatBox`             | VAT return box number (1-9)                  | book.toml |
 | `diya-gl:ukPropertyField`   | HMRC UK property field this account feeds    | book.toml |
+| `diya-gl:foreignPropertyField` | HMRC foreign property field this account feeds | book.toml |
 | `diya-gl:bankCode`           | Bank receipt/payment code (DR/CR/W/RP/RV...) | .jsonl    |
 | `diya-gl:bankAccountID`      | Bank account code from chart of accounts     | .jsonl    |
 | `diya-gl:employeeID`         | Employee identifier (matches employees[])    | .jsonl    |
@@ -1205,11 +1206,12 @@ The `sourceJournalID` values map to xlsx workbooks in each product:
 
 ## 9. Versioning
 
-The schema is published in three versions, `v2`, `v3` and `v4`, each a book schema and a
+The schema is published in four versions, `v2`, `v3`, `v4` and `v5`, each a book schema and a
 lines schema. The version is embedded in the JSON Schema `$id` URL:
 `diya-gl-book-v2.schema.json` and `diya-gl-lines-v2.schema.json`,
 `diya-gl-book-v3.schema.json` and `diya-gl-lines-v3.schema.json`,
-`diya-gl-book-v4.schema.json` and `diya-gl-lines-v4.schema.json`. An earlier `v1` existed
+`diya-gl-book-v4.schema.json` and `diya-gl-lines-v4.schema.json`,
+`diya-gl-book-v5.schema.json` and `diya-gl-lines-v5.schema.json`. An earlier `v1` existed
 but nothing outside this repository ever read it, so v2 replaced it in place rather than
 being published alongside it.
 The `diya-gl:product` value in `book.toml` determines which subset of the schema is active.
@@ -1217,8 +1219,9 @@ The `diya-gl:product` value in `book.toml` determines which subset of the schema
 ### 9.1 Which version a book is read against
 
 A book is validated against the schema of its own `diya-gl:formatVersion`. A book marked
-`diya-gl/4` is read against v4, and one marked `diya-gl/3` against v3. Every other book is
-read against v2: the older engines wrote `diya-gl/1`, `diya-gl/2` and `diya-gl-books/1`, and
+`diya-gl/5` is read against v5, one marked `diya-gl/4` against v4, and one marked `diya-gl/3`
+against v3. A book marked with a later format is refused with a message that names its format
+and the latest one the engine reads. Every other book is read against v2: the older engines wrote `diya-gl/1`, `diya-gl/2` and `diya-gl-books/1`, and
 some DIYA-GL books carry no marker.
 
 Every version is closed: every object sets `additionalProperties: false`. A reader that
@@ -1226,7 +1229,9 @@ holds only v2 refuses a v3 or v4 book, and one that holds only v2 and v3 refuses
 because the older schema declares none of the fields the newer one adds and none takes the
 newer marker.
 
-The engine reads v2, v3 and v4, and writes v4. A v2 or v3 book becomes v4 when it is read.
+The engine reads v2 to v5, and writes v4. Every book becomes v4 when it is read. v5 is v4 with
+one change: an account is named by a long code, such as `trade-debtors`, in place of its
+four-digit number, wherever the book or a line names one. The engine gives each its number.
 A v2 book first takes v3's changes: each account takes its class, and a Company account its
 concept, from the engine's account classes table, and the posting status words `draft` and
 `voided` read as `proposed` and `cancelled`. No figure changes. A book saved again is
@@ -1242,6 +1247,7 @@ written as v4.
 | each account | `diya-gl:labels` | `{ cy = "..." }`: the account's Welsh name; `accountMainDescription` is the English name |
 | book root | `diya-gl:filings` | an array of `{ kind, periodStart, periodEnd, filedDate, reference, figures, revises }`: `kind` is `vat`, `accounts` or `ct600`; `figures` holds numbers keyed by their name on the filing: `box1` to `box9` of a VAT return, the filed regime's lines of accounts (`turnover`, `fixedAssets` and the rest) |
 | each filing | `revises` | `{ filedDate, reference }`: on revised accounts or an amended Company Tax Return, the filing of the same kind and period it revises |
+| `tax.selfEmployment` | `consolidatedExpenses` | `true` when the business sends its self-employment expenses to HMRC as one total, which needs a turnover under the VAT registration threshold |
 | `tax.selfEmployment` | `lossesBroughtForward` | trading losses from earlier years not yet used: Business Details!D50, read by SA103F box 74; the year's loss carried forward (box 80) becomes the next year's figure on roll forward |
 | book root | `diya-gl:statementBalances` | `{ <bank account code> = [{ date, balance }] }`: the balances the bank's own statements show |
 | line | `entryType` | `standard`, `adjusting`, `recurring`, `reclassifying`, `other` (XBRL GL `gl-cor:entryType`) |
@@ -1277,6 +1283,8 @@ fields, v3 is v2.
 | book | `diya-gl:paymentTerms` | `{ salesDays, purchasesDays }`: the days after an invoice it falls due when the line gives no day (section 20) |
 | book | `diya-gl:keepUntil` | `{ date, reason }`: a day later than the law's to keep the book until (section 21) |
 | book | `diya-gl:importLog[]` | each bank statement, file or source pull read into the book: its SHA-256 digest, rows, dates and balance check (section 30) |
+| book | `diya-gl:properties[]` | the property register: `propertyRef`, `name`, `location`, `countryCode`, `hmrcPropertyId`, `jointlyLet`, `expensesAtYearEnd`, `share` |
+| sales or purchase line | `diya-gl:propertyRef` | the `diya-gl:properties[]` entry the line's rent or cost belongs to |
 | any line | `diya-gl:projectID` | the `projects[]` entry the line's income, cost or staff time belongs to (section 22) |
 | book | `budget[]` | the budget or forecast rows: `accountMainID`, `month`, `amount`, `kind` (section 36) |
 | book | `projects[]` | the project register: `projectID`, `name`, `kind`, `funder`, `reference`, `startDate`, `endDate` (section 22) |
@@ -1664,9 +1672,9 @@ The books page reads a filing from its URL fragment, `#filing=<base64url of UTF-
 differs from the return the book derives for the period, and records it only when the customer
 accepts. A filing made elsewhere is recorded from the page's form.
 
-## 15. Validation of a diya-gl/3 or diya-gl/4 Book
+## 15. Validation of a Book Marked diya-gl/3 or Later
 
-A book marked `diya-gl/3` or `diya-gl/4` meets two rules a v2 book is not held to:
+A book marked `diya-gl/3`, `diya-gl/4` or `diya-gl/5` meets two rules a v2 book is not held to:
 
 1. **Balance** (CompanyAccounts): the journal lines that share a `documentReference` are one entry,
    and its debits equal its credits to the penny. The message names the entry and its lines.

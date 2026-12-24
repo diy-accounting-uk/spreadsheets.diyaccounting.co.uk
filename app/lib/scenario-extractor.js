@@ -7,7 +7,9 @@
 import { totalBusinessMiles, calculateMileageAllowance, FIXTURE_CAR_MILEAGE_RATES } from "./tax/mileage.js";
 import { generateTaxYearWeeks, groupWeeksIntoMonths } from "./generator.js";
 import { tagEntry, entryOf, tagFieldEntries } from "./entry-attribution.js";
-import { VAT_RATE } from "./product-sheets/vat-rate.js";
+import { takesOff } from "./line-direction.js";
+import { REDUCED_VAT_RATE, VAT_RATE, transactionVatRate } from "./product-sheets/vat-rate.js";
+import { propertyAccount } from "./property-accounts.js";
 
 // ============================================================================
 // Account-to-code mappings
@@ -172,7 +174,8 @@ function purchaseCodeMapCoversChart(declaredAccounts, purchaseCodeMap) {
  * @returns {Object} accountMainID -> BST code letter
  */
 export function resolveBstPurchaseCodeMap(book) {
-  const declaredAccounts = Object.keys(book.accounts?.purchases || {});
+  // A property account is on no trade chart, so it says nothing about which one the book is kept on.
+  const declaredAccounts = Object.keys(book.accounts?.purchases || {}).filter((account) => !propertyAccount(account));
   if (declaredAccounts.length === 0) return BST_PURCHASE_CODE_MAP;
   const match = BST_PURCHASE_CODE_MAP_CANDIDATES.find((map) => purchaseCodeMapCoversChart(declaredAccounts, map));
   return match || BST_PURCHASE_CODE_MAP;
@@ -444,12 +447,12 @@ function byPostingDate(a, b) {
 export function buildClosingDebtors(lines, openingDebtors) {
   const invoices = openingDebtors.map((d) => ({ customer: d.customer, invoice: d.invoice, outstanding: d.amount }));
   const salesLines = lines.filter((l) => l.sourceJournalID === "sales").sort(byPostingDate);
-  for (const line of salesLines.filter((l) => l.documentType !== "credit-note")) {
+  for (const line of salesLines.filter((l) => !takesOff(l))) {
     invoices.push({ customer: line.detailComment, invoice: line.documentReference, outstanding: line.amount });
   }
 
   const customersInvoiced = new Set(invoices.map((invoice) => invoice.customer));
-  const creditNotes = salesLines.filter((l) => l.documentType === "credit-note");
+  const creditNotes = salesLines.filter(takesOff);
   const receipts = lines
     .filter((l) => l.sourceJournalID === "bank" && l["diya-gl:bankCode"] === DEBTOR_RECEIPT_CODE && l.debitCreditCode === "D")
     .sort(byPostingDate);
@@ -603,8 +606,8 @@ export function tomlLocalDate(value) {
 }
 
 // A credit note reverses part of the sale or purchase it names. The schema
-// fixes a line's amount at zero or more -- only documentType says which way
-// it points -- so every total that sums a sales or purchases line's amount
+// fixes a line's amount at zero or more -- takesOff() says which way it
+// points -- so every total that sums a sales or purchases line's amount
 // reads this instead of the raw field, or a refund inflates turnover (and a
 // supplier's credit inflates spend) instead of reducing it. A bad debt
 // written off (4005) is a credit note too, and every template books it as a
@@ -614,7 +617,7 @@ export function tomlLocalDate(value) {
 // Trader's one gross sales column feeds turnover. Only a negative entry
 // raises the expense, lowers trade debtors and lowers turnover.
 export function signedAmount(line) {
-  return line.documentType === "credit-note" ? -line.amount : line.amount;
+  return takesOff(line) ? -line.amount : line.amount;
 }
 
 // The bad debts written off expense a book's sales journal implies, net of
@@ -622,11 +625,11 @@ export function signedAmount(line) {
 // so its stated amount is the expense. It reads the line's own amount, not
 // signedAmount(), so a check holding the P&L's bad debts row to it is
 // anchored to the book and fails whichever way the sign goes wrong.
-export function writtenOffBadDebtsNet(salesLines, vatDivisor) {
+export function writtenOffBadDebtsNet(salesLines, bookRate) {
   const writtenOff = salesLines
-    .filter((line) => String(line.accountMainID) === "4005" && line.documentType === "credit-note")
-    .reduce((sum, line) => sum + line.amount, 0);
-  return Math.round(writtenOff / vatDivisor);
+    .filter((line) => String(line.accountMainID) === "4005" && takesOff(line))
+    .reduce((sum, line) => sum + line.amount / (1 + lineVatRate(line, bookRate)), 0);
+  return Math.round(writtenOff);
 }
 
 export function computeNetSales(salesLines) {
@@ -638,12 +641,12 @@ export function computeNetSales(salesLines) {
   return Math.round(netTotal);
 }
 
-// SE/Ltd spreadsheets divide gross by 1.2 to get net in the analysis columns,
-// and take a zero-rated or exempt line at its gross.
+// The SE and Company analysis columns hold a line net of its own VAT, which is
+// a sixth of the gross at the standard rate.
 export function computeSpreadsheetNetSales(salesLines) {
   let netTotal = 0;
   for (const line of salesLines) {
-    netTotal += isZeroRatedOrExempt(line) ? signedAmount(line) : signedAmount(line) / 1.2;
+    netTotal += netOfLineVat(line, VAT_RATE);
   }
   return Math.round(netTotal);
 }
@@ -982,9 +985,13 @@ export function lineMileage(line) {
   return typeof line.measurableQuantity === "number" ? line.measurableQuantity : undefined;
 }
 
-// A sale or purchase coded zero rated (Z) or exempt (E) carries no VAT: the
-// SE and Company journals take it at nil VAT, its gross being its net.
-export function isZeroRatedOrExempt(line) {
+// The codes of a sale or purchase whose amount carries no VAT, its gross being
+// its net: zero rated, exempt, outside the scope, no supply, and a reverse
+// charge, whose supplier charged none.
+const CODES_WITH_NO_VAT = new Set(["Z", "E", "OS", "NA", "RC"]);
+
+// A sale or purchase coded zero rated (Z) or exempt (E) carries no VAT.
+function isZeroRatedOrExempt(line) {
   return line.taxCode === "Z" || line.taxCode === "E";
 }
 
@@ -1008,7 +1015,7 @@ const FLAT_RATE_CAPITAL_GOODS_THRESHOLD = 2000;
  * @returns {{vat_exempt?: true, stated_vat?: number, flat_rate_percent?: number, flat_rate_purchase?: true}}
  */
 function flatRateVatMarks(line, { percent, purchaseCodeMap = {}, straddling = false }) {
-  const sign = line.documentType === "credit-note" ? -1 : 1;
+  const sign = takesOff(line) ? -1 : 1;
   if (line.sourceJournalID === "sales") {
     if (["OS", "NA", "RC"].includes(line.taxCode)) return { vat_exempt: true };
     if (straddling) return { stated_vat: (sign * line.amount * percent) / 100 };
@@ -1018,8 +1025,7 @@ function flatRateVatMarks(line, { percent, purchaseCodeMap = {}, straddling = fa
   if (purchaseCodeMap[line.accountMainID] === "fa" && Math.abs(line.amount) >= FLAT_RATE_CAPITAL_GOODS_THRESHOLD) {
     const marks = lineVatMarks(line);
     if (marks.vat_exempt || marks.stated_vat !== undefined) return marks;
-    const rate = typeof line.taxRate === "number" ? line.taxRate : VAT_RATE;
-    return { stated_vat: (sign * line.amount * rate) / (1 + rate) };
+    return { stated_vat: (sign * line.amount * VAT_RATE) / (1 + VAT_RATE) };
   }
   return { flat_rate_purchase: true };
 }
@@ -1034,26 +1040,63 @@ export function flatRateOf(line, scheme, context) {
 }
 
 /**
- * What a line tells the workbook about its own VAT: a zero-rated or exempt
- * line carries none (vat_exempt); a line that states its VAT in taxAmount
- * carries that VAT (stated_vat, signed as the amount is), and a reverse
- * charge line none, since the supplier charged none. Any other line takes
- * the book's rate.
+ * What a line of a VAT-registered business tells the workbook about its own
+ * VAT. A line whose code carries none (CODES_WITH_NO_VAT) has none in its
+ * amount (vat_exempt). A line that states its VAT in taxAmount carries that
+ * VAT, and one at a rate other than the standard one carries the VAT of its
+ * rate; both are stated_vat, signed as the amount is. A line at the standard
+ * rate has no mark, and the sheet's own formula takes the book's rate.
  * @param {Object} line
- * @returns {{vat_exempt?: true, stated_vat?: number}}
+ * @param {{percent: number, purchaseCodeMap?: Object, straddling?: boolean}} [flatRate] - flatRateOf() for the line
+ * @returns {{vat_exempt?: true, stated_vat?: number, flat_rate_percent?: number, flat_rate_purchase?: true}}
  */
 export function lineVatMarks(line, flatRate) {
   if (flatRate) return flatRateVatMarks(line, flatRate);
+  if (CODES_WITH_NO_VAT.has(line.taxCode)) return { vat_exempt: true };
+  if (typeof line.taxAmount === "number") return statedVatMarks(line);
+  const rate = typeof line.taxRate === "number" ? line.taxRate : line.taxCode === "R" ? REDUCED_VAT_RATE : VAT_RATE;
+  if (Math.abs(rate - VAT_RATE) < RATE_TOLERANCE) return {};
+  if (rate === 0) return { vat_exempt: true };
+  return { stated_vat: (signedAmount(line) * rate) / (1 + rate) };
+}
+
+const RATE_TOLERANCE = 1e-9;
+
+// The marks of a line of a business that is not registered: its sheets hold a
+// nil rate, so a line's own rate takes nothing off it.
+function unregisteredLineVatMarks(line) {
   if (isZeroRatedOrExempt(line)) return { vat_exempt: true };
   if (typeof line.taxAmount !== "number") return {};
   if (line.taxCode === "RC") return { vat_exempt: true };
+  return statedVatMarks(line);
+}
+
+function statedVatMarks(line) {
   if (line.taxAmount === 0) return { vat_exempt: true };
   if (Math.abs(line.taxAmount) >= Math.abs(line.amount)) {
     throw new Error(
       `Line ${line.entryNumber} states VAT of ${line.taxAmount} on an amount of ${line.amount}; the VAT is part of the amount`,
     );
   }
-  return { stated_vat: line.documentType === "credit-note" ? -line.taxAmount : line.taxAmount };
+  return { stated_vat: takesOff(line) ? -line.taxAmount : line.taxAmount };
+}
+
+/**
+ * The rate of VAT in a sale's or purchase's amount, as the SE and Company
+ * sheets take it off: nil in a book whose own rate is nil, because it is not
+ * registered, and otherwise the line's own (lineVatMarks).
+ * @param {Object} line
+ * @param {number} bookRate - the rate the book's sheets hold
+ * @returns {number}
+ */
+export function lineVatRate(line, bookRate) {
+  if (bookRate === 0 || line.amount === 0) return bookRate;
+  return transactionVatRate({ ...lineVatMarks(line), amount: signedAmount(line) }, bookRate);
+}
+
+// A sale's or purchase's amount less the VAT in it, signed as the amount is.
+export function netOfLineVat(line, bookRate) {
+  return signedAmount(line) / (1 + lineVatRate(line, bookRate));
 }
 
 export function buildGrouped(
@@ -1065,12 +1108,15 @@ export function buildGrouped(
     carriesPaymentLabels = false,
     carriesMileage = "none",
     marksLineVat = false,
+    vatRegistered = true,
     flatRateScheme,
   } = {},
 ) {
   const sales = {};
   const purchases = {};
   const bank = {};
+  const vatMarksOf = (line) =>
+    vatRegistered ? lineVatMarks(line, flatRateOf(line, flatRateScheme, { purchaseCodeMap })) : unregisteredLineVatMarks(line);
 
   for (const line of filteredLines) {
     const month = getMonthKey(line.postingDate);
@@ -1092,7 +1138,7 @@ export function buildGrouped(
       }
       if (carriesPaymentLabels) sale.payment = paymentLabel(line);
       if (line.documentType === RECEIPT_DOCUMENT_TYPE) sale.received = signedAmount(line);
-      if (marksLineVat) Object.assign(sale, lineVatMarks(line, flatRateOf(line, flatRateScheme, { purchaseCodeMap })));
+      if (marksLineVat) Object.assign(sale, vatMarksOf(line));
       if (carriesCisDeductions && line[CIS_DEDUCTION_FIELD]) sale.cis_deduction = line[CIS_DEDUCTION_FIELD];
       const saleMileage = carriesMileage === "all" ? lineMileage(line) : undefined;
       if (saleMileage !== undefined) sale.mileage = saleMileage;
@@ -1114,7 +1160,7 @@ export function buildGrouped(
       }
       if (carriesPaymentLabels) purchase.payment = paymentLabel(line);
       if (line.documentType === RECEIPT_DOCUMENT_TYPE) purchase.received = signedAmount(line);
-      if (marksLineVat) Object.assign(purchase, lineVatMarks(line, flatRateOf(line, flatRateScheme, { purchaseCodeMap })));
+      if (marksLineVat) Object.assign(purchase, vatMarksOf(line));
       if (carriesCisDeductions && line[CIS_DEDUCTION_FIELD]) purchase.cis_deduction = line[CIS_DEDUCTION_FIELD];
       const purchaseMileage = carriesMileage === "none" ? undefined : lineMileage(line);
       if (purchaseMileage !== undefined) purchase.mileage = purchaseMileage;

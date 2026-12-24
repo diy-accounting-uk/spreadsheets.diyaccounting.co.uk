@@ -1,0 +1,437 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (C) 2006-2026 DIY Accounting Limited
+//
+// account-codes.js — the long code of each account of each product's chart,
+// such as "trade-debtors" for the Company's 1300. A number means what its
+// own chart says it means: 5100 is fuel on the Taxi Driver chart and the
+// directors' wages on the Company's. A long code means one thing on every
+// chart. The code names the account; the book's accountMainDescription keeps
+// the person's own name for it.
+//
+// A Basic Sole Trader book kept on the Taxi Driver chart takes the taxi
+// chart's codes, so that chart also holds the sales accounts 4002 to 4005
+// that only such a book declares.
+
+import { propertyAccount } from "./property-accounts.js";
+
+// What each long code means, on every chart.
+const NAME_OF_LONG_CODE = {
+  "land-and-buildings": "Land and buildings",
+  "plant-and-machinery": "Plant and machinery",
+  "fixtures-and-fittings": "Fixtures and fittings",
+  "computer-equipment": "Computer equipment",
+  "motor-vehicles": "Motor vehicles",
+  "land-and-buildings-depreciation": "Accumulated depreciation, land and buildings",
+  "plant-and-machinery-depreciation": "Accumulated depreciation, plant and machinery",
+  "fixtures-and-fittings-depreciation": "Accumulated depreciation, fixtures and fittings",
+  "computer-equipment-depreciation": "Accumulated depreciation, computer equipment",
+  "motor-vehicles-depreciation": "Accumulated depreciation, motor vehicles",
+  "intangible-assets": "Intangible assets",
+  "intangible-assets-amortisation": "Accumulated amortisation, intangible assets",
+  "stock": "Stock",
+  "trade-debtors": "Trade debtors",
+  "doubtful-debts-provision": "Doubtful debts provision",
+  "prepayments-and-accrued-income": "Prepayments and accrued income",
+  "long-term-debtors": "Long term debtors",
+  "share-capital-not-paid": "Share capital not paid",
+  "current-account": "Current account",
+  "savings-account": "Savings account",
+  "cash-account": "Cash account",
+  "credit-card-account": "Credit card account",
+  "trade-creditors": "Trade creditors",
+  "net-wages-due": "Net wages due",
+  "wage-deductions-due": "Deductions from wages due",
+  "pension-contributions-due": "Pension contributions due",
+  "vat-liability": "VAT liability",
+  "corporation-tax-liability": "Corporation tax liability",
+  "accruals-and-deferred-income": "Accruals and deferred income",
+  "paye-and-ni-liability": "PAYE and NI liability",
+  "cis-liability": "CIS liability",
+  "directors-loan-account": "Directors loan account",
+  "long-term-creditors": "Long term creditors",
+  "loans-due-within-one-year": "Loans due within one year",
+  "finance-lease-liabilities": "Finance lease liabilities",
+  "provisions-for-liabilities": "Provisions for liabilities",
+  "deferred-tax": "Deferred tax",
+  "share-capital": "Share capital",
+  "retained-earnings": "Retained earnings",
+  "dividends": "Dividends",
+  "capital-reserves": "Capital reserves",
+  "sales-product-a": "Sales product A",
+  "sales-product-b": "Sales product B",
+  "sales-product-c": "Sales product C",
+  "other-income": "Other income",
+  "investment-grants-received": "Investment grants received",
+  "bad-debts-written-off": "Bad debts written off",
+  "fixed-asset-sales": "Fixed asset sales",
+  "exchange-differences": "Exchange gains and losses",
+  "fares": "Fares",
+  "other-business-income": "Other business income",
+  "stock-and-materials": "Purchases of stock and materials",
+  "subcontractors": "Subcontractors",
+  "direct-costs": "Direct costs",
+  "other-direct-costs": "Other direct costs",
+  "directors-wages": "Directors wages",
+  "casual-wages": "Casual wages (non-PAYE)",
+  "wages-and-salaries": "Wages and salaries",
+  "employee-costs": "Employee costs",
+  "rent-and-rates": "Rent and rates",
+  "light-and-heat": "Light and heat",
+  "premises-costs": "Premises costs",
+  "distribution-and-transport": "Distribution and transport",
+  "equipment-hire": "Equipment, tools and plant hire",
+  "repairs-and-maintenance": "Repairs and maintenance",
+  "consumable-materials": "Consumable materials",
+  "advertising": "Advertising and promotion",
+  "telephone-postage-and-stationery": "Telephone, postage and stationery",
+  "general-admin": "General admin",
+  "business-entertainment": "Business entertainment",
+  "travel-and-hotels": "Travel and hotels",
+  "motor-expenses": "Motor vehicle expenses",
+  "insurance": "Insurance",
+  "leasing-charges": "Leasing charges",
+  "legal-and-professional": "Legal and professional fees",
+  "charitable-donations": "Charitable donations",
+  "goodwill-written-off": "Goodwill written off",
+  "interest-payable": "Interest payable",
+  "bad-debts-expense": "Bad debts expense",
+  "other-expenses": "Other expenses",
+  "fixed-asset-purchases": "Fixed asset purchases",
+  "fuel": "Fuel",
+  "car-hire": "Car hire",
+  "road-tax-and-insurance": "Road tax and insurance",
+  "bank-charges": "Bank charges",
+  "bank-transfers": "Transfers between the bank accounts",
+  "interest-received": "Interest received",
+  "bank-interest-paid": "Bank interest paid",
+  "bank-contra-received": "Bank contra items received",
+  "bank-contra-paid": "Bank contra items paid",
+  "paye-wages": "Employees' wages through PAYE",
+  "directors-paye-wages": "Directors' wages through PAYE",
+  "employers-ni": "Employer's National Insurance",
+  "employers-pension": "Employer's pension contributions for employees",
+  "directors-employers-pension": "Employer's pension contributions for directors",
+  "statutory-pay-recovered": "Statutory pay recovered",
+  "stock-movement": "Stock movement",
+  "depreciation": "Depreciation",
+  "amortisation": "Amortisation of intangible assets",
+  "loss-on-disposal": "Loss on disposal of fixed assets",
+  "corporation-tax-charge": "Corporation tax charge",
+  "deferred-tax-charge": "Deferred tax charge",
+  "dividends-declared": "Dividends declared",
+  "uk-property-total-rent": "Total rent, UK property",
+  "uk-property-premiums-for-the-grant-of-a-lease": "Premiums for the grant of a lease, UK property",
+  "uk-property-reverse-premiums-and-inducements": "Reverse premiums and inducements, UK property",
+  "uk-property-other-income": "Other income, UK property",
+  "uk-property-tax-taken-off-rent": "Tax taken off rent, UK property",
+  "uk-property-rent-a-room": "Rent a room: rents received, UK property",
+  "uk-property-private-use-adjustment": "Private use adjustment, UK property",
+  "uk-property-balancing-charge": "Balancing charge, UK property",
+  "uk-property-rent-rates-insurance-and-ground-rents": "Rent, rates, insurance and ground rents, UK property",
+  "uk-property-repairs-and-maintenance": "Repairs and maintenance, UK property",
+  "uk-property-non-residential-finance-costs": "Non-residential finance costs, UK property",
+  "uk-property-residential-finance-costs": "Residential finance costs, UK property",
+  "uk-property-legal-management-and-other-professional-fees": "Legal, management and other professional fees, UK property",
+  "uk-property-costs-of-services": "Costs of services provided, including wages, UK property",
+  "uk-property-travel-expenses": "Travel expenses, UK property",
+  "uk-property-other-allowable-expenses": "Other allowable expenses, UK property",
+  "uk-property-expenses-as-one-total": "Expenses as one total, UK property",
+  "uk-property-replacing-domestic-items": "Replacing domestic items, UK property",
+  "uk-property-plant-and-machinery": "Plant and machinery, UK property",
+  "uk-property-zero-emission-cars": "Zero-emission cars, UK property",
+  "foreign-property-rents-and-other-receipts": "Rents and other receipts, foreign property",
+  "foreign-property-premiums-for-the-grant-of-a-lease": "Premiums for the grant of a lease, foreign property",
+  "foreign-property-other-income": "Other income, foreign property",
+  "foreign-property-foreign-tax-taken-off-or-paid": "Foreign tax taken off or paid, foreign property",
+  "foreign-property-uk-tax-taken-off-rent": "UK tax taken off rent, foreign property",
+  "foreign-property-rent-rates-insurance-and-ground-rents": "Rent, rates, insurance and ground rents, foreign property",
+  "foreign-property-repairs-and-maintenance": "Repairs and maintenance, foreign property",
+  "foreign-property-non-residential-finance-costs": "Non-residential finance costs, foreign property",
+  "foreign-property-residential-finance-costs": "Residential finance costs, foreign property",
+  "foreign-property-legal-management-and-other-professional-fees": "Legal, management and other professional fees, foreign property",
+  "foreign-property-costs-of-services": "Costs of services provided, including wages, foreign property",
+  "foreign-property-travel-expenses": "Travel expenses, foreign property",
+  "foreign-property-other-allowable-expenses": "Other allowable expenses, foreign property",
+  "foreign-property-expenses-as-one-total": "Expenses as one total, foreign property",
+  "foreign-property-replacing-domestic-items": "Replacing domestic items, foreign property",
+};
+
+const PROPERTY_ACCOUNTS = {
+  sales: {
+    4100: "uk-property-total-rent",
+    4101: "uk-property-premiums-for-the-grant-of-a-lease",
+    4102: "uk-property-reverse-premiums-and-inducements",
+    4103: "uk-property-other-income",
+    4104: "uk-property-tax-taken-off-rent",
+    4105: "uk-property-rent-a-room",
+    4106: "uk-property-private-use-adjustment",
+    4107: "uk-property-balancing-charge",
+    4150: "foreign-property-rents-and-other-receipts",
+    4151: "foreign-property-premiums-for-the-grant-of-a-lease",
+    4152: "foreign-property-other-income",
+    4153: "foreign-property-foreign-tax-taken-off-or-paid",
+    4154: "foreign-property-uk-tax-taken-off-rent",
+  },
+  purchases: {
+    6500: "uk-property-rent-rates-insurance-and-ground-rents",
+    6501: "uk-property-repairs-and-maintenance",
+    6502: "uk-property-non-residential-finance-costs",
+    6503: "uk-property-residential-finance-costs",
+    6504: "uk-property-legal-management-and-other-professional-fees",
+    6505: "uk-property-costs-of-services",
+    6506: "uk-property-travel-expenses",
+    6507: "uk-property-other-allowable-expenses",
+    6508: "uk-property-expenses-as-one-total",
+    6510: "uk-property-replacing-domestic-items",
+    6511: "uk-property-plant-and-machinery",
+    6512: "uk-property-zero-emission-cars",
+    6550: "foreign-property-rent-rates-insurance-and-ground-rents",
+    6551: "foreign-property-repairs-and-maintenance",
+    6552: "foreign-property-non-residential-finance-costs",
+    6553: "foreign-property-residential-finance-costs",
+    6554: "foreign-property-legal-management-and-other-professional-fees",
+    6555: "foreign-property-costs-of-services",
+    6556: "foreign-property-travel-expenses",
+    6557: "foreign-property-other-allowable-expenses",
+    6558: "foreign-property-expenses-as-one-total",
+    6560: "foreign-property-replacing-domestic-items",
+  },
+};
+
+const FIXED_ASSETS = {
+  "0000": "land-and-buildings",
+  "0010": "plant-and-machinery",
+  "0020": "fixtures-and-fittings",
+  "0030": "computer-equipment",
+  "0040": "motor-vehicles",
+};
+
+// The Company's sales and purchase accounts: the Self Employed and Basic Sole
+// Trader charts start from the same numbers.
+const COMPANY_SALES = {
+  4000: "sales-product-a",
+  4001: "sales-product-b",
+  4002: "sales-product-c",
+  4003: "other-income",
+  4004: "investment-grants-received",
+  4005: "bad-debts-written-off",
+};
+
+const COMPANY_PURCHASES = {
+  5000: "stock-and-materials",
+  5001: "subcontractors",
+  5002: "other-direct-costs",
+  5100: "directors-wages",
+  5101: "casual-wages",
+  5200: "rent-and-rates",
+  5201: "light-and-heat",
+  5300: "distribution-and-transport",
+  5301: "equipment-hire",
+  5400: "repairs-and-maintenance",
+  5401: "consumable-materials",
+  5500: "advertising",
+  5501: "telephone-postage-and-stationery",
+  5502: "business-entertainment",
+  5600: "travel-and-hotels",
+  5601: "motor-expenses",
+  5700: "insurance",
+  5701: "leasing-charges",
+  5800: "legal-and-professional",
+  5801: "charitable-donations",
+  5802: "goodwill-written-off",
+  5803: "interest-payable",
+  5900: "fixed-asset-purchases",
+};
+
+const { 5502: _companyOnly, ...BASIC_SOLE_TRADER_START } = COMPANY_PURCHASES;
+
+// The accounts the posting rules add to the Company's chart have no number:
+// they go by their long code already.
+const POSTING_ACCOUNTS = [
+  "bank-transfers",
+  "interest-received",
+  "bank-interest-paid",
+  "bank-charges",
+  "bank-contra-received",
+  "bank-contra-paid",
+  "paye-wages",
+  "directors-paye-wages",
+  "employers-ni",
+  "employers-pension",
+  "directors-employers-pension",
+  "statutory-pay-recovered",
+  "stock-movement",
+  "depreciation",
+  "amortisation",
+  "loss-on-disposal",
+  "corporation-tax-charge",
+  "deferred-tax-charge",
+  "dividends-declared",
+];
+
+// Each chart's accounts by the table a book declares them in, null for the
+// accounts no book declares.
+const CHARTS = {
+  ltd: [
+    [
+      "assets",
+      {
+        ...FIXED_ASSETS,
+        "0050": "intangible-assets",
+        "1100": "stock",
+        "1300": "trade-debtors",
+        "1310": "doubtful-debts-provision",
+        "1350": "prepayments-and-accrued-income",
+        "1400": "long-term-debtors",
+        "1500": "share-capital-not-paid",
+      },
+    ],
+    [
+      "liabilities",
+      {
+        2100: "trade-creditors",
+        2150: "net-wages-due",
+        2160: "wage-deductions-due",
+        2170: "pension-contributions-due",
+        2200: "vat-liability",
+        2300: "corporation-tax-liability",
+        2350: "accruals-and-deferred-income",
+        2400: "paye-and-ni-liability",
+        2410: "cis-liability",
+        2500: "directors-loan-account",
+        2600: "long-term-creditors",
+        2610: "loans-due-within-one-year",
+        2620: "finance-lease-liabilities",
+        2700: "provisions-for-liabilities",
+        2710: "deferred-tax",
+      },
+    ],
+    ["bank", { 1200: "current-account", 1210: "savings-account", 1220: "cash-account", 1230: "credit-card-account" }],
+    ["capital", { 3000: "share-capital", 3100: "retained-earnings", 3200: "dividends", 3300: "capital-reserves" }],
+    ["sales", { ...COMPANY_SALES, 4006: "fixed-asset-sales", 4900: "exchange-differences" }],
+    ["purchases", COMPANY_PURCHASES],
+    [
+      null,
+      {
+        ...Object.fromEntries(Object.entries(FIXED_ASSETS).map(([number, code]) => [`${number}-depreciation`, `${code}-depreciation`])),
+        "0050-amortisation": "intangible-assets-amortisation",
+        ...Object.fromEntries(POSTING_ACCOUNTS.map((account) => [account, account])),
+      },
+    ],
+  ],
+  se: [
+    ["assets", FIXED_ASSETS],
+    ["bank", { 1200: "current-account", 1220: "cash-account" }],
+    ["sales", { ...COMPANY_SALES, 4006: "fixed-asset-sales", ...PROPERTY_ACCOUNTS.sales }],
+    [
+      "purchases",
+      {
+        ...COMPANY_PURCHASES,
+        5101: "wages-and-salaries",
+        5201: "premises-costs",
+        5501: "general-admin",
+        5801: "other-expenses",
+        ...PROPERTY_ACCOUNTS.purchases,
+      },
+    ],
+  ],
+  bst: [
+    ["sales", { ...COMPANY_SALES, ...PROPERTY_ACCOUNTS.sales }],
+    [
+      "purchases",
+      {
+        ...BASIC_SOLE_TRADER_START,
+        5001: "direct-costs",
+        5002: "other-expenses",
+        5101: "employee-costs",
+        5200: "premises-costs",
+        5501: "general-admin",
+        5801: "bad-debts-expense",
+        ...PROPERTY_ACCOUNTS.purchases,
+      },
+    ],
+  ],
+  taxi: [
+    ["sales", { ...COMPANY_SALES, 4000: "fares", 4001: "other-business-income", ...PROPERTY_ACCOUNTS.sales }],
+    [
+      "purchases",
+      {
+        5100: "fuel",
+        5200: "car-hire",
+        5300: "repairs-and-maintenance",
+        5400: "road-tax-and-insurance",
+        5500: "employee-costs",
+        5600: "premises-costs",
+        5700: "general-admin",
+        5800: "advertising",
+        5900: "legal-and-professional",
+        6000: "interest-payable",
+        6100: "bank-charges",
+        6200: "other-expenses",
+        7000: "fixed-asset-purchases",
+        ...PROPERTY_ACCOUNTS.purchases,
+      },
+    ],
+  ],
+};
+
+/**
+ * Each chart's accounts: the number (or, for an account no book declares, the
+ * id the posting rules use), its long code, what the account is, and the
+ * chart table a book declares it in.
+ * @type {Object<string, Array<{account: string, longCode: string, name: string, chartTable: string|null}>>}
+ */
+export const ACCOUNT_CODES = Object.fromEntries(
+  Object.entries(CHARTS).map(([chart, tables]) => [
+    chart,
+    tables.flatMap(([chartTable, accounts]) =>
+      Object.entries(accounts).map(([account, longCode]) => ({ account, longCode, name: NAME_OF_LONG_CODE[longCode], chartTable })),
+    ),
+  ]),
+);
+
+const BY_ACCOUNT = Object.fromEntries(
+  Object.entries(ACCOUNT_CODES).map(([chart, entries]) => [chart, new Map(entries.map((entry) => [entry.account, entry]))]),
+);
+const BY_LONG_CODE = Object.fromEntries(
+  Object.entries(ACCOUNT_CODES).map(([chart, entries]) => [chart, new Map(entries.map((entry) => [entry.longCode, entry]))]),
+);
+
+/**
+ * An account's long code.
+ * @param {string} chart - ltd, se, bst or taxi
+ * @param {string|number} account - the account's number
+ * @returns {string|undefined} undefined for an account the chart does not have
+ */
+export function longCodeOf(chart, account) {
+  return BY_ACCOUNT[chart].get(String(account))?.longCode;
+}
+
+/**
+ * The account of a long code.
+ * @param {string} chart - ltd, se, bst or taxi
+ * @param {string} longCode
+ * @returns {string|undefined} undefined for a long code the chart does not have
+ */
+export function accountOfLongCode(chart, longCode) {
+  return BY_LONG_CODE[chart].get(longCode)?.account;
+}
+
+const CHART_OF_PRODUCT = { Company: "ltd", SelfEmployed: "se", BasicSoleTrader: "bst", TaxiDriver: "taxi" };
+
+/**
+ * The chart a book's accounts are on, whether it names them by number or by
+ * long code: its product's, or the taxi chart for a Basic Sole Trader book
+ * that declares an account only the taxi chart has.
+ * @param {Object} book - parsed book.toml
+ * @returns {string|undefined} undefined for a book that declares no product with a chart
+ */
+export function chartOfBook(book) {
+  const chart = CHART_OF_PRODUCT[book?.entityInformation?.["diya-gl:product"]];
+  if (chart !== "bst") return chart;
+  const declared = ["sales", "purchases"]
+    .flatMap((table) => Object.keys(book.accounts?.[table] || {}))
+    .filter((account) => !propertyAccount(account));
+  const isOn = (name) => declared.every((account) => BY_ACCOUNT[name].has(account) || BY_LONG_CODE[name].has(account));
+  return !isOn("bst") && isOn("taxi") ? "taxi" : "bst";
+}

@@ -6,36 +6,50 @@
 // or a Taxi Driver book. sa103-single-file-mapping.json names, field by
 // field, the purchase codes or sales accounts a quarter sums and the Profit &
 // Loss Acc cells the year comes to; the product's own calculator gives those
-// cells. Each quarter is the dated lines of its codes, rounded to the penny,
-// and the fourth carries the rest of the annual cell, so the four always sum
-// to the figure the workbook prints: a year-end stock movement and the
-// template's whole-pound rounding land there. The annual answer reads the
+// cells. Each quarter is the dated lines of its codes, and the quarter that
+// holds the year end carries the stock movement. The workbook prints the year
+// in whole pounds, so the answer names the pennies between the two. The
+// annual answer reads the
 // SE Short (SA103S) cells the mapping names.
 
 import singleFileMapping from "../../data/hmrc/sa103-single-file-mapping.json" with { type: "json" };
 import { calculateFromDiyaGl } from "../diya-gl-calculator.js";
 import { diyaGlToScenario } from "../diya-gl-loader.js";
-import { postedLines } from "../posting-status.js";
-import { periodShiftMonths, shiftMonths } from "../period-shift.js";
-import { parseDate } from "../scenario-loader.js";
+import { propertyAccount } from "../property-accounts.js";
 import { TAXI_PURCHASE_CODE_MAP, resolveBstPurchaseCodeMap, signedAmount } from "../scenario-extractor.js";
-import { calculateMileageAllowance } from "../tax/mileage.js";
 import { taxiSpecialRateAllowance } from "./taxi.js";
 import {
+  CONSOLIDATED_EXPENSES_FIELD,
+  NO_ACCOUNT,
+  ONE_TOTAL_NOT_ASKED_FOR,
+  annualRecords,
+  anotherYearWarning,
+  asksForOneTotalOfExpenses,
   calendarQuarterBoundaries,
-  isoDate,
-  quarterIndexFor,
-  quartersWithResidue,
+  loadMapping,
+  mileageClaims,
+  outsideTheYear,
+  quarterFinder,
+  refuseOneTotalFromThreshold,
   round2,
   setPath,
+  settledQuarters,
   standardQuarterBoundaries,
+  startsLateWarning,
   taxYearLabel,
-  widenOuterEdges,
+  uncoveredReason,
 } from "./se-derivations.js";
+import { ENTERTAINMENT_ACCOUNT, bookYearOnTaxYear, leftOutLine, linesOfTheYear, unclearSidesByQuarter } from "./itsa-records.js";
 
 const PROFIT_AND_LOSS = "Profit & Loss Acc";
 const SE_SHORT = "SE Short";
-const YEAR_END_MONTH = 3;
+const ADVERTISING_FIELD = "periodExpenses.advertisingCosts";
+const EXPENSE = "periodExpenses.";
+const notAllowableFieldOf = (field) => `${field.replace(EXPENSE, "periodDisallowableExpenses.")}Disallowable`;
+
+// Income beside the takings, on the account each chart keeps for it. The
+// Basic Sole Trader package counts every sales account as turnover.
+const OTHER_INCOME_ACCOUNTS = { taxi: "4001" };
 
 export const SINGLE_FILE_PRODUCTS = Object.keys(singleFileMapping.products);
 
@@ -54,6 +68,9 @@ function purchaseCodeMapOf(book, product) {
   return product === "taxi" ? TAXI_PURCHASE_CODE_MAP : resolveBstPurchaseCodeMap(book);
 }
 
+// Miles in a mileage log are claimed. The miles a day's fares carry are
+// claimed too, by the Taxi Driver alone, whose sheet weighs the year's claim
+// against the running costs; the Basic Sole Trader's adds the claim to them.
 function carriesBusinessMiles(line) {
   return line.measurableUnitOfMeasure === "miles" && typeof line.measurableQuantity === "number";
 }
@@ -62,13 +79,11 @@ function sumCells(sheet, cells) {
   return cells.reduce((total, cell) => total + (typeof sheet[cell] === "number" ? sheet[cell] : 0), 0);
 }
 
-// Everything the two answers share: the posted lines, the scenario the
-// calculator reads, and the calculator's cells for the whole year.
-function yearOf(book, lines, taxData, product) {
-  const posted = postedLines(lines);
-  const scenario = diyaGlToScenario(book, posted, product);
-  const results = calculateFromDiyaGl(book, posted, product, taxData, scenario);
-  return { posted, scenario, results };
+// Everything the two answers share: the scenario the calculator reads, and
+// the calculator's cells for the lines counted.
+function yearOf(book, counted, taxData, product) {
+  const scenario = diyaGlToScenario(book, counted, product);
+  return { scenario, results: calculateFromDiyaGl(book, counted, product, taxData, scenario) };
 }
 
 /**
@@ -83,80 +98,151 @@ function yearOf(book, lines, taxData, product) {
  */
 export function buildSingleFileQuarterlyUpdates(book, lines, taxData, product, options = {}) {
   const mapping = singleFileMappingOf(product);
-  const { posted, scenario, results } = yearOf(book, lines, taxData, product);
-  const pl = results[PROFIT_AND_LOSS];
-
   const startYear = new Date(taxData.tax_year.start).getUTCFullYear();
   const quarterlyPeriodType = options.quarterlyPeriodType || "standard";
   const nominal = quarterlyPeriodType === "calendar" ? calendarQuarterBoundaries(startYear) : standardQuarterBoundaries(startYear);
-  const boundaries = widenOuterEdges(nominal);
-  const monthOffset = periodShiftMonths(scenario, startYear, YEAR_END_MONTH);
-  const quarterOf = (postingDate) => {
-    const shifted = shiftMonths(parseDate(postingDate), monthOffset);
-    return quarterIndexFor(isoDate(shifted.getUTCFullYear(), shifted.getUTCMonth() + 1, shifted.getUTCDate()), boundaries);
-  };
+  const year = bookYearOnTaxYear(book, startYear, quarterlyPeriodType);
+  const { counted, outside } = linesOfTheYear(lines, year);
+  const { scenario, results } = yearOf(book, counted, taxData, product);
+  const pl = results[PROFIT_AND_LOSS];
+  // The share of each expense that the book says is not allowable
+  // (tax.selfEmployment). The workbook has no column for it.
+  const shareOf = (field) => scenario.disallowable?.[field.replace(EXPENSE, "")];
+  const expenseFieldOfCode = Object.fromEntries(
+    mapping.quarterly.flatMap(({ field, codes }) => (field.startsWith(EXPENSE) ? (codes || []).map((code) => [code, field]) : [])),
+  );
+  const quarterOf = quarterFinder(year, year.yearsMoved * 12, nominal);
 
   const codeMap = purchaseCodeMapOf(book, product);
   const byCode = {};
   const bySalesAccount = {};
   const milesByQuarter = [0, 0, 0, 0];
-  for (const line of posted) {
-    if (carriesBusinessMiles(line) && (line.sourceJournalID === "purchases" || line.sourceJournalID === "sales")) {
-      milesByQuarter[quarterOf(line.postingDate)] += line.measurableQuantity;
+  const entertainment = [0, 0, 0, 0];
+  const causes = [];
+  // Each line of an expense, for the ones whose share the workbook leaves out.
+  const spent = [];
+  const mileageField = mapping.quarterly.find((entry) => entry.mileage)?.field;
+  const leftOut = outsideTheYear(outside, year);
+  const salesAccounts = new Set(mapping.quarterly.flatMap((entry) => entry.sales || []));
+  const otherIncome = mapping.annual.find((entry) => entry.field === "adjustments.outstandingBusinessIncome");
+  for (const line of counted) {
+    if (line.sourceJournalID !== "purchases" && line.sourceJournalID !== "sales") continue;
+    const quarter = quarterOf(line.postingDate);
+    if (carriesBusinessMiles(line)) {
+      const isClaimed = line.sourceJournalID === "purchases" || product === "taxi";
+      if (quarter !== null && isClaimed) {
+        milesByQuarter[quarter] += line.measurableQuantity;
+        spent.push({ entry: line.entryNumber ?? null, field: mileageField, quarter, isMiles: true });
+      }
       if (line.sourceJournalID === "purchases") continue;
     }
-    if (line.sourceJournalID === "purchases") {
-      const code = codeMap[line.accountMainID];
-      if (!code) continue;
-      (byCode[code] ??= [0, 0, 0, 0])[quarterOf(line.postingDate)] += signedAmount(line);
-    } else if (line.sourceJournalID === "sales") {
-      const account = String(line.accountMainID);
-      (bySalesAccount[account] ??= [0, 0, 0, 0])[quarterOf(line.postingDate)] += signedAmount(line);
+    const account = String(line.accountMainID);
+    const amount = signedAmount(line);
+    const code = line.sourceJournalID === "purchases" ? codeMap[account] : undefined;
+    if (quarter === null) continue;
+    if (code) {
+      (byCode[code] ??= [0, 0, 0, 0])[quarter] += amount;
+      spent.push({ entry: line.entryNumber ?? null, field: expenseFieldOfCode[code], quarter, isMiles: false });
+    } else if (line.sourceJournalID === "purchases" && account === ENTERTAINMENT_ACCOUNT) {
+      entertainment[quarter] += amount;
+      causes.push({
+        entry: line.entryNumber ?? null,
+        field: ADVERTISING_FIELD,
+        quarter,
+        reason: "business entertainment, which the workbook has no column for; none of it is allowable",
+      });
+    } else if (line.sourceJournalID === "sales" && salesAccounts.has(account)) {
+      (bySalesAccount[account] ??= [0, 0, 0, 0])[quarter] += amount;
+    } else if (!propertyAccount(account)) {
+      const isOtherIncome = line.sourceJournalID === "sales" && account === OTHER_INCOME_ACCOUNTS[product];
+      const reason = isOtherIncome
+        ? `it is other business income, which goes to HMRC once a year in the annual submission (${otherIncome.field}).`
+        : NO_ACCOUNT;
+      leftOut.push({ ...leftOutLine(line, amount, reason), quarter });
     }
   }
+  const mileageByQuarter = mileageClaims(milesByQuarter, taxData.mileage);
+  const hasEntertainment = entertainment.some((amount) => amount !== 0);
 
-  // The mileage claim banded off the running total of miles, as the sheet
-  // bands it: each quarter claims the total to date less what the quarters
-  // before it claimed.
-  const mileageByQuarter = [];
-  let milesToDate = 0;
-  let claimed = 0;
-  for (const miles of milesByQuarter) {
-    milesToDate += miles;
-    const claim = calculateMileageAllowance(milesToDate, taxData.mileage);
-    mileageByQuarter.push(claim - claimed);
-    claimed = claim;
-  }
-
+  const stockUsed = (scenario.stock?.opening ?? 0) - (scenario.stock?.closing ?? 0);
   const quarters = {};
+  const asPrinted = {};
+  let turnover = 0;
   for (const entry of mapping.quarterly) {
     const values = [0, 0, 0, 0];
     const mileageRoute = entry.mileage === "instead" && sumCells(pl, [entry.mileageCell]) > 0;
     const codesCount = entry.mileage !== "instead" || !mileageRoute;
     const mileageCounts = entry.mileage === "added" || mileageRoute;
+    if (shareOf(entry.field) > 0) {
+      for (const { entry: entryNumber, quarter } of spent.filter(
+        ({ field, isMiles }) => field === entry.field && (isMiles ? mileageCounts : codesCount),
+      )) {
+        causes.push({
+          entry: entryNumber,
+          field: notAllowableFieldOf(entry.field),
+          quarter,
+          reason: "the share of the expense that the book says is not allowable, which the workbook has no column for",
+        });
+      }
+    }
     for (let quarter = 0; quarter < 4; quarter++) {
       for (const account of entry.sales || []) values[quarter] += bySalesAccount[account]?.[quarter] || 0;
       if (codesCount) for (const code of entry.codes || []) values[quarter] += byCode[code]?.[quarter] || 0;
       if (mileageCounts) values[quarter] += mileageByQuarter[quarter];
     }
-    quarters[entry.field] = quartersWithResidue(values, sumCells(pl, entry.cells));
+    if (entry.field === "periodIncome.turnover") turnover = values.reduce((sum, value) => sum + value, 0);
+    // A year that crosses two tax years prints no figure of this one.
+    asPrinted[entry.field] = year.isTaxYear ? settledQuarters(values, sumCells(pl, entry.cells)) : null;
+    const closing = entry.field === "periodExpenses.costOfGoods" ? quarterOf(year.bookEnd) : null;
+    if (closing !== null) values[closing] += stockUsed;
+    const total = values.reduce((sum, value) => sum + value, 0);
+    quarters[entry.field] = settledQuarters(values, year.isTaxYear ? total : null);
+    asPrinted[entry.field] ??= quarters[entry.field];
+    if (round2(quarters[entry.field].pennies[3] - asPrinted[entry.field].pennies[3]) !== 0) {
+      causes.push({ field: entry.field, quarter: 3, reason: "the workbook prints the year in whole pounds" });
+    }
   }
 
-  const periods = nominal.map((boundary, index) => {
-    const period = { periodDates: { periodStartDate: boundary.start, periodEndDate: boundary.end } };
-    for (const entry of mapping.quarterly) setPath(period, entry.field, quarters[entry.field][index]);
-    return period;
-  });
+  const oneTotal = asksForOneTotalOfExpenses(book);
+  // The records' own turnover decides: the Profit & Loss Acc prints whole
+  // pounds, which can put £89,999.99 on the threshold.
+  if (oneTotal) refuseOneTotalFromThreshold(turnover, taxData);
 
-  const warnings = [
-    {
-      field: "periodExpenses.consolidatedExpenses",
-      reason: "a customer election for turnover at or below the VAT threshold, offered on the filing page; never derived from the book.",
-    },
-  ];
+  const isRunningTotal = loadMapping().api.years[taxYearLabel(taxData, book)]?.quarterly === "cumulative-period-summary";
+  // As the update answers it, or as the workbook counts the same lines: with
+  // no entertainment and no share, and the year in whole pounds.
+  const periodsOf = (asTheWorkbook, kind) =>
+    nominal.map((boundary, index) => {
+      const period = { periodDates: { periodStartDate: boundary.start, periodEndDate: boundary.end } };
+      const notCovered = uncoveredReason(year, boundary, isRunningTotal ? nominal[0].start : boundary.start);
+      if (notCovered) return { ...period, notCovered };
+      const settled = (value) => (kind === "pennies" ? round2(value) : value);
+      let allowable = 0;
+      for (const { field } of mapping.quarterly) {
+        const figure = (asTheWorkbook ? asPrinted : quarters)[field][kind][index];
+        if (!field.startsWith(EXPENSE)) {
+          setPath(period, field, figure);
+          continue;
+        }
+        const wholly = field === ADVERTISING_FIELD && !asTheWorkbook ? entertainment[index] : 0;
+        const share = asTheWorkbook ? undefined : shareOf(field);
+        const notAllowable = figure * (share ?? 0) + wholly;
+        allowable += figure + wholly - notAllowable;
+        if (oneTotal) continue;
+        setPath(period, field, settled(figure + wholly));
+        if (share !== undefined || (field === ADVERTISING_FIELD && !asTheWorkbook && hasEntertainment)) {
+          setPath(period, notAllowableFieldOf(field), settled(notAllowable));
+        }
+      }
+      if (oneTotal) setPath(period, CONSOLIDATED_EXPENSES_FIELD, settled(allowable));
+      return period;
+    });
+  const answeredOf = (asTheWorkbook) => ({ periods: periodsOf(asTheWorkbook, "pennies"), exactPeriods: periodsOf(asTheWorkbook, "exact") });
+
+  const warnings = [...startsLateWarning(year, nominal[0].start), ...(oneTotal ? [] : [ONE_TOTAL_NOT_ASKED_FOR])];
   if (product === "taxi") {
     warnings.push({
-      field: "periodExpenses.carVanTravelExpenses",
+      field: oneTotal ? CONSOLIDATED_EXPENSES_FIELD : "periodExpenses.carVanTravelExpenses",
       reason:
         sumCells(pl, ["B11"]) > 0
           ? "the Profit & Loss Acc takes the mileage allowance (B11) in place of the vehicle running costs and capital allowances, as the sheet decides for the whole year."
@@ -164,7 +250,16 @@ export function buildSingleFileQuarterlyUpdates(book, lines, taxData, product, o
     });
   }
 
-  return { taxYear: taxYearLabel(taxData, book), quarterlyPeriodType, periods, warnings };
+  return {
+    taxYear: taxYearLabel(taxData, book),
+    quarterlyPeriodType,
+    ...answeredOf(false),
+    warnings,
+    leftOut,
+    sideUnclear: unclearSidesByQuarter(counted, quarterOf),
+    workbook: causes.length > 0 ? answeredOf(true) : null,
+    causes,
+  };
 }
 
 /**
@@ -178,7 +273,8 @@ export function buildSingleFileQuarterlyUpdates(book, lines, taxData, product, o
  */
 export function buildSingleFileAnnualSubmission(book, lines, taxData, product) {
   const mapping = singleFileMappingOf(product);
-  const { scenario, results } = yearOf(book, lines, taxData, product);
+  const { year, counted, leftOut } = annualRecords(book, lines, taxData);
+  const { scenario, results } = yearOf(book, counted, taxData, product);
   const seShort = results[SE_SHORT];
   const specialRatePool = product === "taxi" ? taxiSpecialRateAllowance(scenario, taxData) : 0;
 
@@ -191,6 +287,7 @@ export function buildSingleFileAnnualSubmission(book, lines, taxData, product) {
   }
 
   const warnings = [
+    ...anotherYearWarning(year),
     {
       field: "allowances.enhancedCapitalAllowance",
       reason:
@@ -206,5 +303,6 @@ export function buildSingleFileAnnualSubmission(book, lines, taxData, product) {
   if (root.allowances) result.allowances = root.allowances;
   if (root.adjustments) result.adjustments = root.adjustments;
   result.warnings = warnings;
+  result.leftOut = leftOut;
   return result;
 }

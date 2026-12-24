@@ -35,8 +35,9 @@ import {
   writtenOffBadDebtsNet,
   studentLoanOf,
   payslipFiguresOf,
-  isZeroRatedOrExempt,
+  netOfLineVat,
 } from "./scenario-extractor.js";
+import { propertyAccount } from "./property-accounts.js";
 import { flatRateSchemeOf } from "./flat-rate-scheme.js";
 import { totalBusinessMiles, calculateMileageAllowance, FIXTURE_CAR_MILEAGE_RATES } from "./tax/mileage.js";
 import { compareLines } from "./diya-gl-canonical.js";
@@ -44,6 +45,8 @@ import { tagEntry, entryOf } from "./entry-attribution.js";
 import { memberNominalValue, registerNominalValue } from "./share-nominal.js";
 import { migrateToV4 } from "./diya-gl-v4.js";
 import { postedLines } from "./posting-status.js";
+import { linesTheYearCounts } from "./year-lines.js";
+import { VAT_RATE } from "./product-sheets/vat-rate.js";
 import { inYearJournalRows, journalAnalysisAmounts } from "./journal-accounts.js";
 import { payrollSetOffsByMonth } from "./posting-rules.js";
 import { leaseOnBalanceSheet } from "./leases.js";
@@ -197,17 +200,27 @@ function markIntangibleDisposals(salesByMonth, lines, intangibleAssets) {
 
 // A Self Employed or Company sale on 4006 naming a fixedAssets entry with
 // diya-gl:assetID is the disposal of that asset, so the Schedule puts its
-// date and proceeds on that asset's row.
-function markAssetDisposals(salesByMonth, lines, fixedAssets) {
+// date and proceeds on that asset's row. An asset bought in the same year is
+// on the row of the purchase that names it, so that purchase carries the name.
+function markAssetDisposals(salesByMonth, purchasesByMonth, lines, fixedAssets) {
   const declared = new Set((fixedAssets || []).map((asset) => asset.assetID));
   if (declared.size === 0) return;
   const assetIDByEntry = new Map(
     lines.filter((line) => declared.has(line["diya-gl:assetID"])).map((line) => [line.entryNumber, line["diya-gl:assetID"]]),
   );
+  const sold = new Set();
   for (const transactions of Object.values(salesByMonth || {})) {
     for (const transaction of transactions) {
       const assetID = transaction.code === "fs" ? assetIDByEntry.get(entryOf(transaction)) : undefined;
-      if (assetID !== undefined) transaction.asset_id = assetID;
+      if (assetID === undefined) continue;
+      transaction.asset_id = assetID;
+      sold.add(assetID);
+    }
+  }
+  for (const transactions of Object.values(purchasesByMonth || {})) {
+    for (const transaction of transactions) {
+      const assetID = transaction.code === "fa" ? assetIDByEntry.get(entryOf(transaction)) : undefined;
+      if (sold.has(assetID)) transaction.asset_id = assetID;
     }
   }
 }
@@ -460,7 +473,8 @@ function flatRateByMonth(book, scheme) {
   );
 }
 
-export function diyaGlToScenario(book, bookLines, product) {
+export function diyaGlToScenario(book, everyLine, product) {
+  const bookLines = linesTheYearCounts(book, everyLine);
   // A Company book's loans add the year end's amortised cost journals.
   const allLines = product === "ltd" ? withLoanYearEndLines(book, bookLines) : bookLines;
   // A proposed or cancelled line stays in the book and reaches no figure.
@@ -473,8 +487,10 @@ export function diyaGlToScenario(book, bookLines, product) {
   // A line carrying diya-gl:vatPeriodEnd belongs to a VAT return period
   // either side of the accounting year. It reaches Vat.xlsx's own entry
   // sheets and no journal, so the year's own figures are built from the rest
-  // (the same split extract-scenarios.js makes on the master).
-  const { yearLines, straddlingLines } = splitStraddlingLines(lines);
+  // (the same split extract-scenarios.js makes on the master). Vat.xlsx is the
+  // trade's, so a property line stays out of it.
+  const { yearLines, straddlingLines: allStraddlingLines } = splitStraddlingLines(lines);
+  const straddlingLines = allStraddlingLines.filter((line) => !propertyAccount(line.accountMainID));
   let filteredLines = product === "bst" ? filterBstChart(yearLines, purchaseCodeMap) : filter(yearLines);
   if (product === "se") filteredLines = seDrawingsFromDividends(filteredLines);
   // buildGrouped below writes each month's rows to the sheet in whatever
@@ -519,11 +535,17 @@ export function diyaGlToScenario(book, bookLines, product) {
   // separate Bank.xlsx/Cash.xlsx journal entry rather than a flag on the
   // sales/purchases row itself.
   const carriesPaymentLabels = product === "bst";
+  // Every check that reads scenario.metadata.vat_registered treats an
+  // absent value as VAT-registered, so a book that declares itself
+  // unregistered has to say so explicitly, not by omission.
+  const entity = book.entityInformation || {};
+  const vatRegistered = entity["diya-gl:vatRegistered"] === true;
   const grouped = buildGrouped(filteredLines, purchaseCodeMap, {
     carriesSourceFields: true,
     carriesMileage,
     carriesPaymentLabels,
     marksLineVat: product === "ltd" || product === "se",
+    vatRegistered,
     flatRateScheme,
   });
   assertStatedAssetKinds(book.fixedAssets, product);
@@ -535,17 +557,11 @@ export function diyaGlToScenario(book, bookLines, product) {
     markSettledAmounts(grouped.purchases, filteredLines, { journalID: "purchases", bankCode: "CR", debitCreditCode: "C" });
   }
   if (product === "ltd") markIntangibleDisposals(grouped.sales, filteredLines, book.intangibleAssets);
-  if (product === "se" || product === "ltd") markAssetDisposals(grouped.sales, filteredLines, book.fixedAssets);
+  if (product === "se" || product === "ltd") markAssetDisposals(grouped.sales, grouped.purchases, filteredLines, book.fixedAssets);
 
   // Compute expected values
   const salesLines = filteredLines.filter((l) => l.sourceJournalID === "sales");
   const purchaseLines = filteredLines.filter((l) => l.sourceJournalID === "purchases");
-
-  // Every check that reads scenario.metadata.vat_registered treats an
-  // absent value as VAT-registered, so a book that declares itself
-  // unregistered has to say so explicitly, not by omission.
-  const entity = book.entityInformation || {};
-  const vatRegistered = entity["diya-gl:vatRegistered"] === true;
 
   let totalSales;
   // A Taxi Driver book's 4001 lines are other business income, never a fare:
@@ -561,9 +577,8 @@ export function diyaGlToScenario(book, bookLines, product) {
     taxiOtherIncomeLines = salesLines.filter((l) => l.accountMainID === TAXI_OTHER_INCOME_ACCOUNT);
   } else {
     // SE/Ltd: net sales for turnover accounts only. The sheet's own analysis
-    // columns strip VAT as a flat gross / 1.2, a business the book declares
-    // unregistered never charged that VAT, so its invoiced total carries no
-    // divisor to strip.
+    // columns take each line's VAT off it; a business the book declares
+    // unregistered never charged VAT, so its invoiced total is its net.
     const TURNOVER_ACCOUNTS =
       product === "ltd" ? new Set(["4000", "4001", "4002", "4003", "4004"]) : new Set(["4000", "4001", "4002", "4003"]);
     const turnoverLines = salesLines.filter((l) => TURNOVER_ACCOUNTS.has(l.accountMainID));
@@ -581,15 +596,15 @@ export function diyaGlToScenario(book, bookLines, product) {
   }
 
   // Compute expense totals by code.
-  // A zero-rated or exempt line carries no VAT, so it reaches the net totals
-  // at its gross; vatFreeByCode keeps those lines' share of each code apart.
   const byCode = {};
-  const vatFreeByCode = {};
+  const netByCode = {};
+  const bookRate = vatRegistered ? VAT_RATE : 0;
+  const netOf = (l) => netOfLineVat(l, bookRate);
   purchaseLines.forEach((l) => {
     const code = purchaseCodeMap[l.accountMainID];
     if (!code) return;
     byCode[code] = (byCode[code] || 0) + signedAmount(l);
-    if (isZeroRatedOrExempt(l)) vatFreeByCode[code] = (vatFreeByCode[code] || 0) + signedAmount(l);
+    netByCode[code] = (netByCode[code] || 0) + netOf(l);
   });
 
   // Build metadata from book.toml
@@ -677,7 +692,6 @@ export function diyaGlToScenario(book, bookLines, product) {
   }
 
   if (product === "se" || product === "ltd") {
-    const vatDivisor = vatRegistered ? 1.2 : 1;
     // A mileage-log line buys nothing. The Self Employed Purchases sheet
     // prices the year's business miles itself (C2 pools them, G2 bands them
     // at the Admin rates) and files the claim under Motor Expenses with no
@@ -688,8 +702,8 @@ export function diyaGlToScenario(book, bookLines, product) {
     const cashMotor = purchaseLines
       .filter((l) => !(product === "se" && l.measurableUnitOfMeasure === "miles" && typeof l.measurableQuantity === "number"))
       .filter((l) => purchaseCodeMap[l.accountMainID] === "v")
-      .reduce((sum, l) => sum + signedAmount(l) / (isZeroRatedOrExempt(l) ? 1 : vatDivisor), 0);
-    const netOfCode = (code) => ((byCode[code] || 0) - (vatFreeByCode[code] || 0)) / vatDivisor + (vatFreeByCode[code] || 0);
+      .reduce((sum, l) => sum + netOf(l), 0);
+    const netOfCode = (code) => netByCode[code] || 0;
     const mileageClaim = product === "se" ? calculateMileageAllowance(businessMiles, FIXTURE_CAR_MILEAGE_RATES) : 0;
     // A Company's in-year journals reach the same expense lines, with no VAT
     // in them: a journal on a purchases account adds its debit less credit, and
@@ -702,7 +716,7 @@ export function diyaGlToScenario(book, bookLines, product) {
     }
     expected.total_motor_net = Math.round(cashMotor + mileageClaim + (journalByCode.purchases.v || 0));
     expected.total_legal_net = Math.round(netOfCode("l") + (journalByCode.purchases.l || 0));
-    expected.total_bad_debts_net = Math.round(writtenOffBadDebtsNet(salesLines, vatDivisor) - (journalByCode.sales.o || 0));
+    expected.total_bad_debts_net = Math.round(writtenOffBadDebtsNet(salesLines, bookRate) - (journalByCode.sales.o || 0));
     if (product === "ltd") {
       expected.total_premises_net = Math.round(netOfCode("r") + (journalByCode.purchases.r || 0));
     }
@@ -743,7 +757,14 @@ export function diyaGlToScenario(book, bookLines, product) {
   // them the calculator adds back only the wholly disallowable pair and
   // charges tax on a larger profit than the package's own sheet does.
   if (book.tax?.selfEmployment) {
-    const { allowances, adjustments, basisPeriod, lossesBroughtForward, ...disallowable } = book.tax.selfEmployment;
+    const {
+      allowances,
+      adjustments,
+      basisPeriod,
+      lossesBroughtForward,
+      consolidatedExpenses: _sentToHmrcAlone,
+      ...disallowable
+    } = book.tax.selfEmployment;
     if (Object.keys(disallowable).length > 0) scenario.disallowable = disallowable;
     // Losses from earlier years, a stated figure the writer puts on
     // Business Details!D50.
@@ -1243,14 +1264,6 @@ export function extractTaxDataFromBook(book, product, yearFiles) {
   const tax = book.tax || {};
   const it = tax.incomeTax || {};
   const ni = tax.nationalInsurance || {};
-  // Class 2 is the self-employed rate: a Company book's own tax-year file
-  // (app/data/ltd-*.toml) carries no [national_insurance] table at all, only
-  // [employer_ni] (see taxTablesFromRateData's own comment in
-  // xlsx-exporter.js), so a freshly extracted Ltd book never carries this
-  // field and the guard below would otherwise refuse every one of them.
-  if (product !== "ltd" && ni.class2WeeklyRate === undefined) {
-    throw new Error("book.toml has no tax.nationalInsurance.class2WeeklyRate, so its Class 2 NI rate is unknown");
-  }
   const ca = tax.capitalAllowances || {};
   const mi = tax.mileage || {};
   const ct = tax.corporationTax || {};
@@ -1269,10 +1282,12 @@ export function extractTaxDataFromBook(book, product, yearFiles) {
     return yearValue;
   };
   const income = (bookValue, key, bookField) => stated(bookValue, selfEmploymentYearFile, "income_tax", key, `tax.incomeTax.${bookField}`);
-  const class4 = (bookValue, key, bookField) =>
+  const selfEmployedNi = (bookValue, key, bookField) =>
     stated(bookValue, selfEmploymentYearFile, "national_insurance", key, `tax.nationalInsurance.${bookField}`);
   const regimeStated = (bookValue, section, key, bookField) => stated(bookValue, taxYearFile, section, key, bookField);
   const basicRateLimit = income(it.basicRateLimit, "basic_band_end", "basicRateLimit");
+
+  const class2WeeklyRate = selfEmployedNi(ni.class2WeeklyRate, "class2_weekly_rate", "class2WeeklyRate");
 
   const baseTaxData = {
     income_tax: {
@@ -1296,13 +1311,17 @@ export function extractTaxDataFromBook(book, product, yearFiles) {
       // employees at all (a sole trader with no payroll) declares only
       // these and none of the class1* employer/employee fields, so the
       // class1* fields are never a fallback for them.
-      class2_rate: ni.class2WeeklyRate,
-      class2_weekly_rate: ni.class2WeeklyRate,
-      class2_small_profits_threshold: ni.class2SmallProfitsThreshold,
-      class4_lower_rate: class4(ni.class4MainRate, "class4_lower_rate", "class4MainRate"),
-      class4_lower_limit: class4(ni.class4LowerProfits, "class4_lower_limit", "class4LowerProfits"),
-      class4_upper_rate: class4(ni.class4UpperRate, "class4_upper_rate", "class4UpperRate"),
-      class4_upper_limit: class4(ni.class4UpperProfits, "class4_upper_limit", "class4UpperProfits"),
+      class2_rate: class2WeeklyRate,
+      class2_weekly_rate: class2WeeklyRate,
+      class2_small_profits_threshold: selfEmployedNi(
+        ni.class2SmallProfitsThreshold,
+        "class2_small_profits_threshold",
+        "class2SmallProfitsThreshold",
+      ),
+      class4_lower_rate: selfEmployedNi(ni.class4MainRate, "class4_lower_rate", "class4MainRate"),
+      class4_lower_limit: selfEmployedNi(ni.class4LowerProfits, "class4_lower_limit", "class4LowerProfits"),
+      class4_upper_rate: selfEmployedNi(ni.class4UpperRate, "class4_upper_rate", "class4UpperRate"),
+      class4_upper_limit: selfEmployedNi(ni.class4UpperProfits, "class4_upper_limit", "class4UpperProfits"),
     },
     mileage: {
       higher_rate_limit: regimeStated(undefined, "mileage", "higher_rate_limit", "mileage.higher_rate_limit"),

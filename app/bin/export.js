@@ -61,6 +61,7 @@ import {
   PackagePartError,
   ProductNotAvailableError,
 } from "../lib/diya-gl-interchange.js";
+import { LaterFormatError } from "../lib/app-resources.js";
 import { frcSuiteConcepts } from "../lib/frc-suite-concepts-node.js";
 import { PRODUCTS } from "../lib/products.js";
 import { exitWithUsageOnHelp } from "../lib/cli-help.js";
@@ -85,6 +86,7 @@ const NAMED_BOOK_SOURCE_ERRORS = [
   XlsBookSourceError,
   UnknownBookSourceError,
   InvalidDiyaGlBookError,
+  LaterFormatError,
   InvalidDiyaGlJsonError,
   PackagePartError,
   ProductNotAvailableError,

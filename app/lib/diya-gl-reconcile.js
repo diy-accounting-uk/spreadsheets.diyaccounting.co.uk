@@ -15,6 +15,7 @@
 // BOOK_BANK_ACCOUNT. Nothing here reads or writes a file.
 
 import { isPosted } from "./posting-status.js";
+import { takesOff } from "./line-direction.js";
 import { trialBalance, trialBalanceAccountLines } from "./book-queries.js";
 import { closePeriod, periodClosesOf, isoDay, filingsOf } from "./diya-gl-filings.js";
 import { validateBook } from "./diya-gl-schema.js";
@@ -59,7 +60,7 @@ function movementPence(book, line, account) {
     return line.debitCreditCode === "C" ? -pence(line.amount) : pence(line.amount);
   }
   if (line.paymentMethod === "cash") return 0;
-  const creditNote = line.documentType === "credit-note";
+  const creditNote = takesOff(line);
   if (line.sourceJournalID === "sales") return creditNote ? -pence(line.amount) : pence(line.amount);
   if (line.sourceJournalID === "purchases") return creditNote ? pence(line.amount) : -pence(line.amount);
   return 0;

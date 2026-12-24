@@ -9,7 +9,7 @@ import vm from "node:vm";
 // submit-filings.js and submit-handoff.js are classic browser scripts that publish on window.
 const read = (name) => readFileSync(resolve(process.cwd(), "web/diya-gl.co.uk/public", name), "utf8");
 const SOURCES = ["submit-handoff.js", "submit-filings.js"].map(read);
-const VAT_ALONE = { kinds: ["vat"], accountSavesItself: false };
+const VAT_ALONE = { kinds: ["vat"], accountSavesItself: false, handoffMaxCharacters: 32768 };
 
 function pageWith(fetch, config = { submitOrigin: "https://submit.example/" }) {
   const window = { fetch, DIYA_GL_CLOUD_CONFIG: config, setTimeout: (work) => setTimeout(work, 5), clearTimeout };
@@ -32,7 +32,7 @@ describe("what Submit takes from a DIYA-GL book", () => {
     expect(plain(page.DiyaGlSubmitFilings.taken())).toEqual(VAT_ALONE);
     expect(page.DiyaGlSubmitFilings.heardFromSubmit()).toBe("nothing yet");
     const [first, second] = await Promise.all([page.DiyaGlSubmitFilings.ask(), page.DiyaGlSubmitFilings.ask()]);
-    expect(plain(first)).toEqual({ kinds: ["vat", "ct600"], accountSavesItself: true });
+    expect(plain(first)).toEqual({ kinds: ["vat", "ct600"], accountSavesItself: true, handoffMaxCharacters: 32768 });
     expect(second).toBe(first);
     expect(plain(page.DiyaGlSubmitFilings.taken())).toEqual(plain(first));
     expect(page.DiyaGlSubmitFilings.heardFromSubmit()).toBe("an answer");
@@ -63,6 +63,21 @@ describe("what Submit takes from a DIYA-GL book", () => {
     const { DiyaGlSubmitFilings: filings } = pageWith(fetch, null);
     expect(plain(await filings.ask())).toEqual(VAT_ALONE);
     expect(filings.heardFromSubmit()).toBe("nothing yet");
+  });
+
+  it.each([
+    [1_000_000, 1_000_000],
+    [20_000, 20_000],
+    [undefined, 32_768],
+    ["1000000", 32_768],
+    [null, 32_768],
+    [0, 32_768],
+    [-5, 32_768],
+  ])("reads handoffMaxCharacters %s as %s", async (stated, read) => {
+    const page = pageWith(answering({ formatVersion: 1, kinds: ["vat"], handoffMaxCharacters: stated }));
+    expect(page.DiyaGlSubmitFilings.taken().handoffMaxCharacters).toBe(32_768);
+    expect((await page.DiyaGlSubmitFilings.ask()).handoffMaxCharacters).toBe(read);
+    expect(page.DiyaGlSubmitFilings.taken().handoffMaxCharacters).toBe(read);
   });
 
   it("does not read the account's field from anything but true", async () => {

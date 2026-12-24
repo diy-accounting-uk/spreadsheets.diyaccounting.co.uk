@@ -17,14 +17,18 @@ import { loadDiyaGlData } from "../../app/lib/diya-gl-loader.js";
 import * as engine from "../../app/lib/diya-gl-engine.js";
 
 let handoff;
+let filings;
 const examples = resolve(process.cwd(), "examples");
 
 beforeAll(() => {
   const context = createContext({ TextEncoder, btoa });
   context.window = context;
-  const file = resolve(process.cwd(), "web/diya-gl.co.uk/public/submit-handoff.js");
-  runInContext(readFileSync(file, "utf8"), context, { filename: file });
+  ["submit-handoff.js", "submit-filings.js"].forEach((name) => {
+    const file = resolve(process.cwd(), "web/diya-gl.co.uk/public", name);
+    runInContext(readFileSync(file, "utf8"), context, { filename: file });
+  });
   handoff = context.DiyaGlSubmitHandoff;
+  filings = context.DiyaGlSubmitFilings;
 });
 
 function decodeBase64Url(encoded) {
@@ -72,6 +76,30 @@ describe("encodeFragment", () => {
         figures: { allowances: figures, adjustments: {} },
       }),
     ).toThrow(/too large/);
+  });
+
+  it("carries a book up to the characters that Submit states, and 32,768 when it states none", () => {
+    const built = {
+      kind: "vat",
+      ...source,
+      period: { periodStart: "2026-07-01", periodEnd: "2026-09-30" },
+      figures: { vatDueSales: 3690 },
+      bookId: "3f8e6d52-7a41",
+      product: "ltd",
+      bookDeflated: "A".repeat(40_000),
+    };
+    const unstated = filings.taken;
+    const sent = () => JSON.parse(decodeBase64Url(handoff.encodeFragment({ ...built }).slice("#books=".length)));
+    expect(sent()).not.toHaveProperty("bookDeflated");
+    expect(sent().bookId).toBe(built.bookId);
+    try {
+      filings.taken = () => ({ ...unstated(), handoffMaxCharacters: 1_000_000 });
+      expect(sent().bookDeflated).toBe(built.bookDeflated);
+      filings.taken = () => ({ ...unstated(), handoffMaxCharacters: 50_000 });
+      expect(sent()).not.toHaveProperty("bookDeflated");
+    } finally {
+      filings.taken = unstated;
+    }
   });
 
   it("refuses a handoff with no source file name", () => {
@@ -154,20 +182,22 @@ describe("the figures a book hands over", () => {
     const sent = decodeFragment(handoff.encodeFragment(built));
     expect(Object.keys(sent).sort()).toEqual(["figures", "kind", "packageVersion", "period", "sourceFileName"]);
     handoff.VAT_BOX_IDS.forEach((id) => expect(sent.figures[id]).toBe(derived.hmrc[id]));
-    expect(sent.figures.vatReclaimedCurrPeriod).not.toBe(derived.workbookBoxes.box4);
+    // An outside the scope purchase is in the workbook's box 7 and in no box of the return.
+    expect(sent.figures.totalValuePurchasesExVAT).not.toBe(derived.workbookBoxes.box7);
   });
 
-  it("VAT: a quarter that runs outside the book's year says which sales and purchases are not in its figures", async () => {
+  it("VAT: a quarter that runs outside the book's year makes no link before someone answers for its days", async () => {
     const { book, lines } = await loadDiyaGlData(resolve(examples, "brickwork-pro", "ltd-vat"));
-    const noticeFor = async (periodEnd) => (await handoff.buildHandoff(engine, "vat", book, lines, periodEnd, source)).notice;
-    const words = (missing) => `This quarter runs outside the book's year. Sales and purchases ${missing} are not in these figures.`;
-    expect(await noticeFor("2026-06-30")).toBe(words("after 31 March 2026"));
-    expect(await noticeFor("2026-04-30")).toBe(words("after 31 March 2026"));
-    expect(await noticeFor("2025-05-31")).toBe(words("before 1 April 2025"));
-    expect(await noticeFor("2026-03-31")).toBeUndefined();
-    const full = await loadDiyaGlData(resolve(examples, "precision-code-ltd", "full"));
-    const held = await handoff.buildHandoff(engine, "vat", full.book, full.lines, "2026-05-31", source);
-    expect(held.notice || "").not.toContain("outside the book's year");
+    const built = await handoff.buildHandoff(engine, "vat", book, lines, "2026-04-30", source);
+    expect(built.notCovered).toEqual([{ from: "2026-04-01", to: "2026-04-30", lines: 0 }]);
+    expect(() => handoff.encodeFragment(built)).toThrow("First say what the business sold and bought");
+    const notCovered = [{ ...built.notCovered[0], confirmed: true }];
+    const sent = decodeFragment(handoff.encodeFragment(handoff.withAnswer(built, { vat: built.vat, notCovered })));
+    expect(sent.notCovered).toEqual(notCovered);
+    expect(sent.figures).toEqual(built.figures);
+    expect(sent).not.toHaveProperty("vat");
+    const inside = await handoff.buildHandoff(engine, "vat", book, lines, "2026-03-31", source);
+    expect(decodeFragment(handoff.encodeFragment(inside))).not.toHaveProperty("notCovered");
   });
 
   it("VAT: the quarters the VAT view shows become the choices, by quarter and period end", async () => {

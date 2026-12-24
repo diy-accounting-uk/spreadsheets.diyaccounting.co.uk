@@ -203,10 +203,10 @@ Each subcommand is also its own command, if you only want one on your `PATH`:
 
 ## API
 
-The package root exports five functions that turn a book into the figures HMRC's MTD APIs
-take. Each takes the parsed book, its lines and a parameters object. The VAT and self-employment
-functions return a promise; the two UK property functions return their answer directly.
-Nothing is sent anywhere: the answer is the request body to send, plus what fed it.
+The package root exports the functions that turn a book into the figures HMRC takes: seven for its
+MTD APIs and one for the company tax return. Each takes the parsed book, its lines and a
+parameters object. The four property functions return their answer directly; the others return a
+promise. Nothing is sent anywhere: the answer holds the figures to send, plus what fed them.
 
 Load a book first:
 
@@ -227,22 +227,62 @@ function loadBook(dir) {
 ### `deriveVatReturn(book, lines, { periodEnd, periodStart?, periodKey? })`
 
 The nine VAT return boxes for the three-month period ending `periodEnd` (YYYY-MM-DD), from a
-Limited Company book that declares `diya-gl:vatRegistered = true`. `periodStart`, when given,
+Self Employed or Limited Company book that declares `diya-gl:vatRegistered = true`. A Basic Sole
+Trader or Taxi Driver book is refused. `periodStart`, when given,
 must open that quarter; `periodKey` is echoed back. The answer carries `boxes` (box1 to box9),
 `hmrc` (the same figures under HMRC's field names, boxes 1 to 5 to the penny and 6 to 9 in
 whole pounds), `months`, `dueDate`, `scheme`, `notes`, and `lines`: the journal lines behind
-boxes 1, 4, 6 and 7, each with its tax code and what it contributes. A book whose lines do not
-reconcile with its VAT interface is refused.
+boxes 1, 4, 6 and 7, each with its tax code and what it contributes. A book whose trade lines do
+not reconcile with its VAT interface is refused.
 
 Each line's VAT follows its `taxCode` and `taxRate`, by VAT Notice 700/12: S at the standard rate
-and R at the reduced rate of the book's tax data, unless the line states its own `taxRate`; Z, E,
-OS and NA carry no VAT. Box 6 counts zero-rated, exempt, outside the scope and reverse charge
-sales; box 7 leaves out purchases coded OS or NA. A reverse charge purchase (RC) puts the VAT on
-its amount in boxes 1 and 4 and its amount in box 7, and in box 6 too unless it carries CIS
-fields (the domestic reverse charge for construction). A line with no `taxCode` is standard
-rated. `workbookBoxes` holds the spreadsheet package's own VAT return, which takes 20% off every
-line. When a quarter has a line that is not standard rated, `followsTaxCodes` is true and
-`workbookDifference` states each box that differs from the package's.
+and R at the reduced rate of the book's tax data, unless the line states its own `taxRate`; Z, E, OS
+and NA carry no VAT. Box 6 counts zero-rated, exempt, outside the scope and reverse charge sales;
+box 7 leaves out purchases coded OS or NA. A reverse charge purchase (RC) puts the VAT on its amount
+in boxes 1 and 4 and its amount in box 7, and in box 6 too unless it is on the sub-contractors
+account or carries CIS fields (the domestic reverse charge for construction). A line with no
+`taxCode` is taken at the standard rate, and `notes` counts such lines. `workbookBoxes` holds the
+spreadsheet package's own VAT return, which takes each line's own VAT off it. When a quarter has a line that
+is not standard rated, is on a property account or is on an account that the workbook has no column
+for, `followsTaxCodes` is true and `workbookDifference` states each box that differs from the
+package's.
+
+VAT follows the supply and not the account, so a line on an account that the workbook has no column
+for fills the boxes by its tax code. One with no code, rate or VAT amount is in no box, because its
+account does not say one. `leftOut` names each of those, and each one that is no supply, with its
+`entryNumber`, `date`, `account`, `amount` and `reason`.
+
+A bank or a journal line that states VAT (`taxAmount`) fills no box. `leftOut` names it, with the VAT
+as its `amount`, and says to enter it as a purchase or a sale.
+
+A line that states a `taxPointDate` counts in the quarter of that day, and any other line in the
+quarter of its `postingDate`. The spreadsheet package goes by `postingDate` alone, so
+`workbookDifference` says how many lines the tax point moves.
+
+A sale is a credit and a purchase is a debit. A sale that states `debitCreditCode` D, or a purchase
+that states C, can be a refund, or an ordinary line marked with the bank's side. The boxes count it as
+a sale or a purchase, and `sideUnclear` names it in the shape of `leftOut`. Ask before you file: a
+refund is a `credit-note`, and any other line has no need of the side.
+
+A mileage claim fills no box, because no supplier charged VAT on it, unless its line states the VAT on
+the fuel. The Self Employed package adds the claim to its own box 7, so `workbookDifference` says so.
+
+The boxes count each invoice on its date, paid or not, and `countsByInvoiceDate` is `true` to say so. They
+are not for a business on the VAT Cash Accounting Scheme. `periodStart` is the first day that the
+boxes count: the quarter's own, or a later one that you give. A first VAT period opens on the day of
+registration, so give that day. The notes say both in words.
+
+`notCovered` names the days of the quarter that are outside the book's year, as `{ from, to, lines }`,
+with how many of the quarter's lines the book holds for them. It is empty for a quarter inside the
+year. A line of the next year that goes on this quarter's return names its period end with
+`diya-gl:vatPeriodEnd`. Ask before you file a quarter with days that are not covered, because their
+sales and purchases can be in another book.
+
+A person has one VAT registration for a trade and for property, so the boxes of a Self Employed
+book take the lines on its property accounts too, each by its tax code. Give a residential rent the
+code E, because a line with no `taxCode` is standard rated. The spreadsheet package has no place
+for property, so `workbookBoxes` leaves those lines out. Tax taken off rent (4104, 4153, 4154), the
+private use adjustment (4106) and the balancing charge (4107) are not supplies and fill no box.
 
 ```js
 import { deriveVatReturn } from "@diy-accounting-uk/diya-gl";
@@ -259,6 +299,76 @@ beside the number, and whether the box takes whole pounds. `vatReturnBox` finds 
 or key. `formatVatBox` prints a figure with a pound sign and commas, with pence for boxes 1 to 5
 (£3,690.00) and none for boxes 6 to 9 (£21,092).
 
+### `deriveCompanyTax(book, lines, { lossesBroughtForward?, claimLossAgainstTotalProfits?, tradeCeased?, associatedCompanies? })`
+
+The Corporation Tax computation of a Limited Company book, for the company tax return and the
+accounts to share. Any other book is refused. `companyTaxFromResults(book, lines, taxData, results, params)`
+is the same answer from calculated results that you already hold.
+
+The parameters are what a person answers and no book holds. All are optional.
+
+| Parameter | Without it | What it does |
+|---|---|---|
+| `lossesBroughtForward` | 0 | Trading losses of earlier years, set against the trading profit (box 160) |
+| `claimLossAgainstTotalProfits` | `false` | A claim to set the period's trading loss against its other profits, such as interest (box 275) |
+| `tradeCeased` | `false` | The trade ended in the last period, so what is left in each pool is a balancing allowance once every asset is sold or valued, and no trading loss goes on |
+| `marketValues` | none | With `tradeCeased`: what each asset still owned was worth when the trade ended, as `{ [assetID]: amount }` |
+| `associatedCompanies` | the book's own count | The number of associated companies that share the limits (box 326) |
+| `resources` | reads the package's files | The loader that the tax data reads through |
+
+The answer:
+
+| Field | What it holds |
+|---|---|
+| `periodStart`, `periodEnd` | The book's period of account |
+| `accountingPeriods` | One entry for each accounting period: twelve months at most, then what is left |
+| `tax` | The Corporation Tax of all the periods |
+| `lossesCarriedForward`, `poolsCarriedForward` | What the next year starts with; the pools are `mainPool` and `specialRatePool` |
+| `accounts` | Each figure of the accounts that the tax reaches, as `{ workbook, amount, difference }`: `corporationTaxCharge`, `taxOnProfit`, `profitAfterTax`, `retainedProfitForTheYear`, `corporationTaxCreditor`, `creditorsWithinOneYear`, `netCurrentAssets`, `totalAssetsLessCurrentLiabilities`, `deferredTaxProvision`, `provisionsForLiabilities`, `netAssets`, `reserves`, `shareholdersFunds` |
+| `assetsToValue` | With `tradeCeased`: each asset still owned that `marketValues` gives no value for, as `{ assetID, description, cost }`. Its pool gives no balancing allowance until it has one |
+| `couldClaimMore` | What the company can perhaps claim and this computation does not, in words: full expensing or the 50% allowance on new plant above the annual investment allowance, and 100% of a new car with no emissions. A book does not say what was new |
+| `soldAboveCost` | Assets sold for more than they cost, as `{ description, cost, proceeds }`. A chargeable gain can arise on one, and this computation does not work it out |
+| `workbookDifferences` | Each figure that parts from the Company workbook's own, as `{ figure, workbook, amount, reason }`; empty when none does |
+| `sideUnclear` | Each sale entered as a debit and each purchase entered as a credit, in the shape of `leftOut`. The figures count it as a sale or a purchase, and it can be a refund |
+
+An accounting period holds:
+
+| Field | What it holds |
+|---|---|
+| `start`, `end`, `days`, `associatedCompanies` | The period |
+| `profitInTheAccounts`, `operatingProfit` | Before tax, with interest and without it |
+| `adjustments` | Added back: `amortisationOfGoodwill`, `depreciation`, `entertaining`, `lossOnAssetsSold` (under nil for a gain) and `qualifyingDonations` |
+| `adjustedProfit` | The operating profit with the adjustments, before capital allowances |
+| `capitalAllowances` | `annualInvestmentAllowance`; `mainPool` and `specialRatePool`, each with its part of that allowance as `annualInvestmentAllowance`, `broughtForward`, `additions` (without that allowance), `disposalReceipts`, `writingDownPercent`, `writingDownAllowance`, `balancingAllowance`, `balancingCharge` and `carriedForward`; and `allowances`, `balancingCharges` and `net` |
+| `profits` | `tradingProfit` (under nil for a loss), `netTradingProfit`, `interestReceived`, `totalProfits`, `qualifyingDonations`, `taxableTotalProfits`, `frankedInvestmentIncome` |
+| `losses` | `broughtForward`, `broughtForwardUsed`, `lossOfThePeriod`, `setAgainstTotalProfits`, `carriedForward`, and `endedWithTheTrade`: what no later period can take, because the trade has ended |
+| `charge` | `financialYears` (each `{ year, profit, ratePercent, tax }`), `taxBeforeRelief`, `marginalRelief`, `tax` |
+| `boxes` | The CT600 boxes these figures fill, by number, to the penny: 155 to 170, 235, 275 to 315, 326 to 345 (327 and 328 in place of 326 where the limits changed inside the period, on 1 April 2023), 380 to 395, 430 to 440, 620, 690 to 710 and 780. A box that would say nil is left out, except a total and the number of associated companies. The form's whole pounds are yours to round |
+
+Losses brought forward are set against the trading profit alone. A claim to set them against interest
+or other profits (box 285) is not worked out.
+
+The assets of each pool are one pool. A sale takes its proceeds off the pool, up to what the asset
+cost, and the rest writes down; a balancing allowance is given only when the trade ends. An asset
+with `capitalAllowancePool = "special"` goes in the special rate pool. The annual investment
+allowance takes special rate assets first, and boxes 695 and 705 hold it with the rest of each pool's
+allowances, as HMRC's guide to the return asks. Each pool claims its writing-down allowance at the
+pool's rate, also a pool of £1,000 or less, which a company may claim in full. A period under twelve months takes its part of the
+limits and of the allowances, by days. A period of account over twelve months makes two accounting
+periods: the trade's profit and the interest are shared by days, and an asset or a donation counts in
+the period in which it was bought, sold or made. `adjustments.qualifyingDonations` puts back what a
+period's share of the profit held, and `profits.qualifyingDonations` takes off what was given in it.
+
+```js
+import { deriveCompanyTax } from "@diy-accounting-uk/diya-gl";
+
+const { book, lines } = loadBook("my-company-book");
+const answer = await deriveCompanyTax(book, lines, { lossesBroughtForward: 4000 });
+const [period] = answer.accountingPeriods;
+console.log(period.boxes[155], period.boxes[315], period.boxes[440]);
+for (const { figure, workbook, amount, reason } of answer.workbookDifferences) console.log(figure, workbook, amount, reason);
+```
+
 ### `deriveItsaQuarterlyUpdate(book, lines, { periodEndDate?, quarterlyPeriodType?, taxYear? })`
 
 One period of HMRC's Self Employment Business API from a Self Employed, Basic Sole Trader or Taxi
@@ -268,6 +378,37 @@ Driver book. In 2023-24 and
 answered. `quarterlyPeriodType` is `standard` (6 April quarters, the default) or `calendar`.
 `taxYear` (as `2025-26`) overrides the year the book's dates imply. Each period lists the fields
 the book cannot source under `omitted`; those are left out of the body, never sent as zero.
+
+A book with `consolidatedExpenses = true` under `[tax.selfEmployment]` answers one total of its
+allowable expenses, `periodExpenses.consolidatedExpenses`, and no single expense. HMRC takes that
+only when the year's turnover is under the VAT registration threshold (£90,000 from 2024-25).
+From the threshold up the call throws an error that names the turnover and says what to change in the book.
+The turnover is that of the tax year's lines. Depreciation, and the loss or profit on an asset sold, are
+in no part of the total.
+
+A book can state the share of each expense that is not allowable, under the same
+table (`carVanTravelExpenses = 0.2` for a fifth of it). The answer then carries that part of each
+expense in `periodDisallowableExpenses`. Business entertainment (account 5502) is inside
+`advertisingCosts`, and all of it is inside `advertisingCostsDisallowable`, with the share of the
+rest of advertising. The workbook's VitalTax sheet takes that share of the entertainment too, and the
+Basic Sole Trader and Taxi Driver packages have no such column: `workbookDifferences` says so.
+
+Each line counts by its own date, a mileage log's miles too, at the rates of the year's miles so far.
+Figures are in pennies, and a running total is rounded once. The Basic Sole Trader and Taxi Driver
+workbooks print the year in whole pounds, and `workbookDifferences` names the pennies. `calendar` quarters run from 1 April to 31 March; HMRC opens the
+first one of 2025-26 on 6 April. A calendar year from 2026-27 opens on 1 April, so a book that opens
+on 6 April gets a warning that names the days before it. A book whose year ends on another day than 31 March to 5 April
+answers the updates that its dates cover in full. The others are in `notAnswered`, each with its
+`periodDates` and `reason`, and a call that names one of them throws the reason. So does an update
+with turnover or other income below nil, which HMRC does not take. A partnership's or an LLP's book
+is refused.
+
+A period can carry three lists. `leftOut` names each line that no figure holds, with its
+`entryNumber`, `date`, `account`, `amount` and `reason`: a line dated outside the year, or other
+business income that goes in the annual submission. `sideUnclear` names each sale entered as a debit
+and each purchase entered as a credit, which the figures count as they stand. `workbookDifferences`
+names each `field` whose `figure` is not the `workbookFigure`, with the entries and the reason under
+`causes`; rounding has no entries.
 
 ```js
 import { deriveItsaQuarterlyUpdate } from "@diy-accounting-uk/diya-gl";
@@ -294,17 +435,46 @@ const answer = await deriveItsaAnnualSubmission(book, lines, { taxYear: "2025-26
 console.log(answer.allowances.annualInvestmentAllowance);
 ```
 
-### `deriveUkPropertyPeriod(book, lines, { periodStartDate, periodEndDate })`
+### `deriveUkPropertyPeriod(book, lines, { periodStartDate, periodEndDate, residentialFinancialCostsCarriedForward? })`
 
-One period of HMRC's Property Business API (UK property) from a sole trader book. The book's
-chart names the HMRC field each account feeds with `diya-gl:ukPropertyField` on the account
-(for example `"income.periodAmount"` on the rent account, `"expenses.repairsAndMaintenance"` on
-the repairs account). The function sums the sales and purchases postings on those accounts
-between the two dates inclusive, net of VAT, with a credit note taking from its field. The
-answer carries `income`, `expenses`, `omitted` (the fields no posting fed; they are left out of
-the body, never sent as zero), `lines` and `warnings`. A book that names
-`expenses.consolidatedExpenses` and an itemised expense in the same period is refused, because
-HMRC takes one or the other.
+One period of HMRC's Property Business API (UK property) from a sole trader book. The property
+accounts are 4100 to 4107 in the sales journal and 6500 to 6512 in the purchases journal, and the
+book's chart names the HMRC field each one feeds with `diya-gl:ukPropertyField` (for example
+`"income.periodAmount"` on 4100, `"expenses.repairsAndMaintenance"` on 6501). No trade figure reads
+these accounts, so one book can hold a trade and property. A book with the field on any other
+account is refused, because the trade's figures would count the same lines.
+
+A period inside one tax year is answered, and a period over two is refused. A book whose year ends on
+31 March stands for the tax year, as HMRC lets a landlord treat it. The update that opens or closes
+the year takes each line of the book's year, also one between 31 March and 5 April that the dates
+asked for leave out, and a warning names it.
+
+The function sums the sales and purchases postings on those accounts between the two dates
+inclusive, with a credit note taking from its field. A book that is VAT registered counts each line
+without its VAT, by the line's own tax code, rate and stated VAT; a book that is not counts the whole
+amount. It leaves out proposed and cancelled
+lines, and rounds each field once, on its total. The answer carries `income`,
+`expenses`, `omitted` (the fields with no figure; they are left out of the body, never sent as
+zero), `lines` and `warnings`, and the two below.
+
+A line that would put a wrong amount in the figures stops the answer, with its entry number: a rent in the
+purchases journal or a cost in the sales journal, an entry that names a foreign property, and a total under
+nil where HMRC takes none (an income, a residential finance cost, an adjustment, an allowance, and any
+expense up to 2023-24). An account of the property range with no HMRC field is named in `warnings` with the
+amount on it.
+
+- `heldToYearEnd`: the expense lines of a jointly let property that wait for the fourth update. A
+  property in `diya-gl:properties` with `jointlyLet` and `expensesAtYearEnd` keeps its expenses out
+  of each period but the one that ends on 5 April (31 March for calendar periods). That period
+  takes the whole year's, also when it starts on 6 January.
+- `oneTotal`: `{ offered, incomeForYear, incomeLimit }`. A landlord can send one total of expenses
+  (`expenses.consolidatedExpenses`, account 6508) when the UK property income of the tax year is
+  under £90,000. At the limit `offered` is false, and a line on 6508 adds a warning.
+
+`residentialFinancialCostsCarriedForward` is the residential finance costs brought forward from last
+year. The book does not hold it, so the caller gives it. HMRC takes the one total beside this
+figure, beside `residentialFinancialCost` (account 6503) and beside both. The function refuses it
+beside any other single expense.
 
 ```js
 import { deriveUkPropertyPeriod } from "@diy-accounting-uk/diya-gl";
@@ -319,10 +489,60 @@ console.log(answer.income.periodAmount, answer.expenses.repairsAndMaintenance);
 The year's adjustments (`balancingCharge`, `privateUseAdjustment`,
 `businessPremisesRenovationAllowanceBalancingCharges`) and allowances (`annualInvestmentAllowance`,
 `businessPremisesRenovationAllowance`, `otherCapitalAllowance`, `costOfReplacingDomesticItems`,
-`zeroEmissionsCarAllowance`) from the postings on the accounts the chart names, for the tax year
-`taxYear` (as `2025-26`; the default is the year the book's period end falls in). The property
-income allowance, `nonResidentLandlord` and `rentARoom.jointlyLet` are choices and facts about the
-landlord, not ledger figures; the answer lists them under `leftToPage`.
+`zeroEmissionsCarAllowance`) from the postings on the UK property accounts (4106, 4107 and 6510 to
+6512 in the chart of a new book), for the tax year `taxYear` (as `2025-26`; the default is the year
+the book's period end falls in). A book whose year ends on 31 March takes 1 April to 31 March. The
+property income allowance, `nonResidentLandlord` and
+`rentARoom.jointlyLet` are choices and facts about the landlord, not ledger figures; the answer
+lists them under `leftToPage`.
+
+### `deriveForeignPropertyPeriod(book, lines, { periodStartDate, periodEndDate, oneTotalOfExpenses?, residentialFinancialCostsBroughtForward? })`
+
+One period of HMRC's Property Business API (foreign property) from a sole trader book. The
+book's chart names the HMRC field each foreign property account feeds with
+`diya-gl:foreignPropertyField`. Each line on those accounts names its property with
+`diya-gl:propertyRef`, and the book lists its properties under `diya-gl:properties`.
+
+HMRC takes a list of entries, and the tax year the period ends in decides their kind:
+
+- Up to 2025-26, one entry for each country, under `countryCode`.
+- From 2026-27, one entry for each property, under `propertyId`, which is the property's `hmrcPropertyId`.
+
+The answer carries `entries` (each with `income` and `expenses` in HMRC's names), `entryKey`,
+`omitted`, `leftToPage` (whether foreign tax credit relief is claimed), `lines` and `warnings`. A
+line that names no property, a property the book does not list, or a UK property is refused, and so
+is a property with no HMRC property ID from 2026-27. The message names the entries and what to do.
+
+HMRC takes a property's expenses as single figures or as one total, and one kind for every entry.
+`oneTotalOfExpenses: true` adds the single expenses of each entry up to `consolidatedExpenses`. HMRC's
+£90,000 limit on the one total is for UK property alone, so `oneTotal` is always `offered` here, with the
+`incomeForYear` and an `incomeLimit` of null. A period that holds both a total and single expenses is refused unless one total is asked for. The residential finance costs
+stay beside the total, on their own.
+
+The residential finance costs brought forward from last year have no account, so the caller gives
+them, by country code up to 2025-26 and by HMRC property ID from 2026-27. A jointly let property
+marked `expensesAtYearEnd` keeps its expenses back until the period that ends the year, which takes the
+whole year's, and a warning names them. The days of a period and of the year are the ones of
+`deriveUkPropertyPeriod`.
+
+```js
+import { deriveForeignPropertyPeriod } from "@diy-accounting-uk/diya-gl";
+
+const { book, lines } = loadBook("my-landlord-book");
+const { entries } = deriveForeignPropertyPeriod(book, lines, {
+  periodStartDate: "2025-04-06",
+  periodEndDate: "2025-07-05",
+  residentialFinancialCostsBroughtForward: { FRA: 846.13 },
+});
+console.log(entries[0].countryCode, entries[0].income.rentIncome.rentAmount);
+```
+
+### `deriveForeignPropertyAnnual(book, lines, { taxYear? })`
+
+The year's cost of replacing domestic items for each country or property, in the same `entries`,
+for the tax year `taxYear` (as `2025-26`; the default is the year the book's period end falls in).
+The property income allowance is the landlord's choice, and the foreign property accounts hold no
+adjustment and no capital allowance; the answer lists them under `leftToPage`.
 
 ### `accountsFacts(results)`
 
@@ -348,9 +568,10 @@ against that closing reserve.
 `dist/browser/` holds the engine the books page at diya-gl.co.uk runs, for a site that copies it
 from a pinned version of this package and does not build the bundle itself:
 
-- `diya-gl-engine.js`, the engine as one ES module, with the schema validators compiled in.
+- `diya-gl-engine.js`, the engine as one ES module, with the schema validators compiled in. It exports the
+  filing functions of [the API](#api) too: the VAT return, the two self-employment answers and the four property answers.
 - `diya-gl-validators.js`, the same validators as a module of their own: `validateBookV2` to
-  `validateBookV4` and `validateLinesV2` to `validateLinesV4`, each checking one book or one line.
+  `validateBookV5` and `validateLinesV2` to `validateLinesV5`, each checking one book or one line.
 - `assets/data/`, the tax year, form layout and filing data the engine reads.
 - `schema/`, the published book and lines schemas.
 
@@ -414,6 +635,18 @@ The published schemas allow no field they do not name, so a version of this pack
 - `diya-gl:vatFlatRatePeriods` (in `entityInformation`): the VAT Flat Rate Scheme percentage from each day it changes, for a business that
   joins or leaves the scheme in the period or whose first-year discount ends in it. It stands in place of `diya-gl:vatFlatRatePercent`.
   Versions 1.2.121 and earlier refuse a book that holds it.
+- `diya-gl:properties`, `diya-gl:propertyRef` (on a line) and `diya-gl:foreignPropertyField` (on an account): the properties a person
+  lets, the property a line belongs to, and the HMRC foreign property field an account feeds. `diya-gl:ukPropertyField` also takes
+  `income.rentARoom.rentsReceived`. Versions 1.2.122 and earlier refuse a book that holds any of these.
+- `consolidatedExpenses` (in `tax.selfEmployment`): whether the business sends its self-employment expenses to HMRC as
+  one total, which needs a turnover under the VAT registration threshold. Versions 1.2.122 and earlier refuse a book that holds it.
+
+## Reading format version 5
+
+`diya-gl/5` is `diya-gl/4` with each account named by a long code in place of its four-digit number: `trade-debtors` for a
+company's 1300, `fuel` for a taxi driver's 5100. A long code means the same thing on every chart. This version reads a
+`diya-gl/5` book, gives its accounts their numbers and marks it `diya-gl/4`; it writes `diya-gl/4`. A book in a later format is
+refused with a message that names the format and the latest one this version reads.
 
 ## Format version 4, journal entries and reversal
 

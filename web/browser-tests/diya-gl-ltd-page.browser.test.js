@@ -170,13 +170,13 @@ test.describe("DIYA-GL page — Ltd page boots on a real package (LT-T7)", () =>
     expect(errors, "the page raised no console error across every view").toEqual([]);
   });
 
-  test("the Year view's Sales column totals 341,283 for the full scenario", async ({ page }) => {
+  test("the Year view's Sales column totals 341,700 for the full scenario", async ({ page }) => {
     await openPackage(page);
     await openView(page, "year");
 
     const salesCell = page.locator('.year-totals [data-r-key*="MnthP&L!B9"]').first();
     await expect(salesCell).toBeVisible();
-    expect(money(await salesCell.textContent())).toBeCloseTo(341283.33, 1);
+    expect(money(await salesCell.textContent())).toBeCloseTo(341700, 1);
   });
 
   // report.js --data needs a diya-gl book.toml + lines.jsonl, and

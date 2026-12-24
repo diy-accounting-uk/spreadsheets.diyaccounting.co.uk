@@ -19,9 +19,11 @@ import {
   LTD_SALES_CODE_MAP,
   isOpeningBalanceLine,
   isStraddlingLine,
-  isZeroRatedOrExempt,
+  lineVatRate,
+  signedAmount,
 } from "../scenario-extractor.js";
 import { isPosted } from "../posting-status.js";
+import { isReadFromWorkbook } from "../year-lines.js";
 import { longTermDebtorsClosing } from "../diya-gl-roll-forward.js";
 import { BANK_ACCOUNT_FILES, BANK_TRANSFER_CODES, ltdBankPlacement } from "../ltd-layout.js";
 import { LTD_FILING_WARNINGS } from "./ltd-filings.js";
@@ -206,7 +208,8 @@ export const LTD_CHECK_SPECS = [
         ctx.period.start +
         " to " +
         ctx.period.end +
-        " belongs to this book only as part of a VAT quarter that straddles the year end. Without a VAT period end it is not a straddling entry: no month lists it, and the year's totals still count it."
+        " belongs to this book only as part of a VAT quarter that straddles the year end. Without a VAT period end it is not a straddling entry: no month lists it, and " +
+        (isReadFromWorkbook(ctx.book) ? "the workbook counts it in the month of its tab." : "the figures of the year leave it out.")
       );
     },
     buildHelper: function (ctx, offenders) {
@@ -476,6 +479,11 @@ function openingBalanceOf(lines, account) {
   return balance;
 }
 
+// The codes the workbook's VAT return takes otherwise than the return sent to
+// HMRC does: it counts every sale in box 6 and every purchase in box 7, and it
+// charges no VAT on a purchase under the reverse charge.
+const RETURNED_APART = { sales: new Set(["NA"]), purchases: new Set(["OS", "NA", "RC"]) };
+
 function vatCodeNotAppliedWarning(ctx) {
   const registered = ctx.book && ctx.book.entityInformation && ctx.book.entityInformation["diya-gl:vatRegistered"] === true;
   const offenders = registered
@@ -484,10 +492,7 @@ function vatCodeNotAppliedWarning(ctx) {
           if (line.sourceJournalID !== "sales" && line.sourceJournalID !== "purchases") return false;
           // The package takes a loan's fee as exempt, whatever its code.
           if (isLoanFeeLine(line)) return false;
-          // The package takes a zero-rated or exempt line at nil VAT.
-          if (isZeroRatedOrExempt(line)) return false;
-          const rateSet = line.taxRate !== undefined && line.taxRate !== null;
-          return line.taxCode !== "S" || (rateSet && Math.abs(line.taxRate - STANDARD_VAT_RATE) > 1e-9);
+          return RETURNED_APART[line.sourceJournalID].has(line.taxCode);
         })
         .sort(byEntryNumber)
     : [];
@@ -495,11 +500,11 @@ function vatCodeNotAppliedWarning(ctx) {
   return {
     id: "book-ltd-vat-code-not-applied",
     tier: "warning",
-    label: "Every sale and purchase of a VAT-registered company is standard rated at 20%, zero rated or exempt",
+    label: "The spreadsheet package's VAT return counts every sale and purchase as the VAT return does",
     result: warn ? "warn" : "pass",
     actual: offenders.length,
     consequence: warn
-      ? "The accounts and the spreadsheet package's VAT returns apply 20% VAT to every sales and purchases line not coded zero rated (Z) or exempt (E), so a line coded outside the scope of VAT, not a supply, or at a reduced rate is treated as standard rated there. The VAT return sent to Submit follows each line's tax code, so its boxes differ from the package's."
+      ? "The accounts take each line net of the VAT its own code and rate put in it. The spreadsheet package's VAT return counts every sale in box 6 and every purchase in box 7, and charges no VAT on a purchase under the reverse charge. The VAT return sent to Submit follows each line's tax code, so its boxes differ from the package's by these lines."
       : null,
     offenders: offenders.map(offenderOf),
   };
@@ -852,8 +857,8 @@ function goodwillReliefMayApplyWarning(ctx) {
 // Each intangible asset the register acquires in the year is paid for by
 // purchase lines on 5802 naming it, to the penny; a line naming an asset
 // the register lacks finds nothing to capitalise. The Purchases sheet holds
-// a VAT-registered company's purchase net of VAT at the standard rate, so the
-// register's cost is compared with that net figure.
+// a VAT-registered company's purchase net of the VAT in it, so the register's
+// cost is compared with that net figure.
 function intangibleRegisterMatchesWarning(ctx) {
   const start = ctx.book && ctx.book.documentInfo ? isoDayOf(ctx.book.documentInfo.periodCoveredStart) : "";
   const vatRegistered = ctx.book && ctx.book.entityInformation && ctx.book.entityInformation["diya-gl:vatRegistered"] === true;
@@ -862,8 +867,8 @@ function intangibleRegisterMatchesWarning(ctx) {
   for (const line of goodwillPurchaseLines(ctx)) {
     const assetID = line["diya-gl:assetID"];
     if (!assetID) continue;
-    const net = sheetNetOfVat(line.amount, isLoanFeeLine(line) || isZeroRatedOrExempt(line) ? 0 : rate);
-    purchased[assetID] = (purchased[assetID] || 0) + (line.debitCreditCode === "C" ? -net : net);
+    const net = sheetNetOfVat(signedAmount(line), isLoanFeeLine(line) ? 0 : lineVatRate(line, rate));
+    purchased[assetID] = (purchased[assetID] || 0) + net;
   }
   const offenders = [];
   const registered = new Set();

@@ -607,7 +607,7 @@ export function fixtureSmallPools(expected, taxData, rate) {
   for (const transactions of Object.values(expected.purchases || {})) {
     for (const tx of transactions) {
       if (tx.code !== "fa") continue;
-      const cost = netOfVat(tx.amount, rate);
+      const cost = netOfVat(tx.amount, transactionVatRate(tx, rate));
       pools.main.balance += cost - cost * aia;
       pools.main.writtenDown += cost - cost * aia;
     }

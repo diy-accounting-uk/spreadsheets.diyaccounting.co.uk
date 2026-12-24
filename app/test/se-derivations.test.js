@@ -17,7 +17,7 @@ import { parse as parseTOML } from "smol-toml";
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
 import { loadScenario, parseDate } from "../lib/scenario-loader.js";
 import { shiftMonths } from "../lib/period-shift.js";
-import { splitVat } from "../lib/tax/vat.js";
+import { netOfRow } from "./helpers/se-fixture-figures.js";
 import { calculateSeCells } from "../lib/calculators/se.js";
 import { buildSelfEmploymentQuarterlyUpdates, buildSelfEmploymentAnnualSubmission, setPath } from "../lib/calculators/se-derivations.js";
 import { parseReport, value } from "../lib/report-indicators.js";
@@ -247,7 +247,7 @@ describe("buildSelfEmploymentQuarterlyUpdates — wages and bank-sourced fields 
       for (const entry of entries) if (inQ1(entry.date)) expected += (entry.grossPay || 0) + (entry.employerNI || 0);
     }
     for (const transactions of Object.values(scenario.purchases || {})) {
-      for (const tx of transactions) if (tx.code === "w" && inQ1(tx.date)) expected += splitVat(tx.amount, 0.2).net;
+      for (const tx of transactions) if (tx.code === "w" && inQ1(tx.date)) expected += netOfRow(tx, 0.2);
     }
     expect(quarterly.periods[0].periodExpenses.wagesAndStaffCosts).toBeCloseTo(round2(expected), 2);
   });
@@ -291,7 +291,7 @@ describe("buildSelfEmploymentQuarterlyUpdates — turnover follows box 15, not V
         // Q1's lower edge is unbounded (the first quarter starts at the
         // accounting period start, not a literal 6 April), so only the
         // upper edge is checked here.
-        if (iso <= PINNED_CALENDAR_QUARTERS[0].end) expected += splitVat(tx.amount, 0.2).net;
+        if (iso <= PINNED_CALENDAR_QUARTERS[0].end) expected += netOfRow(tx, 0.2);
       }
     }
     expect(quarterly.periods[0].periodIncome.turnover).toBeCloseTo(round2(expected), 2);
@@ -302,7 +302,7 @@ describe("buildSelfEmploymentQuarterlyUpdates — turnover follows box 15, not V
     const codeDNet = Object.values(scenario.sales || {})
       .flat()
       .filter((tx) => tx.code === "d")
-      .reduce((total, tx) => total + splitVat(tx.amount, 0.2).net, 0);
+      .reduce((total, tx) => total + netOfRow(tx, 0.2), 0);
     expect(round2(codeDNet)).toBeCloseTo(3700, 2);
     const annualTurnover = quarterly.periods.reduce((total, p) => total + p.periodIncome.turnover, 0);
     expect(round2(annualTurnover)).toBeCloseTo(339200, 2);
@@ -317,7 +317,7 @@ describe("buildSelfEmploymentQuarterlyUpdates — a book kept in its own tax yea
     for (const transactions of Object.values(scenario.sales || {})) {
       for (const tx of transactions) {
         if (!["a", "b", "c", "d"].includes(tx.code)) continue;
-        if (dateIso(tx.date) <= ownYearQ1End) expected += splitVat(tx.amount, 0.2).net;
+        if (dateIso(tx.date) <= ownYearQ1End) expected += netOfRow(tx, 0.2);
       }
     }
     expect(quarterly.taxYear).toBe("2025-26");
@@ -338,6 +338,139 @@ describe("buildSelfEmploymentQuarterlyUpdates — the depreciation pair against 
       expect(period.periodDisallowableExpenses.depreciationDisallowable).toBeCloseTo(disallowableQuarter, 1);
       expect(period.periodExpenses.depreciation).toBeCloseTo(expenseQuarter, 1);
     });
+  });
+});
+
+// The VitalTax row that multiplies each expense by the book's share, and the
+// SE Full cell the workbook prints its year at (boxes 32 to 45 less box 44).
+const DISALLOWABLE_ANCHORS = {
+  costOfGoods: { row: 36, cell: "O66" },
+  paymentsToSubcontractors: { row: 37, cell: "O70" },
+  wagesAndStaffCosts: { row: 38, cell: "O74" },
+  carVanTravelExpenses: { row: 39, cell: "O78" },
+  premisesRunningCosts: { row: 40, cell: "O82" },
+  maintenanceCosts: { row: 41, cell: "O86" },
+  adminCosts: { row: 42, cell: "O90" },
+  advertisingCosts: { row: 43, cell: "O94", entertainmentRow: 44 },
+  interestOnBankOtherLoans: { row: 45, cell: "O98" },
+  financeCharges: { row: 46, cell: "O102" },
+  irrecoverableDebts: { row: 47, cell: "O106" },
+  professionalFees: { row: 48, cell: "O110" },
+  otherExpenses: { row: 50, cell: "O118" },
+};
+const partOf = (period, key) => period.periodDisallowableExpenses[`${key}Disallowable`];
+const yearOf = (quarterly, key) => round2(quarterly.periods.reduce((total, period) => total + partOf(period, key), 0));
+
+describe("buildSelfEmploymentQuarterlyUpdates — the part of each expense that is not allowable", () => {
+  const { book, scenario } = loadFixture("se-scenario-advanced");
+  const seFull = appendixCells("se-scenario-advanced", "SE Full");
+  const quarterlyWith = (change, options = {}) =>
+    buildSelfEmploymentQuarterlyUpdates(book, [], TAX_PINNED, { scenario: { ...scenario, ...change }, ...options });
+
+  // VitalTax takes advertising's share of the entertainment that it also
+  // counts whole.
+  const share = scenario.disallowable.advertisingCosts;
+
+  it("each calendar quarter is the VitalTax sheet's own, category by category, with entertainment taken once", () => {
+    const vitalTax = calculateSeCells(book, [], TAX_PINNED, scenario).VitalTax;
+    const { periods } = quarterlyWith({});
+    for (const [key, { row, entertainmentRow }] of Object.entries(DISALLOWABLE_ANCHORS)) {
+      ["C", "D", "E", "F"].forEach((column, index) => {
+        const expected = vitalTax[`${column}${row}`] + (entertainmentRow ? vitalTax[`${column}${entertainmentRow}`] * (1 - share) : 0);
+        // The fourth quarter takes the pennies that rounding the other three leaves.
+        expect(Math.abs(partOf(periods[index], key) - expected), `${key} Q${index + 1}`).toBeLessThan(0.021);
+      });
+    }
+  });
+
+  it("the four quarters come to the year the recalculated workbook prints, with entertainment taken once and either kind of quarter", () => {
+    const takenTwice = calculateSeCells(book, [], TAX_PINNED, scenario).VitalTax.G44 * share;
+    expect(takenTwice).toBeGreaterThan(0);
+    for (const quarterlyPeriodType of ["calendar", "standard"]) {
+      const quarterly = quarterlyWith({}, { quarterlyPeriodType });
+      for (const [key, { cell }] of Object.entries(DISALLOWABLE_ANCHORS)) {
+        expect(yearOf(quarterly, key), `${key} ${quarterlyPeriodType}`).toBeCloseTo(
+          round2(seFull.get(cell) - (key === "advertisingCosts" ? takenTwice : 0)),
+          2,
+        );
+      }
+      const all = [...Object.keys(DISALLOWABLE_ANCHORS), "depreciation"].reduce((total, key) => total + yearOf(quarterly, key), 0);
+      expect(Math.abs(all - (seFull.get("O122") - takenTwice))).toBeLessThan(0.08);
+    }
+  });
+
+  it("one share moves its own field alone, and a category without one is left out", () => {
+    const { otherExpenses: _dropped, ...rest } = scenario.disallowable;
+    const before = quarterlyWith({});
+    const after = quarterlyWith({ disallowable: { ...rest, premisesRunningCosts: 0.5 } });
+    after.periods.forEach((period, index) => {
+      expect(partOf(period, "premisesRunningCosts")).toBeCloseTo(period.periodExpenses.premisesRunningCosts / 2, 1);
+      expect(partOf(period, "otherExpenses")).toBeUndefined();
+      for (const key of Object.keys(DISALLOWABLE_ANCHORS)) {
+        if (key === "premisesRunningCosts" || key === "otherExpenses") continue;
+        expect(partOf(period, key), key).toBe(partOf(before.periods[index], key));
+      }
+    });
+  });
+
+  it("business entertainment is wholly left out of what is allowable, in a book with no shares too", () => {
+    const { periods, warnings } = quarterlyWith({ disallowable: undefined }, { quarterlyPeriodType: "standard" });
+    const entertainment = Object.values(scenario.purchases)
+      .flat()
+      .filter((tx) => tx.code === "e")
+      .reduce((total, tx) => total + netOfRow(tx, 0.2), 0);
+    expect(entertainment).toBeGreaterThan(0);
+    expect(yearOf({ periods }, "advertisingCosts")).toBeCloseTo(round2(entertainment), 2);
+    expect(Object.keys(periods[0].periodDisallowableExpenses).sort()).toEqual(["advertisingCostsDisallowable", "depreciationDisallowable"]);
+    expect(warnings.map((warning) => warning.field)).not.toContain("periodDisallowableExpenses.advertisingCostsDisallowable");
+  });
+});
+
+describe("buildSelfEmploymentQuarterlyUpdates — one total of expenses", () => {
+  const { book: plainBook, lines } = loadFixture("se-brickwork-pro-nonvat");
+  const bookWith = (selfEmployment) => ({ ...plainBook, tax: { ...plainBook.tax, selfEmployment } });
+  const totals = (quarterly) => quarterly.periods.map((period) => period.periodExpenses.consolidatedExpenses);
+
+  it("comes to box 20 of the recalculated workbook's short return, less what is not allowable, and carries nothing else", () => {
+    const { disallowable } = loadScenario(resolve(FIXTURES_DIR, "se-brickwork-pro-nonvat.toml"));
+    const box20 = appendixCells("se-brickwork-pro-nonvat", "SE Short").get("O64");
+    expect(typeof box20).toBe("number");
+    for (const quarterlyPeriodType of ["calendar", "standard"]) {
+      const quarterly = buildSelfEmploymentQuarterlyUpdates(bookWith({ ...disallowable, consolidatedExpenses: true }), lines, TAX_PINNED, {
+        quarterlyPeriodType,
+      });
+      for (const period of quarterly.periods) {
+        expect(Object.keys(period)).toEqual(["periodDates", "periodIncome", "periodExpenses"]);
+        expect(Object.keys(period.periodExpenses)).toEqual(["consolidatedExpenses"]);
+      }
+      expect(round2(totals(quarterly).reduce((a, b) => a + b, 0))).toBeCloseTo(box20, 2);
+    }
+  });
+
+  it("is each quarter's expenses less the part that is not allowable", () => {
+    const shares = { carVanTravelExpenses: 0.2 };
+    const single = buildSelfEmploymentQuarterlyUpdates(bookWith(shares), lines, TAX_PINNED);
+    const one = buildSelfEmploymentQuarterlyUpdates(bookWith({ ...shares, consolidatedExpenses: true }), lines, TAX_PINNED);
+    const sum = (figures) => Object.values(figures).reduce((a, b) => a + b, 0);
+    single.periods.forEach((period, index) => {
+      expect(totals(one)[index]).toBeCloseTo(sum(period.periodExpenses) - sum(period.periodDisallowableExpenses), 2);
+      expect(one.periods[index].periodIncome).toEqual(period.periodIncome);
+    });
+  });
+
+  it("is not given for a book that says false, or says nothing", () => {
+    for (const book of [plainBook, bookWith({ consolidatedExpenses: false })]) {
+      const quarterly = buildSelfEmploymentQuarterlyUpdates(book, lines, TAX_PINNED);
+      expect(totals(quarterly)).toEqual([undefined, undefined, undefined, undefined]);
+      expect(quarterly.periods[0].periodExpenses.adminCosts).toBeDefined();
+    }
+  });
+
+  it("follows the VAT threshold of the tax year", () => {
+    const book = bookWith({ consolidatedExpenses: true });
+    const at = (threshold) => ({ ...TAX_PINNED, vat: { ...TAX_PINNED.vat, registration_threshold: threshold } });
+    expect(totals(buildSelfEmploymentQuarterlyUpdates(book, lines, at(75001)))).not.toContain(undefined);
+    expect(() => buildSelfEmploymentQuarterlyUpdates(book, lines, at(75000))).toThrow("only when turnover is under £75,000");
   });
 });
 
@@ -429,13 +562,13 @@ describe("buildSelfEmploymentAnnualSubmission — allowances against the schedul
 });
 
 describe("buildSelfEmploymentAnnualSubmission — grants reach the annual submission, not the quarterly other-income field", () => {
-  it("se-scenario-advanced: outstandingBusinessIncome equals the account 4004 sales net of VAT, and periodIncome.other is nil throughout", () => {
+  it("se-scenario-advanced: outstandingBusinessIncome equals the account 4004 sales, which carry no VAT, and periodIncome.other is nil throughout", () => {
     const { annual, quarterly, scenario } = derive("se-scenario-advanced", TAX_PINNED);
     const grantsNet = Object.values(scenario.sales || {})
       .flat()
       .filter((tx) => tx.code === "g")
-      .reduce((total, tx) => total + splitVat(tx.amount, 0.2).net, 0);
-    expect(round2(grantsNet)).toBeCloseTo(2083.33, 2);
+      .reduce((total, tx) => total + netOfRow(tx, 0.2), 0);
+    expect(round2(grantsNet)).toBeCloseTo(2500, 2);
     expect(annual.adjustments.outstandingBusinessIncome).toBeCloseTo(round2(grantsNet), 2);
     for (const period of quarterly.periods) expect(period.periodIncome.other).toBe(0);
   });
@@ -574,8 +707,9 @@ describe("buildSelfEmploymentAnnualSubmission — the annual field set follows a
 
 describe("the derivations — unsourced fields are absent, not nil, and each carries a warning naming its box", () => {
   for (const fixture of FIXTURES) {
-    it(`${fixture}: quarterly periods never carry consolidatedExpenses, businessEntertainmentCosts or a disallowable field beyond depreciation`, () => {
-      const { quarterly } = derive(fixture, TAX_PINNED);
+    it(`${fixture}: quarterly periods never carry consolidatedExpenses, businessEntertainmentCosts or a disallowable field with no share in the book`, () => {
+      const { quarterly, scenario } = derive(fixture, TAX_PINNED);
+      const shared = Object.keys(scenario?.disallowable || {}).map((key) => `${key}Disallowable`);
       for (const period of quarterly.periods) {
         expect(Object.keys(period.periodExpenses).sort()).toEqual(
           [
@@ -595,16 +729,18 @@ describe("the derivations — unsourced fields are absent, not nil, and each car
             "wagesAndStaffCosts",
           ].sort(),
         );
-        expect(Object.keys(period.periodDisallowableExpenses)).toEqual(["depreciationDisallowable"]);
+        expect(Object.keys(period.periodDisallowableExpenses).sort()).toEqual(["depreciationDisallowable", ...shared].sort());
         expect(Object.keys(period.periodIncome).sort()).toEqual(["other", "turnover"]);
       }
       const warningFields = quarterly.warnings.map((w) => w.field);
       expect(warningFields).toContain("periodExpenses.businessEntertainmentCosts");
       expect(warningFields).toContain("periodExpenses.consolidatedExpenses");
-      expect(warningFields).toContain("periodDisallowableExpenses.wagesAndStaffCostsDisallowable");
-      expect(warningFields).toContain("periodDisallowableExpenses.carVanTravelExpensesDisallowable");
+      for (const key of Object.keys(DISALLOWABLE_ANCHORS)) {
+        const field = `periodDisallowableExpenses.${key}Disallowable`;
+        expect(warningFields.includes(field), field).toBe(!shared.includes(`${key}Disallowable`));
+      }
       // Every warning names a real box in HMRC's own mapping, and depreciationDisallowable
-      // itself (the one sourced disallowable field) never appears as a warning subject
+      // itself never appears as a warning subject
       // beyond the box 44/29 gap note.
       const nonGapWarnings = quarterly.warnings.filter((w) => w.field !== "periodDisallowableExpenses.depreciationDisallowable");
       expect(nonGapWarnings.every((w) => typeof w.reason === "string" && w.reason.length > 0)).toBe(true);
@@ -802,7 +938,7 @@ describe("breakability — every check above can fail", () => {
     return diffs.sort();
   }
 
-  it("moving a purchases line from account 5501 (code g) to 5401 (code y) flips exactly adminCosts and otherExpenses, in the same quarter", () => {
+  it("moving a purchases line from account 5501 (code g) to 5401 (code y) flips exactly adminCosts, otherExpenses and the part of each that is not allowable, in the same quarter", () => {
     const mutated = clone(base);
     let moved = false;
     for (const month of Object.keys(mutated.purchases)) {
@@ -819,7 +955,14 @@ describe("breakability — every check above can fail", () => {
     const mutatedResult = buildSelfEmploymentQuarterlyUpdates(book, [], TAX_PINNED, { scenario: mutated });
     const diffs = quarterlyDiffs(baseline, mutatedResult);
     const quarter = diffs[0].split(".")[0];
-    expect(diffs.sort()).toEqual([`${quarter}.periodExpenses.adminCosts`, `${quarter}.periodExpenses.otherExpenses`].sort());
+    expect(diffs.sort()).toEqual(
+      [
+        `${quarter}.periodExpenses.adminCosts`,
+        `${quarter}.periodExpenses.otherExpenses`,
+        `${quarter}.periodDisallowableExpenses.adminCostsDisallowable`,
+        `${quarter}.periodDisallowableExpenses.otherExpensesDisallowable`,
+      ].sort(),
+    );
   });
 
   it("moving a sales line from account 4000 to 4003 (both turnover) flips nothing; moving it on to 4004 flips exactly turnover and outstandingBusinessIncome", () => {
@@ -850,7 +993,7 @@ describe("breakability — every check above can fail", () => {
     expect(toGAnnual.adjustments.outstandingBusinessIncome).not.toBeCloseTo(baseAnnual.adjustments.outstandingBusinessIncome, 2);
   });
 
-  it("moving a line's postingDate from 30 June to 1 July flips exactly two quarters of one field and leaves the annual sum unchanged", () => {
+  it("moving a line's postingDate from 30 June to 1 July flips exactly two quarters of one expense and its part that is not allowable, and leaves the annual sum unchanged", () => {
     // The engine buckets a scenario transaction by the month key it sits
     // under (scenario.purchases.jun, .jul, ...), not by re-reading its own
     // date field, so moving a posting from June to July means moving the
@@ -870,14 +1013,16 @@ describe("breakability — every check above can fail", () => {
     const mutatedResult = buildSelfEmploymentQuarterlyUpdates(book, [], TAX_PINNED, { scenario: mutated });
     const diffs = quarterlyDiffs(baseline, mutatedResult);
     const fields = new Set(diffs.map((d) => d.split(".").slice(1).join(".")));
-    expect(fields.size).toBe(1);
+    const [expense] = [...fields].filter((field) => field.startsWith("periodExpenses.")).map((field) => field.split(".")[1]);
+    expect([...fields].sort()).toEqual([`periodDisallowableExpenses.${expense}Disallowable`, `periodExpenses.${expense}`]);
     const quarters = new Set(diffs.map((d) => d.split(".")[0]));
     expect(quarters.size).toBe(2);
-    const [field] = fields;
-    const [section, key] = field.split(".");
-    const baseSum = round2(baseline.periods.reduce((s, p) => s + p[section][key], 0));
-    const mutatedSum = round2(mutatedResult.periods.reduce((s, p) => s + p[section][key], 0));
-    expect(mutatedSum).toBeCloseTo(baseSum, 2);
+    for (const field of fields) {
+      const [section, key] = field.split(".");
+      const baseSum = round2(baseline.periods.reduce((s, p) => s + p[section][key], 0));
+      const mutatedSum = round2(mutatedResult.periods.reduce((s, p) => s + p[section][key], 0));
+      expect(mutatedSum).toBeCloseTo(baseSum, 2);
+    }
   });
 
   it("changing a line's postingDate from 6 April to 2 April flips nothing under either period type", () => {

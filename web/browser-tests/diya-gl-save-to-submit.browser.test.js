@@ -133,7 +133,7 @@ test.describe("saving a book from diya-gl.co.uk", () => {
         const artifact = await window.DiyaGlPage.buildArtifact("json");
         const book = JSON.parse(new TextDecoder().decode(artifact.bytes));
         const data = await handoff.deflateToBase64Url({ product: "se", book, bookId: window.DiyaGlPage.bookId });
-        return { length: data.length, bookId: window.DiyaGlPage.bookId, formLink: handoff.MAX_ENCODED_LENGTH };
+        return { length: data.length, bookId: window.DiyaGlPage.bookId, formLink: window.DiyaGlSubmitFilings.taken().handoffMaxCharacters };
       });
       expect(sent.length).toBeGreaterThan(800_000);
       expect(sent.length).toBeLessThanOrEqual(1_000_000);

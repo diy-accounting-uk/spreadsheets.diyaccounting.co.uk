@@ -6,6 +6,9 @@
 // net of VAT, so a scenario's gross amount is converted with this rate.
 export const VAT_RATE = 0.2;
 
+// Matches [vat].reduced_rate: the rate of a line coded R that states no rate.
+export const REDUCED_VAT_RATE = 0.05;
+
 // A scenario says whether the business is registered in its own metadata.
 // Anything that does not say is registered, which is what every fixture
 // written before the flag existed means.
@@ -46,10 +49,11 @@ export function vatFlatRateMarkers(scenario) {
   return [...rates.entries()].filter(([index, percent]) => percent !== (index === 0 ? 0 : rates[index - 1]));
 }
 
-// A journal transaction's rate on the sheet: nil for a line that carries no
-// VAT (zero rated, exempt, or a loan's arrangement fee), whose VAT cell the
-// writer sets to nil; the rate its stated VAT makes of its amount, for a line
-// whose VAT cell the writer sets to that VAT; under the Flat Rate Scheme, the
+// A journal transaction's rate on the sheet: nil for a line whose amount
+// carries no VAT (zero rated, exempt, outside the scope, no supply, a reverse
+// charge, or a loan's arrangement fee), whose VAT cell the writer sets to nil;
+// the rate its stated VAT makes of its amount, for a line whose VAT cell the
+// writer sets to that VAT; under the Flat Rate Scheme, the
 // rate that takes the flat percentage of a sale's gross (the sheet's
 // G * marker / 100) and nil on a purchase (the Purchases rate cell reads nil
 // once the marker is set); the book's rate otherwise.

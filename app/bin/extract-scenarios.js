@@ -63,6 +63,7 @@ import {
   bstExpectedFigures,
   computeNetSales,
   computeSpreadsheetNetSales,
+  netOfLineVat,
   writtenOffBadDebtsNet,
   splitStraddlingLines,
   deriveStraddlingEntries,
@@ -667,10 +668,10 @@ const advGrouped = buildGrouped(advLines, SE_PURCHASE_CODE_MAP, {
 });
 advGrouped.payroll = buildPayroll(advLines, { carriesSourceFields: true, employees: book.employees });
 const advPurchLines = advLines.filter((l) => l.sourceJournalID === "purchases");
-const advByCode = {};
+const advNetByCode = {};
 advPurchLines.forEach((l) => {
   const c = SE_PURCHASE_CODE_MAP[l.accountMainID];
-  if (c) advByCode[c] = (advByCode[c] || 0) + l.amount;
+  if (c) advNetByCode[c] = (advNetByCode[c] || 0) + netOfLineVat(l, 0.2);
 });
 // A mileage-log line buys nothing: the Purchases sheet prices the year's
 // business miles itself and files the claim under Motor Expenses with no VAT
@@ -681,7 +682,7 @@ const advBusinessMiles = totalBusinessMiles(advPurchLines);
 const advCashMotor = advPurchLines
   .filter((l) => !(l.measurableUnitOfMeasure === "miles" && typeof l.measurableQuantity === "number"))
   .filter((l) => SE_PURCHASE_CODE_MAP[l.accountMainID] === "v")
-  .reduce((sum, l) => sum + l.amount, 0);
+  .reduce((sum, l) => sum + netOfLineVat(l, 0.2), 0);
 const advToml = formatScenarioToml(
   {
     name: "Precision Code - advanced self employed",
@@ -706,9 +707,9 @@ const advToml = formatScenarioToml(
   {
     total_sales: advTotalSales,
     total_mileage: advBusinessMiles,
-    total_motor_net: Math.round((advCashMotor / 1.2 + calculateMileageAllowance(advBusinessMiles, FIXTURE_CAR_MILEAGE_RATES)) * 100) / 100,
-    total_legal_net: Math.round((advByCode.l || 0) / 1.2),
-    total_bad_debts_net: writtenOffBadDebtsNet(advSalesLines, 1.2),
+    total_motor_net: Math.round((advCashMotor + calculateMileageAllowance(advBusinessMiles, FIXTURE_CAR_MILEAGE_RATES)) * 100) / 100,
+    total_legal_net: Math.round(advNetByCode.l || 0),
+    total_bad_debts_net: writtenOffBadDebtsNet(advSalesLines, 0.2),
     disallowable: SE_ADVANCED_DISALLOWABLE,
     annual_allowances: SE_ADVANCED_ANNUAL.allowances,
     annual_adjustments: SE_ADVANCED_ANNUAL.adjustments,
@@ -778,10 +779,10 @@ const fullTotalSales = computeSpreadsheetNetSales(fullTurnoverLines);
 const fullGrouped = buildGrouped(fullLines, LTD_PURCHASE_CODE_MAP, { carriesSourceFields: true, marksLineVat: true });
 fullGrouped.payroll = buildPayroll(fullLines, { carriesSourceFields: true, employees: book.employees });
 const fullPurchLines = fullLines.filter((l) => l.sourceJournalID === "purchases");
-const fullByCode = {};
+const fullNetByCode = {};
 fullPurchLines.forEach((l) => {
   const c = LTD_PURCHASE_CODE_MAP[l.accountMainID];
-  if (c) fullByCode[c] = (fullByCode[c] || 0) + l.amount;
+  if (c) fullNetByCode[c] = (fullNetByCode[c] || 0) + netOfLineVat(l, 0.2);
 });
 // The share register and the board minute, both from the master book. The
 // register is the directors who hold shares; the minute is the dividend they
@@ -859,9 +860,9 @@ const fullToml = formatScenarioToml(
   fullGrouped,
   {
     total_sales: fullTotalSales,
-    total_premises_net: Math.round((fullByCode.r || 0) / 1.2),
-    total_legal_net: Math.round((fullByCode.l || 0) / 1.2),
-    total_bad_debts_net: writtenOffBadDebtsNet(fullSalesLines, 1.2),
+    total_premises_net: Math.round(fullNetByCode.r || 0),
+    total_legal_net: Math.round(fullNetByCode.l || 0),
+    total_bad_debts_net: writtenOffBadDebtsNet(fullSalesLines, 0.2),
     opening_balance: fullOpeningBalance,
     opening_stock: 10000,
     closing_stock: 6000,
@@ -1325,6 +1326,7 @@ function writeBrickworkSe(vatRegistered) {
     carriesSourceFields: true,
     carriesMileage: "claims",
     marksLineVat: true,
+    vatRegistered,
   });
   grouped.payroll = buildPayroll(lines, { carriesSourceFields: true, employees: brickBook.employees });
   const entity = brickworkEntity("SelfEmployed", { vatRegistered, soleTrader: true });
@@ -1430,7 +1432,7 @@ function writeBrickworkLtd(vatRegistered) {
   const byCode = totalsByCode(lines, LTD_PURCHASE_CODE_MAP);
   const vatRate = vatRegistered ? TWIN_VAT_RATE : 0;
   const vatDivisor = 1 + vatRate;
-  const grouped = buildGrouped(lines, LTD_PURCHASE_CODE_MAP, { carriesSourceFields: true, marksLineVat: true });
+  const grouped = buildGrouped(lines, LTD_PURCHASE_CODE_MAP, { carriesSourceFields: true, marksLineVat: true, vatRegistered });
   grouped.payroll = buildPayroll(lines, { carriesSourceFields: true, employees: brickBook.employees });
   const openingBalance = buildOpeningBalance(lines);
   const entity = brickworkEntity("Company", { vatRegistered, soleTrader: false });

@@ -20,6 +20,11 @@ import { extractTaxYearStart, parseDate } from "../scenario-loader.js";
 import { shiftMonths, periodShiftMonths } from "../period-shift.js";
 import { splitVat } from "../tax/vat.js";
 import { transactionVatRate } from "../product-sheets/vat-rate.js";
+import { calculateMileageAllowance } from "../tax/mileage.js";
+import { LTD_SALES_CODE_MAP, SE_PURCHASE_CODE_MAP, signedAmount } from "../scenario-extractor.js";
+import { propertyAccount } from "../property-accounts.js";
+import { entryOf } from "../entry-attribution.js";
+import { bookYearOnTaxYear, leftOutLine, linesOfTheYear, unclearSidesByQuarter } from "./itsa-records.js";
 
 export function loadMapping() {
   return mapping;
@@ -92,6 +97,22 @@ export function quartersWithResidue(values, annual) {
   return [q1, q2, q3, q4];
 }
 
+/**
+ * The quarters of one figure: in pennies, for an update that covers a quarter,
+ * and exact, for a running total to add up and round once. The fourth takes
+ * what the other three leave of the year, in both.
+ * @param {number[]} values
+ * @param {number|null} annual - the year's figure, or null for quarters that come to no whole year
+ * @returns {{pennies: number[], exact: number[]}}
+ */
+export function settledQuarters(values, annual) {
+  if (annual === null) return { pennies: values.map(round2), exact: values };
+  const [q1, q2, q3] = values;
+  return { pennies: quartersWithResidue(values, annual), exact: [q1, q2, q3, annual - q1 - q2 - q3] };
+}
+
+const total = (values) => values.reduce((sum, value) => sum + value, 0);
+
 function vatRateFor(scenario) {
   return scenario?.metadata?.vat_registered === false ? 0 : 0.2;
 }
@@ -111,18 +132,18 @@ export function standardQuarterBoundaries(startYear) {
   ];
 }
 
-// The calendar election's exact dates are understood but not confirmed
-// against a live filing (no spec in this repository states them). Isolated
-// here so a confirmed change is a one-line edit. They only affect the dates
-// reported back to the caller -- the calendar quarters are computed as three
-// whole P&L month columns regardless of the exact day either boundary falls
-// on, so a correction here changes no figure.
+// The first tax year whose calendar quarters open on 1 April. HMRC's service
+// guide has the first one of 2025-26 open on 6 April, for the businesses that
+// took part from April 2025; the days before it still count in it.
+const FIRST_YEAR_FROM_1_APRIL = 2026;
+
+// HMRC's calendar quarterly periods: whole months, to 31 March.
 export function calendarQuarterBoundaries(startYear) {
   return [
-    { start: isoDate(startYear, 4, 6), end: isoDate(startYear, 6, 30) },
+    { start: isoDate(startYear, 4, startYear >= FIRST_YEAR_FROM_1_APRIL ? 1 : 6), end: isoDate(startYear, 6, 30) },
     { start: isoDate(startYear, 7, 1), end: isoDate(startYear, 9, 30) },
     { start: isoDate(startYear, 10, 1), end: isoDate(startYear, 12, 31) },
-    { start: isoDate(startYear + 1, 1, 1), end: isoDate(startYear + 1, 4, 5) },
+    { start: isoDate(startYear + 1, 1, 1), end: isoDate(startYear + 1, 3, 31) },
   ];
 }
 
@@ -131,7 +152,8 @@ export function calendarQuarterBoundaries(startYear) {
 // to 5 April). The first quarter's lower edge and the last quarter's upper
 // edge are widened to unbounded so those postings always land inside the
 // year rather than being dropped as before-the-period or after-it; the two
-// boundaries in between stay exactly as given.
+// boundaries in between stay exactly as given. A line of another year is
+// taken out before this (itsa-records.js).
 export function widenOuterEdges(boundaries) {
   return boundaries.map((boundary, index) => ({
     start: index === 0 ? null : boundary.start,
@@ -149,6 +171,121 @@ export function quarterIndexFor(dateIso, boundaries) {
   const index = boundaries.findIndex((boundary) => withinBoundary(dateIso, boundary));
   if (index === -1) throw new Error(`no quarter boundary covers ${dateIso}`);
   return index;
+}
+
+/**
+ * Whether the book asks for one total of expenses in the quarterly update
+ * (tax.selfEmployment.consolidatedExpenses).
+ * @param {Object} book - parsed book.toml
+ * @returns {boolean}
+ */
+export function asksForOneTotalOfExpenses(book) {
+  return book?.tax?.selfEmployment?.consolidatedExpenses === true;
+}
+
+const wholePounds = (value) => `£${Math.round(value).toLocaleString("en-GB")}`;
+
+/**
+ * Refuses one total of expenses for a year whose turnover reaches the VAT
+ * registration threshold, because HMRC then takes each expense by itself.
+ * @param {number} turnover - the year's turnover in the book
+ * @param {Object} taxData - the tax year file the package is generated against
+ */
+export function refuseOneTotalFromThreshold(turnover, taxData) {
+  const threshold = taxData.vat.registration_threshold;
+  if (round2(turnover) < threshold) return;
+  throw new Error(
+    `Your records have turnover of ${wholePounds(turnover)}, and HMRC takes one total of expenses only when turnover is under ${wholePounds(threshold)}. ` +
+      "Set tax.selfEmployment.consolidatedExpenses to false in your DIYA-GL book, and the update gives each expense by itself.",
+  );
+}
+
+export const CONSOLIDATED_EXPENSES_FIELD = "periodExpenses.consolidatedExpenses";
+
+export const ONE_TOTAL_NOT_ASKED_FOR = {
+  field: CONSOLIDATED_EXPENSES_FIELD,
+  reason:
+    "the book does not ask for one total of expenses (tax.selfEmployment.consolidatedExpenses), so each expense is given by itself. " +
+    "HMRC takes one total when the year's turnover is under the VAT registration threshold.",
+};
+
+const dayInWords = (iso) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
+/**
+ * Why the update that ends with a quarter cannot be answered from the book,
+ * or null when the book covers it. A running total opens on the first day of
+ * the tax year, whichever quarter it ends with.
+ * @param {Object} year - from bookYearOnTaxYear
+ * @param {{start: string, end: string}} boundary
+ * @param {string} opens - the first day that the update covers
+ * @returns {string|null}
+ */
+export function uncoveredReason(year, boundary, opens) {
+  if (year.isTaxYear || (year.bookStart <= opens && year.bookEnd >= boundary.end)) return null;
+  return (
+    `The update covers ${dayInWords(opens)} to ${dayInWords(boundary.end)}, and the book covers ` +
+    `${dayInWords(year.bookStart)} to ${dayInWords(year.bookEnd)}. The rest of the update's records are in another book, so it is not answered from a part of them.`
+  );
+}
+
+/**
+ * The words for days that open the first update and are before the book. A
+ * year that starts after 6 April is a new business, or has records kept
+ * elsewhere before it. A calendar year from 2026-27 opens on 1 April, so a
+ * book that opens on 6 April cannot hold its first days, and the calendar
+ * year before it ended on 31 March.
+ * @param {Object} year - from bookYearOnTaxYear
+ * @param {string} opens - the first day of the year's first update
+ */
+export function startsLateWarning(year, opens) {
+  const opensOn = year.bookStart.slice(5);
+  if (year.isTaxYear && opensOn > opens.slice(5) && opensOn <= "04-06") {
+    const lastMissed = isoDate(Number(opens.slice(0, 4)), 4, Number(opensOn.slice(3)) - 1);
+    return [
+      {
+        field: "periodDates",
+        reason:
+          `the first update covers ${dayInWords(opens)} on, and the book starts on ${dayInWords(opens.slice(0, 5) + opensOn)}. ` +
+          `No update of this book takes your records of ${lastMissed === opens ? "" : `${dayInWords(opens)} to `}${dayInWords(lastMissed)}, and the calendar updates of the year before end on 31 March.`,
+      },
+    ];
+  }
+  if (!year.isTaxYear || (opensOn <= "04-06" && opensOn >= "04-01")) return [];
+  if (year.bookStart < year.from) return [];
+  return [
+    {
+      field: "periodDates",
+      reason: `the book starts on ${dayInWords(year.bookStart)}. Records from before that day, when there are any, are in no figure.`,
+    },
+  ];
+}
+
+/** Why a line on an account that no figure reads is left out. */
+export const NO_ACCOUNT = "no figure of the update reads its account.";
+
+/**
+ * The lines whose day is outside the year, for an answer to name. A line that
+ * marks an account's opening balance is no income and no expense.
+ * @param {Array} outside - from linesOfTheYear
+ * @param {Object} year - from bookYearOnTaxYear
+ */
+export function outsideTheYear(outside, year) {
+  return outside
+    .filter((line) => ["sales", "purchases", "bank", "payroll"].includes(line.sourceJournalID) && line["diya-gl:bankCode"] !== "BC")
+    .map((line) => {
+      const day = isoDate(...datePartsOf(line.postingDate));
+      const isInTheBook = day >= year.bookStart && day <= year.bookEnd;
+      const reason = isInTheBook
+        ? `its date is outside ${dayInWords(year.from)} to ${dayInWords(year.to)}, the days that the update's year covers.`
+        : "its date is outside the book's year, so it is in no figure of this year.";
+      return leftOutLine(line, signedAmount(line), reason);
+    });
+}
+
+function datePartsOf(dateValue) {
+  const date = parseDate(dateValue);
+  return [date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate()];
 }
 
 function flatten(journal) {
@@ -194,6 +331,11 @@ export const QUARTERLY_PROFIT_AND_LOSS_ROWS = {
   depreciationDisallowable: [34],
 };
 
+// The memo of business entertainment inside row 27. None of it is allowable,
+// so it goes into box 39 whole, beside advertising's share of the rest of the
+// row. VitalTax takes the share of the whole row and the memo as well.
+const ENTERTAINMENT_ROW = 49;
+
 // The month columns of each quarter of the Profit & Loss Account.
 export const QUARTER_MONTH_COLUMNS = [0, 1, 2, 3].map((quarter) => MONTH_COLS.slice(quarter * 3, quarter * 3 + 3));
 
@@ -206,7 +348,7 @@ export const QUARTER_MONTH_COLUMNS = [0, 1, 2, 3].map((quarter) => MONTH_COLS.sl
 // the engine already folded each into the month it belongs to.
 function quarterlyFromMonthlyGrid(pl) {
   return Object.fromEntries(
-    Object.entries(QUARTERLY_PROFIT_AND_LOSS_ROWS).map(([field, rows]) => [
+    Object.entries({ ...QUARTERLY_PROFIT_AND_LOSS_ROWS, entertainment: [ENTERTAINMENT_ROW] }).map(([field, rows]) => [
       field,
       [0, 1, 2, 3].map((quarter) => quarterSumOverRows(pl, rows, quarter)),
     ]),
@@ -221,21 +363,18 @@ const SALES_QUARTERLY_ROW = { a: 5, b: 6, c: 7, d: 8 };
 // box 24's own combined figure -- so both land on it here too.
 const PURCHASES_QUARTERLY_ROW = { s: 14, c: 15, o: 16, w: 21, p: 22, m: 23, g: 24, v: 25, h: 26, a: 27, e: 27, l: 28, y: 32 };
 
-const MONTH_KEYS = ["apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec", "jan", "feb", "mar"];
-const MONTH_SHEET_NAMES = {
-  apr: "Apr",
-  may: "May",
-  jun: "Jun",
-  jul: "Jul",
-  aug: "Aug",
-  sep: "Sep",
-  oct: "Oct",
-  nov: "Nov",
-  dec: "Dec",
-  jan: "Jan",
-  feb: "Feb",
-  mar: "Mar",
-};
+// The quarter that a day falls in, once it is moved into the tax year asked
+// for; null for a day of a book whose year crosses two tax years, when the
+// day is in the other one.
+export function quarterFinder(year, monthOffset, nominalBoundaries) {
+  const boundaries = widenOuterEdges(nominalBoundaries);
+  return (dateValue) => {
+    const shifted = shiftMonths(parseDate(dateValue), monthOffset);
+    const iso = isoDate(shifted.getUTCFullYear(), shifted.getUTCMonth() + 1, shifted.getUTCDate());
+    if (year && !year.isTaxYear && (iso < nominalBoundaries[0].start || iso > nominalBoundaries[3].end)) return null;
+    return quarterIndexFor(iso, boundaries);
+  };
+}
 
 // HMRC's standard periods cut three month tabs mid-month, so no cell in the
 // package holds either half of a cut month and the quarterly figures come
@@ -245,40 +384,46 @@ const MONTH_SHEET_NAMES = {
 // the lines cannot carry are added separately: the depreciation pair, which
 // the schedule spreads evenly across the year regardless of period type, and
 // the stock movement, which sits wholly in the quarter holding the
-// accounting period end. The mileage claim is banded monthly rather than
-// per line, so its month's whole claim is bucketed by the calendar quarter
-// its month falls in either way, the same routing the calendar election uses.
-function quarterlyFromLines(scenario, rawResults, rate, monthOffset, boundaries) {
+// accounting period end.
+function quarterlyFromLines(scenario, rawResults, rate, quarterOf, { year, mileageRates }) {
   const rows = {};
-  for (const row of [5, 6, 7, 8, 14, 15, 16, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 38]) rows[row] = [0, 0, 0, 0];
+  for (const row of [5, 6, 7, 8, 14, 15, 16, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 38, ENTERTAINMENT_ROW]) {
+    rows[row] = [0, 0, 0, 0];
+  }
 
-  const shiftedIso = (dateValue) => {
-    const shifted = shiftMonths(parseDate(dateValue), monthOffset);
-    return isoDate(shifted.getUTCFullYear(), shifted.getUTCMonth() + 1, shifted.getUTCDate());
-  };
+  let materialsBought = 0;
 
   for (const tx of flatten(scenario.sales)) {
     if (tx.mileage) continue;
+    const quarter = quarterOf(tx.date);
+    if (quarter === null) continue;
     const net = splitVat(tx.amount, transactionVatRate(tx, rate)).net;
-    const quarter = quarterIndexFor(shiftedIso(tx.date), boundaries);
     if (tx.code in SALES_QUARTERLY_ROW) rows[SALES_QUARTERLY_ROW[tx.code]][quarter] += net;
     else if (tx.code === "o") rows[29][quarter] -= net;
   }
+  const milesByQuarter = [0, 0, 0, 0];
   for (const tx of flatten(scenario.purchases)) {
-    if (tx.mileage) continue;
+    const quarter = quarterOf(tx.date);
+    if (tx.mileage) {
+      if (quarter !== null) milesByQuarter[quarter] += tx.mileage;
+      continue;
+    }
     const row = PURCHASES_QUARTERLY_ROW[tx.code];
     if (!row) continue;
     const net = splitVat(tx.amount, transactionVatRate(tx, rate)).net;
-    const quarter = quarterIndexFor(shiftedIso(tx.date), boundaries);
+    if (tx.code === "s") materialsBought += net;
+    if (quarter === null) continue;
     rows[row][quarter] += net;
+    if (tx.code === "e") rows[ENTERTAINMENT_ROW][quarter] += net;
   }
   for (const entry of flatten(scenario.payroll)) {
-    const quarter = quarterIndexFor(shiftedIso(entry.date), boundaries);
-    rows[21][quarter] += (entry.grossPay || 0) + (entry.employerNI || 0);
+    const quarter = quarterOf(entry.date);
+    if (quarter !== null) rows[21][quarter] += (entry.grossPay || 0) + (entry.employerNI || 0);
   }
   for (const tx of flatten(scenario.bank)) {
     if (tx.code === "BC") continue;
-    const quarter = quarterIndexFor(shiftedIso(tx.date), boundaries);
+    const quarter = quarterOf(tx.date);
+    if (quarter === null) continue;
     const isCash = tx.account === "1220";
     if (!isCash && tx.direction === "out" && tx.code === "J") rows[30][quarter] += tx.amount;
     if (!isCash && tx.direction === "out" && tx.code === "B") rows[31][quarter] += tx.amount;
@@ -286,20 +431,18 @@ function quarterlyFromLines(scenario, rawResults, rate, monthOffset, boundaries)
     if (!isCash && tx.direction === "in" && tx.code === "K") rows[38][quarter] += tx.amount;
   }
 
-  const mileageByQuarter = [0, 0, 0, 0];
-  MONTH_KEYS.forEach((key, index) => {
-    const claim = rawResults[`Purchases.xlsx!${MONTH_SHEET_NAMES[key]}`]?.G2 || 0;
-    mileageByQuarter[Math.floor(index / 3)] += claim;
-  });
+  // The month tabs claim a month's miles at once, and a standard quarter cuts
+  // three of the months, so the miles are banded off the lines' own days.
+  const mileageByQuarter = mileageClaims(milesByQuarter, mileageRates);
 
   // The stock movement sits only in the closing month's own cell, which
   // carries no code of its own to bucket by line. Isolating it as the gap
-  // between the engine's own annual row 14 and this quarter table's own
-  // code-s total keeps it out of the per-line loop above and lets it land
-  // wholly on the quarter that holds the accounting period end.
-  const annualCodeSNet = rows[14].reduce((total, value) => total + value, 0);
-  const stockMovement = rawResults["Profit & Loss Account"].B14 - annualCodeSNet;
-  rows[14][3] += stockMovement;
+  // between the engine's own annual row 14 and the year's own code-s total
+  // keeps it out of the per-line loop above and lets it land wholly on the
+  // quarter that holds the accounting period end.
+  const stockMovement = rawResults["Profit & Loss Account"].B14 - materialsBought;
+  const closing = year && !year.isTaxYear ? quarterOf(year.bookEnd) : 3;
+  if (closing !== null) rows[14][closing] += stockMovement;
 
   const depreciationQuarter = rawResults["SE Full"].D114 / 4;
   const depreciationDisallowableQuarter = rawResults["SE Full"].O114 / 4;
@@ -315,6 +458,7 @@ function quarterlyFromLines(scenario, rawResults, rate, monthOffset, boundaries)
     maintenanceCosts: rows[23],
     adminCosts: rows[24],
     advertisingCosts: rows[27],
+    entertainment: rows[ENTERTAINMENT_ROW],
     interestOnBankOtherLoans: rows[30],
     financeCharges: rows[31],
     irrecoverableDebts: rows[29],
@@ -328,6 +472,101 @@ function quarterlyFromLines(scenario, rawResults, rate, monthOffset, boundaries)
       depreciationDisallowableQuarter,
     ],
   };
+}
+
+/**
+ * The mileage claim of each quarter, banded off the running total of miles as
+ * the sheet bands it: each quarter claims the total to date less what the
+ * quarters before it claimed.
+ */
+export function mileageClaims(milesByQuarter, rates) {
+  let miles = 0;
+  let claimed = 0;
+  return milesByQuarter.map((quarterMiles) => {
+    miles += quarterMiles;
+    const claim = calculateMileageAllowance(miles, rates);
+    const own = claim - claimed;
+    claimed = claim;
+    return own;
+  });
+}
+
+const LOAN_INTEREST_ACCOUNT = "5803";
+// What the workbook leaves out of an expense or puts in another one, as the
+// amount that each entry adds to a quarter's figure: money paid back, a charge
+// on the cash account, and loan interest posted to its own account.
+function correctionsOf(scenario, rate, quarterOf, shares) {
+  const corrections = [];
+  const correct = (tx, key, amount, reason) => {
+    const quarter = quarterOf(tx.date);
+    if (quarter !== null) corrections.push({ entry: entryOf(tx) ?? null, key, quarter, amount, reason });
+  };
+  for (const tx of flatten(scenario.bank)) {
+    const isCash = tx.account === "1220";
+    if (tx.code !== "B" && tx.code !== "J") continue;
+    const key = tx.code === "J" && !isCash ? "interestOnBankOtherLoans" : "financeCharges";
+    if (tx.direction === "in") {
+      correct(tx, key, -tx.amount, "interest or a charge paid back, which the workbook takes off no expense");
+    } else if (tx.code === "B" && isCash) correct(tx, key, tx.amount, "a charge on the cash account, which the workbook does not count");
+  }
+  for (const tx of flatten(scenario.purchases)) {
+    if (tx.account !== LOAN_INTEREST_ACCOUNT) continue;
+    const net = splitVat(tx.amount, transactionVatRate(tx, rate)).net;
+    const reason = "loan interest, which the workbook counts with professional fees";
+    correct(tx, "professionalFees", -net, reason);
+    correct(tx, "interestOnBankOtherLoans", net, reason);
+  }
+  if (shares.advertisingCosts > 0) {
+    for (const tx of flatten(scenario.purchases)) {
+      if (tx.code !== "e") continue;
+      correct(
+        tx,
+        "advertisingCosts",
+        0,
+        "business entertainment, which the workbook counts whole and then takes advertising's share of as well",
+      );
+    }
+  }
+  return corrections;
+}
+
+const GRANTS_ACCOUNT = "4004";
+const GRANTS_GO_ONCE_A_YEAR =
+  "it is other business income, which goes to HMRC once a year in the annual submission (adjustments.outstandingBusinessIncome).";
+
+// Boxes 32 to 45 less box 44: the part of each expense that is not allowable,
+// with the SE Full cell that carries the year's figure. The share is the
+// book's own (tax.selfEmployment), which the package keeps in VitalTax column I.
+const DISALLOWABLE_BOXES = {
+  costOfGoods: { box: "32", cell: "O66" },
+  paymentsToSubcontractors: { box: "33", cell: "O70" },
+  wagesAndStaffCosts: { box: "34", cell: "O74" },
+  carVanTravelExpenses: { box: "35", cell: "O78" },
+  premisesRunningCosts: { box: "36", cell: "O82" },
+  maintenanceCosts: { box: "37", cell: "O86" },
+  adminCosts: { box: "38", cell: "O90" },
+  advertisingCosts: { box: "39", cell: "O94" },
+  interestOnBankOtherLoans: { box: "40", cell: "O98" },
+  financeCharges: { box: "41", cell: "O102" },
+  irrecoverableDebts: { box: "42", cell: "O106" },
+  professionalFees: { box: "43", cell: "O110" },
+  otherExpenses: { box: "45", cell: "O118" },
+};
+
+// The four quarters of each expense's part that is not allowable: the
+// quarter's expense times the book's share, as VitalTax multiplies it. An
+// expense with no share in the book has no entry.
+function disallowableQuarters(quarterly, annualOf, shares, asTheWorkbook) {
+  const parts = {};
+  for (const [key, { cell }] of Object.entries(DISALLOWABLE_BOXES)) {
+    const wholly = key === "advertisingCosts" && quarterly.entertainment.some((value) => value !== 0) ? quarterly.entertainment : null;
+    if (shares[key] === undefined && !wholly) continue;
+    const share = shares[key] ?? 0;
+    const takenTwice = [0, 1, 2, 3].map((quarter) => (wholly && !asTheWorkbook ? wholly[quarter] * share : 0));
+    const values = quarterly[key].map((value, quarter) => value * share + (wholly?.[quarter] ?? 0) - takenTwice[quarter]);
+    parts[key] = annualOf(cell, key, values, -total(takenTwice));
+  }
+  return parts;
 }
 
 /**
@@ -349,11 +588,70 @@ function quarterlyFromLines(scenario, rawResults, rate, monthOffset, boundaries)
  *   quarterlyPeriodType.
  */
 export function buildSelfEmploymentQuarterlyUpdates(book, lines, taxData, options = {}) {
+  // A scenario handed in is its own record, with no lines behind it to settle.
+  if (options.scenario) return selfEmploymentQuarters(book, lines, taxData, options, null);
+  const startYear = new Date(taxData.tax_year.start).getUTCFullYear();
+  const year = bookYearOnTaxYear(book, startYear, options.quarterlyPeriodType || "calendar");
+  const { counted, outside } = linesOfTheYear(lines, year);
+  const answer = selfEmploymentQuarters(book, counted, taxData, options, year);
+  const { quarterOf, corrections } = answer;
+  const expenseFieldOf = (key) => primaryField(sa103fBoxes(), EXPENSE_BOXES[key] ?? INCOME_BOXES[key]);
+
+  const causes = corrections.map(({ entry, key, quarter, reason }) => ({ entry, field: expenseFieldOf(key), quarter, reason }));
+  const workbook = causes.length > 0 ? selfEmploymentQuarters(book, counted, taxData, { ...options, asTheWorkbook: true }, year) : null;
+
+  const leftOut = outsideTheYear(outside, year);
+  for (const line of counted) {
+    const account = String(line.accountMainID);
+    const map = { sales: LTD_SALES_CODE_MAP, purchases: SE_PURCHASE_CODE_MAP }[line.sourceJournalID];
+    if (!map || propertyAccount(account)) continue;
+    const reason =
+      account === GRANTS_ACCOUNT && line.sourceJournalID === "sales" ? GRANTS_GO_ONCE_A_YEAR : map[account] ? null : NO_ACCOUNT;
+    const quarter = reason && quarterOf(line.postingDate);
+    if (reason && quarter !== null) leftOut.push({ ...leftOutLine(line, signedAmount(line), reason), quarter });
+  }
+
+  const { quarterOf: _finder, corrections: _corrections, ...figures } = answer;
+  return {
+    ...figures,
+    warnings: [...startsLateWarning(year, answer.periods[0].periodDates.periodStartDate), ...answer.warnings],
+    leftOut,
+    sideUnclear: unclearSidesByQuarter(counted, quarterOf),
+    workbook,
+    causes,
+  };
+}
+
+const INCOME_BOXES = { turnover: "15", other: "16" };
+const EXPENSE_BOXES = {
+  costOfGoods: "17",
+  paymentsToSubcontractors: "18",
+  wagesAndStaffCosts: "19",
+  carVanTravelExpenses: "20",
+  premisesRunningCosts: "21",
+  maintenanceCosts: "22",
+  adminCosts: "23",
+  advertisingCosts: "24",
+  interestOnBankOtherLoans: "25",
+  financeCharges: "26",
+  irrecoverableDebts: "27",
+  professionalFees: "28",
+  depreciation: "29",
+  otherExpenses: "30",
+};
+
+// The four quarters from one set of lines: with the corrections, or as the
+// workbook counts the same lines.
+function selfEmploymentQuarters(book, lines, taxData, options, year) {
   const scenario = options.scenario || diyaGlToScenario(book, lines, "se");
   const rate = vatRateFor(scenario);
   const startYear = taxData?.tax_year?.start ? new Date(taxData.tax_year.start).getUTCFullYear() : extractTaxYearStart(scenario);
   if (!startYear) throw new Error("buildSelfEmploymentQuarterlyUpdates: no tax year could be read from taxData or scenario");
-  const monthOffset = periodShiftMonths(scenario, startYear, SE_YEAR_END_MONTH);
+  // The month tabs hold the lines on the right quarter's columns only for a
+  // year that opens in April.
+  const tabsMoved = periodShiftMonths(scenario, startYear, SE_YEAR_END_MONTH);
+  const monthOffset = year ? year.yearsMoved * 12 : tabsMoved;
+  const tabsFit = !year || (year.isTaxYear && tabsMoved === monthOffset);
 
   const rawResults = calculateSeCells(book, lines, taxData, scenario);
   const pl = rawResults["Profit & Loss Account"];
@@ -365,10 +663,11 @@ export function buildSelfEmploymentQuarterlyUpdates(book, lines, taxData, option
   const nominalBoundaries =
     explicitPeriods || (quarterlyPeriodType === "standard" ? standardQuarterBoundaries(startYear) : calendarQuarterBoundaries(startYear));
 
-  const usesMonthlyGrid = !explicitPeriods && quarterlyPeriodType === "calendar";
+  const quarterOf = quarterFinder(year, monthOffset, nominalBoundaries);
+  const usesMonthlyGrid = !explicitPeriods && quarterlyPeriodType === "calendar" && tabsFit;
   const quarterly = usesMonthlyGrid
     ? quarterlyFromMonthlyGrid(pl)
-    : quarterlyFromLines(scenario, rawResults, rate, monthOffset, widenOuterEdges(nominalBoundaries));
+    : quarterlyFromLines(scenario, rawResults, rate, quarterOf, { year, mileageRates: taxData.mileage });
 
   const annualAnchor = {
     turnover: seFull.D55,
@@ -390,53 +689,100 @@ export function buildSelfEmploymentQuarterlyUpdates(book, lines, taxData, option
     depreciationDisallowable: seFull.O114,
   };
 
-  const quarters = {};
-  for (const key of Object.keys(annualAnchor)) quarters[key] = quartersWithResidue(quarterly[key], annualAnchor[key]);
+  const shares = scenario.disallowable || {};
+  const corrections = year && !options.asTheWorkbook ? correctionsOf(scenario, rate, quarterOf, shares) : [];
+  const corrected = {};
+  for (const { key, quarter, amount } of corrections) {
+    quarterly[key] = quarterly[key].map((value, index) => (index === quarter ? value + amount : value));
+    corrected[key] = (corrected[key] ?? 0) + amount;
+  }
+  // A book whose year crosses two tax years prints no figure of this one, so
+  // its quarters are their own days' and carry no year's remainder.
+  const isWholeYear = !year || year.isTaxYear;
+  const settle = (values, annual) => settledQuarters(values, isWholeYear ? annual : null);
 
-  const incomeField = { turnover: primaryField(boxes, "15"), other: primaryField(boxes, "16") };
-  const expenseField = {
-    costOfGoods: primaryField(boxes, "17"),
-    paymentsToSubcontractors: primaryField(boxes, "18"),
-    wagesAndStaffCosts: primaryField(boxes, "19"),
-    carVanTravelExpenses: primaryField(boxes, "20"),
-    premisesRunningCosts: primaryField(boxes, "21"),
-    maintenanceCosts: primaryField(boxes, "22"),
-    adminCosts: primaryField(boxes, "23"),
-    advertisingCosts: primaryField(boxes, "24"),
-    interestOnBankOtherLoans: primaryField(boxes, "25"),
-    financeCharges: primaryField(boxes, "26"),
-    irrecoverableDebts: primaryField(boxes, "27"),
-    professionalFees: primaryField(boxes, "28"),
-    depreciation: primaryField(boxes, "29"),
-    otherExpenses: primaryField(boxes, "30"),
-  };
+  const quarters = {};
+  for (const key of Object.keys(annualAnchor)) quarters[key] = settle(quarterly[key], annualAnchor[key] + (corrected[key] ?? 0));
+
+  const fieldsOfBoxes = (named) => Object.fromEntries(Object.entries(named).map(([key, box]) => [key, primaryField(boxes, box)]));
+  const incomeField = fieldsOfBoxes(INCOME_BOXES);
+  const expenseField = fieldsOfBoxes(EXPENSE_BOXES);
   const disallowableField = primaryField(boxes, "44");
 
-  const periods = nominalBoundaries.map((boundary, index) => {
-    // Each mapping field name already carries its own top-level branch
-    // ("periodIncome.turnover", "periodExpenses.costOfGoods", ...), so every
-    // field for this quarter lands on one shared root and the three
-    // branches fall out of that root rather than being built separately and
-    // then walked into again.
-    const period = { periodDates: { periodStartDate: boundary.start, periodEndDate: boundary.end } };
-    setPath(period, incomeField.turnover, quarters.turnover[index]);
-    setPath(period, incomeField.other, quarters.other[index]);
-    for (const [key, field] of Object.entries(expenseField)) setPath(period, field, quarters[key][index]);
-    setPath(period, disallowableField, quarters.depreciationDisallowable[index]);
-    return period;
-  });
+  const disallowable = disallowableQuarters(
+    quarterly,
+    (cell, key, values, less) => settle(values, seFull[cell] + (corrected[key] ?? 0) * (shares[key] ?? 0) + less),
+    shares,
+    options.asTheWorkbook === true,
+  );
+  const oneTotal = asksForOneTotalOfExpenses(book);
+  // The turnover of the tax year's own lines decides. A book whose year
+  // crosses two tax years prints one that holds the other year's too.
+  if (oneTotal) {
+    refuseOneTotalFromThreshold(total(quarterly.turnover), taxData);
+  }
+  // One total is of allowable expenses, as SA103S box 20 is: HMRC takes no
+  // field with it for the part that is not allowable. Depreciation and a loss
+  // or profit on disposal are in no part of it; capital allowances and
+  // balancing charges take their place in the annual submission.
+  const allowableKeys = Object.keys(expenseField).filter((key) => key !== "depreciation");
+  const allowable = [0, 1, 2, 3].map((quarter) =>
+    total(allowableKeys.map((key) => quarters[key].exact[quarter] - (disallowable[key]?.exact[quarter] ?? 0))),
+  );
+  const allowableTotal = settle(allowable, total(allowable));
 
+  const isRunningTotal = loadMapping().api.years[taxYearLabel(taxData, book)]?.quarterly === "cumulative-period-summary";
+  const periodsIn = (kind) =>
+    nominalBoundaries.map((boundary, index) => {
+      // Each mapping field name already carries its own top-level branch
+      // ("periodIncome.turnover", "periodExpenses.costOfGoods", ...), so every
+      // field for this quarter lands on one shared root and the three
+      // branches fall out of that root rather than being built separately and
+      // then walked into again.
+      const period = { periodDates: { periodStartDate: boundary.start, periodEndDate: boundary.end } };
+      const notCovered = year && uncoveredReason(year, boundary, isRunningTotal ? nominalBoundaries[0].start : boundary.start);
+      if (notCovered) return { ...period, notCovered };
+      setPath(period, incomeField.turnover, quarters.turnover[kind][index]);
+      setPath(period, incomeField.other, quarters.other[kind][index]);
+      if (oneTotal) {
+        setPath(period, CONSOLIDATED_EXPENSES_FIELD, allowableTotal[kind][index]);
+        return period;
+      }
+      for (const [key, field] of Object.entries(expenseField)) setPath(period, field, quarters[key][kind][index]);
+      for (const [key, values] of Object.entries(disallowable)) {
+        setPath(period, primaryField(boxes, DISALLOWABLE_BOXES[key].box), values[kind][index]);
+      }
+      setPath(period, disallowableField, quarters.depreciationDisallowable[kind][index]);
+      return period;
+    });
+
+  const resultWith = (warnings) => ({
+    taxYear: taxYearLabel(taxData, book),
+    quarterlyPeriodType: explicitPeriods ? options.quarterlyPeriodType : quarterlyPeriodType,
+    periods: periodsIn("pennies"),
+    exactPeriods: periodsIn("exact"),
+    warnings,
+    ...(year && { quarterOf, corrections }),
+  });
   const warnings = [];
+  if (oneTotal) {
+    if (pl.B33) {
+      warnings.push({
+        field: CONSOLIDATED_EXPENSES_FIELD,
+        reason:
+          "the one total of expenses leaves out the loss or profit on disposal (Profit & Loss Account row 33), because capital allowances and balancing charges take its place.",
+        handComputed: round2(pl.B33),
+      });
+    }
+    return resultWith(warnings);
+  }
   const box24 = boxEntry(boxes, "24");
   warnings.push({
     field: fieldsOf(box24)[1],
     reason:
       "SA103F box 24 combines advertising and business entertainment in one Profit & Loss Account row; the template cannot separate them.",
   });
-  warnings.push({
-    field: "periodExpenses.consolidatedExpenses",
-    reason: "a customer election for turnover at or below the VAT threshold, offered on the filing page; never derived from the book.",
-  });
+  warnings.push(ONE_TOTAL_NOT_ASKED_FOR);
   warnings.push({
     field: disallowableField,
     reason:
@@ -444,24 +790,20 @@ export function buildSelfEmploymentQuarterlyUpdates(book, lines, taxData, option
       "which is not an allowable deduction, with nothing moved to a disallowable box.",
     handComputed: round2(pl.B33 || 0),
   });
-  for (const entry of boxes) {
-    if (entry.route !== "quarterly" || !entry.field) continue;
-    if (!entry.field.includes("periodDisallowableExpenses.")) continue;
-    if (entry.box === "44") continue;
-    for (const field of fieldsOf(entry)) {
-      warnings.push({
-        field,
-        reason: `SA103F box ${entry.box} is printed with no formula behind it ("Not captured in DIY Accounting" on the VitalTax sheet); no book field carries it.`,
-      });
-    }
+  for (const [key, { box }] of Object.entries(DISALLOWABLE_BOXES)) {
+    if (disallowable[key]) continue;
+    warnings.push({
+      field: primaryField(boxes, box),
+      reason: `the book states no tax.selfEmployment.${key}, so SA103F box ${box} is left out and the whole of the expense counts as allowable.`,
+    });
   }
+  warnings.push({
+    field: fieldsOf(boxEntry(boxes, "39"))[1],
+    reason:
+      "SA103F box 39 is one figure, as box 24 is: business entertainment, none of it allowable, is inside advertisingCostsDisallowable with advertising's own share.",
+  });
 
-  return {
-    taxYear: taxYearLabel(taxData, book),
-    quarterlyPeriodType: explicitPeriods ? options.quarterlyPeriodType : quarterlyPeriodType,
-    periods,
-    warnings,
-  };
+  return resultWith(warnings);
 }
 
 // The annual boxes with no formula behind them that the book can state
@@ -526,6 +868,31 @@ export function annualFieldsUnavailableForYear(taxYear) {
  *   diyaGlToScenario; built from book and lines when absent
  */
 export function buildSelfEmploymentAnnualSubmission(book, lines, taxData, options = {}) {
+  if (options.scenario) return selfEmploymentYear(book, lines, taxData, options);
+  const { year, counted, leftOut } = annualRecords(book, lines, taxData);
+  const answer = selfEmploymentYear(book, counted, taxData);
+  return { ...answer, warnings: [...anotherYearWarning(year), ...answer.warnings], leftOut };
+}
+
+/** The lines that a year's annual submission counts: those of the book's own year. */
+export function annualRecords(book, lines, taxData) {
+  const year = bookYearOnTaxYear(book, new Date(taxData.tax_year.start).getUTCFullYear(), "standard");
+  const { counted, outside } = linesOfTheYear(lines, year);
+  return { year, counted, leftOut: outsideTheYear(outside, year) };
+}
+
+/** The words for an annual answer from a book whose year crosses two tax years. */
+export function anotherYearWarning(year) {
+  if (year.isTaxYear) return [];
+  return [
+    {
+      field: "allowances",
+      reason: `the figures are for the book's own year, ${dayInWords(year.bookStart)} to ${dayInWords(year.bookEnd)}, and HMRC's are for the tax year to 5 April.`,
+    },
+  ];
+}
+
+function selfEmploymentYear(book, lines, taxData, options = {}) {
   const scenario = options.scenario || diyaGlToScenario(book, lines, "se");
   const rawResults = calculateSeCells(book, lines, taxData, scenario);
   const seFull = rawResults["SE Full"];

@@ -1877,6 +1877,7 @@
       businessName: values.businessName,
       yearEnd: values.yearEnd,
       vatRegistered: !!values.vatRegistered,
+      property: global.DiyaGlEntryForms.propertyOf(values),
     });
   }
 
@@ -1887,7 +1888,7 @@
     page: "se.html",
     stylesheet: "se.css",
     multiFile: true,
-    submitActivities: ["vat", "itsa-quarterly", "itsa-annual"],
+    submitActivities: ["vat", "itsa-quarterly", "itsa-annual", "uk-property", "foreign-property"],
     vatQuickEntry: true,
     hub: HUB_FILE,
     views: [
@@ -1985,6 +1986,14 @@
         { id: "new-book-name", name: "businessName", label: "Business name", type: "text", required: "Enter a business name." },
         { id: "new-book-year-end", name: "yearEnd", label: "Year end (5 April)", type: "date", required: "Enter a real year-end date." },
         { id: "new-book-vat", name: "vatRegistered", label: "VAT registered", type: "checkbox" },
+        { id: "new-book-uk-property", name: "ukProperty", label: "I let property in the UK", type: "checkbox", kind: "uk-property" },
+        {
+          id: "new-book-foreign-property",
+          name: "foreignProperty",
+          label: "I let property abroad",
+          type: "checkbox",
+          kind: "foreign-property",
+        },
       ],
       build: buildNewBook,
       label: function (values) {

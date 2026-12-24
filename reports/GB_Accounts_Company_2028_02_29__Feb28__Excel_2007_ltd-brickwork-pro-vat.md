@@ -132,6 +132,7 @@ Trade: Bricklaying, plastering and general building
 | Vatinterface G8: quarter output VAT = its three period rows | 5610 | 5610 | 0 | PASS |
 | Vatinterface I8: quarter purchases net = its three period rows | 18945 | 18945 | 0 | PASS |
 | Vatinterface K8: quarter input VAT = its three period rows | 3789 | 3789 | 0 | PASS |
+| Vatinterface O8: quarter capital goods = its three period rows | 18945 | 18945 | 0 | PASS |
 | VAT Q1: box 1 (G9) = Vatinterface quarter VAT due (G8) | 5610 | 5610 | 0 | PASS |
 | VAT Q1: box 4 (G15) = Vatinterface quarter VAT reclaimed (K8) | 3789 | 3789 | 0 | PASS |
 | VAT Q1: box 7 (G23) = Vatinterface quarter purchases net (I8) | 18945 | 18945 | 0 | PASS |
@@ -142,6 +143,7 @@ Trade: Bricklaying, plastering and general building
 | Vatinterface G11: quarter output VAT = its three period rows | 5580 | 5580 | 0 | PASS |
 | Vatinterface I11: quarter purchases net = its three period rows | 26820 | 26820 | 0 | PASS |
 | Vatinterface K11: quarter input VAT = its three period rows | 5364 | 5364 | 0 | PASS |
+| Vatinterface O11: quarter capital goods = its three period rows | 26820 | 26820 | 0 | PASS |
 | VAT Q2: box 1 (G9) = Vatinterface quarter VAT due (G11) | 5580 | 5580 | 0 | PASS |
 | VAT Q2: box 4 (G15) = Vatinterface quarter VAT reclaimed (K11) | 5364 | 5364 | 0 | PASS |
 | VAT Q2: box 7 (G23) = Vatinterface quarter purchases net (I11) | 26820 | 26820 | 0 | PASS |
@@ -152,6 +154,7 @@ Trade: Bricklaying, plastering and general building
 | Vatinterface G14: quarter output VAT = its three period rows | 5550 | 5550 | 0 | PASS |
 | Vatinterface I14: quarter purchases net = its three period rows | 14295 | 14295 | 0 | PASS |
 | Vatinterface K14: quarter input VAT = its three period rows | 2859 | 2859 | 0 | PASS |
+| Vatinterface O14: quarter capital goods = its three period rows | 14295 | 14295 | 0 | PASS |
 | VAT Q3: box 1 (G9) = Vatinterface quarter VAT due (G14) | 5550 | 5550 | 0 | PASS |
 | VAT Q3: box 4 (G15) = Vatinterface quarter VAT reclaimed (K14) | 2859 | 2859 | 0 | PASS |
 | VAT Q3: box 7 (G23) = Vatinterface quarter purchases net (I14) | 14295 | 14295 | 0 | PASS |
@@ -162,6 +165,7 @@ Trade: Bricklaying, plastering and general building
 | Vatinterface G17: quarter output VAT = its three period rows | 5760 | 5760 | 0 | PASS |
 | Vatinterface I17: quarter purchases net = its three period rows | 13395 | 13395 | 0 | PASS |
 | Vatinterface K17: quarter input VAT = its three period rows | 2679 | 2679 | 0 | PASS |
+| Vatinterface O17: quarter capital goods = its three period rows | 13395 | 13395 | 0 | PASS |
 | VAT Q4: box 1 (G9) = Vatinterface quarter VAT due (G17) | 5760 | 5760 | 0 | PASS |
 | VAT Q4: box 4 (G15) = Vatinterface quarter VAT reclaimed (K17) | 2679 | 2679 | 0 | PASS |
 | VAT Q4: box 7 (G23) = Vatinterface quarter purchases net (I17) | 13395 | 13395 | 0 | PASS |
@@ -172,6 +176,7 @@ Trade: Bricklaying, plastering and general building
 | Vatinterface G20: quarter output VAT = its three period rows | 0 | 0 | 0 | PASS |
 | Vatinterface I20: quarter purchases net = its three period rows | 0 | 0 | 0 | PASS |
 | Vatinterface K20: quarter input VAT = its three period rows | 0 | 0 | 0 | PASS |
+| Vatinterface O20: quarter capital goods = its three period rows | 0 | 0 | 0 | PASS |
 | VAT Q5: box 1 (G9) = Vatinterface quarter VAT due (G20) | 0 | 0 | 0 | PASS |
 | VAT Q5: box 4 (G15) = Vatinterface quarter VAT reclaimed (K20) | 0 | 0 | 0 | PASS |
 | VAT Q5: box 7 (G23) = Vatinterface quarter purchases net (I20) | 0 | 0 | 0 | PASS |
@@ -985,7 +990,7 @@ Trade: Bricklaying, plastering and general building
 | CT: chargeable profit = operating profit + add-backs - capital allowances + interest - losses | 7969 | 7969 | 0 | PASS |
 | CT600: turnover = published P&L turnover | 112500 | 112500 | 0 | PASS |
 | CT600: trading profits = CT profit after capital allowances | 7969 | 7969 | 0 | PASS |
-| CT600: losses brought forward = CT losses brought forward | 0 | 0 | 0 | PASS |
+| CT600: losses brought forward = CT losses brought forward, up to the trading profit | 0 | 0 | 0 | PASS |
 | CT600: trading loss arising = the loss on the working sheet | 0 | 0 | 0 | PASS |
 | CT600: net trading profits = trading profits - losses brought forward | 7969 | 7969 | 0 | PASS |
 | CT600: interest received = CT interest received | 0 | 0 | 0 | PASS |
@@ -1112,7 +1117,7 @@ Journal amounts include VAT at 20%.
 | &nbsp;&nbsp;&nbsp;&nbsp;Corporation Tax | 900 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Taxation and Social Security | 1,000 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Directors Loan Account | — |
-| &nbsp;&nbsp;&nbsp;&nbsp;Loans due within 1 year (in E31) | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Loans due within 1 year | — |
 | &nbsp;&nbsp;&nbsp;&nbsp;Called up share capital | 100 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Retained Profit and Loss account | 30,162 |
 | **Accuracy Check** | 0 |

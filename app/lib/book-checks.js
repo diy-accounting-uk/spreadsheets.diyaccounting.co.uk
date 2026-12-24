@@ -15,17 +15,36 @@
 // one step without reimplementing an edit. A book naming a product with
 // rules of its own runs those after the shared ones -- see book-checks/.
 
-import { changeLinePostingDate, changeLineAccount, changeLineAmount, addSaleLine, addPurchaseLine, addBankLine } from "./diya-gl-edits.js";
+import {
+  changeLinePostingDate,
+  changeLineAccount,
+  changeLineAmount,
+  addSaleLine,
+  addPurchaseLine,
+  addBankLine,
+  settleLineSide,
+} from "./diya-gl-edits.js";
 import { LTD_PRODUCT_RULES } from "./book-checks/ltd.js";
+import { hasUnclearSide, takesOff } from "./line-direction.js";
 import { TAXI_PRODUCT_RULES } from "./book-checks/taxi.js";
 import { SE_PRODUCT_RULES } from "./book-checks/se.js";
 import { isOpeningBalanceLine, isStraddlingLine, signedAmount } from "./scenario-extractor.js";
+import { isReadFromWorkbook } from "./year-lines.js";
 import { isPosted } from "./posting-status.js";
 import { payeByTaxMonth } from "./paye-report.js";
 import { describeFiling, openRevisionsOf } from "./diya-gl-filings.js";
 import { payrollWarnings } from "./book-checks/payroll.js";
+import { namesNoField, netAmountIn, propertyOnOtherSide } from "./derivations/property-lines.js";
 import { REGISTER_OWNED_ACCOUNTS, isInYearJournalLine, journalEntryRegister } from "./journal-accounts.js";
 import { markAnswers, withCheckAnswer } from "./check-answers.js";
+import {
+  FOREIGN_PROPERTY_ACCOUNT_FIELD,
+  PROPERTIES_FIELD,
+  PROPERTY_REF_FIELD,
+  UK_PROPERTY_ACCOUNT_FIELD,
+  isPropertySupply,
+  propertyAccount,
+} from "./property-accounts.js";
 
 const REVERSE_ON_FIELD = "diya-gl:reverseOn";
 
@@ -142,7 +161,70 @@ function byEntryNumber(a, b) {
 // mechanical fix exists) how to build and apply the fix-it plan. `ctx` is
 // { book, lines, period, chart }.
 
+function sidesInWords(offenders) {
+  const debits = offenders.filter((line) => line.sourceJournalID === "sales").length;
+  const credits = offenders.length - debits;
+  return [
+    debits > 0 && debits + (debits === 1 ? " sale is" : " sales are") + " entered as a debit, and a sale is a credit",
+    credits > 0 && credits + (credits === 1 ? " purchase is" : " purchases are") + " entered as a credit, and a purchase is a debit",
+  ]
+    .filter(Boolean)
+    .join(". ");
+}
+
+function settleSides(isRefund) {
+  return function (ctx, offenders) {
+    return offenders.reduce(function (lines, offender) {
+      return settleLineSide(ctx.book, lines, { entryNumber: offender.entryNumber, isRefund: isRefund });
+    }, ctx.lines);
+  };
+}
+
+function settleSidesPlan(title, becomes) {
+  return function (ctx, offenders) {
+    return {
+      title: title,
+      changes: offenders.map(function (line) {
+        return {
+          entryNumber: line.entryNumber,
+          was: line.sourceJournalID === "sales" ? "a debit" : "a credit",
+          becomes: becomes(line),
+          what: line.detailComment || "",
+        };
+      }),
+    };
+  };
+}
+
 const CHECK_SPECS = [
+  {
+    id: "book-sale-or-purchase-side",
+    label: "No sale is entered as a debit, and no purchase as a credit",
+    offenders: function (ctx) {
+      return ctx.lines.filter(hasUnclearSide);
+    },
+    consequence: function (ctx, offenders) {
+      return (
+        sidesInWords(offenders) +
+        ". The figures count each one as a sale or a purchase. If it is a refund, make it a credit note; if it is a sale or a purchase, take the side off."
+      );
+    },
+    // Two answers, and only the person knows which one each entry needs.
+    helpers: {
+      refund: {
+        buildHelper: settleSidesPlan("Make refunds into credit notes", function () {
+          return "a credit note";
+        }),
+        apply: settleSides(true),
+      },
+      sale: {
+        buildHelper: settleSidesPlan("Take the side off sales and purchases", function (line) {
+          return line.sourceJournalID === "sales" ? "a sale" : "a purchase";
+        }),
+        apply: settleSides(false),
+      },
+    },
+  },
   {
     id: "book-dates-in-period",
     label: "Every entry is dated inside the accounting period",
@@ -157,7 +239,10 @@ const CHECK_SPECS = [
         ctx.period.start +
         " to " +
         ctx.period.end +
-        " is in no month of the year, so no month lists it, and the year's totals still count it."
+        " is in no month of the year, so no month lists it. " +
+        (isReadFromWorkbook(ctx.book)
+          ? "The workbook counts it in the month of its tab, and the figures read from the workbook do too."
+          : "The figures of the year leave it out.")
       );
     },
     buildHelper: function (ctx, offenders) {
@@ -300,7 +385,7 @@ function runChecks(ctx) {
       label: spec.label,
       result: pass ? "pass" : "fail",
       actual: offenders.length,
-      consequence: pass ? null : spec.consequence(ctx),
+      consequence: pass ? null : spec.consequence(ctx, offenders),
       offenders: offenders.map(offenderOf),
     };
     if (!pass) {
@@ -314,6 +399,10 @@ function runChecks(ctx) {
       } else if (spec.buildHelper) {
         const plan = spec.buildHelper(ctx, offenders);
         if (plan) result.helper = { id: spec.id, label: plan.title };
+      } else if (spec.helpers) {
+        result.helpers = Object.keys(spec.helpers).map(function (name) {
+          return { id: spec.id + "/" + name, label: spec.helpers[name].buildHelper(ctx, offenders).title };
+        });
       }
     }
     return result;
@@ -338,18 +427,67 @@ function isVatRegistered(book) {
   return ((book && book.entityInformation) || {})["diya-gl:vatRegistered"] === true;
 }
 
+// The codes of a sale that taxable turnover leaves out: exempt, outside the
+// scope of VAT, and no supply at all. gov.uk, Register for VAT: "Taxable
+// turnover is the total value of everything you sell that is not VAT exempt or
+// 'out of scope'." Most residential rent is exempt; a holiday let is not.
+const CODES_OUTSIDE_TAXABLE_TURNOVER = new Set(["E", "OS", "NA"]);
+
+// The year's sales as the registration threshold counts them. A trade line
+// counts whatever its code. A property line counts by its code, and one with no
+// code counts, as it does on the VAT return.
+function taxableTurnoverOf(ctx, vat) {
+  const trade = salesTotal(
+    ctx.lines.filter(function (line) {
+      return !propertyAccount(line.accountMainID);
+    }),
+  );
+  const property = ctx.lines.filter(function (line) {
+    return line.sourceJournalID === "sales" && isPropertySupply(line) && isPosted(line) && !isStraddlingLine(line);
+  });
+  const registered = isVatRegistered(ctx.book);
+  const netAmount = netAmountIn(ctx.book || {});
+  const net = function (total, line) {
+    return total + netAmount(line);
+  };
+  const isTaxable = function (line) {
+    return !CODES_OUTSIDE_TAXABLE_TURNOVER.has(line.taxCode);
+  };
+  const counted = property.filter(isTaxable);
+  const leftOut = property.filter(function (line) {
+    return !isTaxable(line);
+  });
+  const tradeNet = registered ? round2(trade / (1 + (typeof vat.standard_rate === "number" ? vat.standard_rate : 0))) : trade;
+  return {
+    turnover: counted.length > 0 ? round2(tradeNet + counted.reduce(net, 0)) : tradeNet,
+    leftOut: round2(leftOut.reduce(net, 0)),
+    uncoded: counted.filter(function (line) {
+      return line.taxCode === undefined;
+    }).length,
+  };
+}
+
+function leavingOut(amount) {
+  return amount === 0 ? "" : ", without " + formatMoney(amount) + " of property income that is not taxable for VAT";
+}
+
 // A registered book charges VAT on top of its prices, so its sales journal
 // carries gross figures and the turnover is the net of them. A book that says
 // it is registered has already done what the warning asks, so it passes.
 function registeredVatResult(ctx, vat, threshold) {
-  const rate = typeof vat.standard_rate === "number" ? vat.standard_rate : 0;
-  const turnover = Math.round((salesTotal(ctx.lines) / (1 + rate)) * 100) / 100;
+  const { turnover, leftOut } = taxableTurnoverOf(ctx, vat);
   const label =
     threshold === null
-      ? "Turnover for the year is " + formatMoney(turnover) + " net of VAT; the book says the business is registered."
+      ? "Turnover for the year is " +
+        formatMoney(turnover) +
+        " net of VAT" +
+        leavingOut(leftOut) +
+        "; the book says the business is registered."
       : "Turnover for the year is " +
         formatMoney(turnover) +
-        " net of VAT, against a " +
+        " net of VAT" +
+        leavingOut(leftOut) +
+        ", against a " +
         formatMoney(threshold) +
         " VAT registration threshold; the book says the business is registered.";
   return {
@@ -363,18 +501,25 @@ function registeredVatResult(ctx, vat, threshold) {
   };
 }
 
-// An unregistered business charges no VAT, so its sales total is its taxable
-// turnover as it stands.
+// An unregistered business charges no VAT, so its sales count as they stand.
 function vatWarning(ctx, taxData) {
   const vat = (taxData && taxData.vat) || {};
   const threshold = typeof vat.registration_threshold === "number" ? vat.registration_threshold : null;
   if (isVatRegistered(ctx.book)) return registeredVatResult(ctx, vat, threshold);
-  const turnover = salesTotal(ctx.lines);
+  const { turnover, leftOut, uncoded } = taxableTurnoverOf(ctx, vat);
   const warn = threshold !== null && turnover >= threshold;
   const label =
     threshold === null
-      ? "Turnover for the year is " + formatMoney(turnover) + "; no VAT registration threshold is available for this year."
-      : "Turnover for the year is " + formatMoney(turnover) + ", against a " + formatMoney(threshold) + " VAT registration threshold.";
+      ? "Turnover for the year is " +
+        formatMoney(turnover) +
+        leavingOut(leftOut) +
+        "; no VAT registration threshold is available for this year."
+      : "Turnover for the year is " +
+        formatMoney(turnover) +
+        leavingOut(leftOut) +
+        ", against a " +
+        formatMoney(threshold) +
+        " VAT registration threshold.";
   return {
     id: "book-vat-threshold",
     tier: "warning",
@@ -382,7 +527,13 @@ function vatWarning(ctx, taxData) {
     result: warn ? "warn" : "pass",
     actual: turnover,
     consequence: warn
-      ? "Once a business's turnover passes the VAT registration threshold, it must register for VAT with HMRC within 30 days."
+      ? "Once a business's turnover passes the VAT registration threshold, it must register for VAT with HMRC within 30 days." +
+        (uncoded === 0
+          ? ""
+          : " The turnover counts " +
+            uncoded +
+            (uncoded === 1 ? " property entry that states" : " property entries that state") +
+            " no VAT code. Most residential rent is exempt from VAT, and an exempt rent takes the code E.")
       : null,
     offenders: [],
   };
@@ -536,8 +687,12 @@ function negativeAmountWarning(ctx) {
 
 function emptyMonthWarning(ctx) {
   // A date outside the year is the period check's to name. Counted here, one
-  // wrong year would report every month up to it as empty.
+  // wrong year would report every month up to it as empty. The months are the
+  // trade's: a rent before the trade starts is no gap in it.
   const dated = ctx.lines
+    .filter(function (line) {
+      return !propertyAccount(line.accountMainID);
+    })
     .map(function (line) {
       return line.postingDate;
     })
@@ -931,6 +1086,178 @@ function historySequenceCheck(ctx) {
   };
 }
 
+// ============================== a landlord's property accounts ==============================
+// Run only for a book that holds property accounts, so a trader's results
+// name nothing about property.
+
+function taggedAccounts(book) {
+  const accounts = (book && book.accounts) || {};
+  return ["sales", "purchases"].flatMap(function (table) {
+    return Object.entries(accounts[table] || {}).filter(function ([, account]) {
+      return account[UK_PROPERTY_ACCOUNT_FIELD] !== undefined || account[FOREIGN_PROPERTY_ACCOUNT_FIELD] !== undefined;
+    });
+  });
+}
+
+function propertyTagOnTradeCodeCheck(tagged) {
+  const offenders = tagged
+    .filter(function ([code]) {
+      return !propertyAccount(code);
+    })
+    .map(function ([code, account]) {
+      return { entryNumber: "", postingDate: "", accountMainID: code, detail: account.accountMainDescription, amount: 0 };
+    });
+  const fail = offenders.length > 0;
+  return {
+    id: "book-property-tag-on-trade-code",
+    tier: "check",
+    label: "Every account that feeds a property return is a property account",
+    result: fail ? "fail" : "pass",
+    actual: offenders.length,
+    consequence: fail
+      ? "A trade account that names a property field puts the same lines in the trade's profit and in the property return. " +
+        "Post the rents and the property costs to the property accounts."
+      : null,
+    offenders: offenders,
+  };
+}
+
+function propertyRefMissingCheck(ctx) {
+  const offenders = ctx.lines
+    .filter(function (line) {
+      if (line.sourceJournalID !== "sales" && line.sourceJournalID !== "purchases") return false;
+      const account = propertyAccount(line.accountMainID);
+      return account !== undefined && account.location === "foreign" && !line[PROPERTY_REF_FIELD];
+    })
+    .sort(byEntryNumber);
+  const fail = offenders.length > 0;
+  return {
+    id: "book-property-ref-missing",
+    tier: "check",
+    label: "Every foreign property entry names its property",
+    result: fail ? "fail" : "pass",
+    actual: offenders.length,
+    consequence: fail
+      ? "HMRC takes foreign property by country or by property, so an entry that names no property reaches no part of the return. " +
+        "Name one of the properties the book lists (" +
+        PROPERTIES_FIELD +
+        ")."
+      : null,
+    offenders: offenders.map(offenderOf),
+  };
+}
+
+function propertyLines(ctx) {
+  return ctx.lines.filter(function (line) {
+    return (line.sourceJournalID === "sales" || line.sourceJournalID === "purchases") && propertyAccount(line.accountMainID) !== undefined;
+  });
+}
+
+// A line on an account outside the chart is the accounts-in-chart check's.
+function propertyFieldMissingCheck(ctx) {
+  const offenders = propertyLines(ctx)
+    .filter(function (line) {
+      const table = ((ctx.book.accounts || {})[propertyAccount(line.accountMainID).table] || {})[line.accountMainID];
+      return table !== undefined && namesNoField(ctx.book, line.accountMainID);
+    })
+    .sort(byEntryNumber);
+  const total = offenders.reduce(function (sum, line) {
+    return sum + signedAmount(line);
+  }, 0);
+  const accounts = [
+    ...new Set(
+      offenders.map(function (line) {
+        return String(line.accountMainID);
+      }),
+    ),
+  ].sort();
+  const fail = offenders.length > 0;
+  return {
+    id: "book-property-field-missing",
+    tier: "check",
+    label: "Every property entry is on an account that names its HMRC field",
+    result: fail ? "fail" : "pass",
+    actual: offenders.length,
+    consequence: fail
+      ? formatMoney(round2(total)) +
+        " on account " +
+        accounts.join(", ") +
+        " reaches no property return, because the account names no HMRC field. " +
+        "Give the account its field (" +
+        UK_PROPERTY_ACCOUNT_FIELD +
+        " for UK property, " +
+        FOREIGN_PROPERTY_ACCOUNT_FIELD +
+        " for property abroad)."
+      : null,
+    offenders: offenders.map(offenderOf),
+  };
+}
+
+function propertyOnOtherSideCheck(ctx) {
+  const offenders = propertyLines(ctx)
+    .filter(function (line) {
+      return propertyOnOtherSide(ctx.book, line) !== undefined;
+    })
+    .sort(byEntryNumber);
+  const fail = offenders.length > 0;
+  return {
+    id: "book-property-on-other-side",
+    tier: "check",
+    label: "Every property entry names a property where its account is: in the UK, or abroad",
+    result: fail ? "fail" : "pass",
+    actual: offenders.length,
+    consequence: fail
+      ? "HMRC takes UK property and foreign property in two returns, and no return is worked out while an entry names a property of the other one. " +
+        "Post the entry to the accounts of its property, or name the property it belongs to."
+      : null,
+    offenders: offenders.map(offenderOf),
+  };
+}
+
+function propertyChecks(ctx) {
+  const tagged = taggedAccounts(ctx.book);
+  if (tagged.length === 0 && propertyLines(ctx).length === 0) return [];
+  return [propertyTagOnTradeCodeCheck(tagged), propertyRefMissingCheck(ctx), propertyFieldMissingCheck(ctx), propertyOnOtherSideCheck(ctx)];
+}
+
+// ============================== one total of expenses ==============================
+// HMRC takes a trade's expenses as one total only from a business whose
+// turnover for the year is under the VAT registration threshold. Rent is not
+// the trade's turnover. Run only for a book that asks for the one total.
+
+function oneTotalOfExpensesChecks(ctx, taxData) {
+  const selfEmployment = (ctx.book && ctx.book.tax && ctx.book.tax.selfEmployment) || {};
+  if (selfEmployment.consolidatedExpenses !== true) return [];
+  const vat = (taxData && taxData.vat) || {};
+  const threshold = typeof vat.registration_threshold === "number" ? vat.registration_threshold : null;
+  const tradeLines = ctx.lines.filter(function (line) {
+    return !propertyAccount(line.accountMainID);
+  });
+  const rate = isVatRegistered(ctx.book) && typeof vat.standard_rate === "number" ? vat.standard_rate : 0;
+  const turnover = round2(salesTotal(tradeLines) / (1 + rate));
+  const fail = threshold !== null && turnover >= threshold;
+  return [
+    {
+      id: "book-one-total-of-expenses",
+      tier: "check",
+      label:
+        threshold === null
+          ? "The book sends its expenses to HMRC as one total; no turnover limit is available for this year."
+          : "The book sends its expenses to HMRC as one total, which needs a turnover under " + formatMoney(threshold) + ".",
+      result: fail ? "fail" : "pass",
+      actual: turnover,
+      consequence: fail
+        ? "Turnover for the year is " +
+          formatMoney(turnover) +
+          ". HMRC takes one total of expenses only under " +
+          formatMoney(threshold) +
+          ", so send each kind of expense on its own."
+        : null,
+      offenders: [],
+    },
+  ];
+}
+
 // With an approval threshold set, each journal entry whose debits reach it
 // and each bank payment that reaches it carries an approval mark. The opening
 // journal (an OB- reference) is the roll forward's, not an entry anyone made.
@@ -1129,7 +1456,12 @@ function runWarnings(ctx, taxData, results) {
  */
 export function runBookChecks({ book, lines, taxData, results }) {
   const ctx = contextOf(book, lines);
-  const checkResults = runChecks(ctx).concat([historySequenceCheck(ctx)], runWarnings(ctx, taxData, results));
+  const checkResults = runChecks(ctx).concat(
+    [historySequenceCheck(ctx)],
+    propertyChecks(ctx),
+    oneTotalOfExpensesChecks(ctx, taxData),
+    runWarnings(ctx, taxData, results),
+  );
   markAnswers(book, lines, checkResults);
   const summary = { pass: 0, warn: 0, fail: 0 };
   for (const result of checkResults) summary[result.result]++;
@@ -1168,20 +1500,37 @@ export function bookChecksJson(results) {
   return JSON.stringify(sorted, null, 2) + "\n";
 }
 
+// A check with one helper names it by its own id. One with a choice of helpers
+// names each as "<check id>/<helper>", and takes the entries it is for.
+function helperOf(ctx, helperId) {
+  const [checkId, name] = helperId.split("/");
+  const spec = checkSpecById(ctx, checkId);
+  const helper = spec && (name === undefined ? spec : spec.helpers && spec.helpers[name]);
+  return helper && helper.buildHelper ? { spec: spec, helper: helper } : null;
+}
+
+function helperOffenders(ctx, spec, entryNumbers) {
+  const offenders = offendersFor(spec, ctx);
+  if (!entryNumbers) return offenders;
+  return offenders.filter(function (line) {
+    return entryNumbers.includes(line.entryNumber);
+  });
+}
+
 /**
  * The preview a helper shows before it is applied: exactly which lines
  * change, and how. Returns null when the check passes or has no fix-it.
  * @param {{book: Object, lines: Array}} args
- * @param {string} checkId - the id of a check the book runs
+ * @param {string} checkId - the helper's id in the check's result
  * @returns {?{title: string, summary: string, changes: Array}}
  */
 export function previewHelper({ book, lines }, checkId) {
   const ctx = contextOf(book, lines);
-  const spec = checkSpecById(ctx, checkId);
-  if (!spec || !spec.buildHelper) return null;
-  const offenders = offendersFor(spec, ctx);
+  const found = helperOf(ctx, checkId);
+  if (!found) return null;
+  const offenders = offendersFor(found.spec, ctx);
   if (offenders.length === 0) return null;
-  const plan = spec.buildHelper(ctx, offenders);
+  const plan = found.helper.buildHelper(ctx, offenders);
   if (!plan) return null;
   return {
     title: plan.title,
@@ -1195,16 +1544,17 @@ export function previewHelper({ book, lines }, checkId) {
  * Apply a helper's whole plan through the named edits in diya-gl-edits.js,
  * as one step.
  * @param {{book: Object, lines: Array}} args
- * @param {string} checkId - the id of a check the book runs
+ * @param {string} checkId - the helper's id in the check's result
+ * @param {{entryNumbers?: string[]}} [chosen] - the entries to change, for a helper that is right for some of them; every one by default
  * @returns {Array} a new lines array with the plan applied
  */
-export function applyHelper({ book, lines }, checkId) {
+export function applyHelper({ book, lines }, checkId, { entryNumbers } = {}) {
   const ctx = contextOf(book, lines);
-  const spec = checkSpecById(ctx, checkId);
-  if (!spec || !spec.apply) throw new Error('No helper called "' + checkId + '"');
-  const offenders = offendersFor(spec, ctx);
+  const found = helperOf(ctx, checkId);
+  if (!found || !found.helper.apply) throw new Error('No helper called "' + checkId + '"');
+  const offenders = helperOffenders(ctx, found.spec, entryNumbers);
   if (offenders.length === 0) throw new Error("Nothing left for this helper to fix.");
-  return spec.apply(ctx, offenders);
+  return found.helper.apply(ctx, offenders);
 }
 
 /**
@@ -1429,7 +1779,7 @@ function owedOn(line) {
 // that is unpaid.
 function settleSide(ctx, side) {
   const trades = tradeEntries(ctx.lines, side);
-  const isInvoice = (line) => line.documentType !== "credit-note" && toPence(line.amount) > 0;
+  const isInvoice = (line) => !takesOff(line) && toPence(line.amount) > 0;
   const bank = bankEntries(ctx.lines, side);
   const isPayment = (line) => line.debitCreditCode === side.moneySide;
 

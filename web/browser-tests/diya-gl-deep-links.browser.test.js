@@ -503,6 +503,22 @@ test.describe("DIYA-GL page — ?book=<url> opens a book from an allowed host", 
     });
   }
 
+  test("?book=<url> with the book's own id in the fragment keeps the book under it, and without one it keeps nothing", async ({ page }) => {
+    const bookId = "0b7d4c1e-5a26-4f93-8e0d-c3a19f6b2d58";
+    const address = `${pageServer.baseUrl}/bst.html?book=${encodeURIComponent(`${bookOrigin}/book.zip`)}`;
+    const kept = () => page.evaluate(() => window.DiyaGlAutosave.listBooks().then((books) => books.map((book) => book.bookId)));
+    await page.goto(address, { waitUntil: "domcontentloaded" });
+    await expect(page.locator("#app-title")).toContainText("Precision Code Trading", { timeout: 30_000 });
+    expect(await kept()).toEqual([]);
+
+    await page.goto("about:blank");
+    await page.goto(`${address}#bookId=${bookId}`, { waitUntil: "domcontentloaded" });
+    await expect(page.locator("#app-title")).toContainText("Precision Code Trading", { timeout: 30_000 });
+    await expect.poll(kept).toEqual([bookId]);
+    await expect.poll(() => new URL(page.url()).searchParams.get("open")).toBe(bookId);
+    expect(new URL(page.url()).hash).toBe("");
+  });
+
   test("a host off the allow-list is refused with the places books open from", async ({ page }) => {
     await page.setViewportSize(VIEWPORTS["desktop-landscape"]);
     await page.goto(`${pageServer.baseUrl}/bst.html?book=${encodeURIComponent("https://example.com/x.zip")}`, {

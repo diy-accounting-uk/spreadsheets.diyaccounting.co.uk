@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2006-2026 DIY Accounting Limited
 
-import { netOfVat } from "../../../lib/product-sheets/vat-rate.js";
+import { netOfVat, transactionVatRate } from "../../../lib/product-sheets/vat-rate.js";
 import { EXISTING_ASSET_ROWS, SINGLE_ASSET_POOL_MARKER, existingAssetBlock } from "../layout.js";
 import { MONTH_COLS } from "../reads.js";
 import { fixtureSmallPools, openingPoolAllowance } from "../report.js";
@@ -26,19 +26,17 @@ export function checkFixedAssets(ctx) {
     check("Fixed assets: Schedule disposals = Sales.xlsx fixed asset sales total", fr.K11 || 0, fr.K13 || 0);
   }
   if (fr && expected.purchases) {
-    let faGross = 0;
+    let faNet = 0;
     for (const transactions of Object.values(expected.purchases)) {
-      for (const tx of transactions) if (tx.code === "fa") faGross += tx.amount;
+      for (const tx of transactions) if (tx.code === "fa") faNet += netOfVat(tx.amount, transactionVatRate(tx, rate));
     }
-    const faNet = netOfVat(faGross, rate);
     check("Fixed assets: Schedule new-asset additions (FAreconciliation E11) = scenario fa-coded net total", fr.E11 || 0, faNet);
   }
   if (fr && expected.sales) {
-    let fsGross = 0;
+    let fsNet = 0;
     for (const transactions of Object.values(expected.sales)) {
-      for (const tx of transactions) if (tx.code === "fs") fsGross += tx.amount;
+      for (const tx of transactions) if (tx.code === "fs") fsNet += netOfVat(tx.amount, transactionVatRate(tx, rate));
     }
-    const fsNet = netOfVat(fsGross, rate);
     check("Fixed assets: Schedule disposals (FAreconciliation K11) = scenario fs-coded net total", fr.K11 || 0, fsNet);
   }
 

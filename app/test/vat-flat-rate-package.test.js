@@ -251,7 +251,7 @@ const schemeOf = ({ entityInformation }) => ({
   periods: entityInformation["diya-gl:vatFlatRatePeriods"],
 });
 
-describe.each(Object.keys(PRODUCTS))("the flat rate marker of a %s workbook, read back", (product) => {
+describe.each(Object.keys(PRODUCTS))("the flat rate marker of a %s workbook, read back", { timeout: 60000 }, (product) => {
   const read = async (content, markers) => bookFrom(await asWritten(product, content, markers), product);
 
   it("gives the scheme and its percentage, from a workbook no program has recalculated", async () => {

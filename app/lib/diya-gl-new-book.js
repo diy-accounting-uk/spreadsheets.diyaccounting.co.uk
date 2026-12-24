@@ -8,6 +8,7 @@
 
 import { SCHEMA_PRODUCT_NAMES, taxTablesForProduct } from "./xlsx-exporter.js";
 import { bookAsV4 } from "./diya-gl-v4.js";
+import { PROPERTY_CHARTS } from "./property-accounts.js";
 
 // One chart per product. Each gives every profit and loss row the sales and
 // purchase journals feed an account to post to, worded as the statement's own
@@ -141,11 +142,15 @@ const CASH_BASIS_PRODUCTS = new Set(["bst", "taxi", "se"]);
 const BUSINESS_STRUCTURES = new Set(["soleTrader", "partnership", "llp"]);
 const PARTNERSHIP_STRUCTURES = new Set(["partnership", "llp"]);
 
+// Rent is an individual's own income, so a Company book has no property accounts.
+const PROPERTY_PRODUCTS = new Set(["bst", "taxi", "se"]);
+
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * The twelve months to a year end: from the day after the same calendar date
- * a year earlier, to the year end itself.
+ * a year earlier, to the year end itself. A year that ends with its month
+ * starts with one, so a leap day is in the year whose February holds it.
  * @param {string} yearEnd - YYYY-MM-DD
  * @returns {{start: string, end: string}}
  */
@@ -154,7 +159,8 @@ export function periodFromYearEnd(yearEnd) {
   const [year, month, day] = yearEnd.split("-").map(Number);
   const end = new Date(Date.UTC(year, month - 1, day));
   if (end.getUTCMonth() !== month - 1 || end.getUTCDate() !== day) throw new Error(`yearEnd "${yearEnd}" is not a real date`);
-  const start = new Date(Date.UTC(year - 1, month - 1, day + 1));
+  const endsWithItsMonth = new Date(Date.UTC(year, month, 0)).getUTCDate() === day;
+  const start = new Date(endsWithItsMonth ? Date.UTC(year - 1, month, 1) : Date.UTC(year - 1, month - 1, day + 1));
   return { start: start.toISOString().slice(0, 10), end: yearEnd };
 }
 
@@ -169,6 +175,16 @@ export function newBookChart(product) {
   return structuredClone(chart);
 }
 
+function addPropertyAccounts(accounts, { product, property }) {
+  const unknown = property.filter((location) => !PROPERTY_CHARTS[location]);
+  if (unknown.length > 0) throw new Error(`property is a list of ${Object.keys(PROPERTY_CHARTS).join(", ")}; got "${unknown.join(", ")}"`);
+  if (property.length === 0) return;
+  if (!PROPERTY_PRODUCTS.has(product)) throw new Error("A Company book takes no property accounts: rent is an individual's own income");
+  for (const location of Object.keys(PROPERTY_CHARTS).filter((key) => property.includes(key))) {
+    for (const [table, declared] of Object.entries(PROPERTY_CHARTS[location])) Object.assign(accounts[table], structuredClone(declared));
+  }
+}
+
 /**
  * An empty book: the product's chart, the twelve months to the year end, the
  * business's name and, given that year's rate data, its tax tables.
@@ -178,11 +194,13 @@ export function newBookChart(product) {
  * @param {string} params.yearEnd - YYYY-MM-DD
  * @param {boolean} [params.vatRegistered] - Self Employed and Company only
  * @param {string} [params.businessStructure] - Self Employed only: soleTrader (the default), partnership or llp
+ * @param {string[]} [params.property] - the property accounts the chart adds: "uk", "foreign" or both; a sole trader's book only
  * @param {Object} [rateData] - the parsed app/data/<year>.toml the year end falls in
  * @returns {Object} the book
  */
-export function buildNewBook({ product, businessName, yearEnd, vatRegistered = false, businessStructure }, rateData) {
+export function buildNewBook({ product, businessName, yearEnd, vatRegistered = false, businessStructure, property = [] }, rateData) {
   const accounts = newBookChart(product);
+  addPropertyAccounts(accounts, { product, property });
   if (typeof businessName !== "string" || businessName.trim() === "") throw new Error("A new book needs a businessName");
   if (vatRegistered && !VAT_PRODUCTS.has(product)) {
     throw new Error(`A ${NON_VAT_PRODUCT_NAMES[product]} book carries no VAT return, so it cannot be VAT registered`);

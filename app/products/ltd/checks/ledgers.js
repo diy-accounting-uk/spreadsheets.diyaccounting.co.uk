@@ -510,7 +510,10 @@ export function checkLedgers(ctx) {
         if (code === "f") expectedNet -= leaseMoveIn(i);
         if (code === "z") expectedNet += monthlyIntangibleMove;
         if (code === "a") {
-          expectedNet += netOfVat(buckets[tab][ENTERTAINMENT_CODE] || 0, rate) + journalAt(tab, "purchases", [ENTERTAINMENT_CODE]);
+          expectedNet +=
+            netOfVat(buckets[tab][ENTERTAINMENT_CODE] || 0, rate) +
+            (exemptBuckets[tab][ENTERTAINMENT_CODE] || 0) +
+            journalAt(tab, "purchases", [ENTERTAINMENT_CODE]);
           check(`P&L ${tab} ${col}${row} = Purchases.xlsx "a" and "e" net`, num(pl[`${col}${row}`]), expectedNet);
           continue;
         }

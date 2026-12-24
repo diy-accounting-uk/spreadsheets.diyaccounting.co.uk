@@ -121,7 +121,7 @@ test.describe("DIYA-GL books shell — the mounted manifest drives the page", ()
     await expect(page.locator("#new-book-form")).toBeVisible();
 
     const fields = await page.evaluate(() =>
-      window.DiyaGlPage.manifest.newBook.fields.map((f) => ({ id: f.id, label: f.label, name: f.name })),
+      window.DiyaGlPage.manifest.newBook.fields.filter((f) => !f.kind).map((f) => ({ id: f.id, label: f.label, name: f.name })),
     );
     const inputIds = await page.locator("#new-book-form input").evaluateAll((inputs) => inputs.map((input) => input.id));
     expect(inputIds).toEqual(fields.map((f) => f.id));

@@ -11,7 +11,9 @@ import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { parse as parseTOML } from "smol-toml";
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
+import { asReadFromWorkbook } from "../lib/year-lines.js";
 import { runBookChecks, bookChecksJson, previewHelper, applyHelper } from "../lib/book-checks.js";
+import { buildNewBook } from "../lib/diya-gl-new-book.js";
 import { buildFileReportDocument } from "../bin/export.js";
 import { productModule } from "../lib/products.js";
 
@@ -87,7 +89,7 @@ describe("the three example books", () => {
     ]) {
       expect(resultFor(results, id).result, id).toBe("pass");
     }
-    expect(summary).toEqual({ pass: 26, warn: 1, fail: 0 });
+    expect(summary).toEqual({ pass: 27, warn: 1, fail: 0 });
   });
 
   it("SP Sixty Driving: every entry sits inside the declared period, and only the 180 sales without a document reference warn", () => {
@@ -106,7 +108,7 @@ describe("the three example books", () => {
     }
     expect(resultFor(results, "book-missing-document-reference").actual).toBe(180);
 
-    expect(summary).toEqual({ pass: 26, warn: 1, fail: 0 });
+    expect(summary).toEqual({ pass: 27, warn: 1, fail: 0 });
   });
 
   it("Kestrel Executive Cars: every entry sits inside the declared period", () => {
@@ -121,7 +123,7 @@ describe("the three example books", () => {
     const { results, summary } = runBookChecks({ book, lines, taxData: TAX_DATA });
 
     for (const id of ALL_IDS) expect(resultFor(results, id).result, id).toBe("pass");
-    expect(summary).toEqual({ pass: 27, warn: 0, fail: 0 });
+    expect(summary).toEqual({ pass: 28, warn: 0, fail: 0 });
   });
 });
 
@@ -247,11 +249,11 @@ function baseline() {
 }
 
 describe("the controlled fixture starts clean", () => {
-  it("passes all twenty-seven rules", () => {
+  it("passes all twenty-eight rules", () => {
     const { book, lines, taxData } = baseline();
     const { results, summary } = runBookChecks({ book, lines, taxData });
     for (const id of ALL_IDS) expect(resultFor(results, id).result, id).toBe("pass");
-    expect(summary).toEqual({ pass: 27, warn: 0, fail: 0 });
+    expect(summary).toEqual({ pass: 28, warn: 0, fail: 0 });
   });
 });
 
@@ -467,25 +469,26 @@ describe("what the period check says a line outside the year does", () => {
     ["se", "brickwork-pro/se-nonvat", "cell/Financialaccounts.xlsx!Profit & Loss Account!B9"],
     ["taxi", "sp-sixty-driving/taxi", "cell/Profit & Loss Acc!B5"],
     ["ltd", "brickwork-pro/ltd-nonvat", "cell/Financialaccounts.xlsx!CT600!AK66"],
-  ])("%s: the year's totals still count it, as the check says", (product, example, turnoverKey) => {
+  ])("%s: the year's totals leave it out, and a workbook's own count it, as the check says", (product, example, turnoverKey) => {
     const { book, lines } = loadDiyaGlData(resolve(REPO_ROOT, "examples", example));
     const sale = lines.find((line) => line.sourceJournalID === "sales" && line.postingDate.slice(5, 7) === "06");
     const outside = lines.map((line) => (line === sale ? { ...line, postingDate: "2031" + line.postingDate.slice(4) } : line));
-    const turnover = (bookLines) =>
+    const turnover = (bookLines, of = book) =>
       Number(
-        buildFileReportDocument(book, bookLines, product, productModule(product)).values.find((value) => value.key === turnoverKey).value,
+        buildFileReportDocument(of, bookLines, product, productModule(product)).values.find((value) => value.key === turnoverKey).value,
       );
 
     expect(turnover(lines) - turnover(lines.filter((line) => line !== sale))).toBe(sale.amount);
-    expect(turnover(outside)).toBe(turnover(lines));
+    expect(turnover(outside)).toBe(turnover(lines.filter((line) => line !== sale)));
+    expect(turnover(outside, asReadFromWorkbook(book))).toBe(turnover(lines));
 
     const { results } = runBookChecks({ book, lines: outside });
     expect(resultFor(results, "book-dates-in-period").consequence).toMatch(
-      /^An entry dated outside \d{4}-\d{2}-\d{2} to \d{4}-\d{2}-\d{2} is in no month of the year, so no month lists it, and the year's totals still count it\.$/,
+      /^An entry dated outside \d{4}-\d{2}-\d{2} to \d{4}-\d{2}-\d{2} is in no month of the year, so no month lists it\. The figures of the year leave it out\.$/,
     );
     if (product === "ltd") {
       expect(resultFor(results, "book-ltd-straddling-line-has-vat-period").consequence).toMatch(
-        /no month lists it, and the year's totals still count it\.$/,
+        /no month lists it, and the figures of the year leave it out\.$/,
       );
     }
   });
@@ -759,5 +762,194 @@ describe("bookChecksJson", () => {
     const jsonB = bookChecksJson(runBookChecks(fixtureB).results);
 
     expect(jsonA).toBe(jsonB);
+  });
+});
+
+// ============================== property accounts ==============================
+
+describe("book-vat-threshold counts property income by its VAT code", () => {
+  const taxData = { vat: { registration_threshold: 90000, standard_rate: 0.2, reduced_rate: 0.05 } };
+  const sale = (entryNumber, accountMainID, amount, taxCode, extra) => ({
+    entryNumber,
+    sourceJournalID: "sales",
+    postingDate: "2025-05-05",
+    accountMainID,
+    amount,
+    detailComment: "A customer",
+    documentReference: entryNumber,
+    ...(taxCode ? { taxCode } : {}),
+    ...extra,
+  });
+  const vatCheck = (lines, vatRegistered) => {
+    const book = buildNewBook({ product: "se", businessName: "Lark Lane", yearEnd: "2026-04-05", property: ["uk", "foreign"] });
+    if (vatRegistered) book.entityInformation["diya-gl:vatRegistered"] = true;
+    return resultFor(runBookChecks({ book, lines, taxData }).results, "book-vat-threshold");
+  };
+  const trade = sale("T-1", "4000", 60000, "NA");
+
+  it("exempt rent over the threshold beside a trade under it is no reason to register", () => {
+    const vat = vatCheck([trade, sale("P-1", "4100", 95000, "E")]);
+    expect(vat).toMatchObject({ result: "pass", actual: 60000, consequence: null });
+    expect(vat.label).toBe(
+      "Turnover for the year is £60,000.00, without £95,000.00 of property income that is not taxable for VAT, against a £90,000.00 VAT registration threshold.",
+    );
+  });
+
+  it("the rent of a holiday let counts, and takes the trade over the threshold", () => {
+    const vat = vatCheck([trade, sale("P-1", "4100", 30000, "S"), sale("P-2", "4100", 95000, "E")]);
+    expect(vat).toMatchObject({ result: "warn", actual: 90000 });
+    expect(vat.consequence).toBe(
+      "Once a business's turnover passes the VAT registration threshold, it must register for VAT with HMRC within 30 days.",
+    );
+    expect(vatCheck([trade, sale("P-1", "4100", 29999.99, "S")])).toMatchObject({ result: "pass", actual: 89999.99 });
+  });
+
+  it.each([
+    ["S", 1000],
+    ["R", 1000],
+    ["Z", 1000],
+    ["RC", 1000],
+    ["E", 0],
+    ["OS", 0],
+    ["NA", 0],
+  ])("a property sale coded %s counts £%i", (taxCode, counted) => {
+    expect(vatCheck([sale("P-1", "4103", 1000, taxCode)]).actual).toBe(counted);
+    expect(vatCheck([sale("P-1", "4150", 1000, taxCode)]).actual).toBe(counted);
+  });
+
+  it("a property sale with no code counts, and the warning asks for the code of an exempt rent", () => {
+    const vat = vatCheck([trade, sale("P-1", "4100", 50000)]);
+    expect(vat).toMatchObject({ result: "warn", actual: 110000 });
+    expect(vat.consequence).toContain("The turnover counts 1 property entry that states no VAT code.");
+    expect(vat.consequence).toContain("an exempt rent takes the code E");
+  });
+
+  it("a trade line counts whatever its code, and an account that holds no sale never counts", () => {
+    expect(vatCheck([sale("T-1", "4000", 1000, "E"), sale("T-2", "4000", 500)]).actual).toBe(1500);
+    const noSales = ["4104", "4106", "4107", "4153", "4154"].map((account) => sale(account, account, 1000, "S"));
+    expect(vatCheck(noSales).actual).toBe(0);
+  });
+
+  it.each(["proposed", "cancelled"])("a %s property line never counts", (postingStatus) => {
+    const vat = vatCheck([sale("P-1", "4100", 1000, "S"), sale("P-2", "4100", 400, "S", { postingStatus })]);
+    expect(vat.actual).toBe(1000);
+  });
+
+  it("a registered book counts each property sale net of the VAT at its own rate", () => {
+    const vat = vatCheck(
+      [
+        sale("T-1", "4000", 1200, "S"),
+        sale("P-1", "4100", 1200, "S"),
+        sale("P-2", "4100", 105, "R"),
+        sale("P-3", "4100", 70, "Z"),
+        sale("P-4", "4100", 900, "E", { taxRate: 0 }),
+      ],
+      true,
+    );
+    expect(vat).toMatchObject({ result: "pass", actual: 2170 });
+    expect(vat.label).toContain("£2,170.00 net of VAT, without £900.00 of property income that is not taxable for VAT, against a");
+  });
+});
+
+describe("book-empty-month reads the trade's lines alone", () => {
+  const book = buildNewBook({ product: "se", businessName: "Lark Lane", yearEnd: "2026-04-05", property: ["uk"] });
+  const line = (postingDate, accountMainID) => ({
+    entryNumber: `${accountMainID}-${postingDate}`,
+    sourceJournalID: "sales",
+    postingDate,
+    accountMainID,
+    amount: 100,
+    detailComment: "A customer",
+    documentReference: `${accountMainID}-${postingDate}`,
+  });
+  const check = (lines) => resultFor(runBookChecks({ book, lines }).results, "book-empty-month");
+  const trade = ["2025-09-10", "2025-10-10", "2025-11-10"].map((date) => line(date, "4000"));
+
+  it("a rent before the trade starts opens no gap, and one in a gap closes none", () => {
+    expect(check([line("2025-06-01", "4100"), ...trade])).toMatchObject({ result: "pass", actual: 0 });
+    expect(check([trade[0], line("2025-10-10", "4100"), trade[2]])).toMatchObject({ result: "warn", actual: 1 });
+    expect(check([line("2025-05-01", "4100"), line("2025-12-01", "4100")])).toMatchObject({ result: "pass", actual: 0 });
+  });
+});
+
+describe("a landlord's property accounts", () => {
+  const TAG = "book-property-tag-on-trade-code";
+  const REF = "book-property-ref-missing";
+  const landlord = () => {
+    const book = buildNewBook({ product: "se", businessName: "Lark Lane", yearEnd: "2026-04-05", property: ["uk", "foreign"] });
+    book["diya-gl:properties"] = [{ propertyRef: "gite", name: "Le Gite", location: "foreign", countryCode: "FRA" }];
+    const line = (entryNumber, sourceJournalID, accountMainID, extra) => ({
+      entryNumber,
+      sourceJournalID,
+      postingDate: "2025-05-05",
+      accountMainID,
+      amount: 100,
+      detailComment: "Tenant",
+      documentReference: entryNumber,
+      ...extra,
+    });
+    const lines = [
+      line("P-1", "sales", "4100"),
+      line("P-2", "sales", "4150", { "diya-gl:propertyRef": "gite" }),
+      line("P-3", "purchases", "6551", { "diya-gl:propertyRef": "gite" }),
+    ];
+    return { book, lines };
+  };
+
+  it("run for a book that holds property accounts, and for no other", () => {
+    const { results, summary } = runBookChecks(landlord());
+    expect(resultFor(results, TAG)).toMatchObject({ tier: "check", result: "pass", actual: 0 });
+    expect(resultFor(results, REF)).toMatchObject({ tier: "check", result: "pass", actual: 0 });
+    expect(summary.fail).toBe(0);
+    const trader = runBookChecks({ book: buildNewBook({ product: "se", businessName: "Lark Lane", yearEnd: "2026-04-05" }), lines: [] });
+    expect(trader.results.filter((result) => result.id.startsWith("book-property"))).toEqual([]);
+  });
+
+  it.each(["diya-gl:ukPropertyField", "diya-gl:foreignPropertyField"])("a trade account with %s fails the tag check alone", (tag) => {
+    const { book, lines } = landlord();
+    book.accounts.sales[4000][tag] = "income.premiumsOfLeaseGrant";
+    const { results } = runBookChecks({ book, lines });
+    expect(results.filter((result) => result.result === "fail").map((result) => result.id)).toEqual([TAG]);
+    expect(resultFor(results, TAG).offenders.map((offender) => offender.accountMainID)).toEqual(["4000"]);
+  });
+
+  it("a foreign entry with no property fails its check alone, and a UK entry needs none", () => {
+    const { book, lines } = landlord();
+    delete lines[2]["diya-gl:propertyRef"];
+    const { results } = runBookChecks({ book, lines });
+    expect(results.filter((result) => result.result === "fail").map((result) => result.id)).toEqual([REF]);
+    expect(resultFor(results, REF).offenders.map((offender) => offender.entryNumber)).toEqual(["P-3"]);
+  });
+});
+
+// ============================== one total of expenses ==============================
+
+describe("a book that sends its self-employment expenses as one total", () => {
+  const ID = "book-one-total-of-expenses";
+  const LIMIT = TAX_DATA.vat.registration_threshold;
+  const checked = (amount, { extraLines = [], asked = true, vatRegistered = false, taxData = TAX_DATA } = {}) => {
+    const book = structuredClone(BASE_BOOK);
+    book.entityInformation = { "diya-gl:vatRegistered": vatRegistered };
+    if (asked) book.tax = { selfEmployment: { consolidatedExpenses: true } };
+    const sale = { sourceJournalID: "sales", postingDate: "2025-05-05", accountMainID: "4000", amount };
+    return resultFor(runBookChecks({ book, lines: [sale, ...extraLines], taxData }).results, ID);
+  };
+
+  it("passes under the VAT registration threshold and fails from it up", () => {
+    expect(LIMIT).toBe(90000);
+    expect(checked(LIMIT - 0.01)).toMatchObject({ tier: "check", result: "pass", actual: 89999.99 });
+    expect(checked(LIMIT)).toMatchObject({ result: "fail", actual: 90000 });
+    expect(checked(LIMIT).consequence).toContain("HMRC takes one total of expenses only under £90,000.00");
+  });
+
+  it("measures the trade's turnover: rent stays out, and so does the VAT a registered business charges", () => {
+    const rent = { sourceJournalID: "sales", postingDate: "2025-05-05", accountMainID: "4100", amount: 50000 };
+    expect(checked(60000, { extraLines: [rent] })).toMatchObject({ result: "pass", actual: 60000 });
+    expect(checked(96000, { vatRegistered: true })).toMatchObject({ result: "pass", actual: 80000 });
+  });
+
+  it("does not run for a book that does not ask, and refuses nothing for a year with no threshold", () => {
+    expect(checked(200000, { asked: false })).toBeUndefined();
+    expect(checked(200000, { taxData: {} })).toMatchObject({ result: "pass" });
   });
 });

@@ -17,7 +17,14 @@ import { writePayslipsEmployee } from "../../lib/product-sheets/payslips.js";
 import { writeLedgerSheets } from "../../lib/product-sheets/ledgers.js";
 import { writeSalesinvoice } from "../../lib/product-sheets/salesinvoice.js";
 import { writeStraddlingPeriod, writeVatRateCell } from "../../lib/product-sheets/vat-chain.js";
-import { VAT_RATE, netOfVat, vatFlatRateMarkers, vatRateFor, writtenVatCell } from "../../lib/product-sheets/vat-rate.js";
+import {
+  VAT_RATE,
+  netOfVat,
+  transactionVatRate,
+  vatFlatRateMarkers,
+  vatRateFor,
+  writtenVatCell,
+} from "../../lib/product-sheets/vat-rate.js";
 import { MONTH_SHEETS, parseDate } from "../../lib/scenario-loader.js";
 import { toExcelSerial } from "../../lib/spreadsheet-runner.js";
 import { taxYearFileName } from "../../lib/tax-year.js";
@@ -515,12 +522,13 @@ export function composeWrites(scenario, targetStartYear) {
       skips.push(skipped("assetPurchase", tx, `the Schedule holds ${NEW_CAR_ROWS.length} cars bought during the year`));
     }
     const writeNewAsset = (tx, row) => {
+      rowOfAsset.set(tx, row);
       const d = shiftDate(parseDate(tx.date));
       // Left-to-right column order (B, then C, then E) -- see the opening
       // asset writer above for why the order matters.
       fa[`B${row}`] = toExcelSerial(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
       if (tx.supplier) fa[`C${row}`] = tx.supplier;
-      fa[`E${row}`] = netOfVat(tx.amount, rate);
+      fa[`E${row}`] = netOfVat(tx.amount, transactionVatRate(tx, rate));
       if (tx.private_use !== undefined) fa[`${PRIVATE_USE_COLUMN}${row}`] = tx.private_use;
     };
     landPurchases.forEach((tx, i) => writeNewAsset(tx, NEW_LAND_ROWS[i]));
@@ -533,8 +541,8 @@ export function composeWrites(scenario, targetStartYear) {
   }
 
   // Fixed asset disposals (Sales.xlsx code "fs") land on the row of the asset
-  // brought forward they sell, which the sale line names (see
-  // pairDisposalsWithAssets) -- the sale value (net of VAT) sits on the same
+  // they sell, which the sale line names (see pairDisposalsWithAssets): one
+  // brought forward, or one bought in the year -- the sale value (net of VAT) sits on the same
   // row as the asset's original cost so the Schedule's own disposal formulas
   // (cost and depreciation at disposal) resolve against the right asset.
   const fsDisposals = [];
@@ -546,12 +554,15 @@ export function composeWrites(scenario, targetStartYear) {
   if (fsDisposals.length > 0) {
     if (!fixedAssetsWrites.Schedule) fixedAssetsWrites.Schedule = {};
     const fa = fixedAssetsWrites.Schedule;
-    const seated = DISPOSAL_CATEGORY_ORDER.flatMap((category) => seatedByCategory[category]);
+    const seated = [
+      ...DISPOSAL_CATEGORY_ORDER.flatMap((category) => seatedByCategory[category]),
+      ...faPurchases.filter((tx) => tx.asset_id !== undefined && rowOfAsset.has(tx)),
+    ];
     const { assetOf, unpaired } = pairDisposalsWithAssets(fsDisposals, seated);
     for (const { disposal, reason } of unpaired) {
       const why =
         reason === "unknownAsset"
-          ? `the sale names asset ${disposal.asset_id}, which has no row brought forward on the Schedule`
+          ? `the sale names asset ${disposal.asset_id}, which has no row on the Schedule`
           : `${seated.length} asset(s) brought forward have a row for a disposal to be written on`;
       skips.push(skipped("assetDisposal", disposal, why));
     }
@@ -561,7 +572,7 @@ export function composeWrites(scenario, targetStartYear) {
       const row = rowOfAsset.get(asset);
       const d = shiftDate(parseDate(tx.date));
       fa[`U${row}`] = toExcelSerial(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
-      fa[`V${row}`] = netOfVat(tx.amount, rate);
+      fa[`V${row}`] = netOfVat(tx.amount, transactionVatRate(tx, rate));
     }
   }
 

@@ -18,6 +18,7 @@
 // one line needs no separate counter-leg entry.
 
 import { validateBook, validateLines } from "./diya-gl-schema.js";
+import { hasUnclearSide } from "./line-direction.js";
 import { isOpeningBalanceLine } from "./scenario-extractor.js";
 import { isLtdBookOpeningBankLine } from "./ltd-layout.js";
 import { accountClassesOfBook } from "./account-classes.js";
@@ -227,6 +228,36 @@ export function changeLineAmount(book, lines, params) {
   });
   if (!found) throw new Error(`No line carries entryNumber ${entryNumber}`);
   return changed;
+}
+
+/**
+ * Settle a sale entered as a debit, or a purchase entered as a credit, by what
+ * the person says it is: a refund becomes a credit note, and an ordinary sale
+ * or purchase stays as it is. The side goes from both, because the document
+ * then says which way the line points. Refuses a line whose side is not
+ * unclear, a line that a filing or a period close locks, and a line of a
+ * reversal pair.
+ * @param {Object} book - parsed book.toml, for its product and period
+ * @param {Array} lines - the book's current lines.jsonl entries
+ * @param {{entryNumber: string, isRefund: boolean}} params
+ * @returns {Array} a new lines array with the named line settled
+ */
+export function settleLineSide(book, lines, params) {
+  const { entryNumber, isRefund } = params;
+  if (typeof isRefund !== "boolean") throw new Error("settleLineSide expects isRefund as true or false");
+  let found = false;
+  const settled = lines.map((line) => {
+    if (line.entryNumber !== entryNumber) return line;
+    found = true;
+    if (!hasUnclearSide(line))
+      throw new Error(`settleLineSide refuses ${entryNumber}: it is no sale entered as a debit and no purchase entered as a credit`);
+    refuseLockedLine(book, line, "settleLineSide");
+    refuseReversalPair(lines, line, "settleLineSide");
+    const { debitCreditCode: _side, ...rest } = line;
+    return isRefund ? { ...rest, documentType: "credit-note" } : rest;
+  });
+  if (!found) throw new Error(`No line carries entryNumber ${entryNumber}`);
+  return settled;
 }
 
 const INVOICE_JOURNALS = new Set(["sales", "purchases"]);
@@ -621,6 +652,7 @@ const BALANCE_SHEET_CLASSES = new Set(["asset", "liability", "equity"]);
 // The bank codes a reversal can move to the opposite block: a payment coded
 // DR refunds a customer and a receipt coded CR is a refund from a supplier
 // (ltdBankPlacement, ltd-layout.js). Any other code lands unanalysed there.
+const OPPOSITE_DOCUMENT_TYPE = { "invoice": "credit-note", "credit-note": "invoice" };
 const REVERSIBLE_BANK_CODES = new Set(["DR", "CR"]);
 
 // A sale written off to 4005 is a credit note the engine reads as a bad debt,
@@ -628,7 +660,6 @@ const REVERSIBLE_BANK_CODES = new Set(["DR", "CR"]);
 const BAD_DEBTS_WRITTEN_OFF = "4005";
 
 const OPPOSITE_DEBIT_CREDIT = { D: "C", C: "D" };
-const OPPOSITE_DOCUMENT_TYPE = { "invoice": "credit-note", "credit-note": "invoice" };
 
 function penceOf(amount) {
   return Math.round(amount * 100);

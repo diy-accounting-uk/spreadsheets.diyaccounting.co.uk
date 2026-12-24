@@ -1,0 +1,722 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spreadsheets.diyaccounting.co.uk/schema/diya-gl-lines-v5.schema.json",
+  "$comment": "SPDX-License-Identifier: Apache-2.0. Copyright (C) 2006-2026 DIY Accounting Limited. Field names adapted from the XBRL International Global Ledger Taxonomy Framework 2015; see http://www.xbrl.org/int/gl/2015-03-25/gl-framework-REC-2015-03-25.html. Source: https://github.com/diy-accounting-uk/spreadsheets.diyaccounting.co.uk",
+  "title": "DIY Accounting GL-aligned Transaction Lines (v5)",
+  "description": "A single financial transaction record. Field names adapted from XBRL Global Ledger Taxonomy Framework 2015 (gl-cor, gl-bus, gl-muc, gl-taf modules). Reference: http://www.xbrl.org/int/gl/2015-03-25/gl-framework-REC-2015-03-25.html. v2 makes debitCreditCode required on journal lines and adds the fields that link a line to the book's asset, hire purchase and member registers. v3 adds the entry type, the GL posting status words, and the entry a reversing line reverses. v4 adds the day an accrual or prepayment reverses, and the pay-run fields of a payroll line: the tax period, the tax code operated, student and postgraduate loans, pensions, statutory pay, payrolled benefits, Class 1A, other deductions and the year-to-date figures as filed. v5 is the format diya-gl/5: v4 with each account named by a long code, such as \"trade-debtors\", in place of its four-digit number.",
+  "type": "object",
+  "required": ["postingDate", "amount", "accountMainID", "sourceJournalID"],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "required": ["postingStatus"],
+        "properties": {
+          "postingStatus": {
+            "const": "provisional"
+          }
+        }
+      },
+      "then": {
+        "required": ["diya-gl:provisional"],
+        "properties": {
+          "sourceJournalID": {
+            "const": "bank"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "diya-gl:provisional": false
+        }
+      }
+    },
+    {
+      "if": {
+        "required": ["sourceJournalID"],
+        "properties": { "sourceJournalID": { "const": "journal" } }
+      },
+      "then": { "required": ["debitCreditCode"] }
+    },
+    {
+      "if": {
+        "required": ["sourceJournalID"],
+        "properties": { "sourceJournalID": { "not": { "const": "payroll" } } }
+      },
+      "then": {
+        "properties": {
+          "diya-gl:taxMonth": false,
+          "diya-gl:taxWeek": false,
+          "diya-gl:earningsPeriods": false,
+          "diya-gl:taxCode": false,
+          "diya-gl:taxCodeBasis": false,
+          "diya-gl:niCategory": false,
+          "diya-gl:studentLoan": false,
+          "diya-gl:postgraduateLoan": false,
+          "diya-gl:pensionEmployee": false,
+          "diya-gl:pensionEmployer": false,
+          "diya-gl:salarySacrifice": false,
+          "diya-gl:statutorySickPay": false,
+          "diya-gl:statutoryMaternityPay": false,
+          "diya-gl:statutoryPaternityPay": false,
+          "diya-gl:statutorySharedParentalPay": false,
+          "diya-gl:statutoryAdoptionPay": false,
+          "diya-gl:statutoryParentalBereavementPay": false,
+          "diya-gl:statutoryNeonatalCarePay": false,
+          "diya-gl:payrolledBenefits": false,
+          "diya-gl:class1ANI": false,
+          "diya-gl:otherDeductions": false,
+          "diya-gl:yearToDate": false,
+          "diya-gl:payrollJournal": false
+        }
+      }
+    },
+    {
+      "if": {
+        "required": ["sourceJournalID"],
+        "properties": {
+          "sourceJournalID": {
+            "not": {
+              "const": "bank"
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "diya-gl:settlesEntry": false
+        }
+      }
+    },
+    {
+      "if": {
+        "required": ["sourceJournalID"],
+        "properties": {
+          "sourceJournalID": {
+            "not": {
+              "enum": ["sales", "purchases"]
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "diya-gl:dueDate": false
+        }
+      }
+    }
+  ],
+  "properties": {
+    "entryNumber": {
+      "type": "string",
+      "description": "gl-cor:entryNumber — Unique transaction identifier within this book"
+    },
+    "lineNumber": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "gl-cor:lineNumber — Line within a multi-line journal entry (Company Accounts only)"
+    },
+    "sourceJournalID": {
+      "type": "string",
+      "enum": ["sales", "purchases", "bank", "journal", "payroll", "petty-cash"],
+      "description": "gl-cor:sourceJournalID — Which journal/daybook this belongs to"
+    },
+    "entryType": {
+      "type": "string",
+      "enum": ["standard", "adjusting", "recurring", "reclassifying", "other"],
+      "description": "gl-cor:entryType — The kind of entry this line belongs to, in the GL words this format uses."
+    },
+    "enteredDate": {
+      "type": "string",
+      "format": "date",
+      "description": "gl-cor:enteredDate — Date keyed (ISO 8601)"
+    },
+    "enteredBy": {
+      "type": "string",
+      "description": "gl-cor:enteredBy — User or system that entered the transaction"
+    },
+    "postingDate": {
+      "type": "string",
+      "format": "date",
+      "description": "gl-cor:postingDate — Tax-relevant date (ISO 8601)"
+    },
+    "accountMainID": {
+      "type": "string",
+      "description": "gl-cor:accountMainID — Nominal code from the chart of accounts in book.toml. Must name an account the book declares; enforced by the validator, not this schema."
+    },
+    "accountMainDescription": {
+      "type": "string",
+      "description": "gl-cor:accountMainDescription — Human-readable account name"
+    },
+    "accountSubID": {
+      "type": "string",
+      "description": "gl-cor:accountSubID — Sub-account or department code"
+    },
+    "accountSubDescription": {
+      "type": "string",
+      "description": "gl-cor:accountSubDescription — Sub-account description"
+    },
+    "debitCreditCode": {
+      "type": "string",
+      "enum": ["D", "C"],
+      "description": "gl-cor:debitCreditCode — D=Debit, C=Credit. Required on journal lines, because a journal line's sign is otherwise ambiguous."
+    },
+    "amount": {
+      "type": "number",
+      "minimum": 0,
+      "description": "gl-cor:amount — Always positive, penny precision"
+    },
+    "amountCurrency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$",
+      "default": "GBP",
+      "description": "gl-muc:amountCurrency — ISO 4217 currency code"
+    },
+    "amountOriginalAmount": {
+      "type": "number",
+      "minimum": 0,
+      "description": "gl-muc:amountOriginalAmount — The line's amount in the currency of the transaction, before it is translated into pounds. amount is this times amountOriginalExchangeRate, to the penny."
+    },
+    "amountOriginalCurrency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$",
+      "description": "gl-muc:amountOriginalCurrency — ISO 4217 code of the transaction's currency"
+    },
+    "amountOriginalExchangeRate": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "gl-muc:amountOriginalExchangeRate — Pounds per one unit of amountOriginalCurrency, as used to translate the line"
+    },
+    "amountOriginalExchangeRateDate": {
+      "type": "string",
+      "format": "date",
+      "description": "gl-muc:amountOriginalExchangeRateDate — The day the rate is taken at (ISO 8601)"
+    },
+    "amountOriginalExchangeRateSource": {
+      "type": "string",
+      "description": "gl-muc:amountOriginalExchangeRateSource — Where the rate comes from, e.g. HMRC's monthly exchange rates"
+    },
+    "documentType": {
+      "type": "string",
+      "enum": ["invoice", "credit-note", "receipt", "bank-statement", "journal", "payslip", "mileage-log", "other"],
+      "description": "gl-cor:documentType — Type of source document"
+    },
+    "documentReference": {
+      "type": "string",
+      "description": "gl-cor:documentReference — Invoice/receipt number"
+    },
+    "documentNumber": {
+      "type": "string",
+      "description": "gl-cor:documentNumber — Internal document number"
+    },
+    "documentDate": {
+      "type": "string",
+      "format": "date",
+      "description": "gl-cor:documentDate — Date on source document (ISO 8601)"
+    },
+    "detailComment": {
+      "type": "string",
+      "description": "gl-cor:detailComment — Customer/supplier name or narrative"
+    },
+    "lineItemComment": {
+      "type": "string",
+      "description": "Adapted from gl-cor:detailComment — Description of goods/services"
+    },
+    "postingStatus": {
+      "type": "string",
+      "enum": ["posted", "proposed", "cancelled", "provisional"],
+      "description": "gl-cor:postingStatus — Entry status, in the GL words. v2's draft is proposed here, and v2's voided is cancelled. provisional is a diya-gl value: a bank line expected after the last statement, which a statement line replaces when it arrives."
+    },
+    "taxCode": {
+      "type": "string",
+      "enum": ["S", "R", "Z", "E", "OS", "RC", "NA"],
+      "description": "gl-cor:taxCode — UK VAT code: S=Standard, R=Reduced, Z=Zero, E=Exempt, OS=Outside Scope, RC=Reverse Charge, NA=Not Applicable"
+    },
+    "taxAmount": {
+      "type": "number",
+      "minimum": 0,
+      "description": "gl-cor:taxAmount — VAT amount, always positive"
+    },
+    "taxRate": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "gl-cor:taxPercentageRate — VAT rate as decimal (0.20 = 20%)"
+    },
+    "taxPointDate": {
+      "type": "string",
+      "format": "date",
+      "description": "diya-gl: extension — VAT tax point if different from postingDate"
+    },
+    "taxDescription": {
+      "type": "string",
+      "description": "gl-cor:taxDescription — Human-readable tax description"
+    },
+    "paymentMethod": {
+      "type": "string",
+      "enum": ["bank-transfer", "cash", "cheque", "debit-card", "credit-card", "direct-debit", "standing-order", "online-payment", "other"],
+      "description": "gl-bus:paymentMethod — How payment was made/received"
+    },
+    "measurableQuantity": {
+      "type": "number",
+      "description": "gl-bus:measurableQuantity — Non-monetary quantity (miles, hours, units)"
+    },
+    "measurableUnitOfMeasure": {
+      "type": "string",
+      "enum": ["miles", "km", "hours", "units", "litres", "other"],
+      "description": "gl-bus:measurableUnitOfMeasure — Unit for measurableQuantity"
+    },
+    "measurableDescription": {
+      "type": "string",
+      "description": "gl-bus:measurableQualifier — What is being measured"
+    },
+    "diya-gl:bankCode": {
+      "type": "string",
+      "enum": ["BB", "BS", "BC", "BD", "DR", "CR", "K", "LDR", "LCR", "RV", "RC", "RT", "RP", "W", "B", "J", "DV", "DL", "X", "PN"],
+      "description": "diya-gl: extension — Bank receipt/payment code, matching the analysis columns of the bank account workbooks. Transfers between accounts carry the letter of the account on the other side: BB=current, BS=savings, BC=cash, BD=credit card. Receipt only: K=interest received. Payment only: W=net wages, B=bank charges, J=interest paid, DV=dividend, RP=HMRC PAYE, RT=HMRC corporation tax, PN=pension contributions (a company's pension scheme). Either side: DR=trade debtor, CR=trade creditor, LDR=long term debtor, LCR=long term creditor, RV=HMRC VAT, RC=HMRC CIS, DL=directors loan, X=bank contra item. BC on a bank line with no other account on the other side is the workbook's own opening balance."
+    },
+    "diya-gl:bankAccountID": {
+      "type": "string",
+      "description": "diya-gl: extension — Bank account code from book.toml accounts.bank (e.g. 1200=current, 1210=savings). Identifies which bank workbook this transaction belongs to."
+    },
+    "diya-gl:employeeID": {
+      "type": "string",
+      "description": "diya-gl: extension — Employee identifier matching employees[] in book.toml. Used for payroll lines (sourceJournalID=payroll)."
+    },
+    "diya-gl:grossPay": {
+      "type": "number",
+      "minimum": 0,
+      "description": "diya-gl: extension — Gross pay for this payroll period. Payroll lines only."
+    },
+    "diya-gl:incomeTax": {
+      "type": "number",
+      "minimum": 0,
+      "description": "diya-gl: extension — PAYE income tax deducted. Payroll lines only."
+    },
+    "diya-gl:employeeNI": {
+      "type": "number",
+      "minimum": 0,
+      "description": "diya-gl: extension — Employee National Insurance deducted. Payroll lines only."
+    },
+    "diya-gl:employerNI": {
+      "type": "number",
+      "minimum": 0,
+      "description": "diya-gl: extension — Employer National Insurance contribution. Payroll lines only."
+    },
+    "diya-gl:netPay": {
+      "type": "number",
+      "minimum": 0,
+      "description": "diya-gl: extension — Net pay: gross pay less income tax, employee NI, studentLoan, postgraduateLoan, pensionEmployee and otherDeductions, each counted as nil when the line does not carry it. Payroll lines only."
+    },
+    "diya-gl:taxMonth": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 12,
+      "description": "diya-gl: extension — The tax month the payment date falls in, for an employee paid monthly, quarterly, twice a year or yearly (the FPS tax month number). Payroll lines only."
+    },
+    "diya-gl:taxWeek": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 56,
+      "description": "diya-gl: extension — The tax week the payment date falls in, for an employee paid weekly, fortnightly or four-weekly (the FPS tax week number; weeks 53, 54 and 56 are HMRC's). Payroll lines only."
+    },
+    "diya-gl:earningsPeriods": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 1,
+      "description": "diya-gl: extension — The earnings periods the payment covers, for example 3 for a week's pay with two weeks' holiday pay in advance (the FPS number of earnings periods covered). Payroll lines only."
+    },
+    "diya-gl:taxCode": {
+      "type": "string",
+      "minLength": 1,
+      "description": "diya-gl: extension — The tax code operated on this payment. The employees register's taxCode is the employee's current code. Payroll lines only."
+    },
+    "diya-gl:taxCodeBasis": {
+      "type": "string",
+      "enum": ["cumulative", "week1-month1"],
+      "description": "diya-gl: extension — How the tax code was operated: cumulatively, or on a week 1 or month 1 basis (the FPS Week 1/Month 1 indicator). Payroll lines only."
+    },
+    "diya-gl:niCategory": {
+      "type": "string",
+      "pattern": "^[A-Z]$",
+      "description": "diya-gl: extension — The National Insurance category letter operated on this payment. Payroll lines only."
+    },
+    "diya-gl:studentLoan": {
+      "type": "number",
+      "minimum": 0,
+      "description": "diya-gl: extension — Student loan repayment deducted, any plan. It is collected with PAYE, so it posts to PAYE (2400). Payroll lines only."
+    },
+    "diya-gl:postgraduateLoan": {
+      "type": "number",
+      "minimum": 0,
+      "description": "diya-gl: extension — Postgraduate loan repayment deducted. It is collected with PAYE, so it posts to PAYE (2400). Payroll lines only."
+    },
+    "diya-gl:pensionEmployee": {
+      "type": "number",
+      "minimum": 0,
+      "description": "diya-gl: extension — The employee's pension contribution deducted from pay. The employees register's pension basis says whether it came off before tax (net pay) or after (relief at source). It posts to pension contributions due (2170). Payroll lines only."
+    },
+    "diya-gl:pensionEmployer": {
+      "type": "number",
+      "minimum": 0,
+      "description": "diya-gl: extension — The employer's pension contribution, including any pay sacrificed into the pension. It posts to the employer's pension expense and to pension contributions due (2170). Payroll lines only."
+    },
+    "diya-gl:salarySacrifice": {
+      "type": "number",
+      "minimum": 0,
+      "description": "diya-gl: extension — Cash pay given up under a salary sacrifice arrangement this period. grossPay is already after it, and it posts nothing. Payroll lines only."
+    },
+    "diya-gl:statutorySickPay": {
+      "type": "number",
+      "minimum": 0,
+      "description": "diya-gl: extension — Statutory sick pay inside grossPay. Payroll lines only."
+    },
+    "diya-gl:statutoryMaternityPay": {
+      "type": "number",
+      "minimum": 0,
+      "description": "diya-gl: extension — Statutory maternity pay inside grossPay. Payroll lines only."
+    },
+    "diya-gl:statutoryPaternityPay": {
+      "type": "number",
+      "minimum": 0,
+      "description": "diya-gl: extension — Statutory paternity pay inside grossPay. Payroll lines only."
+    },
+    "diya-gl:statutorySharedParentalPay": {
+      "type": "number",
+      "minimum": 0,
+      "description": "diya-gl: extension — Statutory shared parental pay inside grossPay. Payroll lines only."
+    },
+    "diya-gl:statutoryAdoptionPay": {
+      "type": "number",
+      "minimum": 0,
+      "description": "diya-gl: extension — Statutory adoption pay inside grossPay. Payroll lines only."
+    },
+    "diya-gl:statutoryParentalBereavementPay": {
+      "type": "number",
+      "minimum": 0,
+      "description": "diya-gl: extension — Statutory parental bereavement pay inside grossPay. Payroll lines only."
+    },
+    "diya-gl:statutoryNeonatalCarePay": {
+      "type": "number",
+      "minimum": 0,
+      "description": "diya-gl: extension — Statutory neonatal care pay inside grossPay. Payroll lines only."
+    },
+    "diya-gl:payrolledBenefits": {
+      "type": "number",
+      "minimum": 0,
+      "description": "diya-gl: extension — Cash equivalent of the benefits in kind taxed through payroll this period. It is taxable pay, not cash, and posts nothing. Payroll lines only."
+    },
+    "diya-gl:class1ANI": {
+      "type": "number",
+      "minimum": 0,
+      "description": "diya-gl: extension — Employer's Class 1A National Insurance on payrolled benefits this period. It posts to employer's NI and to PAYE (2400). Payroll lines only."
+    },
+    "diya-gl:otherDeductions": {
+      "type": "number",
+      "minimum": 0,
+      "description": "diya-gl: extension — Deductions from net pay paid to a third party, such as an attachment of earnings. They post to deductions from wages due (2160). Payroll lines only."
+    },
+    "diya-gl:yearToDate": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "diya-gl: extension — The year-to-date figures as filed on this payment's Full Payment Submission, written only once the submission is filed. Payroll lines only.",
+      "properties": {
+        "taxablePay": { "type": "number", "minimum": 0, "description": "Year to date: taxable pay" },
+        "incomeTax": { "type": "number", "minimum": 0, "description": "Year to date: income tax" },
+        "employeeNI": { "type": "number", "minimum": 0, "description": "Year to date: employee NI" },
+        "employerNI": { "type": "number", "minimum": 0, "description": "Year to date: employer NI" },
+        "studentLoan": { "type": "number", "minimum": 0, "description": "Year to date: student loan repayments" },
+        "postgraduateLoan": { "type": "number", "minimum": 0, "description": "Year to date: postgraduate loan repayments" },
+        "pensionNetPay": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Year to date: pension contributions under net pay arrangements"
+        },
+        "pensionNotNetPay": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Year to date: pension contributions not under net pay arrangements"
+        },
+        "payrolledBenefits": { "type": "number", "minimum": 0, "description": "Year to date: benefits taxed through payroll" },
+        "statutoryMaternityPay": { "type": "number", "minimum": 0, "description": "Year to date: statutory maternity pay" },
+        "statutoryPaternityPay": { "type": "number", "minimum": 0, "description": "Year to date: statutory paternity pay" },
+        "statutorySharedParentalPay": { "type": "number", "minimum": 0, "description": "Year to date: statutory shared parental pay" },
+        "statutoryAdoptionPay": { "type": "number", "minimum": 0, "description": "Year to date: statutory adoption pay" },
+        "statutoryParentalBereavementPay": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Year to date: statutory parental bereavement pay"
+        },
+        "statutoryNeonatalCarePay": { "type": "number", "minimum": 0, "description": "Year to date: statutory neonatal care pay" }
+      }
+    },
+    "diya-gl:cisDeduction": {
+      "type": "number",
+      "minimum": 0,
+      "description": "diya-gl: extension — CIS deduction amount. On a purchases line, the tax this business withheld from a sub-contractor and owes to HMRC: diya-gl:cisRate times the payment less its VAT and less diya-gl:cisMaterials. A purchases line with a diya-gl:cisRate and no deduction has it worked out from them. On a sales line, the tax a contractor customer withheld from this business (CIS deductions suffered)."
+    },
+    "diya-gl:cisMaterials": {
+      "type": "number",
+      "minimum": 0,
+      "description": "diya-gl: extension — On a purchases line paying a sub-contractor: the cost of the materials in the payment, excluding VAT, that the sub-contractor bought. No CIS deduction is made from it."
+    },
+    "diya-gl:hpAgreement": {
+      "type": "string",
+      "description": "diya-gl: extension — Reference of the hire purchase agreement that finances this purchase, matching an id on book.toml hpAgreements[]. A purchase carrying one reaches the book as an ordinary trade creditor; the year-end journal then moves the amount financed onto creditors falling due after more than one year."
+    },
+    "diya-gl:cisRate": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "diya-gl: extension — CIS deduction rate, by the sub-contractor's status: 0.20 registered for payment under deduction, 0.30 unregistered or not verified, 0 registered for gross payment. CIS lines only."
+    },
+    "diya-gl:vatPeriodEnd": {
+      "type": "string",
+      "format": "date",
+      "description": "diya-gl: extension — The VAT return period this line is declared on, when that period falls outside the accounting year the book covers. This is what makes a straddling entry representable: the line's postingDate sits in one accounting year, but its VAT is due on the return ending vatPeriodEnd."
+    },
+    "diya-gl:summary": {
+      "type": "boolean",
+      "const": true,
+      "description": "diya-gl: extension — The line is a total of many sales or purchases, such as a VAT quarter's UK sales entered as one figure, not one invoice or receipt. HMRC asks for a record of each supply, so the book's checks name each summary line until invoice lines replace it. taxAmount carries the total's VAT."
+    },
+    "diya-gl:vatTreatment": {
+      "type": "string",
+      "enum": ["postponed-import", "eu-acquisition", "eu-dispatch"],
+      "description": "diya-gl: extension — How the line moves goods across the UK border, where that sends its figures to VAT return boxes its tax code does not. postponed-import: a Great Britain import of goods under postponed VAT accounting, a purchases line coded RC; its VAT goes in boxes 1 and 4 and its value in box 7 (VAT Notice 700/12 sections 3.2, 3.5, 3.8). eu-acquisition: a Northern Ireland acquisition of goods from an EU member state, a purchases line coded RC; its VAT goes in boxes 2 and 4 and its value in boxes 7 and 9 (sections 3.3, 3.5, 3.8, 3.10). eu-dispatch: a Northern Ireland dispatch of goods to an EU member state, a sales line coded Z; its value goes in boxes 6 and 8 (sections 3.7, 3.9)."
+    },
+    "diya-gl:assetID": {
+      "type": "string",
+      "description": "diya-gl: extension — The book.toml fixedAssets[] id this line moves: a capital purchase that registers the asset, or a disposal (an 'fs'-coded sale) that removes it."
+    },
+    "diya-gl:leaseID": {
+      "type": "string",
+      "description": "diya-gl: extension — The book.toml leases[] id a purchase line pays. On a lease on the balance sheet the year end moves the payment off 5701 as interest and capital."
+    },
+    "diya-gl:propertyRef": {
+      "type": "string",
+      "minLength": 1,
+      "description": "diya-gl: extension — The book.toml diya-gl:properties[] entry this line's rent or cost belongs to. Every line on a foreign property account names one; a line on a UK property account names one when the property is jointly let. Versions 1.2.122 and earlier of the diya-gl package refuse a book that holds this field"
+    },
+    "diya-gl:projectID": {
+      "type": "string",
+      "minLength": 1,
+      "description": "diya-gl: extension — The book.toml projects[] id this line's income, cost or staff time belongs to: a grant-funded project or a research and development claim. Any journal's line may carry it."
+    },
+    "diya-gl:loanID": {
+      "type": "string",
+      "description": "diya-gl: extension — The book.toml loans[] id a line moves: a bank line coded LCR drawing or repaying it, a bank line coded J paying its interest, or the purchase line paying its arrangement fee."
+    },
+    "diya-gl:memberID": {
+      "type": "string",
+      "description": "diya-gl: extension — The book.toml members[] id a dividend payment line settles."
+    },
+    "diya-gl:partnerID": {
+      "type": "string",
+      "description": "diya-gl: extension — The book.toml partners[] id of a DL bank line's partner: money out (C) is drawings, money in (D) is capital introduced."
+    },
+    "diya-gl:payrollJournal": {
+      "type": "object",
+      "description": "diya-gl: extension — The payroll journal a payroll line was read from: the provider preset that read it, the journal's own reference and the row of the file. The line stays proposed until the person confirms it. Payroll lines only.",
+      "required": ["provider", "reference", "row"],
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The preset that read the file, such as brightpay, or generic when the columns were found by their usual words."
+        },
+        "reference": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The payroll journal's own reference: the pay run, or the file's name."
+        },
+        "row": { "type": "integer", "minimum": 1, "description": "The row of the file the line came from, counting the header row as 1." }
+      }
+    },
+    "diya-gl:receiptRead": {
+      "type": "object",
+      "description": "diya-gl: extension — A purchase read from a receipt photo: the cost kind read, how sure the reader was of each field it filled, who or what read it, and the fields the person corrected when confirming. The line stays proposed until the person confirms it.",
+      "required": ["costKind", "confidence"],
+      "additionalProperties": false,
+      "properties": {
+        "costKind": {
+          "type": "string",
+          "enum": [
+            "Stock and materials",
+            "Tools and equipment",
+            "Travel and fuel",
+            "Phone and internet",
+            "Premises",
+            "Professional fees",
+            "Something else"
+          ],
+          "description": "The kind of cost, in the one list of words the pages and the assistant share."
+        },
+        "confidence": {
+          "type": "object",
+          "description": "How sure the reader was of each field it filled, from 0 to 1.",
+          "additionalProperties": false,
+          "properties": {
+            "postingDate": { "type": "number", "minimum": 0, "maximum": 1 },
+            "amount": { "type": "number", "minimum": 0, "maximum": 1 },
+            "taxAmount": { "type": "number", "minimum": 0, "maximum": 1 },
+            "detailComment": { "type": "number", "minimum": 0, "maximum": 1 },
+            "documentReference": { "type": "number", "minimum": 0, "maximum": 1 },
+            "costKind": { "type": "number", "minimum": 0, "maximum": 1 }
+          }
+        },
+        "readBy": { "type": "string", "description": "Who or what read the receipt." },
+        "corrected": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "The fields the person corrected when confirming the line."
+        }
+      }
+    },
+    "diya-gl:documents": {
+      "type": "array",
+      "description": "diya-gl: extension \u2014 The source documents attached to the line: an invoice, a receipt photo, a statement. Each file is kept beside the book under documents/.",
+      "items": {
+        "type": "object",
+        "required": ["file", "sha256", "size", "mediaType", "name"],
+        "additionalProperties": false,
+        "properties": {
+          "file": {
+            "type": "string",
+            "pattern": "^documents/[0-9a-f]{12}-[A-Za-z0-9_][A-Za-z0-9._-]*$",
+            "description": "Where the file is kept beside the book: documents/, the first twelve characters of its SHA-256, a dash and its name."
+          },
+          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$", "description": "The SHA-256 of the file's bytes, in hex." },
+          "size": { "type": "integer", "minimum": 0, "description": "The file's size in bytes." },
+          "mediaType": { "type": "string", "description": "The file's media type, such as application/pdf or image/jpeg." },
+          "name": { "type": "string", "description": "The file's own name when it was attached." },
+          "kind": {
+            "type": "string",
+            "enum": ["invoice", "receipt", "statement", "contract", "other"],
+            "description": "What the document is."
+          },
+          "attachedDate": { "type": "string", "format": "date", "description": "The day the document was attached." }
+        }
+      }
+    },
+    "diya-gl:clearedDate": {
+      "type": "string",
+      "format": "date",
+      "description": "diya-gl: extension \u2014 The day of the bank statement that shows the line's money: a line dated on or before a reconciliation's day and not cleared by then is an open item."
+    },
+    "diya-gl:reversesEntry": {
+      "type": "string",
+      "description": "diya-gl: extension — The entryNumber of the entry this line reverses."
+    },
+    "diya-gl:provisional": {
+      "type": "object",
+      "description": "diya-gl: extension — On a provisional bank line: what it was made from. recurring: a payment the book's own history shows going out on the same day each month; payout: a Stripe or PayPal payout at the cadence and amount of the ones before it; tax: a VAT, Corporation Tax or PAYE payment on the day it is due.",
+      "required": ["kind", "basis"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["recurring", "payout", "tax"],
+          "description": "recurring, payout or tax, as above."
+        },
+        "basis": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Why the line is expected, in one plain sentence: the pattern or the due date, and the amount."
+        },
+        "fromEntries": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The entryNumbers of the book's lines the pattern was read from."
+        }
+      }
+    },
+    "diya-gl:settlesEntry": {
+      "type": "object",
+      "description": "diya-gl: extension — On a bank line: what the money settles, and whether the person has confirmed the match or it is only suggested. A receipt (debitCreditCode D) settles sales lines, a supplier's credit note (its refund) or tax HMRC repays; a payment (C) settles purchase lines, a customer's credit note (the refund) or tax paid to HMRC. Tax is a payroll line's PAYE and National Insurance, a journal line on a tax account (2200 VAT, 2300 Corporation Tax, 2400 PAYE and National Insurance, 2410 CIS), or a filed VAT return's box 5. The entries' amounts add up to the bank line's amount.",
+      "required": ["state", "entries"],
+      "additionalProperties": false,
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": ["suggested", "confirmed"],
+          "description": "suggested: the engine or a rule proposed the match and the person has not yet agreed it. confirmed: the person agreed it, and the entries it names are paid by this amount."
+        },
+        "entries": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["amount"],
+            "oneOf": [{ "required": ["entryNumber"] }, { "required": ["vatReturn"] }],
+            "additionalProperties": false,
+            "properties": {
+              "entryNumber": {
+                "type": "string",
+                "description": "The entryNumber of the sale, purchase, credit note, payslip or tax journal line this bank line settles."
+              },
+              "vatReturn": {
+                "type": "string",
+                "format": "date",
+                "description": "The periodEnd of the filed VAT return (diya-gl:filings) whose box 5 this bank line pays or HMRC repays."
+              },
+              "amount": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "The part of the bank line's amount that settles it, in pounds."
+              }
+            }
+          }
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Why the match was suggested, one plain sentence each (the same amount, the name on the bank line, the days between)."
+        }
+      }
+    },
+    "diya-gl:dueDate": {
+      "type": "string",
+      "format": "date",
+      "description": "diya-gl: extension — On a sales or purchase line: the day the invoice is due to be paid (ISO 8601), on or after its postingDate."
+    },
+    "diya-gl:reverseOn": {
+      "type": "string",
+      "format": "date",
+      "description": "diya-gl: extension — The day an accrual or prepayment journal entry reverses. Every line of the entry carries the same date, after the entry's postingDate."
+    },
+    "diya-gl:revisesFiling": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["filedDate"],
+      "properties": {
+        "filedDate": { "type": "string", "format": "date" },
+        "reference": { "type": "string" }
+      },
+      "description": "diya-gl: extension — On a correcting journal line dated in a filed accounts period: the accounts filing it corrects, by its filed date and reference. The filing it names does not lock the line, so the period is open for revised accounts until the revision is recorded."
+    },
+    "diya-gl:priorPeriodAdjustment": {
+      "type": "boolean",
+      "description": "diya-gl: extension — On a journal line dated the book's first day: the line corrects a material error in an earlier period's filed accounts, and restates the opening balances, which are the comparatives (FRS 102 10.21, FRS 105 8.16)."
+    },
+    "diya-gl:approvedBy": {
+      "type": "string",
+      "minLength": 1,
+      "description": "diya-gl: extension — Who approved the line, or the journal entry it is one line of. A change to the line's figures removes the approval."
+    },
+    "diya-gl:approvedDate": {
+      "type": "string",
+      "format": "date",
+      "description": "diya-gl: extension — The day the line was approved (ISO 8601)."
+    },
+    "diya-gl:workings": {
+      "type": "string",
+      "description": "diya-gl: extension — The calculation behind a journal line, such as how a year-end accrual or depreciation charge was worked out."
+    }
+  }
+}

@@ -401,6 +401,7 @@ reference = "INV-1701"
 description = "Small business innovation grant"
 code = "g"
 amount = 2500
+vat_exempt = true
 account = "4004"
 
 [[sales.aug]]
@@ -1309,6 +1310,7 @@ supplier = "Mileage claim"
 description = "Business mileage to Manchester"
 code = "v"
 amount = 38.25
+vat_exempt = true
 account = "5601"
 
 [[purchases.apr]]
@@ -1582,6 +1584,7 @@ supplier = "Mileage claim"
 description = "Business mileage to Birmingham"
 code = "v"
 amount = 54
+vat_exempt = true
 account = "5601"
 
 [[purchases.may]]
@@ -1840,6 +1843,7 @@ supplier = "Mileage claim"
 description = "Business mileage to London"
 code = "v"
 amount = 90
+vat_exempt = true
 account = "5601"
 
 [[purchases.jun]]
@@ -1865,6 +1869,7 @@ reference = "PUR-INT-001"
 description = "Directors loan interest"
 code = "l"
 amount = 250
+vat_exempt = true
 account = "5803"
 
 [[purchases.jun]]
@@ -1914,6 +1919,7 @@ supplier = "J. Smith Consulting"
 description = "Goodwill amortisation"
 code = "z"
 amount = 3000
+vat_exempt = true
 account = "5802"
 
 [[purchases.jul]]
@@ -2131,6 +2137,7 @@ supplier = "Mileage claim"
 description = "Business mileage to Leeds"
 code = "v"
 amount = 20.25
+vat_exempt = true
 account = "5601"
 
 [[purchases.jul]]
@@ -2347,6 +2354,7 @@ supplier = "Casual worker"
 description = "Temporary labour"
 code = "w"
 amount = 800
+vat_exempt = true
 account = "5101"
 
 [[purchases.aug]]
@@ -2387,6 +2395,7 @@ supplier = "Mileage claim"
 description = "Business mileage to Manchester"
 code = "v"
 amount = 38.25
+vat_exempt = true
 account = "5601"
 
 [[purchases.aug]]
@@ -2651,6 +2660,7 @@ supplier = "Mileage claim"
 description = "Business mileage to Bristol"
 code = "v"
 amount = 72
+vat_exempt = true
 account = "5601"
 
 [[purchases.sep]]
@@ -2676,6 +2686,7 @@ reference = "PUR-INT-002"
 description = "Directors loan interest"
 code = "l"
 amount = 208
+vat_exempt = true
 account = "5803"
 
 [[purchases.sep]]
@@ -2942,6 +2953,7 @@ supplier = "Mileage claim"
 description = "Business mileage to Sheffield"
 code = "v"
 amount = 42.75
+vat_exempt = true
 account = "5601"
 
 [[purchases.oct]]
@@ -3201,6 +3213,7 @@ supplier = "Mileage claim"
 description = "Business mileage to London"
 code = "v"
 amount = 81
+vat_exempt = true
 account = "5601"
 
 [[purchases.nov]]
@@ -3385,6 +3398,7 @@ supplier = "Code Club UK"
 description = "Charitable donation"
 code = "y"
 amount = 500
+vat_exempt = true
 account = "5801"
 
 [[purchases.dec]]
@@ -3449,6 +3463,7 @@ supplier = "Mileage claim"
 description = "Business mileage to Various"
 code = "v"
 amount = 49.5
+vat_exempt = true
 account = "5601"
 
 [[purchases.dec]]
@@ -3473,6 +3488,7 @@ supplier = "Director"
 description = "Director fees (non-PAYE)"
 code = "d"
 amount = 5000
+vat_exempt = true
 account = "5100"
 
 [[purchases.dec]]
@@ -3482,6 +3498,7 @@ reference = "PUR-INT-003"
 description = "Directors loan interest"
 code = "l"
 amount = 167
+vat_exempt = true
 account = "5803"
 
 [[purchases.jan]]
@@ -3730,6 +3747,7 @@ supplier = "Mileage claim"
 description = "Business mileage to Manchester"
 code = "v"
 amount = 38.25
+vat_exempt = true
 account = "5601"
 
 [[purchases.jan]]
@@ -3994,6 +4012,7 @@ supplier = "Mileage claim"
 description = "Business mileage to Nottingham"
 code = "v"
 amount = 31.5
+vat_exempt = true
 account = "5601"
 
 [[purchases.feb]]
@@ -4234,6 +4253,7 @@ supplier = "Mileage claim"
 description = "Business mileage to Various"
 code = "v"
 amount = 58.5
+vat_exempt = true
 account = "5601"
 
 [[purchases.mar]]
@@ -4259,6 +4279,7 @@ reference = "PUR-INT-004"
 description = "Directors loan interest"
 code = "l"
 amount = 125
+vat_exempt = true
 account = "5803"
 
 [[bank.apr]]
@@ -6536,7 +6557,7 @@ invoice = "WS-2606"
 amount = 480
 
 [expected]
-total_sales = 341283
-total_legal_net = 4425
+total_sales = 341700
+total_legal_net = 4550
 total_premises_net = 12000
 total_bad_debts_net = 300

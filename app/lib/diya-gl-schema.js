@@ -2,7 +2,7 @@
 // Copyright (C) 2006-2026 DIY Accounting Limited
 //
 // diya-gl-schema.js — The one validator for diya-gl book.toml and lines.jsonl
-// data. Compiles the published v2, v3 and v4 JSON Schemas (draft 2020-12) with
+// data. Compiles the published v2, v3, v4 and v5 JSON Schemas (draft 2020-12) with
 // ajv, validates each book against the version its own diya-gl:formatVersion
 // selects (schemaVersionOf), and adds the two rules JSON Schema itself cannot
 // state: that every line's accountMainID names a declared account, and that
@@ -22,8 +22,10 @@ import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { SCHEMA_RESOURCES, SCHEMA_VERSIONS, nodeResourceLoader, resourcePathWithinRoot, schemaVersionOf } from "./app-resources.js";
 import { matchFaults, MATCH_RULES_FIELD } from "./diya-gl-match.js";
+import { longCodeFaults } from "./diya-gl-v5.js";
 import { retention, KEEP_UNTIL_FIELD } from "./diya-gl-retention.js";
 import { importLogFaults } from "./diya-gl-import-log.js";
+import { PROPERTIES_FIELD, PROPERTY_REF_FIELD } from "./property-accounts.js";
 
 // The published schemas compile once, on the first validation rather than
 // on import. A caller that cannot read files — the books page — hands them in
@@ -53,7 +55,7 @@ function compileSchemas(schemas) {
 /**
  * Supply the schemas rather than have them read from disk. The books page
  * fetches them and calls this before its first validation.
- * @param {{v2: {book: Object, lines: Object}, v3: {book: Object, lines: Object}, v4: {book: Object, lines: Object}}} schemas -
+ * @param {{v2: {book: Object, lines: Object}, v3: {book: Object, lines: Object}, v4: {book: Object, lines: Object}, v5: {book: Object, lines: Object}}} schemas -
  *   each version's parsed diya-gl-book-<version>.schema.json and diya-gl-lines-<version>.schema.json
  */
 export function useSchemas(schemas) {
@@ -75,7 +77,7 @@ export function useSchemas(schemas) {
  * and loadSchemasFrom() keep working unchanged); this function is the direct
  * seam for a caller - a test proving the two validator sources agree, or a
  * future one - that would rather hand the compiled validators in itself.
- * @param {{v2: {book: Function, lines: Function}, v3: {book: Function, lines: Function}, v4: {book: Function, lines: Function}}} generated
+ * @param {{v2: {book: Function, lines: Function}, v3: {book: Function, lines: Function}, v4: {book: Function, lines: Function}, v5: {book: Function, lines: Function}}} generated
  */
 export function useValidators(generated) {
   requireEveryVersion(generated, "useValidators()");
@@ -85,7 +87,8 @@ export function useValidators(generated) {
 /**
  * The names generateStandaloneValidatorSource() exports each version's two
  * validators under: validateBookV2, validateLinesV2, validateBookV3,
- * validateLinesV3, validateBookV4, validateLinesV4.
+ * validateLinesV3, validateBookV4, validateLinesV4, validateBookV5,
+ * validateLinesV5.
  */
 export const STANDALONE_VALIDATOR_NAMES = Object.fromEntries(
   SCHEMA_VERSIONS.map((version) => {
@@ -102,7 +105,7 @@ export const STANDALONE_VALIDATOR_NAMES = Object.fromEntries(
  * `require("ajv-formats/dist/formats")` for its format checks, so a caller
  * bundles it (esbuild, webpack, rollup) before running it anywhere the module
  * has no `require`.
- * @param {{v2: {book: Object, lines: Object}, v3: {book: Object, lines: Object}, v4: {book: Object, lines: Object}}} schemas - as useSchemas() takes them
+ * @param {{v2: {book: Object, lines: Object}, v3: {book: Object, lines: Object}, v4: {book: Object, lines: Object}, v5: {book: Object, lines: Object}}} schemas - as useSchemas() takes them
  * @returns {string} an ES module's source
  */
 export function generateStandaloneValidatorSource(schemas) {
@@ -213,11 +216,11 @@ function withIsoDates(value) {
 // The schema versions that hold a book to the rules v3 added beside its
 // schema: pounds sterling, a foreign line stating all four original amount
 // fields, and a Company book's journal entries balancing.
-const KEPT_IN_POUNDS_VERSIONS = new Set(["v3", "v4"]);
+const KEPT_IN_POUNDS_VERSIONS = new Set(["v3", "v4", "v5"]);
 
 /**
  * Validate a parsed book.toml against the published book schema of its own
- * version (schemaVersionOf): diya-gl-book-v4 for a "diya-gl/4" book,
+ * version (schemaVersionOf): diya-gl-book-v5 for a "diya-gl/5" book, diya-gl-book-v4 for a "diya-gl/4" book,
  * diya-gl-book-v3 for a "diya-gl/3" book, diya-gl-book-v2 for every other.
  * @param {Object} book - parsed book.toml (TOML dates as JS Date instances, as every TOML parser returns them)
  * @returns {{valid: boolean, errors: string[]}}
@@ -233,10 +236,12 @@ export function validateBook(book) {
       `book/documentInfo/defaultCurrency is "${currency}": a ${book.documentInfo["diya-gl:formatVersion"]} book is kept in pounds sterling (GBP)`,
     );
   }
+  if (version === "v5") errors.push(...longCodeFaults(book));
   errors.push(...matchRuleFaults(book));
   errors.push(...keepUntilFaults(book));
   errors.push(...importLogFaults(book));
   errors.push(...projectFaults(book));
+  errors.push(...propertyFaults(book));
   errors.push(...partnerFaults(book));
   errors.push(...budgetFaults(book));
   return { valid: errors.length === 0, errors };
@@ -307,6 +312,14 @@ function projectFaults(book) {
     if (start && end && end < start) faults.push(`projects: ${project.projectID} ends on ${end}, before it starts on ${start}`);
   }
   return faults;
+}
+
+// Each property once in the register.
+function propertyFaults(book) {
+  const refs = (Array.isArray(book?.[PROPERTIES_FIELD]) ? book[PROPERTIES_FIELD] : []).map((property) => property.propertyRef);
+  return [...new Set(refs.filter((ref, index) => refs.indexOf(ref) !== index))].map(
+    (ref) => `${PROPERTIES_FIELD}: propertyRef "${ref}" is declared more than once`,
+  );
 }
 
 // A stated keep-until day only lengthens how long the book is kept.
@@ -387,7 +400,8 @@ function declaredIDs(entries, idField) {
  * entry on the book's own hpAgreements / fixedAssets / members / leases / loans register. A register the book does
  * not declare is not checked, because a product subset with no such
  * register carries no lines that could name one either. A diya-gl:projectID
- * has to name a projects[] entry, since any book may tag a line with one.
+ * has to name a projects[] entry, since any book may tag a line with one, and a
+ * diya-gl:propertyRef a diya-gl:properties[] entry.
  * @param {Array} lines - parsed lines.jsonl entries
  * @param {Object} book - parsed book.toml, for the referential checks
  * @returns {{valid: boolean, errors: string[]}}
@@ -404,6 +418,7 @@ export function validateLines(lines, book) {
   const leaseIDs = book?.leases ? declaredIDs(book.leases, "leaseID") : null;
   const loanIDs = book?.loans ? declaredIDs(book.loans, "loanID") : null;
   const projectIDs = declaredIDs(book?.projects || [], "projectID");
+  const propertyRefs = declaredIDs(book?.[PROPERTIES_FIELD] || [], "propertyRef");
 
   lines.forEach((line, index) => {
     const label = `line ${index + 1} (${line.entryNumber || "no entryNumber"})`;
@@ -432,6 +447,11 @@ export function validateLines(lines, book) {
     }
     if (loanIDs && line["diya-gl:loanID"] !== undefined && !loanIDs.has(line["diya-gl:loanID"])) {
       errors.push(`${label}: diya-gl:loanID "${line["diya-gl:loanID"]}" does not match any loans[].loanID in book.toml`);
+    }
+    if (line[PROPERTY_REF_FIELD] !== undefined && !propertyRefs.has(line[PROPERTY_REF_FIELD])) {
+      errors.push(
+        `${label}: ${PROPERTY_REF_FIELD} "${line[PROPERTY_REF_FIELD]}" does not match any ${PROPERTIES_FIELD}[].propertyRef in book.toml`,
+      );
     }
     if (line["diya-gl:projectID"] !== undefined && !projectIDs.has(line["diya-gl:projectID"])) {
       errors.push(`${label}: diya-gl:projectID "${line["diya-gl:projectID"]}" does not match any projects[].projectID in book.toml`);

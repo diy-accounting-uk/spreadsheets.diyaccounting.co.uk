@@ -140,7 +140,7 @@ export { calculateExpectedTax } from "./tax/income-tax.js";
 // export.js, generate.js and the MCP tools select one through.
 export { PRODUCTS, productModule } from "./products.js";
 
-export { NEW_BOOK_CHARTS, newBookChart, buildNewBook } from "./diya-gl-new-book.js";
+export { NEW_BOOK_CHARTS, newBookChart, buildNewBook, periodFromYearEnd } from "./diya-gl-new-book.js";
 
 // A sample book for a tutorial, a test or a demo, marked diya-gl:sample.
 export { SAMPLE_FIELD, SAMPLE_SCENARIOS, sampleBook } from "./diya-gl-sample-book.js";
@@ -175,6 +175,7 @@ export {
   addJournalEntry,
   reverseEntry,
   enteredEdit,
+  settleLineSide,
   approveEntry,
   setEntryWorkings,
 } from "./diya-gl-edits.js";
@@ -314,6 +315,7 @@ export { REGISTER_OWNED_ACCOUNTS } from "./journal-accounts.js";
 // which no figure takes.
 export { provisionalLines, lastStatementDay, matchProvisional, PROVISIONAL, PROVISIONAL_FIELD } from "./provisional-lines.js";
 export { provisionalTotal } from "./posting-status.js";
+export { asReadFromWorkbook, isReadFromWorkbook, linesOutsideYear } from "./year-lines.js";
 
 // Whether a book is ready to close a month: statements, reconciliation and
 // provisional lines, account by account.
@@ -367,12 +369,19 @@ export {
 // The filing figures a book answers, and the engine build that derived them, for the page's handoff to Submit.
 export {
   deriveVatReturn,
+  deriveCompanyTax,
+  companyTaxFromResults,
   deriveItsaQuarterlyUpdate,
   deriveItsaAnnualSubmission,
+  deriveUkPropertyPeriod,
+  deriveUkPropertyAnnual,
+  deriveForeignPropertyPeriod,
+  deriveForeignPropertyAnnual,
   VAT_RETURN_BOXES,
   vatReturnBox,
   formatVatBox,
 } from "./derivations/index.js";
+export { quarterlyUpdateTaxYears } from "./derivations/itsa.js";
 export { PROVENANCE_DATA } from "./provenance-data.js";
 
 // What Submit charges, for the page's filing dialog.

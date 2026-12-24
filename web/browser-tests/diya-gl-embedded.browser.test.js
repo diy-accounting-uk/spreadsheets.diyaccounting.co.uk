@@ -355,6 +355,43 @@ test.describe("the page is one of Submit's", () => {
     await expect(dialog.getByRole("button")).toHaveText(["Cancel", "Open the form in a new tab"], { timeout: 30_000 });
   });
 
+  test("the filing view shows one VAT return in Submit's column, and files it in this tab", async ({ page }) => {
+    await signInToSubmit(page);
+    await page.route(`${server.baseUrl}/hmrc/**`, (route) => route.fulfill({ contentType: "text/html", body: "<title>VAT form</title>" }));
+    await page.goto(`${server.accountingUrl}/se.html?view=file-vat&to=2025-06-30${arrival()}`, { waitUntil: "domcontentloaded" });
+    const filing = page.locator(".filing-view");
+    await expect(filing.locator(".filing-view-amount")).toHaveText("£1,821.00 to pay to HMRC", { timeout: 30_000 });
+    expect(address(page)).toBe(`/accounting/se.html?open=${BOOK_ID}&view=file-vat&to=2025-06-30`);
+    await expect(filing).toContainText("To file, you need a bundle that files VAT returns");
+    await expect(page.locator(".sheet-tabs")).toBeHidden();
+    for (const width of [1440, 1280, 390, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      const spill = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(spill, `at ${width}`).toBeLessThanOrEqual(0);
+      const apart = await filing.locator(".filing-view-box-row").evaluateAll(
+        (rows) =>
+          rows.filter((row) => {
+            const [chip, label] = [row.querySelector(".box-chip"), row.querySelector(".filing-view-box-label")];
+            return label.getBoundingClientRect().left < chip.getBoundingClientRect().right;
+          }).length,
+      );
+      expect(apart, `box numbers above their words at ${width}`).toBe(0);
+      await page.screenshot({ path: path.join(process.cwd(), "target", "filing-view", `embedded-${width}.png`), fullPage: true });
+    }
+    await filing.getByRole("button", { name: "File with DIY Accounting Submit" }).filter({ visible: true }).first().click();
+    await page.waitForURL(`${server.baseUrl}/hmrc/vat/submitVat.html**`);
+  });
+
+  test("a signed-out person's link to the filing view waits for the sign-in and then shows it", async ({ page }) => {
+    await page.goto(`${server.accountingUrl}/se.html?view=file-vat&to=2025-06-30${arrival()}`, { waitUntil: "domcontentloaded" });
+    await expect(signInLink(page)).toBeVisible({ timeout: 30_000 });
+    const next = new URL(await signInLink(page).getAttribute("href"), server.baseUrl).searchParams.get("next");
+    expect(next).toContain("view=file-vat");
+    await signInToSubmit(page);
+    await page.goto(server.baseUrl + next, { waitUntil: "domcontentloaded" });
+    await expect(page.locator(".filing-view-amount")).toHaveText("£1,821.00 to pay to HMRC", { timeout: 30_000 });
+  });
+
   for (const colorScheme of ["light", "dark"]) {
     test(`a main button's words stay readable under the pointer, ${colorScheme}`, async ({ page }) => {
       await page.emulateMedia({ colorScheme });

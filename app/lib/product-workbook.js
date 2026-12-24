@@ -33,12 +33,15 @@ import { LINK_ORDER, refreshWorkbookLinkCaches, resultsReader, withoutAbsolutePa
 import { withoutStaleCalcChainEntries } from "./calc-chain.js";
 import { calculateLinkCells } from "./diya-gl-calculator.js";
 import { diyaGlToScenario } from "./diya-gl-loader.js";
+import { linesOutsideYear } from "./year-lines.js";
+import { LTD_SALES_CODE_MAP } from "./scenario-extractor.js";
 import { nodeResourceLoader } from "./app-resources.js";
 import { loadPayrollYear } from "./payroll-year.js";
 import { SCHEMA_PRODUCT_NAMES } from "./xlsx-exporter.js";
 import { SAMPLE_PROPERTY, withSampleMarker } from "./workbook-sample-marker.js";
 import * as bst from "../products/bst.js";
 import * as taxi from "../products/taxi.js";
+import { TaxiDateOffGridError } from "../products/taxi.js";
 import * as se from "../products/se.js";
 import * as ltd from "../products/ltd.js";
 
@@ -218,6 +221,12 @@ export async function resolveInputs(book, lines, options = {}) {
   const sharedMeta = parseTOML(await resources.readText(SHARED_META));
   const { dirName, xlsxFilename } = packageNaming(productMeta, sharedMeta, endDate);
 
+  // The takings sheet has a row for each day of its year. A fare of another
+  // year is refused by its date, so that no workbook is written without it.
+  const { leftOut } = linesOutsideYear(book, lines);
+  const fares = leftOut.filter((line) => product === "taxi" && LTD_SALES_CODE_MAP[line.account]);
+  if (fares.length > 0) throw new TaxiDateOffGridError([...new Set(fares.map((line) => line.date))].sort());
+
   const scenario = diyaGlToScenario(book, lines, product);
   const multiFile = Boolean(productMod.MULTI_FILE);
   // The tax year the writes are dated into: the year a statutory year opened
@@ -249,7 +258,14 @@ export async function resolveInputs(book, lines, options = {}) {
     scenario,
     writes,
     today,
+    leftOut,
   };
+}
+
+// The lines that the written workbook does not hold, because their dates are
+// outside the book's year (linesOutsideYear), for the caller to name.
+function notWritten({ leftOut }) {
+  return leftOut.length > 0 ? { leftOut } : {};
 }
 
 // The day of the write as an Excel date serial, in UTC.
@@ -328,7 +344,7 @@ async function markedAsSample(files, book) {
  * @param {Object} [options.resources] - resource loader; defaults to reading app/
  * @param {string} [options.taxYearName] - override the tax year the book's dates imply
  * @param {Object} [options.taxData] - already-parsed tax data, skipping the load
- * @returns {Promise<{ product: string, dirName: string, files: Array<{name: string, bytes: Uint8Array}> }>}
+ * @returns {Promise<{ product: string, dirName: string, files: Array<{name: string, bytes: Uint8Array}>, leftOut?: Array }>}
  */
 export async function saveWorkbookFiles(book, lines, options = {}) {
   const inputs = await resolveInputs(book, lines, options);
@@ -338,13 +354,13 @@ export async function saveWorkbookFiles(book, lines, options = {}) {
     bytes,
   }));
 
-  return { product: inputs.product, dirName: inputs.dirName, files };
+  return { product: inputs.product, dirName: inputs.dirName, files, ...notWritten(inputs) };
 }
 
 /**
  * A single-file product's book as the one workbook it writes.
  *
- * @returns {Promise<{ workbook: Uint8Array, filename: string }>}
+ * @returns {Promise<{ workbook: Uint8Array, filename: string, leftOut?: Array }>}
  */
 export async function saveWorkbook(book, lines, options = {}) {
   const inputs = await resolveInputs(book, lines, options);
@@ -354,7 +370,7 @@ export async function saveWorkbook(book, lines, options = {}) {
     [{ name: inputs.templateFiles[0], bytes: await composeFile(inputs, inputs.templateFiles[0]) }],
     book,
   );
-  return { workbook, filename: inputs.xlsxFilename };
+  return { workbook, filename: inputs.xlsxFilename, ...notWritten(inputs) };
 }
 
 /**
@@ -363,7 +379,7 @@ export async function saveWorkbook(book, lines, options = {}) {
  * directory named for the package. The shipped package also carries the PDF
  * guides, which need a PDF renderer and so stay with the CLI.
  *
- * @returns {Promise<{ zip: Uint8Array, filename: string }>}
+ * @returns {Promise<{ zip: Uint8Array, filename: string, leftOut?: Array }>}
  */
 export async function savePackageZip(book, lines, options = {}) {
   const inputs = await resolveInputs(book, lines, options);
@@ -384,5 +400,5 @@ export async function savePackageZip(book, lines, options = {}) {
     compressionOptions: { level: 6 },
   });
 
-  return { zip: buffer, filename: `${inputs.dirName}.zip` };
+  return { zip: buffer, filename: `${inputs.dirName}.zip`, ...notWritten(inputs) };
 }

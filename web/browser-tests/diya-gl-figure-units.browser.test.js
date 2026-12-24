@@ -119,7 +119,10 @@ test.describe("checks and rates in their own unit", () => {
   }
 
   test("a period of the wrong length is told in days", async ({ page }) => {
+    // The lines after the new year end are in no figure, and the book's list of
+    // closing debtors is still the one of 31 March.
     expect(await failingChecks(page, "2026-03-06")).toEqual([
+      ["Published balance sheet: trade debtors = closing debtors", "expected £7,540.00 · actual -£1,180.00"],
       ["Admin: accounting period is twelve months", "expected 365 days · actual 340 days"],
     ]);
   });
@@ -153,15 +156,15 @@ test.describe("checks and rates in their own unit", () => {
 });
 
 test.describe("entries dated outside the year", () => {
-  test("have a row under the months, which the Year total counts, with a way to the check", async ({ page }) => {
+  test("have a row under the months, which the Year total leaves out, with a way to the check", async ({ page }) => {
     await openExample(page, "bst");
     await expect(page.locator("tr.outside-year")).toHaveCount(0);
     await changeLines(page, ADD_SALE_OUTSIDE_THE_YEAR);
     const row = page.locator("tr.outside-year");
     await expect(row.locator("th")).toContainText("Dated outside the year");
-    await expect(row.locator("th")).toContainText("1 entry. The Year total counts it.");
-    await expect(row.locator("td").first()).toHaveText("£150.25");
-    await expect(page.locator('tr.year-adjustments [data-adjustment="sales"]')).toContainText(/^-£0.25/);
+    await expect(row.locator("th")).toContainText("1 entry. The Year total leaves it out.");
+    await expect(row.locator("td").first()).toContainText("Not counted");
+    await expect(page.locator('tr.year-adjustments [data-adjustment="sales"]')).toContainText("No adjustment");
 
     await row.getByRole("button", { name: "See the check" }).click();
     await expect(page.locator('.tab-btn[data-view="checks"]')).toHaveAttribute("aria-current", "page");

@@ -10,6 +10,7 @@
 
 import { isPosted } from "./posting-status.js";
 import { isOpeningBalanceLine } from "./scenario-extractor.js";
+import { takesOff } from "./line-direction.js";
 
 const LONG_TERM_CREDITORS = "2600";
 const LOANS_WITHIN_ONE_YEAR = "2610";
@@ -248,7 +249,7 @@ export function loanYears(book, lines) {
 // What a fee's purchase line posts to its expense account: the whole of it,
 // as the fee is exempt from VAT.
 function feeAmount(line) {
-  return line.documentType === "credit-note" ? -line.amount : line.amount;
+  return takesOff(line) ? -line.amount : line.amount;
 }
 
 function journalLine(loanID, index, date, account, side, amount, reason) {

@@ -63,7 +63,7 @@ describe("rolling Precision Code Ltd forward", () => {
   it("states the year rolled as the previous year, with its average of three employees", () => {
     const priorYear = rolled.book["diya-gl:priorYear"];
     expect(priorYear).toMatchObject({ periodStart: "2025-04-01", periodEnd: "2026-03-31", source: "rolled", averageEmployees: 3 });
-    expect(priorYear.profitAndLoss).toMatchObject({ salesTurnover: 339200, dividends: 15000, corporationTax: 29488.49 });
+    expect(priorYear.profitAndLoss).toMatchObject({ salesTurnover: 339200, dividends: 15000, corporationTax: 29263.56 });
     expect(validateBook(rolled.book).valid).toBe(true);
   });
 
@@ -179,7 +179,7 @@ describe("rolling Precision Code Ltd forward", () => {
           expect(next.priorYear[standard][line].value, `${standard} ${line}`).toBeCloseTo(old[standard][line].value, 1);
         }
       }
-      expect(next.priorYear.frs105.creditorsWithinOneYear.value).toBeCloseTo(66307.66, 2);
+      expect(next.priorYear.frs105.creditorsWithinOneYear.value).toBeCloseTo(67443.46, 2);
       expect(next.priorYear.frs105.creditorsAfterOneYear.value).toBeCloseTo(47090.95, 2);
     });
 

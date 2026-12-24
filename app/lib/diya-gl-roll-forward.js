@@ -24,7 +24,6 @@ import { BANK_ACCOUNT_FILES, BANK_TRANSFER_CODES, PRIOR_YEAR_PROFIT_AND_LOSS_ROW
 import { averageEmployees } from "./accounts-facts.js";
 import { buildOpeningBalance, toV2OpeningBalances, isOpeningBalanceLine, OPENING_BALANCE_LINES } from "./scenario-extractor.js";
 import { taxTablesForProduct, productIdOf } from "./xlsx-exporter.js";
-import { periodFromYearEnd } from "./diya-gl-new-book.js";
 import { accountClasses } from "./account-classes.js";
 import { migrateToV4 } from "./diya-gl-v4.js";
 import { trialBalance } from "./book-queries.js";
@@ -58,6 +57,8 @@ function withDayDates(value) {
 function roundPence(value) {
   return Math.round(value * 100) / 100;
 }
+
+const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 
 /**
  * The year end a year after a book's own, on the same day of the same month
@@ -518,10 +519,11 @@ function seBankClosings(results) {
 
 // What the next year keeps of the book's tax tables beside the new year's
 // rates: the facts about the business (associated companies, the
-// disallowable shares, the Structures and Buildings Allowance claims that run
-// for years, the basis period record with its transition profit moved on,
-// the loss carried forward as the next year's losses brought forward), and
-// nothing the year itself stated by hand.
+// disallowable shares and the choice of one total of expenses, the
+// Structures and Buildings Allowance claims that run for years, the basis
+// period record with its transition profit moved on, the loss carried
+// forward as the next year's losses brought forward), and nothing the year
+// itself stated by hand.
 function rolledTax(book, rateData, product, results) {
   const tax = taxTablesForProduct(rateData, product);
   const associated = book.tax?.corporationTax?.associatedCompanies;
@@ -529,8 +531,8 @@ function rolledTax(book, rateData, product, results) {
   // A book that states nothing of its own there can still close on a loss.
   const selfEmployment = book.tax?.selfEmployment ?? {};
   if (product === "se" || book.tax?.selfEmployment) {
-    const { allowances, adjustments, basisPeriod, lossesBroughtForward, ...disallowable } = selfEmployment;
-    const kept = { ...disallowable };
+    const { allowances, adjustments, basisPeriod, lossesBroughtForward, ...settings } = selfEmployment;
+    const kept = { ...settings };
     const claims = {};
     if (allowances?.structuredBuildingAllowance) claims.structuredBuildingAllowance = allowances.structuredBuildingAllowance;
     if (allowances?.enhancedStructuredBuildingAllowance)
@@ -689,7 +691,9 @@ export function rollForward(book, lines, rateData, deps = {}) {
   const { taxData, scenario, results } = closingPosition(book, lines, product, deps.yearFiles);
   const priorStart = new Date(isoDay(book.documentInfo.periodCoveredStart));
   const priorEnd = isoDay(book.documentInfo.periodCoveredEnd);
-  const period = periodFromYearEnd(rolledYearEnd(book));
+  // The next year opens on the day after this one ends, so that no day is in neither.
+  const dayAfter = new Date(new Date(priorEnd).getTime() + MILLISECONDS_PER_DAY);
+  const period = { start: isoDay(dayAfter), end: rolledYearEnd(book) };
   const linesByEntry = new Map(lines.filter((line) => line.entryNumber !== undefined).map((line) => [line.entryNumber, line]));
 
   const rolled = structuredClone(book);

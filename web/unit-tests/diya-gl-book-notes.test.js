@@ -44,7 +44,7 @@ describe("the id of a new book", () => {
 
 describe("what this browser notes of a book's other copies", () => {
   it("knows nothing of a book with no note, and of one that a link alone named", () => {
-    const unknown = { account: null, download: null };
+    const unknown = { account: null, download: null, clientId: null };
     expect(plain(storeWith().store.noteOf(ID))).toEqual(unknown);
     const { store } = storeWith({ [ID]: { named: true } });
     expect(plain(store.noteOf(ID))).toEqual(unknown);
@@ -105,6 +105,6 @@ describe("what this browser notes of a book's other copies", () => {
     await blocked.noteDownload(ID, copy(), "json");
     const insecure = storeWith(undefined, { crypto: { getRandomValues: (bytes) => webcrypto.getRandomValues(bytes) } }).store;
     await insecure.noteDownload(ID, copy(), "json");
-    for (const store of [blocked, insecure]) expect(plain(store.noteOf(ID))).toEqual({ account: null, download: null });
+    for (const store of [blocked, insecure]) expect(plain(store.noteOf(ID))).toEqual({ account: null, download: null, clientId: null });
   });
 });

@@ -20,6 +20,7 @@ import path from "node:path";
 import zlib from "node:zlib";
 import { startStaticServer } from "./serve.js";
 import { openView } from "./diya-gl-views.js";
+import { BOOK_ID, bookDocument, deflated, ownBook } from "./filing-view-links.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const screenshotsDir = path.join(process.cwd(), "target/screenshots/vat-return-way-back");
@@ -273,6 +274,32 @@ test.describe("the way back to the VAT return from the DIYA-GL book", () => {
       "Marlow Joinery's book covers 6 April 2026 to 5 April 2027, which does not hold the VAT period ending 30 September 2027.",
       { timeout: 30_000 },
     );
+  });
+
+  test("a period that runs past the year is asked about before the band goes to Submit", async ({ page }) => {
+    await preparePage(page, 390);
+    const link = deflated({ bookId: BOOK_ID, product: "se", book: bookDocument(ownBook("se")) });
+    await page.goto(`${baseUrl}/se.html?return=vat&from=2026-02-01&to=2026-04-30#book=${link}`, { waitUntil: "domcontentloaded" });
+    const band = page.getByRole("button", { name: "Back to your VAT return for 1 February to 30 April 2026" });
+    await band.click({ timeout: 30_000 });
+    const dialog = page.getByRole("dialog", { name: "Before you file" });
+    await expect(dialog.locator(".vat-gap-question")).toBeFocused({ timeout: 30_000 });
+    const { violations } = await new AxeBuilder({ page }).include("#vat-gap-dialog").analyze();
+    expect(violations.map((one) => one.id)).toEqual([]);
+    await page.screenshot({ path: path.join(screenshotsDir, "days-not-covered-390.png") });
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(page.locator("#return-band-message")).toBeEmpty();
+    await expect(band).toBeEnabled();
+    await band.click();
+    await dialog.getByRole("button", { name: "No. Fill the boxes from this book." }).click();
+    const { sent } = await landOnSubmit(page);
+    expect(sent.notCovered).toEqual([{ from: "2026-04-01", to: "2026-04-30", lines: 0, confirmed: true }]);
+  });
+
+  test("a quick entry's totals are for its whole period, so nothing is asked and Submit is told", async ({ page }) => {
+    await preparePage(page);
+    const sent = await fileFromQuickEntry(page);
+    expect(sent.notCovered).toEqual([{ from: "2026-04-01", to: "2026-04-05", lines: 0, confirmed: true }]);
   });
 
   for (const width of [1440, 390]) {
