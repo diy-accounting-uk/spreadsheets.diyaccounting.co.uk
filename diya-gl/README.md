@@ -252,6 +252,9 @@ for fills the boxes by its tax code. One with no code, rate or VAT amount is in 
 account does not say one. `leftOut` names each of those, and each one that is no supply, with its
 `entryNumber`, `date`, `account`, `amount` and `reason`.
 
+A bank or a journal line that states VAT (`taxAmount`) fills no box. `leftOut` names it, with the VAT
+as its `amount`, and says to enter it as a purchase or a sale.
+
 A line that states a `taxPointDate` counts in the quarter of that day, and any other line in the
 quarter of its `postingDate`. The spreadsheet package goes by `postingDate` alone, so
 `workbookDifference` says how many lines the tax point moves.

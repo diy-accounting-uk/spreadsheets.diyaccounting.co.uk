@@ -621,6 +621,21 @@ function noCodeNote(noCode, standardRate) {
 const NO_VAT_CODE = "it has no VAT code, and its account does not say one, so it is in no box. Add its VAT code, and the return counts it.";
 const NO_SUPPLY = "it is no supply for VAT, by its tax code, so it is in no box.";
 
+const VAT_OF_ANOTHER_JOURNAL = {
+  bank: "it states VAT on a bank line, and the boxes read sales and purchases alone. Enter the cost as a purchase, or the income as a sale, with that VAT.",
+  journal:
+    "it states VAT on a journal line, and the boxes read sales and purchases alone. Enter it as a purchase when the VAT is to be claimed, or as a sale when it is owed.",
+};
+
+// The bank and journal lines of a VAT period that state VAT, which no box
+// holds. The amount named is the VAT.
+function vatOnOtherJournals(lines, from, to) {
+  return lines
+    .filter((line) => VAT_OF_ANOTHER_JOURNAL[line.sourceJournalID] && statesVat(line) && line.taxAmount !== 0)
+    .filter((line) => isoDate(line.postingDate) >= from && isoDate(line.postingDate) <= to)
+    .map((line) => leftOutLine(line, line.taxAmount, VAT_OF_ANOTHER_JOURNAL[line.sourceJournalID]));
+}
+
 function noColumnWords(noColumn) {
   const accounts = [...new Set(noColumn.map((line) => String(line.accountMainID)))].sort();
   return (
@@ -878,6 +893,7 @@ export function vatReturnFromResults(book, lines, taxData, results, { periodEnd,
   const isInQuarter = ({ entryNumber, date }) =>
     quarterLines.some((line) => (line.entryNumber ?? null) === entryNumber && isoDate(line[POSTED_ON] ?? line.postingDate) === date);
   leftOut.push(...datedOutside.filter((line) => line.date >= expectedStart && line.date <= wantedEnd && !isInQuarter(line)));
+  leftOut.push(...vatOnOtherJournals(posted, expectedStart, wantedEnd));
   const warnings = strays.filter(isInQuarter);
   const besideWorkbook = noColumn.filter((line) => !onEntrySheets.has(line));
   const inWorkbookAlone = [...onEntrySheets].filter((line) => !noColumn.includes(line)).length;

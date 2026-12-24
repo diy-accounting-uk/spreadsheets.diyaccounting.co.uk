@@ -401,3 +401,37 @@ describe.each(PRODUCTS)("capital goods of a %s book on the Flat Rate Scheme", (p
     expect(await boxesFor([part(1200, unnamed), part(1200, unnamed)])).toMatchObject({ box4: 0, box7: 0 });
   });
 });
+
+test.each(PRODUCTS)(
+  "VAT that a %s book states on a bank or a journal line is in no box, and is named with what to do",
+  async (product, yearEnd) => {
+    const bank = entry("bank", "2025-05-12", "1200", 60, {
+      "taxAmount": 10,
+      "debitCreditCode": "C",
+      "documentType": "bank-statement",
+      "diya-gl:bankCode": "B",
+      "diya-gl:bankAccountID": "1200",
+    });
+    const journal = entry("journal", "2025-05-13", product === "ltd" ? "5801" : "5801", 500, {
+      taxAmount: 100,
+      debitCreditCode: "D",
+      documentType: "journal",
+      documentReference: "J-1",
+    });
+    const lines = [
+      sale("2025-05-10", 1200),
+      bank,
+      { ...bank, taxAmount: 0 },
+      { ...bank, postingDate: "2025-08-12" },
+      ...(product === "ltd" ? [journal] : []),
+    ];
+    const answer = await vatOf(bookOf(product, yearEnd), lines);
+    expect(boxesOf(answer)).toEqual([200, 0, 200, 0, 200, 1000, 0, 0, 0]);
+    expect(answer.leftOut.map(({ entryNumber, amount }) => [entryNumber, amount])).toEqual([
+      ["T-2", 10],
+      ...(product === "ltd" ? [["T-5", 100]] : []),
+    ]);
+    expect(answer.leftOut[0].reason).toContain("Enter the cost as a purchase");
+    if (product === "ltd") expect(answer.leftOut[1].reason).toContain("Enter it as a purchase when the VAT is to be claimed");
+  },
+);
