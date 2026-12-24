@@ -21,6 +21,7 @@ import { writeBookJson } from "../../app/lib/diya-gl-interchange.js";
 import { loadDiyaGlData } from "../../app/lib/diya-gl-loader.js";
 
 const BOOK_ID = "5d0c7a34-1f6e-4c92-a7b8-2e9f4d6c1b03";
+const CLIENT_ID = "9c1f2b70-55de-4a3f-8b61-0d7e4f2a9c55";
 const NAME = "BrickWork Pro Trading";
 const LINES = 162;
 const PRO = { reason: "active-subscription", expiry: "2027-12-01T00:00:00.000Z", residentTier: true };
@@ -36,19 +37,30 @@ test.afterAll(async () => {
 });
 
 async function accountFor(context, { savesItself = true, entitlement = PRO } = {}) {
-  const account = { books: new Map(), puts: [], entitlement, refusal: null };
+  const account = { books: new Map(), clients: { [CLIENT_ID]: new Map() }, puts: [], asked: [], entitlement, refusal: null };
+  // A practice's client's books are apart from its own, by the clientId of the address.
+  const booksFor = (url) => (url.searchParams.has("clientId") ? account.clients[url.searchParams.get("clientId")] : account.books);
   const json = (route, status, body) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
   const api = `${server.baseUrl}/api/v1/books`;
   await context.route(`${server.baseUrl}/diya-gl-filings.json`, (route) =>
     json(route, 200, { formatVersion: 1, kinds: ["vat"], accountSavesItself: savesItself }),
   );
-  await context.route(api, (route) =>
-    json(route, 200, { entitlement: account.entitlement, books: [...account.books.values()].map((kept) => kept.metadata) }),
+  await context.route(
+    (url) => url.href.split("?")[0] === api,
+    (route) => {
+      const url = new URL(route.request().url());
+      account.asked.push(`GET /books${url.search}`);
+      return json(route, 200, { entitlement: account.entitlement, books: [...booksFor(url).values()].map((kept) => kept.metadata) });
+    },
   );
   await context.route(`${api}/**`, async (route) => {
     const request = route.request();
-    const bookId = new URL(request.url()).pathname.split("/books/")[1].split("/")[0];
-    const kept = account.books.get(bookId);
+    const url = new URL(request.url());
+    const bookId = url.pathname.split("/books/")[1].split("/")[0];
+    const books = booksFor(url);
+    const kept = books.get(bookId);
+    account.asked.push(`${request.method()} /books/${bookId}${url.search}`);
+    if (request.method() === "DELETE") return books.delete(bookId) && json(route, 200, {});
     if (request.method() === "GET") return kept ? json(route, 200, kept) : json(route, 404, { code: "not-found" });
     const { zipBase64, automatic, change, ...details } = request.postDataJSON();
     const named = request.headers()["if-match"] ?? null;
@@ -60,7 +72,7 @@ async function accountFor(context, { savesItself = true, entitlement = PRO } = {
     const updatedAt = new Date().toISOString();
     const versions = [...(kept ? kept.metadata.versions : []), { version: latestVersion, createdAt: updatedAt, size: 1000 }];
     const metadata = { ...details, bookId, latestVersion, latestETag: `v${latestVersion}`, updatedAt, versions, retention: "resident" };
-    account.books.set(bookId, { metadata, zipBase64 });
+    books.set(bookId, { metadata, zipBase64 });
     return json(route, 200, { metadata });
   });
   return account;
@@ -426,3 +438,93 @@ for (const colorScheme of ["light", "dark"]) {
     await look("ended");
   });
 }
+
+// ============================== a practice's client's book ==============================
+
+// The client's account has the book, and nothing of it is in this browser or in the practice's own.
+async function clientsBook(context) {
+  const { account, page } = await bookInAccount(context);
+  account.clients[CLIENT_ID].set(BOOK_ID, account.books.get(BOOK_ID));
+  account.books.clear();
+  account.puts.length = 0;
+  await page.evaluate((id) => window.DiyaGlAutosave.deleteBook(id), BOOK_ID);
+  await page.goto("about:blank");
+  account.asked.length = 0;
+  await page.goto(`${server.accountingUrl}/se.html?open=${BOOK_ID}&clientId=${CLIENT_ID}`, { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#app-title")).toContainText(NAME, { timeout: 30_000 });
+  await expect(status(page)).toHaveText(IN_ACCOUNT, { timeout: 30_000 });
+  return { account, page };
+}
+
+const clientsVersion = (account) => account.clients[CLIENT_ID].get(BOOK_ID).metadata.latestVersion;
+const namesTheClient = (account) => {
+  expect(account.asked.length).toBeGreaterThan(0);
+  expect(account.asked.filter((one) => !one.includes(`clientId=${CLIENT_ID}`))).toEqual([]);
+};
+
+test("a client's book opens from the client's account, and the address goes on naming the client", async ({ context }) => {
+  const { account, page } = await clientsBook(context);
+  namesTheClient(account);
+  await openView(page, "vat");
+  expect(new URL(page.url()).searchParams.get("clientId")).toBe(CLIENT_ID);
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(status(page)).toHaveText(IN_ACCOUNT, { timeout: 30_000 });
+  namesTheClient(account);
+});
+
+test("a change to a client's book saves in the client's account, by itself and from the File menu", async ({ context }) => {
+  const { account, page } = await clientsBook(context);
+  await addLines(page, 1);
+  await aMinutePasses(page);
+  await expect.poll(() => clientsVersion(account), { timeout: 30_000 }).toBe(2);
+  await expect(status(page)).toHaveText(IN_ACCOUNT, { timeout: 30_000 });
+  await addLines(page, 1);
+  await saveFromFileMenu(page);
+  await expect.poll(() => clientsVersion(account), { timeout: 30_000 }).toBe(3);
+  expect(account.books.size).toBe(0);
+  namesTheClient(account);
+});
+
+test("a client's book opened again from this browser, with no client in the address, still saves to the client", async ({ context }) => {
+  const { account, page } = await clientsBook(context);
+  account.asked.length = 0;
+  await openTheLink(page);
+  await expect(status(page)).toHaveText(IN_ACCOUNT, { timeout: 30_000 });
+  expect(new URL(page.url()).searchParams.get("clientId")).toBe(CLIENT_ID);
+  await addLines(page, 1);
+  await aMinutePasses(page);
+  await expect.poll(() => clientsVersion(account), { timeout: 30_000 }).toBe(2);
+  expect(account.books.size).toBe(0);
+  namesTheClient(account);
+});
+
+test("two copies of a client's book that differ are settled in the client's account", async ({ context }) => {
+  const { account, page } = await clientsBook(context);
+  const kept = account.clients[CLIENT_ID].get(BOOK_ID);
+  account.clients[CLIENT_ID].set(BOOK_ID, { ...kept, metadata: { ...kept.metadata, latestVersion: 2, latestETag: "v2" } });
+  await addLines(page, 1);
+  await aMinutePasses(page);
+  await action(page, /Choose/).click();
+  await page.locator('#two-copies [data-copy="browser"]').click();
+  await expect.poll(() => clientsVersion(account), { timeout: 30_000 }).toBe(3);
+  expect(account.books.size).toBe(0);
+  namesTheClient(account);
+});
+
+test("a client's book is deleted from the client's account, and a book of one's own names no client", async ({ context }) => {
+  const { account, page } = await clientsBook(context);
+  await openView(page, "book");
+  await page.locator('[data-action="delete"]').first().click();
+  await page.locator('[data-action="confirm-delete"]').click();
+  await expect.poll(() => account.clients[CLIENT_ID].size, { timeout: 30_000 }).toBe(0);
+  await expect.poll(() => account.asked.at(-1), { timeout: 30_000 }).toBe(`GET /books?clientId=${CLIENT_ID}`);
+  namesTheClient(account);
+
+  account.asked.length = 0;
+  const own = "7e2b9d10-3c4f-4f5a-9b6c-1a2b3c4d5e6f";
+  await arrive(page, own);
+  await saveFromFileMenu(page);
+  await expect.poll(() => account.books.size, { timeout: 30_000 }).toBe(1);
+  expect(account.asked.filter((one) => one.includes("clientId"))).toEqual([]);
+  expect(new URL(page.url()).searchParams.has("clientId")).toBe(false);
+});

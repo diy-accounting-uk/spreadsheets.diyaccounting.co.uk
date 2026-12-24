@@ -4843,7 +4843,8 @@ body.is-filing-view .sheet-tabs {
   padding-left: 1.1rem;
 }
 /* Off, the button does not look like one to press. */
-.filing-view-file:disabled {
+.filing-view-file:disabled,
+.filing-dialog-buttons .btn-primary:disabled {
   border: 2px dashed var(--field-border);
   background: transparent;
   color: var(--ink);
@@ -4939,6 +4940,81 @@ body.is-filing-view .sheet-tabs {
   border-top: 2px solid var(--rule);
   font-weight: 700;
 }
+/* The question about the days that the book does not cover (vat-gaps.js), one answer above the other. */
+.vat-gap {
+  display: grid;
+  gap: 0.6rem;
+  max-width: 40rem;
+  padding: 0.8rem 1rem;
+  border-left: 4px solid var(--caution);
+  background: var(--caution-tint);
+  color: var(--ink);
+}
+.vat-gap p {
+  margin: 0;
+  color: inherit;
+}
+.vat-gap .vat-gap-question {
+  font-weight: 700;
+}
+.vat-gap .btn {
+  justify-self: start;
+  min-height: 44px;
+  max-width: 100%;
+  text-align: left;
+  white-space: normal;
+}
+#submit-handoff-gap:not(:empty),
+.filing-dialog .vat-left-out {
+  margin-bottom: 1rem;
+}
+.vat-gap-file:not([hidden]) {
+  margin-left: 1.2rem;
+}
+.vat-gap-status:empty {
+  display: none;
+}
+.vat-gap-question:focus-visible,
+#filing-view-said:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.vat-gap-note {
+  padding: 0.6rem 0.8rem;
+  border-left: 4px solid var(--caution);
+  background: var(--caution-tint);
+}
+.filing-view-figures {
+  min-width: 0;
+}
+.filing-view-said {
+  margin-bottom: 0.8rem;
+}
+.vat-left-out {
+  margin-top: 0.8rem;
+  color: var(--ink);
+}
+.vat-left-out ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.vat-left-out li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 0.6rem;
+  justify-content: space-between;
+  padding: 0.45rem 0;
+  border-top: 1px solid var(--rule-faint);
+}
+.vat-left-out-amount {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.vat-left-out-reason {
+  flex-basis: 100%;
+  font-size: 0.9rem;
+}
 .link-failure {
   max-width: 40rem;
   margin: 1rem auto;
@@ -4981,9 +5057,12 @@ body.is-filing-view .sheet-tabs {
   .filing-view-source {
     grid-row: 2;
   }
-  .filing-view-boxes {
+  .filing-view-figures {
     grid-row: 3 / span 2;
     grid-column: 1;
+  }
+  .filing-view-asks {
+    grid-column: 1 / -1;
   }
   .filing-view-act {
     grid-row: 3;

@@ -17,7 +17,8 @@ import zlib from "node:zlib";
 import { startStaticServer } from "./serve.js";
 import { submitTakes } from "./submit-answer.js";
 import { BOOK_ID, BOXES, bookDocument, chatLink, deflated, ownBook, savedLink } from "./filing-view-links.js";
-import { deriveVatReturn } from "../../app/lib/diya-gl-engine.js";
+import { buildNewBook, deriveVatReturn, writeBookJson } from "../../app/lib/diya-gl-engine.js";
+import { loadDiyaGlData } from "../../app/lib/diya-gl-loader.js";
 
 const SUBMIT = "https://submit.test.invalid";
 const ALL_WIDTHS = [1440, 1280, 390, 320];
@@ -88,7 +89,7 @@ async function open(page, address) {
 
 async function openAtChat(page, product = "ltd", own = ownBook(product), options) {
   await open(page, chatLink(site.baseUrl, product, own, options));
-  await expect(page.locator(".filing-view-boxes, .filing-view-note").first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator(".filing-view-boxes, .filing-view-note, .vat-gap").first()).toBeVisible({ timeout: 30_000 });
 }
 
 // Each state at each width and in both schemes: readable, inside the window, and photographed.
@@ -350,11 +351,203 @@ test("a reclaim and a nil return say so", async ({ page }) => {
   await expect(fileButton(page)).toBeDisabled();
 
   await openAtChat(page, "ltd", ownBook("ltd"), { to: "2026-06-30", boxes: BOXES.map(() => 0) });
+  await answer(page, "No. Fill the boxes from this book.").click();
   await expect(view(page).locator(".filing-view-amount")).toHaveText("Nothing to pay or reclaim");
-  await expect(view(page)).toContainText(
-    "This quarter runs outside the book's year. Sales and purchases after 31 March 2026 are not in these figures.",
-  );
   await looksRight(page, "nil");
+});
+
+// ============================== a period that the book does not cover whole ==============================
+
+const answer = (page, name) => page.getByRole("button", { name, exact: true });
+const NO = "No. Fill the boxes from this book.";
+const ELSEWHERE = "Yes, and it is in another DIYA-GL book or spreadsheet.";
+const UNRECORDED = "Yes, and it is not recorded yet.";
+const TO_APRIL = [3960, 0, 3960, 2106, 1854, 19800, 10530, 0, 0];
+const SAID_NOTHING = "You said that the business sold and bought nothing from 1 to 30 April 2026.";
+
+async function fileAndRead(page) {
+  await fileButton(page).click();
+  await page.waitForURL(`${SUBMIT}/hmrc/**`);
+  return JSON.parse(Buffer.from(new URL(page.url()).hash.replace("#books=", ""), "base64url").toString("utf8"));
+}
+
+for (const product of ["ltd", "se"]) {
+  test(`${product}: a return that runs past the year asks what was sold and bought before its boxes show`, async ({ page }) => {
+    test.setTimeout(240_000);
+    await openAtChat(page, product, ownBook(product), { to: "2026-04-30", boxes: TO_APRIL });
+    const question = page.getByRole("group", { name: "Did the business sell or buy anything from 1 to 30 April 2026?" });
+    await expect(question).toHaveAccessibleDescription(
+      "This VAT period runs to 30 April 2026, and this DIYA-GL book ends on 31 March 2026. It holds nothing for 1 to 30 April 2026.",
+    );
+    await expect(page.locator("[data-filing-box]")).toHaveCount(0);
+    await expect(page.locator("[data-filing-file]")).toHaveCount(0);
+    await looksRight(page, `gap-question-${product}`);
+
+    await answer(page, UNRECORDED).click();
+    await expect(question.getByRole("status")).toHaveText("Record those days first, then load your records again.");
+    await expect(page.locator("[data-filing-file]")).toHaveCount(0);
+
+    await answer(page, NO).click();
+    await expect(page.locator("#filing-view-said")).toBeFocused();
+    await expect(page.locator("#filing-view-said")).toHaveText(SAID_NOTHING);
+    await expect(view(page).locator(".filing-view-amount")).toHaveText("£1,854.00 to pay to HMRC");
+    await expect(fileButton(page)).toHaveAccessibleDescription(SAID_NOTHING);
+    await looksRight(page, `gap-answered-${product}`);
+
+    await answer(page, "Change that answer").click();
+    await expect(page.locator(".vat-gap-question")).toBeFocused();
+    await expect(page.locator("[data-filing-file]")).toHaveCount(0);
+    await answer(page, NO).click();
+    const sent = await fileAndRead(page);
+    expect(sent.notCovered).toEqual([{ from: "2026-04-01", to: "2026-04-30", lines: 0, confirmed: true }]);
+    expect(sent.figures).toMatchObject({ vatDueSales: 3960, totalValueSalesExVAT: 19800 });
+  });
+}
+
+test("a return that starts before the year names the days before it", async ({ page }) => {
+  const own = ownBook("ltd");
+  const { boxes } = await deriveVatReturn(own.book, own.lines, { periodEnd: "2025-05-31" });
+  await openAtChat(page, "ltd", own, { to: "2025-05-31", boxes: Object.values(boxes) });
+  await expect(page.locator(".vat-gap")).toContainText(
+    "This VAT period starts on 1 March 2025, and this DIYA-GL book starts on 1 April 2025. It holds nothing for 1 to 31 March 2025.",
+  );
+  await expect(page.locator(".vat-gap-question")).toHaveText("Did the business sell or buy anything from 1 to 31 March 2025?");
+});
+
+test("a book that has lines for the days says how many, and asks whether they are all", async ({ page }) => {
+  const own = loadDiyaGlData(path.join(process.cwd(), "examples/precision-code-ltd/full"));
+  delete own.book["diya-gl:sample"];
+  const { boxes } = await deriveVatReturn(own.book, own.lines, { periodEnd: "2026-04-30" });
+  await openAtChat(page, "ltd", own, { to: "2026-04-30", boxes: Object.values(boxes) });
+  await expect(page.locator(".vat-gap")).toContainText("It holds 2 lines for 1 to 30 April 2026.");
+  await expect(page.locator(".vat-gap-question")).toHaveText(
+    "Are those lines everything that the business sold and bought from 1 to 30 April 2026?",
+  );
+  await answer(page, "Yes. Fill the boxes from this book.").click();
+  await expect(page.locator("#filing-view-said")).toHaveText(
+    "You said that this book has everything that the business sold and bought from 1 to 30 April 2026.",
+  );
+  expect((await fileAndRead(page)).notCovered).toEqual([{ from: "2026-04-01", to: "2026-04-30", lines: 2, confirmed: true }]);
+});
+
+function nextYear(product, { yearEnd = "2027-03-31", vatNumber } = {}) {
+  const book = buildNewBook({ product, businessName: "Next year", yearEnd, vatRegistered: true });
+  if (vatNumber) book.entityInformation["diya-gl:vatNumber"] = vatNumber;
+  const line = (entryNumber, sourceJournalID, postingDate, accountMainID, amount) => ({
+    entryNumber,
+    sourceJournalID,
+    postingDate,
+    accountMainID,
+    amount,
+    documentType: "invoice",
+    detailComment: "April trade",
+    taxCode: "S",
+    taxRate: 0.2,
+  });
+  const lines = [line("T-1", "sales", "2026-04-10", "4000", 1200), line("T-2", "purchases", "2026-04-11", "5000", 60)];
+  lines.push(line("T-3", "sales", "2026-05-10", "4000", 2400));
+  return { name: "next-year.json", mimeType: "application/json", buffer: Buffer.from(writeBookJson(book, lines)) };
+}
+
+test("the days in another book are added to the boxes, and a file that does not have them says so", async ({ page }) => {
+  test.setTimeout(240_000);
+  const own = ownBook("ltd", ({ book, lines }) => ({
+    book: { ...book, entityInformation: { ...book.entityInformation, "diya-gl:vatNumber": "123456789" } },
+    lines,
+  }));
+  await openAtChat(page, "ltd", own, { to: "2026-04-30", boxes: TO_APRIL });
+  await answer(page, ELSEWHERE).click();
+  await expect(answer(page, "Choose that file")).toBeFocused();
+  const choose = async (file) => {
+    const chooser = page.waitForEvent("filechooser");
+    await answer(page, "Choose that file").click();
+    await (await chooser).setFiles(file);
+  };
+  const said = page.locator(".vat-gap").getByRole("status");
+  await choose(nextYear("ltd", { yearEnd: "2028-03-31" }));
+  await expect(said).toHaveText(
+    "That file runs from 1 April 2027 to 31 March 2028, so it does not cover 1 to 30 April 2026. Choose another file.",
+  );
+  await choose(nextYear("ltd", { vatNumber: "987654321" }));
+  await expect(said).toContainText("another VAT registration number");
+  await looksRight(page, "gap-other-file", { widths: [1440, 390] });
+
+  await choose(nextYear("ltd"));
+  await expect(page.locator("#filing-view-said")).toHaveText(
+    "The boxes hold this DIYA-GL book and the 2 lines of next-year.json from 1 to 30 April 2026.",
+  );
+  await expect(box(page, "box1").locator(".filing-view-box-amount")).toHaveText("£4,160.00");
+  await expect(view(page)).not.toContainText("Your chat showed");
+  await box(page, "box1").getByRole("button").click();
+  await expect(box(page, "box1").locator("tbody tr").last()).toContainText("April trade");
+  await expect(box(page, "box1").locator("tfoot")).toContainText("£4,160.00");
+  const sent = await fileAndRead(page);
+  expect(sent.figures).toMatchObject({ vatDueSales: 4160, vatReclaimedCurrPeriod: 2116, totalValueSalesExVAT: 20800 });
+  expect(sent.figures.totalValuePurchasesExVAT).toBe(10580);
+  expect(sent.notCovered).toEqual([{ from: "2026-04-01", to: "2026-04-30", lines: 0, confirmed: true, linesFromAnotherBook: 2 }]);
+});
+
+for (const product of ["ltd", "se"]) {
+  test(`${product}: the days in another year's spreadsheet package are added to the boxes`, async ({ page }) => {
+    test.setTimeout(240_000);
+    const next = JSON.parse(nextYear(product).buffer.toString("utf8"));
+    await open(page, `${site.baseUrl}/${product}.html#book=${deflated({ bookId: BOOK_ID.replace("3f8e", "4a1b"), product, book: next })}`);
+    await expect(page.locator("#app-title")).toContainText("Next year", { timeout: 30_000 });
+    const bytes = await page.evaluate(async () => Array.from((await window.DiyaGlPage.buildArtifact("package")).bytes));
+
+    await openAtChat(page, product, ownBook(product), { to: "2026-04-30", boxes: TO_APRIL });
+    await answer(page, ELSEWHERE).click();
+    const chooser = page.waitForEvent("filechooser");
+    await answer(page, "Choose that file").click();
+    await (await chooser).setFiles({ name: "next-year.zip", mimeType: "application/zip", buffer: Buffer.from(bytes) });
+    await expect(page.locator("#filing-view-said")).toContainText("the 2 lines of next-year.zip from 1 to 30 April 2026", {
+      timeout: 60_000,
+    });
+    await expect(box(page, "box1").locator(".filing-view-box-amount")).toHaveText("£4,160.00");
+    await expect(box(page, "box4").locator(".filing-view-box-amount")).toHaveText("£2,116.00");
+    await expect(view(page).locator(".filing-view-who")).toContainText(ownBook(product).book.entityInformation.organizationIdentifier);
+  });
+}
+
+test("the lines in no box are named with their amounts, and the ones of the days in question beside the question", async ({ page }) => {
+  test.setTimeout(240_000);
+  const own = ownBook("ltd", ({ book, lines }) => {
+    const like = lines.find((line) => line.sourceJournalID === "purchases");
+    const added = (entryNumber, postingDate, amount, more) => ({
+      ...like,
+      entryNumber,
+      postingDate,
+      amount,
+      detailComment: entryNumber,
+      ...more,
+    });
+    return {
+      book,
+      lines: [
+        ...lines,
+        added("Wages in advance", "2026-02-12", 250, { accountMainID: "2100", taxCode: "NA", taxRate: 0 }),
+        added("April timber", "2026-04-10", 600),
+      ],
+    };
+  });
+  const { leftOut, boxes } = await deriveVatReturn(own.book, own.lines, { periodEnd: "2026-04-30" });
+  expect(leftOut.map((line) => line.counterparty)).toContain("April timber");
+  await openAtChat(page, "ltd", own, { to: "2026-04-30", boxes: Object.values(boxes) });
+  await expect(page.locator(".vat-gap .vat-left-out")).toContainText("This line is in no box:");
+  await expect(page.locator(".vat-gap .vat-left-out li")).toContainText(["April timber"]);
+  await looksRight(page, "left-out-question", { widths: [1440, 390] });
+  await answer(page, NO).click();
+  const named = page.locator(".filing-view-figures .vat-left-out li");
+  await expect(named).toHaveCount(leftOut.length);
+  await expect(named.filter({ hasText: "April timber" })).toContainText("£600.00");
+  await expect(named.filter({ hasText: "April timber" })).toContainText("Its date is outside the book's year");
+  await looksRight(page, "left-out");
+});
+
+test("a return inside the year asks nothing, and its hand-off says nothing of it", async ({ page }) => {
+  await openAtChat(page);
+  await expect(page.locator(".vat-gap, #filing-view-said")).toHaveCount(0);
+  expect(await fileAndRead(page)).not.toHaveProperty("notCovered");
 });
 
 test("a period that the book has no return for says why, and the book still opens", async ({ page }) => {

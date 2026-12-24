@@ -178,22 +178,32 @@ test("the Income Tax button of each sole trader's view opens Submit's form with 
   }
 });
 
-test("the quarter after the year end says that its sales and purchases are not in the figures", async ({ page }) => {
+test("the quarter after the year end says so beside its button, and its figures wait for the answer", async ({ page }) => {
   await takes(page, ON_PROD);
   await openOwnBook(page, "ltd");
   await openView(page, "vat-returns");
   const message = page.locator("#submit-handoff-message");
   const go = page.locator("#submit-handoff-go");
+  const statement =
+    "This VAT period runs to 30 June 2026, and this DIYA-GL book ends on 31 March 2026. It holds nothing for 1 April to 30 June 2026.";
+  await expect(page.locator(".vat-gap-note")).toHaveText([statement], { timeout: 30_000 });
+  await expect(buttons(page, VAT).last()).toHaveAccessibleDescription(statement);
+  await expect(buttons(page, VAT).first()).toHaveAccessibleDescription("");
   await buttons(page, VAT).last().click();
-  await expect(message).toHaveText(
-    "This quarter runs outside the book's year. Sales and purchases after 31 March 2026 are not in these figures. Check the figures, then open Submit.",
-    { timeout: 30_000 },
-  );
-  await expect(go).toHaveText("Open Submit with these figures in a new tab");
-  await page.keyboard.press("Escape");
+  const dialog = page.locator("#submit-handoff");
+  await expect(dialog.locator(".vat-gap-question")).toHaveText("Did the business sell or buy anything from 1 April to 30 June 2026?");
+  await expect(go).toBeDisabled();
+  await expect(page.locator("#submit-handoff-summary")).toBeEmpty();
+  await dialog.getByRole("button", { name: "No. Fill the boxes from this book." }).click();
+  await expect(go).toBeFocused();
+  await expect(go).toHaveAccessibleDescription("You said that the business sold and bought nothing from 1 April to 30 June 2026.");
+  expect(sent(new URL(await openedBy(page, () => go.click()))).notCovered).toEqual([
+    { from: "2026-04-01", to: "2026-06-30", lines: 0, confirmed: true },
+  ]);
   await buttons(page, VAT).first().click();
   await expect(go).toBeEnabled({ timeout: 30_000 });
   await expect(message).toBeEmpty();
+  await expect(dialog.locator(".vat-gap")).toHaveCount(0);
 });
 
 // A longer book than a form's link takes: the lines do not repeat, so they do not shrink.

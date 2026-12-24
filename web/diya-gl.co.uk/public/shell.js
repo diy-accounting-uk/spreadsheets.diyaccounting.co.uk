@@ -522,6 +522,7 @@
   // ?company=<number> opens the Ltd page's "New book from a company" for that company, and
   // &yearEnd=YYYY-MM-DD builds the book for that period straight away.
   // ?new=1&yearEnd=YYYY-MM-DD opens the new book form for the year that ends then.
+  // &clientId=<id> beside ?open= under /accounting/ names the practice's client whose book it is.
   // ?download=package or ?download=book beside ?open= starts that download of the book.
   // Unknown view/month values are ignored; an unknown example shows the
   // start page with a message naming the ids the manifest knows.
@@ -540,6 +541,7 @@
       company: active && active.newBookFromCompany ? companyFromLinkParams(params) : null,
       newBook: params.get("new") === "1" ? { yearEnd: parseRealDate(params.get("yearEnd") || "") } : null,
       open: params.get("open"),
+      clientId: window.DiyaGlSubmitHandoff.clientIdFrom(params),
       product: params.get("product"),
       summary: active && window.DiyaGlSummaryEntry ? window.DiyaGlSummaryEntry.parseParams(window.location.search, active) : null,
       returnTo: window.DiyaGlSubmitHandoff.returnFromParams(window.location.search),
@@ -557,13 +559,12 @@
     if (params.get("view") !== window.DiyaGlFilingView.VIEW || !to) return null;
     var fragment = fragmentParams();
     var campaign = params.get("utm_source") || "";
-    var clientId = fragment.get("clientId") || "";
     var chatBoxes = fragment.has("boxes") ? readBoxes(fragment.get("boxes")) : null;
     return {
       to: to,
       fromAssistant: isFromAssistant(),
       campaign: /^[A-Za-z0-9_-]{1,40}$/.test(campaign) ? campaign : null,
-      clientId: window.DiyaGlSubmitHandoff.BOOK_ID_PATTERN.test(clientId) ? clientId : null,
+      clientId: window.DiyaGlSubmitHandoff.clientIdFrom(fragment),
       chatBoxes: chatBoxes,
       // The link names the chat's figures and they do not read, so the page could not compare them.
       isCut: fragment.has("boxes") && !chatBoxes,
@@ -788,7 +789,7 @@
     return (valid ? browserCopyOf(bookId) : Promise.resolve(null))
       .then(function (browserCopy) {
         if (!valid || !mode.embedded) return browserCopy && browserCopy.open();
-        return window.DiyaGlCloud.openBookById(bookId, browserCopy).then(function (opened) {
+        return window.DiyaGlCloud.openBookById(bookId, browserCopy, deepLink.clientId).then(function (opened) {
           if (opened === "account") {
             arrival.source = "account-now";
             return SNAPSHOT;
@@ -1189,6 +1190,8 @@
       params.delete("example");
       params.delete("product");
       params.set("open", state.bookId);
+      if (clientOfOpenBook()) params.set("clientId", clientOfOpenBook());
+      else params.delete("clientId");
     } else {
       return window.location.search;
     }
@@ -1201,7 +1204,13 @@
   // A book that this browser does not keep has the link itself for its address, which opens it again.
   function searchForFiling(filing) {
     if (!filing.kept) return window.location.search;
-    return "?" + new URLSearchParams({ open: state.bookId, view: window.DiyaGlFilingView.VIEW, to: filing.to }).toString();
+    var query = { open: state.bookId, view: window.DiyaGlFilingView.VIEW, to: filing.to };
+    if (clientOfOpenBook()) query.clientId = clientOfOpenBook();
+    return "?" + new URLSearchParams(query).toString();
+  }
+
+  function clientOfOpenBook() {
+    return accountCopies() ? window.DiyaGlCloud.clientOf(state.bookId) : null;
   }
 
   // Keeps the address current with the open book, the view and the open month,
@@ -1412,8 +1421,12 @@
               loaded.resources,
             );
           })
-          .then(withBookFields)
+          .then(askAboutDays.bind(null, current))
+          .then(function (answered) {
+            return answered && withBookFields(answered);
+          })
           .then(function (built) {
+            if (!built) return null;
             var url = handoff.submitUrl(config.submitOrigin, period.kind, handoff.encodeFragment(built), {
               medium: "summary-entry",
               campaign: active.id,
@@ -1502,7 +1515,13 @@
             loaded.resources,
           );
         })
+        .then(askAboutDays.bind(null, current))
         .then(function (built) {
+          if (!built) {
+            message.textContent = "";
+            button.disabled = false;
+            return;
+          }
           if (built.notice && !returnNoticeShown) {
             returnNoticeShown = true;
             message.textContent = built.notice + " Check the figures, then press the button again.";
@@ -3542,7 +3561,7 @@
   // kept in this browser and the examples.
   function startNewBook() {
     markStartPageStep();
-    setQuery({ example: null, open: null, product: null, view: null, month: null });
+    setQuery({ example: null, open: null, clientId: null, product: null, view: null, month: null });
     closeCurrentBook();
     document.getElementById("start-open-heading").focus();
   }
@@ -7890,8 +7909,30 @@
     }
     var model = Object.assign(head, filingModel(filing));
     els.viewRoot.innerHTML = view.render(model);
+    function answer(given) {
+      filing.ready.answer = given;
+      filing.ready.openLines = {};
+      filing.ready.asking = {};
+      render();
+      var next = els.viewRoot.querySelector(given ? "#filing-view-said" : ".vat-gap-question");
+      next.focus();
+      next.scrollIntoView({ block: "nearest" });
+    }
     view.bind(els.viewRoot, model, {
       file: fileFromFilingView,
+      ask: function (parent) {
+        window.DiyaGlVatGaps.mount(
+          parent,
+          Object.assign(questionAbout(currentBookAndLines(), filing.ready.vat), {
+            id: "filing-view-gap",
+            kept: filing.ready.asking,
+            answered: answer,
+          }),
+        );
+      },
+      askAgain: function () {
+        answer(null);
+      },
       openBook: closeFiling,
       download: function () {
         runSave(currentBookAndLines(), "diya-gl-zip");
@@ -7910,11 +7951,13 @@
   function filingModel(filing) {
     var handoff = window.DiyaGlSubmitHandoff;
     var engine = SNAPSHOT.context.engine;
-    var vat = filing.ready.vat;
+    var ownVat = filing.ready.vat;
+    var answer = filing.ready.answer;
+    var vat = answer ? answer.vat : ownVat;
     // The chat's figures are of the book as it came: a person who changed a line here expects others.
     var chatBoxes = isEdited() ? null : filing.chatBoxes;
     var differences = engine.VAT_RETURN_BOXES.map(function (box) {
-      return { box: box, chat: chatBoxes && chatBoxes[box.box - 1], here: vat.boxes[box.name] };
+      return { box: box, chat: chatBoxes && chatBoxes[box.box - 1], here: ownVat.boxes[box.name] };
     }).filter(function (one) {
       return chatBoxes && Math.round(one.chat * 100) !== Math.round(one.here * 100);
     });
@@ -7940,7 +7983,9 @@
       fromAssistant: filing.fromAssistant,
       isSample: isSample(),
       differences: differences,
-      notice: handoff.outsideYearNotice(state.book, state.lines, vat.periodStart, vat.periodEnd),
+      asks: !answer && handoff.hasUnanswered(handoff.daysNotCovered(ownVat, state.lines)),
+      said: answer ? answer.said : "",
+      leftOut: window.DiyaGlVatGaps.leftOutHtml(vat, { date: fmtDate, money: fmtMoney }),
       refusal: flatRateRefusal(state.book),
       canCopyLink: filing.ready.link !== null,
       formatBox: engine.formatVatBox,
@@ -7965,7 +8010,7 @@
       })
       .then(function (vat) {
         return linkWithWholeBook(filing, vat).then(function (link) {
-          show({ vat: vat, link: link, openLines: {} });
+          show({ vat: vat, link: link, openLines: {}, asking: {} });
         });
       })
       .catch(function (error) {
@@ -8020,7 +8065,9 @@
           loaded.resources,
         );
       })
-      .then(withBookFields)
+      .then(function (built) {
+        return withBookFields(filing.ready.answer ? handoff.withAnswer(built, filing.ready.answer) : built);
+      })
       .then(function (travelling) {
         window.location.assign(
           handoff.submitUrl(window.DIYA_GL_CLOUD_CONFIG.submitOrigin, "vat", handoff.encodeFragment(travelling), {
@@ -8028,6 +8075,81 @@
             campaign: filing.campaign || active.id,
           }),
         );
+      });
+  }
+
+  // ============================== the days that a book does not cover ==============================
+  // vat-gaps.js asks what the business sold and bought on them, wherever a return goes to Submit.
+
+  function questionAbout(current, vat) {
+    return { vat: vat, own: current, loadEngine: filingEngine, readFile: readOtherBook, format: { date: fmtDate, money: fmtMoney } };
+  }
+
+  // The book and lines of a file, with the open book left as it is.
+  function readOtherBook(file) {
+    return window.DiyaGlLoader.sniff(file).then(function (sniffed) {
+      if (sniffed.book) return sniffed;
+      if (sniffed.productId !== active.id) {
+        throw new Error("That spreadsheet is a " + productTitle(sniffed.productId) + " package. Choose a " + active.title + " one.");
+      }
+      return window.DiyaGlLoader.loadSniffed(sniffed, active);
+    });
+  }
+
+  // Resolves the handoff with the answer in it, as it was when there is nothing to ask, or null when
+  // the person leaves the question.
+  function askAboutDays(current, built) {
+    if (!built.notCovered || !window.DiyaGlSubmitHandoff.hasUnanswered(built.notCovered)) return Promise.resolve(built);
+    return window.DiyaGlVatGaps.askInDialog(Object.assign(questionAbout(current, built.vat), { id: "vat-gap-dialog-ask" })).then(
+      function (answer) {
+        return answer && window.DiyaGlSubmitHandoff.withAnswer(built, answer);
+      },
+    );
+  }
+
+  // The returns of the VAT quarters on the view, by period end, for the words beside their boxes.
+  // Worked out after the view is drawn, and again when a line changes.
+  function vatOfQuarter(periodEnd) {
+    var known = state.quarterReturns;
+    return known && known.lines === state.lines && known.book === state.book ? known.byEnd[periodEnd] : undefined;
+  }
+
+  function lacksDays(vat) {
+    var handoff = window.DiyaGlSubmitHandoff;
+    return !!vat && handoff.hasUnanswered(handoff.daysNotCovered(vat, state.lines));
+  }
+
+  function workOutQuarters() {
+    var ends = Array.from(els.viewRoot.querySelectorAll('[data-filing-slot="vat"][data-filing-period-end]'), function (slot) {
+      return slot.getAttribute("data-filing-period-end");
+    }).filter(function (end, at, all) {
+      return all.indexOf(end) === at && vatOfQuarter(end) === undefined;
+    });
+    if (!ends.length) return;
+    var current = currentBookAndLines();
+    filingEngine()
+      .then(function (loaded) {
+        return Promise.all(
+          ends.map(function (end) {
+            return loaded.engine
+              .deriveVatReturn(current.book, current.lines, { periodEnd: end, resources: loaded.resources })
+              .catch(function (error) {
+                console.warn("The VAT return to " + end + " could not be worked out:", error);
+                return null;
+              });
+          }),
+        );
+      })
+      .then(function (returns) {
+        if (state.lines !== current.lines || state.book !== current.book) return;
+        var known = state.quarterReturns;
+        var isSame = known && known.lines === current.lines && known.book === current.book;
+        var byEnd = isSame ? known.byEnd : {};
+        ends.forEach(function (end, at) {
+          byEnd[end] = returns[at];
+        });
+        state.quarterReturns = { book: current.book, lines: current.lines, byEnd: byEnd };
+        redrawFilingSlots();
       });
   }
 
@@ -8071,6 +8193,19 @@
 
   // The words that stand in place of a button stand once, at the top.
   function filingSlotHtml(kind, place, periodEnd) {
+    var vat = kind === "vat" ? vatOfQuarter(periodEnd) : null;
+    var controls = filingControlsHtml(kind, place, periodEnd);
+    if (!vat) return controls;
+    if (place !== "top") return window.DiyaGlVatGaps.leftOutHtml(vat, { date: fmtDate, money: fmtMoney }) + controls;
+    if (!lacksDays(vat)) return controls;
+    return '<div class="vat-gap-note" id="' + gapNoteId(periodEnd) + '">' + esc(window.DiyaGlVatGaps.statement(vat)) + "</div>" + controls;
+  }
+
+  function gapNoteId(periodEnd) {
+    return "vat-gap-" + periodEnd;
+  }
+
+  function filingControlsHtml(kind, place, periodEnd) {
     var handoff = window.DiyaGlSubmitHandoff;
     if (!handoff) return "";
     var isTop = place === "top";
@@ -8101,9 +8236,13 @@
       medium: "book-vat",
       campaign: active ? active.id : "book",
     });
+    var vat = vatOfQuarter(periodEnd);
+    var describedBy = lacksDays(vat) ? ' aria-describedby="' + gapNoteId(periodEnd) + '"' : "";
     return (
       (isTaken
-        ? '<a class="btn btn-primary" href="' +
+        ? '<a class="btn btn-primary"' +
+          describedBy +
+          ' href="' +
           esc(href) +
           '" data-submit-vat-period-end="' +
           esc(periodEnd) +
@@ -8134,6 +8273,7 @@
       else els.viewRoot.insertAdjacentHTML("beforeend", end);
     }
     askSubmitWhatItTakes();
+    workOutQuarters();
   }
 
   // Submit can answer while the person is on a control that is drawn again: the focus goes to the
@@ -8149,22 +8289,26 @@
     });
   }
 
+  function redrawFilingSlots() {
+    Array.prototype.forEach.call(els.viewRoot.querySelectorAll("[data-filing-slot]"), function (slot) {
+      redrawKeepingFocus(slot, function () {
+        slot.innerHTML = filingSlotHtml(
+          slot.getAttribute("data-filing-slot"),
+          slot.getAttribute("data-filing-place"),
+          slot.getAttribute("data-filing-period-end"),
+        );
+        return slot;
+      });
+    });
+  }
+
   // Asked where a view first has a place for the answer. A sample is filed nowhere.
   function askSubmitWhatItTakes() {
     if (isSample() || !els.viewRoot.querySelector("[data-filing-slot], .book-view")) return;
     var before = window.DiyaGlSubmitFilings.heardFromSubmit();
     window.DiyaGlSubmitFilings.ask().then(function () {
       if (window.DiyaGlSubmitFilings.heardFromSubmit() === before) return;
-      Array.prototype.forEach.call(els.viewRoot.querySelectorAll("[data-filing-slot]"), function (slot) {
-        redrawKeepingFocus(slot, function () {
-          slot.innerHTML = filingSlotHtml(
-            slot.getAttribute("data-filing-slot"),
-            slot.getAttribute("data-filing-place"),
-            slot.getAttribute("data-filing-period-end"),
-          );
-          return slot;
-        });
-      });
+      redrawFilingSlots();
       var place = document.getElementById("book-submit-place");
       if (!place) return;
       redrawKeepingFocus(place, function () {
@@ -8394,6 +8538,8 @@
       }
     }
     var summary = ui.add(dialog.box, "dl", "", { "id": "submit-handoff-summary", "class": "filing-summary", "aria-live": "polite" });
+    var gapPlace = ui.add(dialog.box, "div", "", { id: "submit-handoff-gap" });
+    var leftOutPlace = ui.add(dialog.box, "div", "");
     var message = ui.add(dialog.box, "p", "", { id: "submit-handoff-message", class: "filing-dialog-message", role: "status" });
     ui.add(dialog.box, "p", FILING_WORDS.figures);
     ui.submitNeeds(dialog.box, FILING_WORDS.needs, kind, SNAPSHOT.context.engine.SUBMIT_PRICE, config.submitOrigin);
@@ -8425,17 +8571,53 @@
         term.append(" " + words.label);
         ui.add(summary, "dd", engine.formatVatBox("box5", ready.box5));
       }
+      if (kind === "vat") leftOutPlace.innerHTML = window.DiyaGlVatGaps.leftOutHtml(ready.vat, { date: fmtDate, money: fmtMoney });
       message.textContent = ready.notice ? ready.notice + FILING_WORDS.check : "";
       go.textContent = ready.notice ? FILING_WORDS.openChecked : FILING_WORDS.open;
     }
 
-    function choose(choice) {
-      var mine = ++choiceCount;
+    function showReady(ready, engine) {
+      built = ready;
+      showFigures(ready, engine);
+      go.disabled = false;
+    }
+
+    // The figures wait for the answer, and the button to Submit with them.
+    function askAboutGap(ready, engine) {
+      window.DiyaGlVatGaps.mount(
+        gapPlace,
+        Object.assign(questionAbout(current, ready.vat), {
+          id: "submit-handoff-ask",
+          answered: function (answer) {
+            gapPlace.replaceChildren();
+            ui.add(gapPlace, "p", answer.said, { id: "submit-handoff-said" });
+            ui.add(gapPlace, "button", "Change that answer", { type: "button", class: "btn" }).addEventListener("click", function () {
+              clearFigures();
+              askAboutGap(ready, engine);
+              gapPlace.querySelector(".vat-gap-question").focus();
+            });
+            showReady(handoff.withAnswer(ready, answer), engine);
+            go.setAttribute("aria-describedby", "submit-handoff-said");
+            go.focus();
+          },
+        }),
+      );
+    }
+
+    function clearFigures() {
       built = null;
       go.disabled = true;
       go.textContent = FILING_WORDS.open;
+      go.removeAttribute("aria-describedby");
       summary.replaceChildren();
+      gapPlace.replaceChildren();
+      leftOutPlace.replaceChildren();
       message.textContent = "";
+    }
+
+    function choose(choice) {
+      var mine = ++choiceCount;
+      clearFigures();
       if (!choice) return;
       engineLoad
         .then(function (loaded) {
@@ -8454,9 +8636,8 @@
             )
             .then(function (ready) {
               if (mine !== choiceCount) return;
-              built = ready;
-              showFigures(ready, loaded.engine);
-              go.disabled = false;
+              if (ready.notCovered && handoff.hasUnanswered(ready.notCovered)) askAboutGap(ready, loaded.engine);
+              else showReady(ready, loaded.engine);
             });
         })
         .catch(function (error) {
@@ -8625,6 +8806,7 @@
         })
         .then(function (vat) {
           if (mine !== quarterCount) return;
+          message.textContent = lacksDays(vat) ? window.DiyaGlVatGaps.statement(vat) : "";
           fields["period-start"].value = handoff.dateInWords(vat.periodStart);
           fields["period-end"].value = handoff.dateInWords(vat.periodEnd);
           link.VAT_BOXES.forEach(function (name) {

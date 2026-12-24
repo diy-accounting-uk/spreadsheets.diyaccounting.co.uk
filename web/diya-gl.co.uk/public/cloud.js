@@ -19,6 +19,11 @@
 // needs Resident Pro: a signed-in reader without it sees the books the
 // account already holds, with Open, and a link to Submit's bundles page.
 //
+// A practice opens a client's book with "?open=<bookId>&clientId=<id>". Every
+// route takes that clientId, and answers from the client's account. Which
+// client a book belongs to is noted with the book, so each later read and save
+// of it names the client, whatever address or list it is opened from.
+//
 // shell.js calls into the functions this file publishes on
 // window.DiyaGlCloud; nothing here calls back into shell.js except
 // through the narrow surface window.DiyaGlPage exposes (currentBook,
@@ -112,6 +117,33 @@
 
   function clearLink() {
     removeStorage("link");
+  }
+
+  // ============================== whose account a book is in ==============================
+
+  // The client of each book met on this page, by book id: null for a book of the person's own.
+  var clients = {};
+
+  function clientOf(bookId) {
+    if (Object.prototype.hasOwnProperty.call(clients, bookId)) return clients[bookId];
+    return window.DiyaGlAutosave.noteOf(bookId).clientId;
+  }
+
+  function keepClient(bookId, clientId) {
+    clients[bookId] = clientId;
+    window.DiyaGlAutosave.noteClient(bookId, clientId);
+  }
+
+  // The client whose books the page works with: the open book's, or with no book open the address's.
+  function clientInUse() {
+    var page = window.DiyaGlPage;
+    if (page && page.bookId) return clientOf(page.bookId);
+    return window.DiyaGlSubmitHandoff.clientIdFrom(new URLSearchParams(window.location.search));
+  }
+
+  function booksPath(rest, clientId, query) {
+    var search = new URLSearchParams(Object.assign({}, query, clientId ? { clientId: clientId } : {})).toString();
+    return "/books" + rest + (search ? "?" + search : "");
   }
 
   // ============================== Submit's session and the API wrapper ==============================
@@ -574,9 +606,13 @@
   }
 
   function fetchAllBooks() {
-    return apiFetch("/books", { method: "GET" }).then(function (response) {
+    var clientId = clientInUse();
+    return apiFetch(booksPath("", clientId), { method: "GET" }).then(function (response) {
       return parseJsonBody(response).then(function (body) {
         if (!response.ok) throw apiError(response.status, body);
+        (body.books || []).forEach(function (book) {
+          clients[book.bookId] = clientId;
+        });
         return { books: body.books || [], entitlement: body.entitlement };
       });
     });
@@ -616,8 +652,8 @@
 
   // The copy the account gives for one version, or the refusal: { ok, status, body, file }.
   function fetchAccountCopy(bookId, version) {
-    var path = "/books/" + encodeURIComponent(bookId) + "/versions/" + encodeURIComponent(version || "latest");
-    return apiFetch(path, { method: "GET" }).then(function (response) {
+    var rest = "/" + encodeURIComponent(bookId) + "/versions/" + encodeURIComponent(version || "latest");
+    return apiFetch(booksPath(rest, clientOf(bookId)), { method: "GET" }).then(function (response) {
       return parseJsonBody(response).then(function (body) {
         if (!response.ok) return { ok: false, status: response.status, body: body };
         var bytes = bytesFromBase64(body.zipBase64);
@@ -660,6 +696,7 @@
   function openAccountCopy(bookId, version, fetched, browserCopy) {
     return chooseCopy(bookId, version, fetched, browserCopy).then(function (chosen) {
       if (chosen.copy !== "account") return chosen.copy;
+      keepClient(bookId, clientOf(bookId));
       return window.DiyaGlPage.loadFile(fetched.file, { bookId: bookId, skipAutosave: chosen.asked }).then(function (snapshot) {
         if (!snapshot) return "browser";
         var metadata = fetched.body.metadata;
@@ -806,8 +843,10 @@
   // browserCopy is what this browser holds under it ({ book, lines, savedAt }), or null. Resolves
   // "account" once it is open, "browser" when the caller opens this browser's copy: the person
   // picked it, no one is signed in, or the account does not give the book (not found, or no
-  // Resident Pro). Resolves null when the person left the question.
-  function openBookById(bookId, browserCopy) {
+  // Resident Pro). Resolves null when the person left the question. clientId is the client that the
+  // address names, or null when it names none.
+  function openBookById(bookId, browserCopy, clientId) {
+    if (clientId) keepClient(bookId, clientId);
     if (!isEnabled() || !getSession()) return Promise.resolve("browser");
     return fetchAccountCopy(bookId, null)
       .then(function (fetched) {
@@ -854,7 +893,8 @@
     var title = panelState.confirm ? panelState.confirm.title : (book && book.title) || "";
     panelState = { status: "loading" };
     renderPanel();
-    apiFetch("/books/" + encodeURIComponent(bookId) + (confirmEarly ? "?confirm=early" : ""), { method: "DELETE" })
+    var path = booksPath("/" + encodeURIComponent(bookId), clientOf(bookId), confirmEarly ? { confirm: "early" } : {});
+    apiFetch(path, { method: "DELETE" })
       .then(function (response) {
         return parseJsonBody(response).then(function (body) {
           var refusal = earlyDeleteRefusal(response.status, body);
@@ -1005,7 +1045,7 @@
     if (how.restoredVersion) payload.change = { tool: "undo_book_change", restoredVersion: how.restoredVersion };
     var headers = { "Content-Type": "application/json" };
     if (ifMatch) headers["If-Match"] = '"' + ifMatch + '"';
-    return apiFetch("/books/" + encodeURIComponent(bookId), {
+    return apiFetch(booksPath("/" + encodeURIComponent(bookId), clientOf(bookId)), {
       method: "PUT",
       headers: headers,
       body: JSON.stringify(payload),
@@ -1053,12 +1093,13 @@
 
   // Journey 3.5 steps 5-7: the one call every save path (a fresh id, an
   // existing link, a duplicate's id, or a conflict's retry) ends at. save is
-  // { bookId, ifMatch, artifact, copy, product, isNew, editedAt, pageBook, pageBookId, becomesNewBook }:
+  // { bookId, clientId, ifMatch, artifact, copy, product, isNew, editedAt, pageBook, pageBookId, becomesNewBook }:
   // copy is the { book, lines } saved, pageBook the openBookKey() of the book saved, pageBookId its
   // id in this browser or null, and becomesNewBook says that the page's book goes on as another.
   function submitPut(save) {
     var bookId = save.bookId;
     var product = save.product;
+    keepClient(bookId, save.clientId);
     return performPut(bookId, save.ifMatch, bytesToBase64(save.artifact.bytes), save.copy.book, product).then(function (response) {
       return parseJsonBody(response).then(function (body) {
         if (response.status === 412) {
@@ -1148,6 +1189,7 @@
     }
     var product = window.DiyaGlPage.productId();
     var save = {
+      clientId: clientInUse(),
       copy: current,
       product: product,
       editedAt: new Date().toISOString(),
@@ -1462,6 +1504,7 @@
     mountAccount: mountAccount,
     saveCurrentBook: saveCurrentBook,
     openBookById: openBookById,
+    clientOf: clientOf,
     bookOpened: accountSave.opened,
     bookChanged: accountSave.changed,
     accountStatus: accountSave.status,

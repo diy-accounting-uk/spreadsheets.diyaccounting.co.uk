@@ -7,7 +7,8 @@
 // "?view=file-vat&to=YYYY-MM-DD": the nine boxes, the lines behind each, and the button that opens
 // Submit's VAT form filled in. Nothing on it takes typing. It also draws the panels that stand in its
 // place when the link's book cannot be opened. shell.js reads the link, works out the return and
-// answers each press; this file draws, and says in words what the page knows.
+// answers each press; this file draws, and says in words what the page knows. A return with days that
+// the book does not cover shows vat-gaps.js's question in place of its boxes until it is answered.
 
 (function (global) {
   "use strict";
@@ -93,11 +94,14 @@
   }
 
   function fileButton(model, place) {
+    var why = whyNot(model);
+    var describedBy = (why ? ["filing-view-why-not"] : []).concat(model.said ? ["filing-view-said"] : []).join(" ");
     return (
       '<button type="button" class="btn btn-primary filing-view-file" data-filing-file="' +
       place +
       '"' +
-      (whyNot(model) ? ' disabled aria-describedby="filing-view-why-not"' : "") +
+      (why ? " disabled" : "") +
+      (describedBy ? ' aria-describedby="' + describedBy + '"' : "") +
       ">" +
       (model.isSample ? SAMPLE_BUTTON : FILE_BUTTON) +
       "</button>"
@@ -230,26 +234,49 @@
    *   deriveVatReturn gives them, boxList (the engine's nine boxes), source (a key of CAME_FROM),
    *   kept, hasOtherCopy, fromAssistant, isSample, openLines (the
    *   boxes whose lines are open, by name, which bind keeps up to date), differences (the
-   *   boxes in which the chat showed another figure: { box, chat, here }), notice, refusal, canCopyLink, and the formatters esc, formatBox, formatMoney, formatDate
+   *   boxes in which the chat showed another figure: { box, chat, here }), asks (the book does not
+   *   cover some days, and no one has said what they held), said (the person's answer about them, or
+   *   ""), leftOut (the lines in no box, as HTML), refusal, canCopyLink, and the formatters esc,
+   *   formatBox, formatMoney, formatDate
    */
   function render(model) {
-    var esc = model.esc;
+    return (
+      '<section class="filing-view' +
+      (model.asks ? " is-asking" : "") +
+      '" aria-labelledby="filing-view-heading">' +
+      headHtml(model) +
+      (model.asks ? "" : actHtml(model)) +
+      '<p class="filing-view-source">' +
+      CAME_FROM[model.source] +
+      "</p>" +
+      (model.asks ? '<div class="filing-view-asks"></div>' : boxesHtml(model)) +
+      moreHtml(model) +
+      "</section>"
+    );
+  }
+
+  function actHtml(model) {
     var why = whyNot(model);
     return (
-      '<section class="filing-view" aria-labelledby="filing-view-heading">' +
-      headHtml(model) +
       '<div class="filing-view-act"><p class="filing-view-amount">' +
-      esc(paymentInWords(model)) +
+      model.esc(paymentInWords(model)) +
       "</p>" +
-      (model.notice ? '<p class="filing-view-note">' + esc(model.notice) + "</p>" : "") +
       (why ? '<div class="filing-view-note" id="filing-view-why-not">' + why + "</div>" : "") +
       fileButton(model, "first") +
       '<p class="filing-view-status" role="status"></p><p>' +
       whatHappensNext(model) +
-      "</p></div>" +
-      '<p class="filing-view-source">' +
-      CAME_FROM[model.source] +
-      "</p>" +
+      "</p></div>"
+    );
+  }
+
+  function boxesHtml(model) {
+    return (
+      '<div class="filing-view-figures">' +
+      (model.said
+        ? '<div class="filing-view-said"><p id="filing-view-said" tabindex="-1">' +
+          model.esc(model.said) +
+          '</p><button type="button" class="btn" data-filing-ask-again>Change that answer</button></div>'
+        : "") +
       '<ol class="filing-view-boxes" aria-label="The nine boxes of the VAT return">' +
       model.boxList
         .map(function (box) {
@@ -257,14 +284,27 @@
         })
         .join("") +
       "</ol>" +
+      model.leftOut +
+      "</div>" +
       '<div class="filing-view-again">' +
       fileButton(model, "again") +
       '<p class="filing-view-status" role="status"></p></div>' +
-      '<div class="filing-view-needs"></div>' +
-      '<div class="filing-view-more">' +
+      '<div class="filing-view-needs"></div>'
+    );
+  }
+
+  function wrongFigureHtml(model) {
+    return (
       "<h3>Is a figure wrong?</h3><p>The boxes come from your records, so change the line that is wrong. " +
       (model.fromAssistant ? "Change it in your chat and ask for a new link, or change it here." : "Change it here.") +
-      "</p>" +
+      "</p>"
+    );
+  }
+
+  function moreHtml(model) {
+    return (
+      '<div class="filing-view-more">' +
+      (model.asks ? "" : wrongFigureHtml(model)) +
       openBookHtml() +
       "<h3>Where this DIYA-GL book is</h3><p>" +
       whereTheBookIs(model) +
@@ -274,7 +314,7 @@
         : "") +
       (model.source === "account" || model.source === "account-now" ? "" : downloadHtml()) +
       (model.fromAssistant ? insideAnAppHtml(model) : "") +
-      "</div></section>"
+      "</div>"
     );
   }
 
@@ -299,11 +339,16 @@
    * @param {HTMLElement} root
    * @param {object} model - as render takes it
    * @param {object} host - file(status), openBook(), download(), copyLink() (resolves whether the
-   *   link was copied) and addNeeds(parent), which writes what Submit needs before it files
+   *   link was copied), addNeeds(parent), which writes what Submit needs before it files, ask(parent),
+   *   which draws the question about the days that the book does not cover, and askAgain()
    */
   function bind(root, model, host) {
     bindOpenBook(root, host);
-    host.addNeeds(root.querySelector(".filing-view-needs"));
+    if (model.asks) host.ask(root.querySelector(".filing-view-asks"));
+    else host.addNeeds(root.querySelector(".filing-view-needs"));
+    each(root, "[data-filing-ask-again]", function (button) {
+      button.addEventListener("click", host.askAgain);
+    });
     each(root, "[data-filing-file]", function (button) {
       button.addEventListener("click", function () {
         var status = button.parentNode.querySelector(".filing-view-status");

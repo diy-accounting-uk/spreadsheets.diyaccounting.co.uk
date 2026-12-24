@@ -978,7 +978,9 @@
           message.textContent = host.onSubmit ? "Working out the figures…" : "Working out the figures for Submit…";
           host.fileWithSubmit(entry.period).then(
             function (opening) {
-              if (opening && opening.sameTab) {
+              if (!opening) {
+                message.textContent = "";
+              } else if (opening.sameTab) {
                 message.textContent = "Opening your " + filing + (host.onSubmit ? "…" : " on Submit…");
               } else {
                 message.textContent = (host.onSubmit ? "The " + filing : "Submit") + " opened in a new tab with these figures.";

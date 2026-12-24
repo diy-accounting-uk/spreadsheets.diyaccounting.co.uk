@@ -36,7 +36,13 @@
 // Submit links back to "https://diya-gl.co.uk/<product>.html#book=<base64url of deflate-raw of
 // UTF-8 JSON { bookId, product, book }>", which the page keeps under that bookId (shell.js).
 // A VAT handoff carries a notice when the boxes follow the lines' tax codes and so differ from the
-// workbook's VAT return the book's VAT view shows, or when its quarter runs outside the book's year.
+// workbook's VAT return the book's VAT view shows. When its quarter runs outside the book's year it
+// carries notCovered, one entry for each run of days that the book does not cover:
+//   { from, to, lines, confirmed: true, linesFromAnotherBook }
+// lines is how many of the book's lines are for those days. confirmed says that the person was asked
+// and that the figures hold everything the business sold and bought on them. linesFromAnotherBook is
+// there when the rest came from another file, and counts the lines it added to the figures. A return
+// with days that no one confirmed makes no link (vat-gaps.js asks).
 // A manifest names the kinds its product offers in submitActivities, and the ones that each of its
 // views offers in the view's files. Submit's own answer (submit-filings.js) says which it takes.
 // A save on diya-gl.co.uk is a link to the same pages under Submit's /accounting/, which carries the
@@ -271,27 +277,51 @@
     return (typeof date === "string" ? date : date.toISOString()).slice(0, 10);
   }
 
-  // Words for a quarter that runs outside the book's year, where the book holds no line: the rest
-  // of its sales and purchases are in another year's book. "" for a quarter that the book covers.
-  function outsideYearNotice(book, lines, from, to) {
-    var year = (book && book.documentInfo) || {};
-    if (!year.periodCoveredStart || !year.periodCoveredEnd) return "";
-    var starts = isoDay(year.periodCoveredStart);
-    var ends = isoDay(year.periodCoveredEnd);
-    var days = lines.map(function (line) {
-      return isoDay(line.postingDate);
+  function vatFigures(vat) {
+    var figures = {};
+    VAT_BOX_IDS.forEach(function (id) {
+      figures[id] = vat.hmrc[id];
     });
-    var holdsEarlier = days.some(function (day) {
-      return day >= from && day < starts;
+    return numbersOnly(figures, "the VAT figure");
+  }
+
+  // The days that the book does not cover, each confirmed when the return is made of the totals that
+  // the person typed for its whole period in the quick entry, which hold those days.
+  function daysNotCovered(vat, lines) {
+    var totals = {};
+    lines.forEach(function (line) {
+      if (line["diya-gl:summary"] === true) totals[line.entryNumber] = true;
     });
-    var holdsLater = days.some(function (day) {
-      return day > ends && day <= to;
+    var behind = [].concat.apply([], Object.values(vat.lines));
+    var isOfTotals =
+      behind.length > 0 &&
+      behind.every(function (line) {
+        return totals[line.entryNumber];
+      });
+    if (!isOfTotals) return vat.notCovered;
+    return vat.notCovered.map(function (days) {
+      return Object.assign({}, days, { confirmed: true });
     });
-    var missing = [];
-    if (from < starts && !holdsEarlier) missing.push("before " + dateInWords(starts));
-    if (to > ends && !holdsLater) missing.push("after " + dateInWords(ends));
-    if (!missing.length) return "";
-    return "This quarter runs outside the book's year. Sales and purchases " + missing.join(" or ") + " are not in these figures.";
+  }
+
+  function hasUnanswered(notCovered) {
+    return notCovered.some(function (days) {
+      return days.confirmed !== true;
+    });
+  }
+
+  /**
+   * A VAT handoff with the person's answer about the days that the book does not cover.
+   * @param {object} built - as buildHandoff gives it
+   * @param {{vat: object, notCovered: object[]}} answer - as vat-gaps.js gives it
+   */
+  function withAnswer(built, answer) {
+    return Object.assign({}, built, {
+      vat: answer.vat,
+      figures: vatFigures(answer.vat),
+      box5: answer.vat.boxes.box5,
+      notCovered: answer.notCovered,
+    });
   }
 
   // resources is the loader the engine reads tax data through; omitted under Node.
@@ -303,17 +333,14 @@
     if (book && book[SAMPLE_FIELD]) head[SAMPLE_FIELD] = book[SAMPLE_FIELD];
     if (kind === "vat") {
       var vat = await engine.deriveVatReturn(book, lines, { periodEnd: choice, resources: resources });
-      var boxes = {};
-      VAT_BOX_IDS.forEach(function (id) {
-        boxes[id] = vat.hmrc[id];
-      });
       var built = Object.assign(head, {
         period: { periodStart: vat.periodStart, periodEnd: vat.periodEnd },
-        figures: numbersOnly(boxes, "the VAT figure"),
+        figures: vatFigures(vat),
         box5: vat.boxes.box5,
+        vat: vat,
       });
-      var notices = [outsideYearNotice(book, lines, vat.periodStart, vat.periodEnd), vat.workbookDifference].filter(Boolean);
-      if (notices.length) built.notice = notices.join(" ");
+      if (vat.notCovered.length) built.notCovered = daysNotCovered(vat, lines);
+      if (vat.workbookDifference) built.notice = vat.workbookDifference;
       return built;
     }
     if (kind === "itsa-quarterly") {
@@ -402,6 +429,11 @@
     if (handoff.figures) sent.figures = handoff.figures;
     else if (!ACTIVITIES[handoff.kind].fromBook) throw new Error("The handoff has no figures");
     if (handoff[SAMPLE_FIELD]) sent[SAMPLE_FIELD] = handoff[SAMPLE_FIELD];
+    if (handoff.notCovered) {
+      if (hasUnanswered(handoff.notCovered))
+        throw new Error("First say what the business sold and bought on the days that this DIYA-GL book does not cover.");
+      sent.notCovered = handoff.notCovered;
+    }
     if (handoff.route) {
       if (!Object.values(ROUTES).includes(handoff.route)) throw new Error("Unknown handoff route " + handoff.route);
       sent.route = handoff.route;
@@ -424,6 +456,12 @@
     return FRAGMENT_PREFIX + encoded;
   }
 
+  // The practice's client that an address names, or null.
+  function clientIdFrom(params) {
+    var clientId = params.get("clientId") || "";
+    return BOOK_ID_PATTERN.test(clientId) ? clientId : null;
+  }
+
   // tags names the placement that sent the reader: { medium, campaign }. The link carries
   // utm_source=diya-gl, so Submit's analytics can count the visits each placement sends.
   function submitUrl(origin, kind, fragment, tags) {
@@ -440,6 +478,7 @@
     ROUTES: ROUTES,
     deflateToBase64Url: deflateToBase64Url,
     BOOK_ID_PATTERN: BOOK_ID_PATTERN,
+    clientIdFrom: clientIdFrom,
     PRODUCTS: PRODUCTS,
     SAMPLE_FIELD: SAMPLE_FIELD,
     VAT_BOX_IDS: VAT_BOX_IDS,
@@ -448,7 +487,9 @@
     bookLinkFragment: bookLinkFragment,
     activitiesFor: activitiesFor,
     periodChoices: periodChoices,
-    outsideYearNotice: outsideYearNotice,
+    daysNotCovered: daysNotCovered,
+    hasUnanswered: hasUnanswered,
+    withAnswer: withAnswer,
     buildHandoff: buildHandoff,
     bookHandoff: bookHandoff,
     carriesBook: carriesBook,

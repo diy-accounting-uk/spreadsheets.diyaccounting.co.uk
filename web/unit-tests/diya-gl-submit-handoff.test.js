@@ -186,17 +186,18 @@ describe("the figures a book hands over", () => {
     expect(sent.figures.totalValuePurchasesExVAT).not.toBe(derived.workbookBoxes.box7);
   });
 
-  it("VAT: a quarter that runs outside the book's year says which sales and purchases are not in its figures", async () => {
+  it("VAT: a quarter that runs outside the book's year makes no link before someone answers for its days", async () => {
     const { book, lines } = await loadDiyaGlData(resolve(examples, "brickwork-pro", "ltd-vat"));
-    const noticeFor = async (periodEnd) => (await handoff.buildHandoff(engine, "vat", book, lines, periodEnd, source)).notice;
-    const words = (missing) => `This quarter runs outside the book's year. Sales and purchases ${missing} are not in these figures.`;
-    expect(await noticeFor("2026-06-30")).toBe(words("after 31 March 2026"));
-    expect(await noticeFor("2026-04-30")).toBe(words("after 31 March 2026"));
-    expect(await noticeFor("2025-05-31")).toBe(words("before 1 April 2025"));
-    expect(await noticeFor("2026-03-31")).toBeUndefined();
-    const full = await loadDiyaGlData(resolve(examples, "precision-code-ltd", "full"));
-    const held = await handoff.buildHandoff(engine, "vat", full.book, full.lines, "2026-05-31", source);
-    expect(held.notice || "").not.toContain("outside the book's year");
+    const built = await handoff.buildHandoff(engine, "vat", book, lines, "2026-04-30", source);
+    expect(built.notCovered).toEqual([{ from: "2026-04-01", to: "2026-04-30", lines: 0 }]);
+    expect(() => handoff.encodeFragment(built)).toThrow("First say what the business sold and bought");
+    const notCovered = [{ ...built.notCovered[0], confirmed: true }];
+    const sent = decodeFragment(handoff.encodeFragment(handoff.withAnswer(built, { vat: built.vat, notCovered })));
+    expect(sent.notCovered).toEqual(notCovered);
+    expect(sent.figures).toEqual(built.figures);
+    expect(sent).not.toHaveProperty("vat");
+    const inside = await handoff.buildHandoff(engine, "vat", book, lines, "2026-03-31", source);
+    expect(decodeFragment(handoff.encodeFragment(inside))).not.toHaveProperty("notCovered");
   });
 
   it("VAT: the quarters the VAT view shows become the choices, by quarter and period end", async () => {

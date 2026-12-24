@@ -420,7 +420,8 @@
    * never says that the account has no copy, or that no file was made.
    * @param {string} bookId
    * @returns {{account: {fingerprint: string, version: number|null, savedAt: string|null}|null,
-   *   download: {fingerprint: string, format: string, at: string}|null}}
+   *   download: {fingerprint: string, format: string, at: string}|null, clientId: string|null}}
+   *   clientId names the practice's client whose account the book is in
    */
   function noteOf(bookId) {
     var held = readNotes()[bookId] || {};
@@ -429,7 +430,13 @@
         ? { fingerprint: held.inAccount, version: held.accountVersion || null, savedAt: held.accountSavedAt || null }
         : null,
       download: held.download || null,
+      clientId: held.clientId || null,
     };
+  }
+
+  /** The practice's client that a book belongs to, or null for a book of the person's own. */
+  function noteClient(bookId, clientId) {
+    if (noteOf(bookId).clientId !== clientId) note(bookId, { clientId: clientId });
   }
 
   function noteNamedOnSubmit(bookId) {
@@ -558,6 +565,7 @@
     noteNamedOnSubmit: noteNamedOnSubmit,
     isNamedOnSubmit: isNamedOnSubmit,
     noteInAccount: noteInAccount,
+    noteClient: noteClient,
     noteDownload: noteDownload,
     noteOf: noteOf,
     fingerprintOf: fingerprintOf,
