@@ -4,14 +4,17 @@
 // derivations-vat-quarter-lines.test.js — which lines a VAT quarter counts,
 // over small books whose nine boxes are worked out by hand.
 
+import { readFileSync, readdirSync } from "fs";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
+import { parse as parseTOML } from "smol-toml";
 import { describe, expect, test } from "vitest";
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
 import { buildNewBook } from "../lib/diya-gl-new-book.js";
 import { deriveVatReturn } from "../lib/derivations/vat-return.js";
 
 const EXAMPLES_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "examples");
+const TAX_DATA_DIR = resolve(EXAMPLES_DIR, "..", "app", "data");
 const PRODUCTS = [
   ["se", "2026-03-31"],
   ["ltd", "2026-03-31"],
@@ -361,4 +364,16 @@ describe("a mileage claim", () => {
       expect(answer.workbookBoxes.box7).toBeGreaterThan(answer.boxes.box7);
     }
   });
+});
+
+test.each(PRODUCTS)("a line of a %s book coded R that states no rate carries the reduced rate", async (product, yearEnd) => {
+  const reduced = { taxCode: "R", taxRate: undefined };
+  const answer = await vatOf(bookOf(product, yearEnd), [sale("2025-05-10", 105, reduced), buy("2025-05-10", 210, reduced)]);
+  expect(boxesOf(answer)).toEqual([5, 0, 5, 10, -5, 100, 200, 0, 0]);
+});
+
+test("every year's tax data states the reduced rate of VAT, for a sole trader and for a company", () => {
+  const files = readdirSync(TAX_DATA_DIR).filter((name) => /^(se|ltd)-.*\.toml$/.test(name));
+  expect(files.length).toBeGreaterThan(10);
+  for (const name of files) expect(parseTOML(readFileSync(resolve(TAX_DATA_DIR, name), "utf8")).vat.reduced_rate, name).toBe(0.05);
 });

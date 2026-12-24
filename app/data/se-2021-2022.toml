@@ -55,3 +55,4 @@ lower_rate_pence = 0.25
 [vat]
 registration_threshold = 85000
 standard_rate = 0.20
+reduced_rate = 0.05
