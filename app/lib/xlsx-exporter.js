@@ -1560,7 +1560,8 @@ async function fixedAssetRegisterFrom(set, product) {
         assign(asset, "depreciationRate", numberAt(xml, `${LTD_SCHEDULE_OWN_RATE_COLUMN}${row}`, sharedStrings));
       }
       if (bought) {
-        const saysMore = assetClass !== "plantMachinery" || privateUse > 0 || asset.depreciationRate !== undefined;
+        const saysMore =
+          assetClass !== "plantMachinery" || privateUse > 0 || asset.depreciationRate !== undefined || asset.disposedDate !== undefined;
         if (saysMore && asset.leaseID === undefined) newAssets.push(asset);
         continue;
       }
@@ -2097,7 +2098,7 @@ export async function extractLines(set, product, extractionMap) {
   await nameLoanFees(journalLines, await loanRegisterFrom(set, product));
   const { held, bought } = await fixedAssetRegisterFrom(set, product);
   nameStatedAssetPurchases(journalLines, bought);
-  if (product === "se") nameAssetDisposals(journalLines, held);
+  nameAssetDisposals(journalLines, product === "se" ? held : [], bought);
   const period = periodCovered(await extractPeriodStartMonth(set, product), journalLines, await statedAccountingPeriod(set, product));
   return journalLines.concat(
     await extractBankTransactions(set, product, period, extractionMap),
@@ -2134,12 +2135,15 @@ function nameStatedAssetPurchases(lines, fixedAssets) {
 // an unnamed sale with the asset sold on its date, so a sale needs its asset
 // named only where two assets were sold on the same day: such a sale on the
 // disposals account is matched to the asset whose Schedule row carries its
-// date and net proceeds, the earliest such sale to each asset.
-function nameAssetDisposals(lines, fixedAssets) {
-  const sold = fixedAssets.filter((asset) => asset.disposedDate !== undefined && asset.disposalProceeds !== undefined);
+// date and net proceeds, the earliest such sale to each asset. The sale of an
+// asset bought in the same year is always named, because an unnamed one goes
+// to an asset brought forward.
+function nameAssetDisposals(lines, held, bought) {
+  const isSold = (asset) => asset.disposedDate !== undefined && asset.disposalProceeds !== undefined;
+  const sold = held.filter(isSold);
   const soldOn = new Map();
   for (const asset of sold) soldOn.set(asset.disposedDate, (soldOn.get(asset.disposedDate) || 0) + 1);
-  const shared = sold.filter((asset) => soldOn.get(asset.disposedDate) > 1);
+  const shared = [...sold.filter((asset) => soldOn.get(asset.disposedDate) > 1), ...bought.filter(isSold)];
   for (const line of lines) {
     if (line.sourceJournalID !== "sales" || LTD_SALES_CODE_MAP[line.accountMainID] !== "fs") continue;
     const vat = line.taxAmount ?? line.amount - line.amount / (1 + (line.taxRate || 0));

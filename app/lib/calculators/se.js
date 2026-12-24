@@ -729,6 +729,16 @@ function buildSchedule(scenario, taxData, rate, entries) {
     }
   }
 
+  // A purchase the book states is a car lands on the Cars rows, land on the
+  // Land & Property rows, which claim nothing, and any other on the New Plant &
+  // Machinery rows.
+  const landPurchases = capitalPurchases.filter((tx) => tx.asset_class === "land").slice(0, NEW_LAND_ROWS.length);
+  const plantPurchases = capitalPurchases
+    .filter((tx) => tx.asset_class !== "car" && tx.asset_class !== "land")
+    .slice(0, NEW_PLANT_ROW_COUNT);
+  const carPurchases = capitalPurchases.filter((tx) => tx.asset_class === "car").slice(0, NEW_CAR_ROWS.length);
+  const newPurchases = [...landPurchases, ...plantPurchases, ...carPurchases];
+
   // The writer fills each category's rows in declaration order and puts a
   // disposal on the row of the asset it sells (pairDisposalsWithAssets).
   const assetsByCategory = Object.fromEntries(Object.keys(EXISTING_ASSET_BLOCKS).map((category) => [category, []]));
@@ -739,7 +749,12 @@ function buildSchedule(scenario, taxData, rate, entries) {
   const seatedByCategory = Object.fromEntries(
     Object.entries(assetsByCategory).map(([category, assets]) => [category, assets.slice(0, EXISTING_ASSET_BLOCKS[category].rows.length)]),
   );
-  const seated = DISPOSAL_CATEGORY_ORDER.flatMap((category) => seatedByCategory[category]);
+  // A purchase that a sale of the year names is seated after them, so that no
+  // other sale takes its row.
+  const seated = [
+    ...DISPOSAL_CATEGORY_ORDER.flatMap((category) => seatedByCategory[category]),
+    ...newPurchases.filter((tx) => tx.asset_id !== undefined),
+  ];
   const { assetOf } = pairDisposalsWithAssets([...disposalOfSale.keys()], seated);
   const disposalByAsset = new Map();
   for (const [sale, asset] of assetOf) disposalByAsset.set(asset, disposalOfSale.get(sale));
@@ -780,21 +795,13 @@ function buildSchedule(scenario, taxData, rate, entries) {
     });
   }
 
-  // A purchase the book states is a car lands on the Cars rows, land on the
-  // Land & Property rows, which claim nothing, and any other on the New Plant &
-  // Machinery rows.
-  const landPurchases = capitalPurchases.filter((tx) => tx.asset_class === "land").slice(0, NEW_LAND_ROWS.length);
-  const plantPurchases = capitalPurchases
-    .filter((tx) => tx.asset_class !== "car" && tx.asset_class !== "land")
-    .slice(0, NEW_PLANT_ROW_COUNT);
-  const carPurchases = capitalPurchases.filter((tx) => tx.asset_class === "car").slice(0, NEW_CAR_ROWS.length);
-  const newPurchases = [...landPurchases, ...plantPurchases, ...carPurchases];
   const newRows = [
     ...landPurchases.map((tx) =>
       scheduleRow({
         cost: roundedNetOfVat(tx.amount, transactionVatRate(tx, rate)),
         depRate: depreciation[EXISTING_ASSET_BLOCKS.land.rateKey] ?? 0,
         newLand: true,
+        disposal: disposalByAsset.get(tx),
         capitalAllowances: false,
       }),
     ),
@@ -804,6 +811,7 @@ function buildSchedule(scenario, taxData, rate, entries) {
         depRate: depreciation.plant_and_machinery ?? 0,
         aiaRate,
         privateUse: tx.private_use || 0,
+        disposal: disposalByAsset.get(tx),
       }),
     ),
     ...carPurchases.map((tx) =>
@@ -812,6 +820,7 @@ function buildSchedule(scenario, taxData, rate, entries) {
         depRate: depreciation.motor_vehicles ?? 0,
         wdaRate,
         newCar: true,
+        disposal: disposalByAsset.get(tx),
         singleAssetPool: tx.single_asset_pool === true,
         privateUse: tx.private_use || 0,
       }),
@@ -821,7 +830,10 @@ function buildSchedule(scenario, taxData, rate, entries) {
   const existing = scheduleTotals(existingRows);
   const additions = scheduleTotals(newRows);
   if (entries) {
-    const newRowEntries = newPurchases.map((tx) => ({ asset: entriesOf([tx]), disposal: new Set() }));
+    const newRowEntries = newPurchases.map((tx) => ({
+      asset: entriesOf([tx]),
+      disposal: disposalEntries.get(disposalByAsset.get(tx)) ?? new Set(),
+    }));
     entries.existing = scheduleTotalEntries(existingRowEntries);
     entries.additions = scheduleTotalEntries(newRowEntries);
     entries.totals = Object.fromEntries(

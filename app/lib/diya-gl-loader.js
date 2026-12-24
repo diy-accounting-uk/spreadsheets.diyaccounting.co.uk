@@ -200,17 +200,27 @@ function markIntangibleDisposals(salesByMonth, lines, intangibleAssets) {
 
 // A Self Employed or Company sale on 4006 naming a fixedAssets entry with
 // diya-gl:assetID is the disposal of that asset, so the Schedule puts its
-// date and proceeds on that asset's row.
-function markAssetDisposals(salesByMonth, lines, fixedAssets) {
+// date and proceeds on that asset's row. An asset bought in the same year is
+// on the row of the purchase that names it, so that purchase carries the name.
+function markAssetDisposals(salesByMonth, purchasesByMonth, lines, fixedAssets) {
   const declared = new Set((fixedAssets || []).map((asset) => asset.assetID));
   if (declared.size === 0) return;
   const assetIDByEntry = new Map(
     lines.filter((line) => declared.has(line["diya-gl:assetID"])).map((line) => [line.entryNumber, line["diya-gl:assetID"]]),
   );
+  const sold = new Set();
   for (const transactions of Object.values(salesByMonth || {})) {
     for (const transaction of transactions) {
       const assetID = transaction.code === "fs" ? assetIDByEntry.get(entryOf(transaction)) : undefined;
-      if (assetID !== undefined) transaction.asset_id = assetID;
+      if (assetID === undefined) continue;
+      transaction.asset_id = assetID;
+      sold.add(assetID);
+    }
+  }
+  for (const transactions of Object.values(purchasesByMonth || {})) {
+    for (const transaction of transactions) {
+      const assetID = transaction.code === "fa" ? assetIDByEntry.get(entryOf(transaction)) : undefined;
+      if (sold.has(assetID)) transaction.asset_id = assetID;
     }
   }
 }
@@ -547,7 +557,7 @@ export function diyaGlToScenario(book, everyLine, product) {
     markSettledAmounts(grouped.purchases, filteredLines, { journalID: "purchases", bankCode: "CR", debitCreditCode: "C" });
   }
   if (product === "ltd") markIntangibleDisposals(grouped.sales, filteredLines, book.intangibleAssets);
-  if (product === "se" || product === "ltd") markAssetDisposals(grouped.sales, filteredLines, book.fixedAssets);
+  if (product === "se" || product === "ltd") markAssetDisposals(grouped.sales, grouped.purchases, filteredLines, book.fixedAssets);
 
   // Compute expected values
   const salesLines = filteredLines.filter((l) => l.sourceJournalID === "sales");

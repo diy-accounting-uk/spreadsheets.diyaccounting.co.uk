@@ -376,7 +376,8 @@ function isPayslipsInputCell(sheet, cellRef) {
 // asset pool marker (AD) on its existing-asset row, or an
 // in-year disposal's date/proceeds (U, V) on that same row; a new purchase's
 // date/supplier/cost (B, C, E) on a New Land & Property or New Plant & Machinery row, or on a Cars
-// row with its private use share and single asset pool marker (M, AD); a Structures
+// row with its private use share and single asset pool marker (M, AD), and its
+// disposal (U, V) when it is sold in the same year; a Structures
 // and Buildings Allowance claim's date/building/expenditure/postcode/tax
 // site/ceased date (B, C, D, E, F, G, I) on an SBA claim row. See
 // app/products/se.js's cellWrites() Schedule writer.
@@ -394,7 +395,7 @@ const EXISTING_SCHEDULE_COLUMNS = [
   SPECIAL_RATE_POOL_MARKER_COLUMN,
   SINGLE_ASSET_POOL_MARKER_COLUMN,
 ];
-const NEW_SCHEDULE_COLUMNS = ["B", "C", "E", PRIVATE_USE_COLUMN];
+const NEW_SCHEDULE_COLUMNS = ["B", "C", "E", PRIVATE_USE_COLUMN, "U", "V"];
 const NEW_CAR_SCHEDULE_COLUMNS = [...NEW_SCHEDULE_COLUMNS, SINGLE_ASSET_POOL_MARKER_COLUMN];
 const SBA_SCHEDULE_ROWS = new Set(SBA_CLAIM_ROWS);
 const SBA_SCHEDULE_COLUMNS = Object.values(SBA_CLAIM_COLUMNS);
