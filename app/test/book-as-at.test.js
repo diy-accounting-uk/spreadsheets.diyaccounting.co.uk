@@ -12,7 +12,7 @@ import { describe, it, expect, beforeAll } from "vitest";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
-import { migrateToV4 } from "../lib/diya-gl-v4.js";
+import { migrateToV5 } from "../lib/diya-gl-v5.js";
 import { calculatedResultsFor } from "../bin/export.js";
 import { loadTaxDataForBook } from "../lib/product-workbook.js";
 import { provisionalLines } from "../lib/provisional-lines.js";
@@ -23,7 +23,7 @@ import JSZip from "jszip";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const example = loadDiyaGlData(resolve(ROOT, "examples", "precision-code-ltd", "full"));
-const { book, lines: full } = migrateToV4(example.book, example.lines);
+const { book, lines: full } = migrateToV5(example.book, example.lines);
 const cut = full.filter((line) => !(line.sourceJournalID === "bank" && String(line.postingDate) > "2026-01-31"));
 const AS_AT = "2026-02-10";
 const day = (line) => String(line.postingDate).slice(0, 10);
@@ -32,7 +32,7 @@ let lines;
 beforeAll(async () => {
   const taxData = await loadTaxDataForBook(book);
   const results = calculatedResultsFor(book, cut, taxData);
-  lines = provisionalLines(book, cut, { bankAccountID: "1200", through: "2026-02-28", taxData, results }).bookLines;
+  lines = provisionalLines(book, cut, { bankAccountID: "current-account", through: "2026-02-28", taxData, results }).bookLines;
 });
 
 describe("the lines as at a day", () => {
@@ -86,11 +86,11 @@ describe("the trial balance as at a day", () => {
     expect(balance).toMatchObject({ from: "2025-04-01", to: AS_AT, asAt: { date: AS_AT } });
     expect(balance.totals.debit).toBe(balance.totals.credit);
     const row = (account) => balance.accounts.find((one) => one.account === account);
-    expect(row("1200").provisional).toEqual({ debit: 0, credit: 15617.5 });
-    expect(row("2200").provisional).toEqual({ debit: 10917.5, credit: 0 });
-    expect(row("2100").provisional).toEqual({ debit: 3700, credit: 0 });
-    expect(row("2500").provisional).toEqual({ debit: 1000, credit: 0 });
-    expect(row("4000").provisional).toBeUndefined();
+    expect(row("current-account").provisional).toEqual({ debit: 0, credit: 15617.5 });
+    expect(row("vat-liability").provisional).toEqual({ debit: 10917.5, credit: 0 });
+    expect(row("trade-creditors").provisional).toEqual({ debit: 3700, credit: 0 });
+    expect(row("directors-loan-account").provisional).toEqual({ debit: 1000, credit: 0 });
+    expect(row("sales-product-a").provisional).toBeUndefined();
   });
 });
 
@@ -121,7 +121,7 @@ describe("the exported book as at a day", () => {
       written.book,
       written.lines,
       { text: statement },
-      { dateOrder: "dmy", bankAccountID: "1200", suggest: false },
+      { dateOrder: "dmy", bankAccountID: "current-account", suggest: false },
     );
     expect(imported.overlap.alreadyInBook).toEqual([]);
     expect(imported.replacedProvisional.map((match) => match.entryNumber)).toEqual(["TXN-0920"]);

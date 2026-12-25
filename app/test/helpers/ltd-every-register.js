@@ -73,7 +73,7 @@ function loanBankLine(entryNumber, postingDate, side, amount) {
     entryNumber,
     "sourceJournalID": "bank",
     postingDate,
-    "accountMainID": "1200",
+    "accountMainID": "current-account",
     "debitCreditCode": side,
     amount,
     "documentType": "bank-statement",
@@ -82,7 +82,7 @@ function loanBankLine(entryNumber, postingDate, side, amount) {
     "taxCode": "OS",
     "taxRate": 0,
     "diya-gl:bankCode": "LCR",
-    "diya-gl:bankAccountID": "1200",
+    "diya-gl:bankAccountID": "current-account",
     "diya-gl:loanID": LOAN.loanID,
   };
 }
@@ -102,14 +102,14 @@ export const REGISTERS = {
       ...lines.map((line) =>
         line.entryNumber === "TXN-0197" ? { ...line, "taxCode": "S", "taxRate": 0.2, "diya-gl:assetID": GOODWILL.assetID } : line,
       ),
-      journalLine("TXN-IA-OB-1", "0050", "D", TRADEMARK.cost, "Intangible assets cost"),
-      journalLine("TXN-IA-OB-2", "0050", "C", TRADEMARK.accumulatedAmortisation, "Intangible assets accumulated amortisation"),
-      journalLine("TXN-IA-OB-3", "3100", "C", TRADEMARK.cost - TRADEMARK.accumulatedAmortisation, "Retained earnings"),
+      journalLine("TXN-IA-OB-1", "intangible-assets", "D", TRADEMARK.cost, "Intangible assets cost"),
+      journalLine("TXN-IA-OB-2", "intangible-assets", "C", TRADEMARK.accumulatedAmortisation, "Intangible assets accumulated amortisation"),
+      journalLine("TXN-IA-OB-3", "retained-earnings", "C", TRADEMARK.cost - TRADEMARK.accumulatedAmortisation, "Retained earnings"),
     ],
   }),
   lease: ({ book, lines }) => ({
     book: { ...book, leases: [PRINTER] },
-    lines: lines.map((line) => (String(line.accountMainID) === "5701" ? { ...line, "diya-gl:leaseID": PRINTER.leaseID } : line)),
+    lines: lines.map((line) => (String(line.accountMainID) === "leasing-charges" ? { ...line, "diya-gl:leaseID": PRINTER.leaseID } : line)),
   }),
   loan: ({ book, lines }) => ({ book: { ...book, loans: [LOAN] }, lines: [...lines, ...loanLines()] }),
 };
@@ -121,7 +121,7 @@ function loanLines() {
       "entryNumber": "TXN-9101",
       "sourceJournalID": "purchases",
       "postingDate": "2025-04-01",
-      "accountMainID": "5803",
+      "accountMainID": "interest-payable",
       "amount": LOAN.arrangementFees,
       "documentType": "invoice",
       "documentReference": "PUR-LOAN-FEE",

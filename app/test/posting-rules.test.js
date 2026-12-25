@@ -9,6 +9,7 @@
 import { describe, it, expect } from "vitest";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
+import { ACCOUNT_CODES } from "../lib/account-codes.js";
 import { loadDiyaGlData, diyaGlToScenario, extractTaxDataFromBook } from "../lib/diya-gl-loader.js";
 import { calculateLtdTrialBalance, journalTrialBalanceRow } from "../lib/calculators/ltd.js";
 import { REGISTER_OWNED_ACCOUNTS } from "../lib/journal-accounts.js";
@@ -71,11 +72,12 @@ describe("the trial balance from the posting rules ties to the calculator's tria
   }
 
   it("posts an in-year journal on each account to the row that account already feeds", () => {
-    const chartAccounts = Object.keys(ROW_OF_ACCOUNT).filter((account) => /^\d{4}$/.test(account));
+    const declared = new Set(ACCOUNT_CODES.ltd.filter(({ chartTable }) => chartTable).map(({ longCode }) => longCode));
+    const chartAccounts = Object.keys(ROW_OF_ACCOUNT).filter((account) => declared.has(account));
     const takesJournals = chartAccounts.filter((account) => REGISTER_OWNED_ACCOUNTS[account] === undefined);
     expect(takesJournals.length).toBeGreaterThan(40);
     for (const account of takesJournals) expect(journalTrialBalanceRow(account), account).toBe(ROW_OF_ACCOUNT[account]);
-    expect(journalTrialBalanceRow("3100")).toBe(43);
+    expect(journalTrialBalanceRow("retained-earnings")).toBe(43);
   });
 
   it("holds debits equal to credits for the year with the year-end postings", () => {
@@ -100,7 +102,7 @@ describe("a bank code names the two accounts its line moves", () => {
       const change = pence(after.get(account) ?? 0) - pence(before.get(account) ?? 0);
       if (change !== 0) moved[account] = change;
     }
-    expect(moved).toEqual({ 2100: -pence(payment.amount), 2200: pence(payment.amount) });
+    expect(moved).toEqual({ "trade-creditors": -pence(payment.amount), "vat-liability": pence(payment.amount) });
   });
 });
 
@@ -139,7 +141,9 @@ describe("postingsOf", () => {
       (line) => line.sourceJournalID === "sales" && line.documentType !== "credit-note" && !line["diya-gl:cisDeduction"],
     );
     const postings = postingsOf(book, sale, lines);
-    expect(postings.map((posting) => posting.account).sort()).toEqual(["1300", "2200", String(sale.accountMainID)].sort());
+    expect(postings.map((posting) => posting.account).sort()).toEqual(
+      ["trade-debtors", "vat-liability", String(sale.accountMainID)].sort(),
+    );
     const debit = postings.reduce((total, posting) => total + posting.debit, 0);
     const credit = postings.reduce((total, posting) => total + posting.credit, 0);
     expect(pence(debit)).toBe(pence(sale.amount));

@@ -184,7 +184,7 @@ describe("the employees and Employer Payment Summary register fields", () => {
 
 describe("the payroll accounts", () => {
   it("declares pension contributions due in the Company chart's creditors within one year", () => {
-    const entry = accountClasses("ltd").get("2170");
+    const entry = accountClasses("ltd").get("pension-contributions-due");
     expect(entry).toMatchObject({ accountClass: "liability", normalSide: "C", chartTable: "liabilities" });
     expect(entry.frs105.line).toBe("creditorsWithinOneYear");
   });
@@ -209,10 +209,10 @@ describe("a pay run with a student loan, a pension and statutory sick pay", () =
       "paye-wages": pence(3500),
       "employers-ni": pence(382.5 + 37.5),
       "employers-pension": pence(105),
-      "2400": -pence(530 + 200 + 45 + 20 + 382.5 + 37.5),
-      "2170": -pence(140 + 105),
-      "2160": -pence(25),
-      "2150": -pence(3500 - 530 - 200 - 45 - 20 - 140 - 25),
+      "paye-and-ni-liability": -pence(530 + 200 + 45 + 20 + 382.5 + 37.5),
+      "pension-contributions-due": -pence(140 + 105),
+      "wage-deductions-due": -pence(25),
+      "net-wages-due": -pence(3500 - 530 - 200 - 45 - 20 - 140 - 25),
     });
     expect(pence(sumOf(postings, "debit"))).toBe(pence(sumOf(postings, "credit")));
     expect(pence(sumOf(postings, "debit"))).toBe(pence(3500 + 382.5 + 37.5 + 105));
@@ -223,8 +223,8 @@ describe("a pay run with a student loan, a pension and statutory sick pay", () =
     expect(byAccount(postingsOf(book, plain, lines))).toEqual({
       "paye-wages": pence(3500),
       "employers-ni": pence(382.5),
-      "2400": -pence(530 + 200 + 382.5),
-      "2150": -pence(2770),
+      "paye-and-ni-liability": -pence(530 + 200 + 382.5),
+      "net-wages-due": -pence(2770),
     });
   });
 
@@ -244,14 +244,14 @@ describe("a pay run with a student loan, a pension and statutory sick pay", () =
     );
     expect(postings["directors-employers-pension"]).toBe(pence(50));
     expect(postings["employers-pension"]).toBeUndefined();
-    expect(postings["2170"]).toBe(-pence(50));
+    expect(postings["pension-contributions-due"]).toBe(-pence(50));
   });
 
   it("keeps the year's trial balance in balance with the year-end postings", () => {
     const taxData = extractTaxDataFromBook(book, "ltd");
     const { totals, accounts } = trialBalance(book, changed, { yearEndPostings: yearEndPostings(book, changed, taxData) });
     expect(pence(totals.debit)).toBe(pence(totals.credit));
-    expect(accounts.find((row) => row.account === "2170")).toMatchObject({ debit: 0, credit: 245 });
+    expect(accounts.find((row) => row.account === "pension-contributions-due")).toMatchObject({ debit: 0, credit: 245 });
   });
 });
 
@@ -273,9 +273,9 @@ describe("the Employer Payment Summaries' set-offs against PAYE", () => {
       lines,
     );
     expect(entries.map((entry) => [entry.date, byAccount(entry.postings)])).toEqual([
-      ["2025-06-05", { "2400": pence(900), "statutory-pay-recovered": -pence(900) }],
-      ["2025-06-05", { 2400: pence(60), 2410: -pence(60) }],
-      ["2025-07-05", { "2400": pence(700), "statutory-pay-recovered": -pence(700) }],
+      ["2025-06-05", { "paye-and-ni-liability": pence(900), "statutory-pay-recovered": -pence(900) }],
+      ["2025-06-05", { "paye-and-ni-liability": pence(60), "cis-liability": -pence(60) }],
+      ["2025-07-05", { "paye-and-ni-liability": pence(700), "statutory-pay-recovered": -pence(700) }],
     ]);
     for (const entry of entries) expect(pence(sumOf(entry.postings, "debit"))).toBe(pence(sumOf(entry.postings, "credit")));
   });
@@ -287,8 +287,8 @@ describe("the Employer Payment Summaries' set-offs against PAYE", () => {
     ]);
     const entries = employerPaymentSummaryPostings(claimed, lines);
     const used = entries.map((entry) => byAccount(entry.postings));
-    expect(used.reduce((total, amounts) => total + amounts["2400"], 0)).toBe(pence(1000));
-    expect(used.every((amounts) => amounts["employers-ni"] === -amounts["2400"])).toBe(true);
+    expect(used.reduce((total, amounts) => total + amounts["paye-and-ni-liability"], 0)).toBe(pence(1000));
+    expect(used.every((amounts) => amounts["employers-ni"] === -amounts["paye-and-ni-liability"])).toBe(true);
     expect(entries.length).toBeGreaterThan(1);
     expect(entries[0].date).toBe("2025-05-05");
   });
@@ -309,14 +309,18 @@ describe("the Employer Payment Summaries' set-offs against PAYE", () => {
       ]),
       lines,
     );
-    expect(entries.map((entry) => byAccount(entry.postings))).toEqual([{ "2400": pence(400), "statutory-pay-recovered": -pence(400) }]);
+    expect(entries.map((entry) => byAccount(entry.postings))).toEqual([
+      { "paye-and-ni-liability": pence(400), "statutory-pay-recovered": -pence(400) },
+    ]);
   });
 
   it("reaches the trial balance through the year-end postings", () => {
     const book2 = summaries([{ taxYear: "2025-26", taxMonth: 1, statutoryPayRecovered: { smp: { reclaimed: 300 } } }]);
     const taxData = extractTaxDataFromBook(book2, "ltd");
     const entries = yearEndPostings(book2, lines, taxData).filter((entry) => entry.register === "employerPaymentSummaries");
-    expect(entries.map((entry) => byAccount(entry.postings))).toEqual([{ "2400": pence(300), "statutory-pay-recovered": -pence(300) }]);
+    expect(entries.map((entry) => byAccount(entry.postings))).toEqual([
+      { "paye-and-ni-liability": pence(300), "statutory-pay-recovered": -pence(300) },
+    ]);
   });
 });
 

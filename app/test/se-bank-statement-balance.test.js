@@ -37,8 +37,8 @@ describe("an April statement on the l2 Self Employed bank account", () => {
   beforeAll(async () => {
     const loaded = loadDiyaGlData(resolve(ROOT, "examples", "cheese-shop", "l2"));
     const statementDay = `${new Date(loaded.book.documentInfo.periodCoveredStart).getUTCFullYear()}-04-30`;
-    balance = bankLedgerBalance(loaded.book, loaded.lines, "1200", statementDay);
-    book = { ...loaded.book, "diya-gl:statementBalances": { 1200: [{ date: statementDay, balance }] } };
+    balance = bankLedgerBalance(loaded.book, loaded.lines, "current-account", statementDay);
+    book = { ...loaded.book, "diya-gl:statementBalances": { "current-account": [{ date: statementDay, balance }] } };
     bank = await writtenBank(book, loaded.lines);
   }, 120000);
 

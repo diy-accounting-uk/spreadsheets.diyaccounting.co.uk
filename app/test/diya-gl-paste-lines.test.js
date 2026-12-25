@@ -29,11 +29,11 @@ const readers = {
   options: (column) =>
     column.id === "account"
       ? [
-          { value: "4000", label: "4000 — Sales" },
-          { value: "4001", label: "4001 — Repairs" },
+          { value: "sales-product-a", label: "sales-product-a — Sales" },
+          { value: "sales-product-b", label: "sales-product-b — Repairs" },
         ]
       : null,
-  standing: () => "4000",
+  standing: () => "sales-product-a",
   vatWords: (text) => text,
   finish: (values) => ({ values, entry: values }),
 };
@@ -70,8 +70,8 @@ describe("the clipboard's rows", () => {
 
 describe("what the rows become", () => {
   it("takes the columns in the grid's order when the first row is a line", () => {
-    expect(entriesOf("2025-04-13\t4001\tINV-1\tAcme\t100")).toEqual([
-      { date: "2025-04-13", account: "4001", documentReference: "INV-1", detail: "Acme", amount: 100 },
+    expect(entriesOf("2025-04-13\tsales-product-b\tINV-1\tAcme\t100")).toEqual([
+      { date: "2025-04-13", account: "sales-product-b", documentReference: "INV-1", detail: "Acme", amount: 100 },
     ]);
   });
 
@@ -81,18 +81,20 @@ describe("what the rows become", () => {
     expect(plain(planned.rows[0])).toMatchObject({
       number: 2,
       problems: [],
-      entry: { date: "2025-04-13", account: "4000", documentReference: "", detail: "Acme", amount: 100 },
+      entry: { date: "2025-04-13", account: "sales-product-a", documentReference: "", detail: "Acme", amount: 100 },
     });
   });
 
   it("takes an account by its code, its name or both", () => {
-    const accounts = entriesOf(["4001", "repairs", "4001 — Repairs", ""].map((one) => `2025-04-13\t${one}\t\tAcme\t1`).join("\n"));
-    expect(accounts.map((entry) => entry.account)).toEqual(["4001", "4001", "4001", "4000"]);
+    const accounts = entriesOf(
+      ["sales-product-b", "repairs", "sales-product-b — Repairs", ""].map((one) => `2025-04-13\t${one}\t\tAcme\t1`).join("\n"),
+    );
+    expect(accounts.map((entry) => entry.account)).toEqual(["sales-product-b", "sales-product-b", "sales-product-b", "sales-product-a"]);
   });
 
   it("gives every reason that a row does not read, and reads the rows round it", () => {
     const planned = plan(
-      "2025-04-13\t4000\t\tAcme\t1\nsoon\t9999\t\tBell\tten\n2025-04-14\t4000\t\tCrane\t\n2025-04-15\t4000\t\tDunn\t4\textra",
+      "2025-04-13\tsales-product-a\t\tAcme\t1\nsoon\t9999\t\tBell\tten\n2025-04-14\tsales-product-a\t\tCrane\t\n2025-04-15\tsales-product-a\t\tDunn\t4\textra",
       COLUMNS,
       readers,
     );

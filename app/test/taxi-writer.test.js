@@ -59,7 +59,7 @@ describe("Taxi writer — day sums and joined names", () => {
 
   it("a Rental due line lands on its week's rental row", () => {
     const scenario = {
-      sales: { apr: [{ date: "2025-04-09", amount: 300, customer: "Rental due", account: "4000" }] },
+      sales: { apr: [{ date: "2025-04-09", amount: 300, customer: "Rental due", account: "fares" }] },
     };
     const writes = cellWrites(scenario, 2025);
     expect(writes.SalesApr.E17).toBe(300);
@@ -68,7 +68,7 @@ describe("Taxi writer — day sums and joined names", () => {
 
   it("an Any other income line lands on its week's other-income row", () => {
     const scenario = {
-      sales: { apr: [{ date: "2025-04-09", amount: 50, customer: "Any other income", account: "4001" }] },
+      sales: { apr: [{ date: "2025-04-09", amount: 50, customer: "Any other income", account: "other-business-income" }] },
     };
     const writes = cellWrites(scenario, 2025);
     expect(writes.SalesApr.F18).toBe(50);
@@ -76,7 +76,7 @@ describe("Taxi writer — day sums and joined names", () => {
 
   it("other income named anything else lands on its day", () => {
     const scenario = {
-      sales: { apr: [{ date: "2025-04-09", amount: 500, customer: "Council grant", account: "4001" }] },
+      sales: { apr: [{ date: "2025-04-09", amount: 500, customer: "Council grant", account: "other-business-income" }] },
     };
     const writes = cellWrites(scenario, 2025);
     expect(writes.SalesApr.F12).toBe(500);
@@ -88,8 +88,8 @@ describe("Taxi writer — day sums and joined names", () => {
     const scenario = {
       sales: {
         apr: [
-          { date: "2025-04-09", amount: 120, customer: "Daily fares", account: "4000" },
-          { date: "2025-04-09", amount: 500, customer: "Grant", account: "4001" },
+          { date: "2025-04-09", amount: 120, customer: "Daily fares", account: "fares" },
+          { date: "2025-04-09", amount: 500, customer: "Grant", account: "other-business-income" },
         ],
       },
     };
@@ -145,7 +145,7 @@ describe("Taxi writer — day sums and joined names", () => {
     const book = { documentInfo: { periodCoveredStart: "2025-04-06" } };
     const lineA = {
       sourceJournalID: "sales",
-      accountMainID: "4000",
+      accountMainID: "fares",
       postingDate: "2025-04-07",
       detailComment: "Daily fares A",
       amount: 100,
@@ -153,7 +153,7 @@ describe("Taxi writer — day sums and joined names", () => {
     };
     const lineB = {
       sourceJournalID: "sales",
-      accountMainID: "4000",
+      accountMainID: "fares",
       postingDate: "2025-04-07",
       detailComment: "Daily fares B",
       amount: 50,

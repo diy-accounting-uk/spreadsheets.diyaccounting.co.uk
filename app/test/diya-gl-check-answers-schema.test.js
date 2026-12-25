@@ -3,20 +3,20 @@
 //
 // diya-gl-check-answers-schema.test.js — the owner's answers to the book's
 // checks, as the book schema declares them and the canonical book.toml form
-// writes them. Precision Code Ltd's year to 31 March 2026, as a diya-gl/4 book.
+// writes them. Precision Code Ltd's year to 31 March 2026, as a diya-gl/5 book.
 
 import { describe, it, expect } from "vitest";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { parse as parseTOML } from "smol-toml";
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
-import { migrateToV4 } from "../lib/diya-gl-v4.js";
+import { migrateToV5 } from "../lib/diya-gl-v5.js";
 import { validateBook } from "../lib/diya-gl-schema.js";
 import { canonicalBookToml } from "../lib/diya-gl-canonical.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const example = loadDiyaGlData(resolve(ROOT, "examples", "precision-code-ltd", "full"));
-const { book } = migrateToV4(example.book, example.lines);
+const { book } = migrateToV5(example.book, example.lines);
 
 const FIELD = "diya-gl:checkAnswers";
 const ANSWER = {
@@ -28,7 +28,7 @@ const ANSWER = {
 const withAnswers = (...answers) => ({ ...book, [FIELD]: answers });
 
 describe("the answers to a book's checks", () => {
-  it("are a book field the v4 schema accepts, with or without a note", () => {
+  it("are a book field the v5 schema accepts, with or without a note", () => {
     const { note, ...noNote } = ANSWER;
     expect(note).toBe("Registration applied for on 3 April.");
     expect(validateBook(withAnswers(ANSWER))).toEqual({ valid: true, errors: [] });

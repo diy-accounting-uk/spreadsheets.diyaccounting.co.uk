@@ -106,7 +106,10 @@ async function recalculate(scenario, product) {
 // evaluator that fills the results a downloaded workbook opens with.
 describe("a half pound on an expense row", () => {
   it("rounds up on the page as it does in the workbook that is downloaded", async () => {
-    const { scenario, engine } = bookWith("precision-code-ltd/bst", "bst", HALF_POUND, { 5101: HALF_POUND, 5600: HALF_POUND });
+    const { scenario, engine } = bookWith("precision-code-ltd/bst", "bst", HALF_POUND, {
+      "employee-costs": HALF_POUND,
+      "travel-and-hotels": HALF_POUND,
+    });
     const written = await applyCellWrites(await templateOf("bst"), productModule("bst").cellWrites(scenario, 2025));
     const zip = await JSZip.loadAsync(written);
     const xml = await zip.file((await buildSheetMap(zip)).get("Profit & Loss Acc")).async("string");
@@ -123,13 +126,25 @@ describeCalc("the page beside the recalculated workbook", () => {
     bst: {
       example: "precision-code-ltd/bst",
       takings: HALF_POUND,
-      accounts: { 5101: JUST_ABOVE, 5200: JUST_BELOW, 5400: JUST_ABOVE, 5500: NET_REFUND, 5600: JUST_BELOW },
+      accounts: {
+        "employee-costs": JUST_ABOVE,
+        "premises-costs": JUST_BELOW,
+        "repairs-and-maintenance": JUST_ABOVE,
+        "advertising": NET_REFUND,
+        "travel-and-hotels": JUST_BELOW,
+      },
       column: "C",
     },
     taxi: {
       example: "basic-taxi-driver/taxi",
       takings: JUST_BELOW,
-      accounts: { 5100: JUST_ABOVE, 5300: HALF_POUND, 5500: JUST_ABOVE, 5600: JUST_BELOW, 5800: NET_REFUND },
+      accounts: {
+        "fuel": JUST_ABOVE,
+        "repairs-and-maintenance": HALF_POUND,
+        "employee-costs": JUST_ABOVE,
+        "premises-costs": JUST_BELOW,
+        "advertising": NET_REFUND,
+      },
       column: "B",
     },
   };

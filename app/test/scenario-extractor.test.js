@@ -25,7 +25,6 @@ import {
   seAccountFilter,
   fullAccountFilter,
   TAXI_PURCHASE_CODE_MAP,
-  TAXI_BST_PURCHASE_CODE_MAP,
   assertPurchaseCodesCoverChart,
   withoutDirectorPayroll,
   monthlySalesTotals,
@@ -86,21 +85,25 @@ describe("signedAmount", () => {
   });
 
   it("negates a credit note against a sale", () => {
-    expect(signedAmount({ sourceJournalID: "sales", accountMainID: "4000", amount: 20, documentType: "credit-note" })).toBe(-20);
+    expect(signedAmount({ sourceJournalID: "sales", accountMainID: "sales-product-a", amount: 20, documentType: "credit-note" })).toBe(-20);
   });
 
   it("negates a credit note against a purchase", () => {
-    expect(signedAmount({ sourceJournalID: "purchases", accountMainID: "5301", amount: 160.22, documentType: "credit-note" })).toBe(
-      -160.22,
+    expect(
+      signedAmount({ sourceJournalID: "purchases", accountMainID: "equipment-hire", amount: 160.22, documentType: "credit-note" }),
+    ).toBe(-160.22);
+  });
+
+  it("negates a bad debt written off (bad-debts-written-off), which the templates book as a negative sale", () => {
+    expect(
+      signedAmount({ sourceJournalID: "sales", accountMainID: "bad-debts-written-off", amount: 360, documentType: "credit-note" }),
+    ).toBe(-360);
+  });
+
+  it("negates a credit note against a fixed-asset disposal (fixed-asset-sales)", () => {
+    expect(signedAmount({ sourceJournalID: "sales", accountMainID: "fixed-asset-sales", amount: 500, documentType: "credit-note" })).toBe(
+      -500,
     );
-  });
-
-  it("negates a bad debt written off (4005), which the templates book as a negative sale", () => {
-    expect(signedAmount({ sourceJournalID: "sales", accountMainID: "4005", amount: 360, documentType: "credit-note" })).toBe(-360);
-  });
-
-  it("negates a credit note against a fixed-asset disposal (4006)", () => {
-    expect(signedAmount({ sourceJournalID: "sales", accountMainID: "4006", amount: 500, documentType: "credit-note" })).toBe(-500);
   });
 });
 
@@ -118,8 +121,8 @@ describe("computeGrossSales", () => {
 
   it("nets a credit note against the sale it refunds", () => {
     const lines = [
-      { sourceJournalID: "sales", accountMainID: "4000", amount: 20 },
-      { sourceJournalID: "sales", accountMainID: "4000", amount: 20, documentType: "credit-note" },
+      { sourceJournalID: "sales", accountMainID: "sales-product-a", amount: 20 },
+      { sourceJournalID: "sales", accountMainID: "sales-product-a", amount: 20, documentType: "credit-note" },
     ];
     expect(computeGrossSales(lines)).toBe(0);
   });
@@ -158,15 +161,15 @@ describe("computeNetSales", () => {
 describe("filterBst", () => {
   it("includes BST sales accounts", () => {
     const lines = [
-      { sourceJournalID: "sales", accountMainID: "4000" },
-      { sourceJournalID: "sales", accountMainID: "4006" }, // FA sales, excluded
+      { sourceJournalID: "sales", accountMainID: "sales-product-a" },
+      { sourceJournalID: "sales", accountMainID: "fixed-asset-sales" }, // FA sales, excluded
     ];
     expect(filterBst(lines)).toHaveLength(1);
   });
 
   it("includes BST purchase accounts", () => {
     const lines = [
-      { sourceJournalID: "purchases", accountMainID: "5000" },
+      { sourceJournalID: "purchases", accountMainID: "stock-and-materials" },
       { sourceJournalID: "purchases", accountMainID: "9999" }, // unknown
     ];
     expect(filterBst(lines)).toHaveLength(1);
@@ -174,8 +177,8 @@ describe("filterBst", () => {
 
   it("excludes bank and payroll", () => {
     const lines = [
-      { sourceJournalID: "bank", accountMainID: "1200" },
-      { sourceJournalID: "payroll", accountMainID: "2200" },
+      { sourceJournalID: "bank", accountMainID: "current-account" },
+      { sourceJournalID: "payroll", accountMainID: "vat-liability" },
     ];
     expect(filterBst(lines)).toHaveLength(0);
   });
@@ -185,14 +188,14 @@ describe("filterBst", () => {
 
 describe("filterAdvanced", () => {
   it("includes sales with LTD sales code map", () => {
-    const lines = [{ sourceJournalID: "sales", accountMainID: 4000 }];
+    const lines = [{ sourceJournalID: "sales", accountMainID: "sales-product-a" }];
     expect(filterAdvanced(lines)).toHaveLength(1);
   });
 
   it("includes bank for current and cash accounts only", () => {
     const lines = [
-      { "sourceJournalID": "bank", "diya-gl:bankAccountID": "1200" }, // current
-      { "sourceJournalID": "bank", "diya-gl:bankAccountID": "1210" }, // savings, excluded
+      { "sourceJournalID": "bank", "diya-gl:bankAccountID": "current-account" }, // current
+      { "sourceJournalID": "bank", "diya-gl:bankAccountID": "savings-account" }, // savings, excluded
     ];
     expect(filterAdvanced(lines)).toHaveLength(1);
   });
@@ -218,7 +221,9 @@ describe("filterFull", () => {
 
 describe("buildGrouped", () => {
   it("groups sales by month with code from LTD_SALES_CODE_MAP", () => {
-    const lines = [{ sourceJournalID: "sales", accountMainID: 4000, postingDate: "2025-04-15", detailComment: "Client A", amount: 1000 }];
+    const lines = [
+      { sourceJournalID: "sales", accountMainID: "sales-product-a", postingDate: "2025-04-15", detailComment: "Client A", amount: 1000 },
+    ];
     const { sales } = buildGrouped(lines, BST_PURCHASE_CODE_MAP);
     expect(sales.apr).toHaveLength(1);
     expect(sales.apr[0].code).toBe("a");
@@ -227,7 +232,13 @@ describe("buildGrouped", () => {
 
   it("groups purchases by month with code from provided map", () => {
     const lines = [
-      { sourceJournalID: "purchases", accountMainID: 5000, postingDate: "2025-05-10", detailComment: "Supplier X", amount: 500 },
+      {
+        sourceJournalID: "purchases",
+        accountMainID: "stock-and-materials",
+        postingDate: "2025-05-10",
+        detailComment: "Supplier X",
+        amount: 500,
+      },
     ];
     const { purchases } = buildGrouped(lines, BST_PURCHASE_CODE_MAP);
     expect(purchases.may).toHaveLength(1);
@@ -238,7 +249,7 @@ describe("buildGrouped", () => {
     const lines = [
       {
         sourceJournalID: "sales",
-        accountMainID: 4000,
+        accountMainID: "sales-product-a",
         postingDate: "2025-04-15",
         detailComment: "Client A",
         documentReference: "INV-1",
@@ -256,7 +267,7 @@ describe("buildGrouped", () => {
     const lines = [
       {
         sourceJournalID: "sales",
-        accountMainID: 4000,
+        accountMainID: "sales-product-a",
         postingDate: "2025-04-15",
         detailComment: "Client A",
         documentReference: "INV-1",
@@ -265,7 +276,7 @@ describe("buildGrouped", () => {
       },
       {
         sourceJournalID: "purchases",
-        accountMainID: 5000,
+        accountMainID: "stock-and-materials",
         postingDate: "2025-05-10",
         detailComment: "Supplier X",
         documentReference: "PO-2",
@@ -274,10 +285,10 @@ describe("buildGrouped", () => {
       },
     ];
     const { sales, purchases } = buildGrouped(lines, BST_PURCHASE_CODE_MAP, { carriesSourceFields: true });
-    expect(sales.apr[0].account).toBe(4000);
+    expect(sales.apr[0].account).toBe("sales-product-a");
     expect(sales.apr[0].reference).toBe("INV-1");
     expect(sales.apr[0].description).toBe("Widgets");
-    expect(purchases.may[0].account).toBe(5000);
+    expect(purchases.may[0].account).toBe("stock-and-materials");
     expect(purchases.may[0].reference).toBe("PO-2");
     expect(purchases.may[0].description).toBe("Materials");
   });
@@ -286,7 +297,7 @@ describe("buildGrouped", () => {
     const lines = [
       {
         "sourceJournalID": "bank",
-        "diya-gl:bankAccountID": "1200",
+        "diya-gl:bankAccountID": "current-account",
         "diya-gl:bankCode": "si",
         "debitCreditCode": "C",
         "postingDate": "2025-06-01",
@@ -296,17 +307,17 @@ describe("buildGrouped", () => {
       },
     ];
     const { bank } = buildGrouped(lines, BST_PURCHASE_CODE_MAP);
-    expect(bank["1200"].jun).toHaveLength(1);
-    expect(bank["1200"].jun[0].code).toBe("si");
-    expect(bank["1200"].jun[0].direction).toBe("out");
+    expect(bank["current-account"].jun).toHaveLength(1);
+    expect(bank["current-account"].jun[0].code).toBe("si");
+    expect(bank["current-account"].jun[0].direction).toBe("out");
   });
 
   it("writes a credit note's amount negative -- the mechanism the Sales sheet reads: app/products/bst.js writes sheet[`F${row}`] = tx.amount directly, with no separate refund column, so a negative amount here is what nets the sheet's own SUM", () => {
     const lines = [
-      { sourceJournalID: "sales", accountMainID: 4000, postingDate: "2025-04-15", detailComment: "Client A", amount: 1000 },
+      { sourceJournalID: "sales", accountMainID: "sales-product-a", postingDate: "2025-04-15", detailComment: "Client A", amount: 1000 },
       {
         sourceJournalID: "sales",
-        accountMainID: 4000,
+        accountMainID: "sales-product-a",
         postingDate: "2025-05-20",
         detailComment: "Client A refund",
         amount: 1000,
@@ -322,7 +333,7 @@ describe("buildGrouped", () => {
     const lines = [
       {
         sourceJournalID: "sales",
-        accountMainID: "4005",
+        accountMainID: "bad-debts-written-off",
         postingDate: "2025-04-15",
         detailComment: "Bad debt",
         amount: 360,
@@ -336,10 +347,16 @@ describe("buildGrouped", () => {
 
   it("nets a supplier's credit note in the grouped purchases journal the same way", () => {
     const lines = [
-      { sourceJournalID: "purchases", accountMainID: 5000, postingDate: "2025-05-10", detailComment: "Supplier X", amount: 500 },
       {
         sourceJournalID: "purchases",
-        accountMainID: 5000,
+        accountMainID: "stock-and-materials",
+        postingDate: "2025-05-10",
+        detailComment: "Supplier X",
+        amount: 500,
+      },
+      {
+        sourceJournalID: "purchases",
+        accountMainID: "stock-and-materials",
         postingDate: "2025-06-01",
         detailComment: "Supplier X credit",
         amount: 500,
@@ -353,10 +370,10 @@ describe("buildGrouped", () => {
 
   it("the workbook's own grouped total agrees with the book check's total -- the same sale-and-refund pair nets to the same figure either way", () => {
     const lines = [
-      { sourceJournalID: "sales", accountMainID: 4000, postingDate: "2025-04-15", detailComment: "Client A", amount: 2000 },
+      { sourceJournalID: "sales", accountMainID: "sales-product-a", postingDate: "2025-04-15", detailComment: "Client A", amount: 2000 },
       {
         sourceJournalID: "sales",
-        accountMainID: 4000,
+        accountMainID: "sales-product-a",
         postingDate: "2025-04-20",
         detailComment: "Client A refund",
         amount: 2000,
@@ -373,7 +390,7 @@ describe("buildGrouped", () => {
     const lines = [
       {
         "sourceJournalID": "bank",
-        "diya-gl:bankAccountID": "1200",
+        "diya-gl:bankAccountID": "current-account",
         "diya-gl:bankCode": "si",
         "postingDate": "2025-06-01",
         "detailComment": "Payment",
@@ -381,7 +398,7 @@ describe("buildGrouped", () => {
       },
     ];
     const { bank } = buildGrouped(lines, BST_PURCHASE_CODE_MAP);
-    expect(bank["1200"]).toBeUndefined();
+    expect(bank["current-account"]).toBeUndefined();
   });
 });
 
@@ -433,7 +450,15 @@ describe("formatScenarioToml", () => {
     const grouped = {
       sales: {
         apr: [
-          { date: "2025-04-15", customer: "Client", reference: "INV-1", description: "Widgets", code: "a", amount: 500, account: "4000" },
+          {
+            date: "2025-04-15",
+            customer: "Client",
+            reference: "INV-1",
+            description: "Widgets",
+            code: "a",
+            amount: 500,
+            account: "sales-product-a",
+          },
         ],
       },
       purchases: {},
@@ -442,7 +467,7 @@ describe("formatScenarioToml", () => {
     const toml = formatScenarioToml(minimalMetadata, grouped, minimalExpected);
     expect(toml).toContain('reference = "INV-1"');
     expect(toml).toContain('description = "Widgets"');
-    expect(toml).toContain('account = "4000"');
+    expect(toml).toContain('account = "sales-product-a"');
   });
 
   it("writes a purchase's reference, description and account when the transaction carries them", () => {
@@ -457,7 +482,7 @@ describe("formatScenarioToml", () => {
             description: "Materials",
             code: "s",
             amount: 500,
-            account: "5000",
+            account: "stock-and-materials",
           },
         ],
       },
@@ -466,7 +491,7 @@ describe("formatScenarioToml", () => {
     const toml = formatScenarioToml(minimalMetadata, grouped, minimalExpected);
     expect(toml).toContain('reference = "PO-2"');
     expect(toml).toContain('description = "Materials"');
-    expect(toml).toContain('account = "5000"');
+    expect(toml).toContain('account = "stock-and-materials"');
   });
 
   it("includes stock section when opening_stock is set", () => {
@@ -522,17 +547,21 @@ describe("buildOpeningBalance", () => {
 
   it("splits fixed assets into cost and accumulated depreciation per asset class", () => {
     const ob = buildOpeningBalance([
-      openingLine("0040", 30000, "D"),
-      openingLine("0040", 9828, "C"),
-      openingLine("0030", 3000, "D"),
-      openingLine("0030", 270, "C"),
+      openingLine("motor-vehicles", 30000, "D"),
+      openingLine("motor-vehicles", 9828, "C"),
+      openingLine("computer-equipment", 3000, "D"),
+      openingLine("computer-equipment", 270, "C"),
     ]);
     expect(ob.fixed_asset_cost).toEqual({ motor_vehicles: 30000, computer_technology: 3000 });
     expect(ob.fixed_asset_depreciation).toEqual({ motor_vehicles: 9828, computer_technology: 270 });
   });
 
   it("reports liabilities and capital as positive figures", () => {
-    const ob = buildOpeningBalance([openingLine("2500", 20000, "C"), openingLine("3000", 100, "C"), openingLine("3100", 45702, "C")]);
+    const ob = buildOpeningBalance([
+      openingLine("directors-loan-account", 20000, "C"),
+      openingLine("share-capital", 100, "C"),
+      openingLine("retained-earnings", 45702, "C"),
+    ]);
     expect(ob.directors_loan).toBe(20000);
     expect(ob.share_capital).toBe(100);
     expect(ob.retained_earnings).toBe(45702);
@@ -544,20 +573,20 @@ describe("buildOpeningBalance", () => {
       documentReference: "JNL-001",
       entryNumber: "TXN-0703",
       postingDate: "2026-03-31",
-      accountMainID: "1100",
+      accountMainID: "stock",
       amount: 4000,
       debitCreditCode: "C",
     };
-    const ob = buildOpeningBalance([openingLine("1100", 10000, "D"), stockAdjustment]);
+    const ob = buildOpeningBalance([openingLine("stock", 10000, "D"), stockAdjustment]);
     expect(ob.stock).toBe(10000);
   });
 
   it("throws when an opening line posts to an account with no balance sheet row", () => {
-    expect(() => buildOpeningBalance([openingLine("5000", 1000, "D")])).toThrow(/5000/);
+    expect(() => buildOpeningBalance([openingLine("stock-and-materials", 1000, "D")])).toThrow(/stock-and-materials/);
   });
 
   it("returns an empty object for a book with no opening journal", () => {
-    expect(buildOpeningBalance([{ sourceJournalID: "sales", accountMainID: "4000", amount: 100 }])).toEqual({});
+    expect(buildOpeningBalance([{ sourceJournalID: "sales", accountMainID: "sales-product-a", amount: 100 }])).toEqual({});
   });
 });
 
@@ -568,7 +597,7 @@ describe("countGrouped", () => {
     const grouped = {
       sales: { apr: [1, 2], may: [3] },
       purchases: { apr: [1] },
-      bank: { 1200: { apr: [1, 2, 3] } },
+      bank: { "current-account": { apr: [1, 2, 3] } },
     };
     const counts = countGrouped(grouped);
     expect(counts.s).toBe(3);
@@ -585,22 +614,22 @@ describe("countGrouped", () => {
 // ── Code map coverage ──────────────────────────────────────────────────────
 
 describe("code maps", () => {
-  it("LTD_SALES_CODE_MAP covers accounts 4000-4006", () => {
+  it("LTD_SALES_CODE_MAP covers the seven sales accounts", () => {
     expect(Object.keys(LTD_SALES_CODE_MAP)).toHaveLength(7);
-    expect(LTD_SALES_CODE_MAP[4000]).toBe("a");
-    expect(LTD_SALES_CODE_MAP[4006]).toBe("fs");
+    expect(LTD_SALES_CODE_MAP["sales-product-a"]).toBe("a");
+    expect(LTD_SALES_CODE_MAP["fixed-asset-sales"]).toBe("fs");
   });
 
-  it("BST_PURCHASE_CODE_MAP maps 5900 to f (fixed assets)", () => {
-    expect(BST_PURCHASE_CODE_MAP[5900]).toBe("f");
+  it("BST_PURCHASE_CODE_MAP maps fixed-asset-purchases to f (fixed assets)", () => {
+    expect(BST_PURCHASE_CODE_MAP["fixed-asset-purchases"]).toBe("f");
   });
 
-  it("SE_PURCHASE_CODE_MAP maps 5100 to w (directors wages -> employee)", () => {
-    expect(SE_PURCHASE_CODE_MAP[5100]).toBe("w");
+  it("SE_PURCHASE_CODE_MAP maps directors-wages to w (directors wages -> employee)", () => {
+    expect(SE_PURCHASE_CODE_MAP["directors-wages"]).toBe("w");
   });
 
-  it("LTD_PURCHASE_CODE_MAP maps 5803 to l (loan interest -> legal)", () => {
-    expect(LTD_PURCHASE_CODE_MAP[5803]).toBe("l");
+  it("LTD_PURCHASE_CODE_MAP maps interest-payable to l (loan interest -> legal)", () => {
+    expect(LTD_PURCHASE_CODE_MAP["interest-payable"]).toBe("l");
   });
 });
 
@@ -609,26 +638,26 @@ describe("code maps", () => {
 describe("bstAccountFilter", () => {
   it("filters to BST sales and purchase accounts", () => {
     const accounts = {
-      sales: { 4000: { accountMainDescription: "Sales A" }, 4006: { accountMainDescription: "FA Sales" } },
-      purchases: { 5000: { accountMainDescription: "Stock" }, 9999: { accountMainDescription: "Unknown" } },
+      sales: { "sales-product-a": { accountMainDescription: "Sales A" }, "fixed-asset-sales": { accountMainDescription: "FA Sales" } },
+      purchases: { "stock-and-materials": { accountMainDescription: "Stock" }, "9999": { accountMainDescription: "Unknown" } },
     };
     const filtered = bstAccountFilter(accounts);
-    expect(Object.keys(filtered.sales)).toEqual(["4000"]);
-    expect(Object.keys(filtered.purchases)).toEqual(["5000"]);
+    expect(Object.keys(filtered.sales)).toEqual(["sales-product-a"]);
+    expect(Object.keys(filtered.purchases)).toEqual(["stock-and-materials"]);
   });
 });
 
 describe("seAccountFilter", () => {
   it("includes all sales but filters purchases and bank", () => {
     const accounts = {
-      sales: { 4000: {}, 4006: {} },
-      purchases: { 5000: {}, 9999: {} },
-      bank: { 1200: {}, 1210: {} },
+      sales: { "sales-product-a": {}, "fixed-asset-sales": {} },
+      purchases: { "stock-and-materials": {}, "9999": {} },
+      bank: { "current-account": {}, "savings-account": {} },
     };
     const filtered = seAccountFilter(accounts);
     expect(Object.keys(filtered.sales)).toHaveLength(2); // all sales
-    expect(Object.keys(filtered.purchases)).toEqual(["5000"]);
-    expect(Object.keys(filtered.bank)).toEqual(["1200"]);
+    expect(Object.keys(filtered.purchases)).toEqual(["stock-and-materials"]);
+    expect(Object.keys(filtered.bank)).toEqual(["current-account"]);
   });
 });
 
@@ -645,30 +674,29 @@ describe("MONTH_ORDER", () => {
 // ── Per-chart purchase code maps ───────────────────────────────────────────
 
 describe("taxi purchase code maps", () => {
-  it("reads 5100 as fuel where the builder's chart reads it as wages", () => {
-    expect(TAXI_PURCHASE_CODE_MAP[5100]).toBe("d");
-    expect(TAXI_BST_PURCHASE_CODE_MAP[5100]).toBe("m");
-    expect(SE_PURCHASE_CODE_MAP[5100]).toBe("w");
+  it("reads fuel as the taxi's own column and as a Basic Sole Trader's motor expenses", () => {
+    expect(TAXI_PURCHASE_CODE_MAP["fuel"]).toBe("d");
+    expect(BST_PURCHASE_CODE_MAP["fuel"]).toBe("m");
   });
 
-  it("puts the taxi capital account at 7000, not 5900", () => {
-    expect(TAXI_PURCHASE_CODE_MAP[7000]).toBe("f");
-    expect(BST_PURCHASE_CODE_MAP[5900]).toBe("f");
-    expect(TAXI_PURCHASE_CODE_MAP[5900]).toBe("l");
+  it("puts fixed asset purchases on f, and the taxi's legal fees on l", () => {
+    expect(TAXI_PURCHASE_CODE_MAP["fixed-asset-purchases"]).toBe("f");
+    expect(BST_PURCHASE_CODE_MAP["fixed-asset-purchases"]).toBe("f");
+    expect(TAXI_PURCHASE_CODE_MAP["legal-and-professional"]).toBe("l");
   });
 });
 
 describe("assertPurchaseCodesCoverChart", () => {
-  const book = { accounts: { purchases: { 5000: {}, 5001: {} } } };
+  const book = { accounts: { purchases: { "stock-and-materials": {}, "direct-costs": {} } } };
 
   it("passes when every purchase account has a code", () => {
     expect(() => assertPurchaseCodesCoverChart(book, BST_PURCHASE_CODE_MAP, "BST_PURCHASE_CODE_MAP")).not.toThrow();
   });
 
   it("names the accounts the map has no code for", () => {
-    expect(() => assertPurchaseCodesCoverChart({ accounts: { purchases: { 5000: {}, 8888: {} } } }, BST_PURCHASE_CODE_MAP, "map")).toThrow(
-      /map has no code letter for purchase account 8888/,
-    );
+    expect(() =>
+      assertPurchaseCodesCoverChart({ accounts: { purchases: { "stock-and-materials": {}, "8888": {} } } }, BST_PURCHASE_CODE_MAP, "map"),
+    ).toThrow(/map has no code letter for purchase account 8888/);
   });
 });
 
@@ -723,7 +751,7 @@ describe("fixedAssetAdditions", () => {
   const lines = [
     {
       sourceJournalID: "purchases",
-      accountMainID: "7000",
+      accountMainID: "fixed-asset-purchases",
       postingDate: "2025-05-10",
       lineItemComment: "Dashcam",
       documentReference: "AMZ-1",
@@ -731,7 +759,7 @@ describe("fixedAssetAdditions", () => {
     },
     {
       sourceJournalID: "purchases",
-      accountMainID: "5100",
+      accountMainID: "fuel",
       postingDate: "2025-05-11",
       lineItemComment: "Fuel",
       documentReference: "SH-1",
@@ -751,9 +779,9 @@ describe("fixedAssetAdditions", () => {
 describe("totalsByCode", () => {
   it("adds a code's purchases and ignores every other journal", () => {
     const lines = [
-      { sourceJournalID: "purchases", accountMainID: "5000", amount: 800 },
-      { sourceJournalID: "purchases", accountMainID: "5000", amount: 450 },
-      { sourceJournalID: "sales", accountMainID: "4000", amount: 4550 },
+      { sourceJournalID: "purchases", accountMainID: "stock-and-materials", amount: 800 },
+      { sourceJournalID: "purchases", accountMainID: "stock-and-materials", amount: 450 },
+      { sourceJournalID: "sales", accountMainID: "sales-product-a", amount: 4550 },
     ];
     expect(totalsByCode(lines, BST_PURCHASE_CODE_MAP)).toEqual({ s: 1250 });
   });
@@ -762,20 +790,20 @@ describe("totalsByCode", () => {
     // The AWS-refund case: a hosting purchase, then a credit note against
     // the same code, netting to what the business actually spent.
     const lines = [
-      { sourceJournalID: "purchases", accountMainID: "5301", amount: 500 },
-      { sourceJournalID: "purchases", accountMainID: "5301", amount: 160.22, documentType: "credit-note" },
+      { sourceJournalID: "purchases", accountMainID: "equipment-hire", amount: 500 },
+      { sourceJournalID: "purchases", accountMainID: "equipment-hire", amount: 160.22, documentType: "credit-note" },
     ];
-    expect(totalsByCode(lines, { 5301: "o" })).toEqual({ o: 339.78 });
+    expect(totalsByCode(lines, { "equipment-hire": "o" })).toEqual({ o: 339.78 });
   });
 });
 
 describe("bstExpectedFigures", () => {
   const lines = [
-    { sourceJournalID: "sales", accountMainID: "4000", amount: 75000 },
-    { sourceJournalID: "purchases", accountMainID: "5000", amount: 15000 },
-    { sourceJournalID: "purchases", accountMainID: "5001", amount: 20000 },
-    { sourceJournalID: "purchases", accountMainID: "5501", amount: 720 },
-    { sourceJournalID: "purchases", accountMainID: "5900", amount: 12000 },
+    { sourceJournalID: "sales", accountMainID: "sales-product-a", amount: 75000 },
+    { sourceJournalID: "purchases", accountMainID: "stock-and-materials", amount: 15000 },
+    { sourceJournalID: "purchases", accountMainID: "direct-costs", amount: 20000 },
+    { sourceJournalID: "purchases", accountMainID: "general-admin", amount: 720 },
+    { sourceJournalID: "purchases", accountMainID: "fixed-asset-purchases", amount: 12000 },
   ];
 
   it("takes the stock movement into cost of sales and capitalises the code f spend", () => {
@@ -795,8 +823,8 @@ describe("bstExpectedFigures", () => {
 
 describe("taxiExpectedFigures", () => {
   const lines = [
-    { sourceJournalID: "sales", accountMainID: "4000", amount: 36000 },
-    { sourceJournalID: "purchases", accountMainID: "7000", amount: 8000 },
+    { sourceJournalID: "sales", accountMainID: "fares", amount: 36000 },
+    { sourceJournalID: "purchases", accountMainID: "fixed-asset-purchases", amount: 8000 },
   ];
 
   it("states the takings and leaves the profit to the year's own allowance", () => {
@@ -810,7 +838,7 @@ describe("buildSubsetBook", () => {
   const book = {
     documentInfo: { entriesComment: "Everything", periodCoveredStart: "2025-04-01" },
     entityInformation: { organizationIdentifier: "BrickWork Pro Ltd" },
-    accounts: { sales: { 4000: {} }, purchases: { 5000: {}, 9999: {} } },
+    accounts: { sales: { "sales-product-a": {} }, purchases: { "stock-and-materials": {}, "9999": {} } },
     tax: { incomeTax: { basicRate: 0.2 }, corporationTax: { mainRate: 0.25 } },
     employees: [{ employeeID: "EMP001" }],
     stock: { openingValue: 3000 },
@@ -825,7 +853,7 @@ describe("buildSubsetBook", () => {
       tables: { stock: book.stock },
     });
     expect(Object.keys(subset.tax)).toEqual(["incomeTax"]);
-    expect(Object.keys(subset.accounts.purchases)).toEqual(["5000"]);
+    expect(Object.keys(subset.accounts.purchases)).toEqual(["stock-and-materials"]);
     expect(subset.entityInformation.organizationIdentifier).toBe("BrickWork Pro Trading");
     expect(subset.documentInfo.entriesComment).toBe("Subset: bst-nonvat — extracted from BrickWork Pro Ltd master data");
     expect(subset.stock).toEqual({ openingValue: 3000 });

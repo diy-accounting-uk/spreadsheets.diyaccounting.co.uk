@@ -103,7 +103,7 @@ describe("a lesson's check names the fix", () => {
     const journal = TUTORIALS["principles-of-bookkeeping-controls-3"];
     const step = journal.steps[0];
     const end = sampleBook(journal.scenario, step.endsAsOf);
-    const accrual = end.lines.find((line) => line.sourceJournalID === "journal" && line.accountMainID === "5800");
+    const accrual = end.lines.find((line) => line.sourceJournalID === "journal" && line.accountMainID === "legal-and-professional");
     accrual.debitCreditCode = "C";
     const wrong = checkStep(end, journal, step);
     expect(wrong.passed).toBe(false);

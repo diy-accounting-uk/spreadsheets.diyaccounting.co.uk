@@ -136,10 +136,10 @@ describe("each company step opens on the closing figures of the step before", ()
       start: isoDay(previous.book.documentInfo.periodCoveredStart),
       end: isoDay(previous.book.documentInfo.periodCoveredEnd),
     };
-    for (const account of ["1200", "1220"]) {
+    for (const account of ["current-account", "cash-account"]) {
       const closing =
         productOf(previous.book) === "ltd"
-          ? figure(reportOf(previous), `section/trial-balance/final-${account === "1200" ? "bank-current" : "cash"}-account`)
+          ? figure(reportOf(previous), `section/trial-balance/final-${account === "current-account" ? "bank-current" : "cash"}-account`)
           : bankBalancesByMonth(previous.lines, account, period).at(-1).closing;
       expect(next.openingBalances.bankAccounts[account], account).toBeCloseTo(closing, 2);
     }
@@ -298,7 +298,7 @@ describe("cheese shop step l8, the delivery driver", () => {
     const within = (line) => isoDay(line.postingDate) >= from && isoDay(line.postingDate) <= to;
     const shape = (line) => ({ postingDate: isoDay(line.postingDate), documentReference: line.documentReference, amount: line.amount });
     const fees = driver.lines.filter((line) => line.sourceJournalID === "sales" && line.detailComment === COMPANY.name);
-    const deliveries = company.lines.filter((line) => line.sourceJournalID === "purchases" && line.accountMainID === "5001");
+    const deliveries = company.lines.filter((line) => line.sourceJournalID === "purchases" && line.accountMainID === "subcontractors");
     const feesShared = fees.filter(within).map(shape);
     expect(feesShared.length).toBeGreaterThan(50);
     expect(feesShared).toEqual(deliveries.filter(within).map(shape));

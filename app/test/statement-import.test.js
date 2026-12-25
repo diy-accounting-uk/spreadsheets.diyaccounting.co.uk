@@ -12,7 +12,7 @@ import { describe, it, expect, beforeAll } from "vitest";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
-import { migrateToV4 } from "../lib/diya-gl-v4.js";
+import { migrateToV5 } from "../lib/diya-gl-v5.js";
 import { validateLines } from "../lib/diya-gl-schema.js";
 import { MATCH_RULES_FIELD } from "../lib/diya-gl-match.js";
 import { recordFiling } from "../lib/diya-gl-filings.js";
@@ -31,13 +31,13 @@ import {
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const example = loadDiyaGlData(resolve(ROOT, "examples", "precision-code-ltd", "full"));
-const migrated = migrateToV4(example.book, example.lines);
+const migrated = migrateToV5(example.book, example.lines);
 const book = {
   ...migrated.book,
   [MATCH_RULES_FIELD]: [{ ruleID: "R1", contains: "SHELL", direction: "out", costKind: "Travel and fuel" }],
 };
 const { lines } = migrated;
-const ACCOUNT = "1200";
+const ACCOUNT = "current-account";
 const run = (input, options = {}) => importStatement(book, lines, input, { bankAccountID: ACCOUNT, ...options });
 
 // The current account from 27 March 2026: £20,000.00, then WidgetWorks pays,
@@ -926,7 +926,7 @@ describe("the checks on their own", () => {
     const rows = [{ date: "2026-03-31", amount: -30000 }];
     const others = lines.map((line) => (line.entryNumber === "TXN-0709" ? { ...line, postingStatus: "cancelled" } : line));
     expect(statementOverlap(rows, others, ACCOUNT).newRows).toEqual([0]);
-    expect(statementOverlap(rows, lines, "1210").newRows).toEqual([0]);
+    expect(statementOverlap(rows, lines, "savings-account").newRows).toEqual([0]);
   });
 
   it("says which balance is missing", () => {

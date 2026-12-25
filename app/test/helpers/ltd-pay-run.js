@@ -46,7 +46,7 @@ export function payRunBook() {
       "entryNumber": "TXN-PENSION-1",
       "sourceJournalID": "bank",
       "postingDate": "2025-05-20",
-      "accountMainID": "1200",
+      "accountMainID": "current-account",
       "debitCreditCode": "C",
       "amount": PAY_RUN.pensionPaid,
       "documentType": "bank-statement",
@@ -56,7 +56,7 @@ export function payRunBook() {
       "taxCode": "OS",
       "taxRate": 0,
       "diya-gl:bankCode": "PN",
-      "diya-gl:bankAccountID": "1200",
+      "diya-gl:bankAccountID": "current-account",
     },
   });
   const withRegister = {

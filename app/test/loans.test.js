@@ -76,7 +76,7 @@ function bankLine(entryNumber, postingDate, side, amount, code = "LCR") {
     entryNumber,
     "sourceJournalID": "bank",
     postingDate,
-    "accountMainID": "1200",
+    "accountMainID": "current-account",
     "debitCreditCode": side,
     amount,
     "documentType": "bank-statement",
@@ -85,7 +85,7 @@ function bankLine(entryNumber, postingDate, side, amount, code = "LCR") {
     "taxCode": "OS",
     "taxRate": 0,
     "diya-gl:bankCode": code,
-    "diya-gl:bankAccountID": "1200",
+    "diya-gl:bankAccountID": "current-account",
     "diya-gl:loanID": LOAN.loanID,
   };
 }
@@ -97,7 +97,7 @@ function loanLines() {
       "entryNumber": "TXN-9101",
       "sourceJournalID": "purchases",
       "postingDate": "2025-04-01",
-      "accountMainID": "5803",
+      "accountMainID": "interest-payable",
       "amount": 300,
       "documentType": "invoice",
       "documentReference": "PUR-LOAN-FEE",
@@ -186,12 +186,12 @@ describe("the loan arithmetic", () => {
   it("writes three balanced journals dated the year end: the fee onto the loan, the interest, and the part due within one year", () => {
     const journals = loanYearEndLines(bookWith(), lines);
     expect(journals.map((line) => [line.accountMainID, line.debitCreditCode, line.amount])).toEqual([
-      ["2600", "D", 300],
-      ["5803", "C", 300],
+      ["long-term-creditors", "D", 300],
+      ["interest-payable", "C", 300],
       ["bank-interest-paid", "D", FRS105.interest],
-      ["2600", "C", FRS105.interest],
-      ["2600", "D", FRS105.dueWithinOneYear],
-      ["2610", "C", FRS105.dueWithinOneYear],
+      ["long-term-creditors", "C", FRS105.interest],
+      ["long-term-creditors", "D", FRS105.dueWithinOneYear],
+      ["loans-due-within-one-year", "C", FRS105.dueWithinOneYear],
     ]);
     expect(new Set(journals.map((line) => line.postingDate))).toEqual(new Set(["2026-03-31"]));
     expect(new Set(journals.map((line) => line.documentReference))).toEqual(new Set(["YE-LOAN-LN-BANK"]));
@@ -376,7 +376,14 @@ describe("Precision Code Ltd with the bank loan", () => {
 
   it("writes the journals to the Journals sheet rows", () => {
     const rows = loaned.scenario.journals.filter((row) => String(row.reference).startsWith("YE-LOAN-"));
-    expect(rows.map((row) => row.account)).toEqual(["2600", "5803", "bank-interest-paid", "2600", "2600", "2610"]);
+    expect(rows.map((row) => row.account)).toEqual([
+      "long-term-creditors",
+      "interest-payable",
+      "bank-interest-paid",
+      "long-term-creditors",
+      "long-term-creditors",
+      "loans-due-within-one-year",
+    ]);
   });
 
   it("posts the year end so the book's own trial balance agrees", () => {
@@ -390,19 +397,25 @@ describe("Precision Code Ltd with the bank loan", () => {
       const found = tb.accounts.find((a) => String(a.account) === account);
       return found ? found.debit - found.credit : 0;
     };
-    expect(balanceOf(balances, "2610") - balanceOf(baseBalances, "2610")).toBeCloseTo(-FRS105.dueWithinOneYear, 2);
-    expect(balanceOf(balances, "2600") - balanceOf(baseBalances, "2600")).toBeCloseTo(-(FRS105.afterOneYear - OVERPAID), 1);
+    expect(balanceOf(balances, "loans-due-within-one-year") - balanceOf(baseBalances, "loans-due-within-one-year")).toBeCloseTo(
+      -FRS105.dueWithinOneYear,
+      2,
+    );
+    expect(balanceOf(balances, "long-term-creditors") - balanceOf(baseBalances, "long-term-creditors")).toBeCloseTo(
+      -(FRS105.afterOneYear - OVERPAID),
+      1,
+    );
     expect(balanceOf(balances, "bank-interest-paid") - balanceOf(baseBalances, "bank-interest-paid")).toBeCloseTo(FRS105.interest, 2);
-    expect(balanceOf(balances, "5803") - balanceOf(baseBalances, "5803")).toBeCloseTo(0, 2);
+    expect(balanceOf(balances, "interest-payable") - balanceOf(baseBalances, "interest-payable")).toBeCloseTo(0, 2);
   });
 
   it("passes every book check, and its lines name a declared loan", () => {
     const { results } = runBookChecks({ book, lines });
     expect(results.filter((r) => r.result === "fail").map((r) => r.id)).toEqual([]);
     expect(checkOf(book, lines, "book-ltd-loan-movements-named").result).toBe("pass");
-    const v4 = { ...book, documentInfo: { ...book.documentInfo, "diya-gl:formatVersion": "diya-gl/4" } };
-    expect(validateLines(loanLines(), v4).errors).toEqual([]);
-    expect(validateLines([{ ...loanLines()[0], "diya-gl:loanID": "LN-NONE" }], v4).errors.join(" ")).toMatch(
+    const v5 = { ...book, documentInfo: { ...book.documentInfo, "diya-gl:formatVersion": "diya-gl/5" } };
+    expect(validateLines(loanLines(), v5).errors).toEqual([]);
+    expect(validateLines([{ ...loanLines()[0], "diya-gl:loanID": "LN-NONE" }], v5).errors.join(" ")).toMatch(
       /diya-gl:loanID "LN-NONE" does not match any loans\[\]\.loanID/,
     );
   });
@@ -437,7 +450,7 @@ describe("a journal on loans due within one year", () => {
   const moved = (account) =>
     [
       [account, "D"],
-      ["2600", "C"],
+      ["long-term-creditors", "C"],
     ].map(([accountMainID, debitCreditCode]) => ({
       entryNumber: `OWN-${accountMainID}-${debitCreditCode}`,
       sourceJournalID: "journal",
@@ -458,25 +471,27 @@ describe("a journal on loans due within one year", () => {
     ["beside a loan in the register", bookWith(), lines],
   ])("moves row 41 and the published creditors, %s", (_, book, bookLines) => {
     const before = figures(book, bookLines);
-    const after = figures(book, [...bookLines, ...moved("2610")]);
+    const after = figures(book, [...bookLines, ...moved("loans-due-within-one-year")]);
     expect(after.tb.EJ41 - before.tb.EJ41).toBeCloseTo(640, 2);
     expect(after.tb.EJ40 - before.tb.EJ40).toBeCloseTo(-640, 2);
     expect(after.tb.EJ91).toBeCloseTo(before.tb.EJ91, 2);
     expect(after.results.PubBalSht.E19 - before.results.PubBalSht.E19).toBeCloseTo(-640, 2);
     expect(after.results.PubBalSht.F33).toBeCloseTo(after.results.PubBalSht.F39, 2);
-    const postings = trialBalance(book, [...bookLines, ...moved("2610")]).accounts.find((row) => String(row.account) === "2610");
-    const posted = trialBalance(book, bookLines).accounts.find((row) => String(row.account) === "2610");
+    const postings = trialBalance(book, [...bookLines, ...moved("loans-due-within-one-year")]).accounts.find(
+      (row) => String(row.account) === "loans-due-within-one-year",
+    );
+    const posted = trialBalance(book, bookLines).accounts.find((row) => String(row.account) === "loans-due-within-one-year");
     expect(postings.debit - postings.credit - (posted ? posted.debit - posted.credit : 0)).toBeCloseTo(640, 2);
   });
 
   it("names the journal behind row 41 and the published creditors", () => {
-    const withJournal = [...example.lines, ...moved("2610")];
+    const withJournal = [...example.lines, ...moved("loans-due-within-one-year")];
     const attribution = {};
     const taxData = extractTaxDataFromBook(example.book, "ltd");
     const scenario = diyaGlToScenario(example.book, withJournal, "ltd");
     calculateFromDiyaGl(example.book, withJournal, "ltd", taxData, scenario, { attribution });
-    expect([...attribution.TrialBalance.EJ41]).toContain("OWN-2610-D");
-    expect([...attribution.PubBalSht.E19]).toContain("OWN-2610-D");
+    expect([...attribution.TrialBalance.EJ41]).toContain("OWN-loans-due-within-one-year-D");
+    expect([...attribution.PubBalSht.E19]).toContain("OWN-loans-due-within-one-year-D");
   });
 
   it("raises no warning, and one on each account that a register alone gives its figure still does", () => {
@@ -484,24 +499,29 @@ describe("a journal on loans due within one year", () => {
       checkOf(example.book, [...example.lines, ...moved(account)], takesJournals)
         .offenders.map((offender) => offender.entryNumber)
         .filter((entryNumber) => entryNumber.startsWith("OWN-"));
-    expect(warnedOf("2610")).toEqual([]);
+    expect(warnedOf("loans-due-within-one-year")).toEqual([]);
     for (const account of Object.keys(REGISTER_OWNED_ACCOUNTS)) {
-      expect(warnedOf(account).sort(), account).toEqual([`OWN-${account}-D`, "OWN-2600-C"].sort());
+      expect(warnedOf(account).sort(), account).toEqual([`OWN-${account}-D`, "OWN-long-term-creditors-C"].sort());
     }
   });
 
   it("is taken as a journal entry in a book that declares the account", () => {
     const { capital, ...accounts } = example.book.accounts;
-    const liabilities = { ...accounts.liabilities, 2610: { accountMainDescription: "Loans due within one year" } };
+    const liabilities = { ...accounts.liabilities, "loans-due-within-one-year": { accountMainDescription: "Loans due within one year" } };
     const book = { ...example.book, accounts: { ...accounts, capital, liabilities } };
-    const entry = moved("2610").map(({ sourceJournalID, documentType, documentReference, detailComment, ...line }) => line);
+    const entry = moved("loans-due-within-one-year").map(
+      ({ sourceJournalID, documentType, documentReference, detailComment, ...line }) => line,
+    );
     const added = addJournalEntry(book, example.lines, {
       lines: entry,
       documentReference: "JNL-OWN",
       reason: "Repayments put back",
       entryType: "adjusting",
     });
-    expect(added.filter((line) => line.documentReference === "JNL-OWN").map((line) => line.accountMainID)).toEqual(["2610", "2600"]);
+    expect(added.filter((line) => line.documentReference === "JNL-OWN").map((line) => line.accountMainID)).toEqual([
+      "loans-due-within-one-year",
+      "long-term-creditors",
+    ]);
   });
 });
 

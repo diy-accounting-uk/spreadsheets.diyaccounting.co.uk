@@ -45,7 +45,7 @@ describeCalc(
       ...example.book,
       accounts: {
         ...example.book.accounts,
-        assets: { ...example.book.accounts.assets, 1310: { accountMainDescription: "Doubtful debts provision" } },
+        assets: { ...example.book.accounts.assets, "doubtful-debts-provision": { accountMainDescription: "Doubtful debts provision" } },
       },
       fixedAssets: example.book.fixedAssets.map((asset) => (asset.assetID === "LTD-FA-2" ? { ...asset, impairment: IMPAIRMENT } : asset)),
     };
@@ -54,8 +54,20 @@ describeCalc(
       reason: "Provision against the overdue Globex invoices",
       entryType: "adjusting",
       lines: [
-        { entryNumber: "TXN-DD-1", postingDate: "2026-03-31", accountMainID: "4005", debitCreditCode: "D", amount: PROVISION },
-        { entryNumber: "TXN-DD-2", postingDate: "2026-03-31", accountMainID: "1310", debitCreditCode: "C", amount: PROVISION },
+        {
+          entryNumber: "TXN-DD-1",
+          postingDate: "2026-03-31",
+          accountMainID: "bad-debts-written-off",
+          debitCreditCode: "D",
+          amount: PROVISION,
+        },
+        {
+          entryNumber: "TXN-DD-2",
+          postingDate: "2026-03-31",
+          accountMainID: "doubtful-debts-provision",
+          debitCreditCode: "C",
+          amount: PROVISION,
+        },
       ],
     });
     let inputs;

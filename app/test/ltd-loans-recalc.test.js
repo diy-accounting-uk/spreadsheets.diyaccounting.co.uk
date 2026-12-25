@@ -4,7 +4,7 @@
 // ltd-loans-recalc.test.js — Precision Code Ltd with a two-year bank loan
 // at 6% and a 300.00 arrangement fee exempt from VAT, written to a package and recalculated
 // in LibreOffice. The loan register's year-end journals land on the Journals
-// sheet, whose lookup sends 2610 to TrialBalance row 41 and interest payable
+// sheet, whose lookup sends loans due within one year to TrialBalance row 41 and interest payable
 // to row 82; the published balance sheet splits the loan between E19 and
 // E30. The calculator matches the workbook on every cell it works out, and a
 // corrupted cached figure flips exactly the checks that read it.
@@ -55,7 +55,7 @@ function bankLine(entryNumber, postingDate, side, amount) {
     entryNumber,
     "sourceJournalID": "bank",
     postingDate,
-    "accountMainID": "1200",
+    "accountMainID": "current-account",
     "debitCreditCode": side,
     amount,
     "documentType": "bank-statement",
@@ -64,7 +64,7 @@ function bankLine(entryNumber, postingDate, side, amount) {
     "taxCode": "OS",
     "taxRate": 0,
     "diya-gl:bankCode": "LCR",
-    "diya-gl:bankAccountID": "1200",
+    "diya-gl:bankAccountID": "current-account",
     "diya-gl:loanID": LOAN.loanID,
   };
 }
@@ -76,7 +76,7 @@ function loanLines() {
       "entryNumber": "TXN-9101",
       "sourceJournalID": "purchases",
       "postingDate": "2025-04-01",
-      "accountMainID": "5803",
+      "accountMainID": "interest-payable",
       "amount": 300,
       "documentType": "invoice",
       "documentReference": "PUR-LOAN-FEE",

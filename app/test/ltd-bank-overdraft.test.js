@@ -49,7 +49,7 @@ function checksOf(results, bookLines) {
 }
 
 const payment = lines.find(
-  (line) => line.sourceJournalID === "bank" && line.debitCreditCode === "C" && line["diya-gl:bankAccountID"] === "1200",
+  (line) => line.sourceJournalID === "bank" && line.debitCreditCode === "C" && line["diya-gl:bankAccountID"] === "current-account",
 );
 const overdrawn = addBankLine(book, unswept, { line: { ...payment, entryNumber: "OVERDRAFT-1", amount: PAYMENT } });
 const before = resultsOf(unswept);
@@ -123,9 +123,9 @@ describe("an overdrawn current account with a one-legged transfer to savings on 
 
   it("is the book's own year-end sweep: more than the current account holds, entered on the current account only", () => {
     expect(sweep["diya-gl:bankCode"]).toBe("BS");
-    expect(sweep["diya-gl:bankAccountID"]).toBe("1200");
+    expect(sweep["diya-gl:bankAccountID"]).toBe("current-account");
     expect(sweep.amount).toBeGreaterThan(creditBalance);
-    expect(lines.some((line) => line !== sweep && line["diya-gl:bankAccountID"] === "1210")).toBe(false);
+    expect(lines.some((line) => line !== sweep && line["diya-gl:bankAccountID"] === "savings-account")).toBe(false);
   });
 
   it("overdraws the current account and leaves the swept amount on the intra transfers row", () => {

@@ -32,15 +32,15 @@ function bstScenarioFor(book, lines) {
 describe("aggregateByAccountAndMonth", () => {
   it("groups lines by account and month", () => {
     const lines = [
-      { accountMainID: "4000", postingDate: "2025-04-15", amount: 100 },
-      { accountMainID: "4000", postingDate: "2025-04-20", amount: 200 },
-      { accountMainID: "4000", postingDate: "2025-05-10", amount: 300 },
-      { accountMainID: "5000", postingDate: "2025-04-15", amount: 50 },
+      { accountMainID: "sales-product-a", postingDate: "2025-04-15", amount: 100 },
+      { accountMainID: "sales-product-a", postingDate: "2025-04-20", amount: 200 },
+      { accountMainID: "sales-product-a", postingDate: "2025-05-10", amount: 300 },
+      { accountMainID: "stock-and-materials", postingDate: "2025-04-15", amount: 50 },
     ];
     const result = aggregateByAccountAndMonth(lines);
-    expect(result.get("4000").get("apr")).toBe(300);
-    expect(result.get("4000").get("may")).toBe(300);
-    expect(result.get("5000").get("apr")).toBe(50);
+    expect(result.get("sales-product-a").get("apr")).toBe(300);
+    expect(result.get("sales-product-a").get("may")).toBe(300);
+    expect(result.get("stock-and-materials").get("apr")).toBe(50);
   });
 });
 

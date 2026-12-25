@@ -13,7 +13,7 @@ import JSZip from "jszip";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
-import { migrateToV4 } from "../lib/diya-gl-v4.js";
+import { migrateToV5 } from "../lib/diya-gl-v5.js";
 import { validateBook } from "../lib/diya-gl-schema.js";
 import {
   detectStatementFormat,
@@ -26,8 +26,8 @@ import {
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const example = loadDiyaGlData(resolve(ROOT, "examples", "precision-code-ltd", "full"));
-const { book, lines } = migrateToV4(example.book, example.lines);
-const ACCOUNT = "1200";
+const { book, lines } = migrateToV5(example.book, example.lines);
+const ACCOUNT = "current-account";
 const AT = "2026-04-02T09:15:00.000Z";
 const serial = (iso) => Date.parse(`${iso}T00:00:00Z`) / 86400000 + 25569;
 

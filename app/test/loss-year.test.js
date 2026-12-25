@@ -114,7 +114,13 @@ describe("the checks on a loss", () => {
 function withLossesBroughtForward(sale) {
   const { book, lines } = bookOf("se");
   const [sold] = lines;
-  const grant = { ...sold, entryNumber: "TXN-0005", accountMainID: "4004", amount: 2000, documentReference: "GRANT-1" };
+  const grant = {
+    ...sold,
+    entryNumber: "TXN-0005",
+    accountMainID: "investment-grants-received",
+    amount: 2000,
+    documentReference: "GRANT-1",
+  };
   book.tax.selfEmployment = {
     ...book.tax.selfEmployment,
     lossesBroughtForward: 9000,

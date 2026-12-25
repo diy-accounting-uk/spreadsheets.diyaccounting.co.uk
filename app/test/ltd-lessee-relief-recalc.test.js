@@ -78,7 +78,9 @@ async function corruptedCachedValue(dir, fileName, sheetName, cellRef, value) {
 async function recalculated(lease) {
   const example = loadDiyaGlData(BOOK_DIR);
   const book = { ...example.book, leases: [lease] };
-  const lines = example.lines.map((line) => (String(line.accountMainID) === "5701" ? { ...line, "diya-gl:leaseID": lease.leaseID } : line));
+  const lines = example.lines.map((line) =>
+    String(line.accountMainID) === "leasing-charges" ? { ...line, "diya-gl:leaseID": lease.leaseID } : line,
+  );
   const inputs = await resolveInputs(book, lines, {});
   const fileBuffers = {};
   for (const templateFile of inputs.templateFiles) {

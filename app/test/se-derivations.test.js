@@ -235,7 +235,7 @@ describe("buildSelfEmploymentQuarterlyUpdates — wages and bank-sourced fields 
   // standardReads() grows to carry P&L rows 21, 30 and 31 (a separate,
   // report-regenerating change). Anchored here against the fixture's own
   // dated transactions instead, independently of the engine under test.
-  it("se-scenario-advanced: Q1 wagesAndStaffCosts equals the payroll plus purchases account 5101, dated inside Q1", () => {
+  it("se-scenario-advanced: Q1 wagesAndStaffCosts equals the payroll plus purchases account wages-and-salaries, dated inside Q1", () => {
     const { quarterly, scenario } = derive("se-scenario-advanced", TAX_PINNED);
     const inQ1 = (dateValue) => {
       const shifted = shiftMonths(parseDate(dateValue), MONTH_OFFSET);
@@ -265,7 +265,7 @@ describe("buildSelfEmploymentQuarterlyUpdates — wages and bank-sourced fields 
       for (const tx of transactions) {
         if (tx.code === "BC") continue;
         const q = quarterOf(tx.date);
-        const isCash = tx.account === "1220";
+        const isCash = tx.account === "cash-account";
         if (!isCash && tx.direction === "out" && tx.code === "J") expectedInterest[q] += tx.amount;
         if (!isCash && tx.direction === "out" && tx.code === "B") expectedFinance[q] += tx.amount;
         if (isCash && tx.direction === "out" && tx.code === "J") expectedFinance[q] += tx.amount;
@@ -297,7 +297,7 @@ describe("buildSelfEmploymentQuarterlyUpdates — turnover follows box 15, not V
     expect(quarterly.periods[0].periodIncome.turnover).toBeCloseTo(round2(expected), 2);
   });
 
-  it("se-scenario-advanced: account 4003 (code d) sales are inside turnover, not left out as VitalTax leaves them", () => {
+  it("se-scenario-advanced: account other-income (code d) sales are inside turnover, not left out as VitalTax leaves them", () => {
     const { quarterly, scenario } = derive("se-scenario-advanced", TAX_PINNED);
     const codeDNet = Object.values(scenario.sales || {})
       .flat()
@@ -562,7 +562,7 @@ describe("buildSelfEmploymentAnnualSubmission — allowances against the schedul
 });
 
 describe("buildSelfEmploymentAnnualSubmission — grants reach the annual submission, not the quarterly other-income field", () => {
-  it("se-scenario-advanced: outstandingBusinessIncome equals the account 4004 sales, which carry no VAT, and periodIncome.other is nil throughout", () => {
+  it("se-scenario-advanced: outstandingBusinessIncome equals the account investment-grants-received sales, which carry no VAT, and periodIncome.other is nil throughout", () => {
     const { annual, quarterly, scenario } = derive("se-scenario-advanced", TAX_PINNED);
     const grantsNet = Object.values(scenario.sales || {})
       .flat()
@@ -938,7 +938,7 @@ describe("breakability — every check above can fail", () => {
     return diffs.sort();
   }
 
-  it("moving a purchases line from account 5501 (code g) to 5401 (code y) flips exactly adminCosts, otherExpenses and the part of each that is not allowable, in the same quarter", () => {
+  it("moving a purchases line from account general-admin (code g) to consumable-materials (code y) flips exactly adminCosts, otherExpenses and the part of each that is not allowable, in the same quarter", () => {
     const mutated = clone(base);
     let moved = false;
     for (const month of Object.keys(mutated.purchases)) {
@@ -965,7 +965,7 @@ describe("breakability — every check above can fail", () => {
     );
   });
 
-  it("moving a sales line from account 4000 to 4003 (both turnover) flips nothing; moving it on to 4004 flips exactly turnover and outstandingBusinessIncome", () => {
+  it("moving a sales line from account sales-product-a to other-income (both turnover) flips nothing; moving it on to investment-grants-received flips exactly turnover and outstandingBusinessIncome", () => {
     const toD = clone(base);
     for (const month of Object.keys(toD.sales)) {
       const tx = toD.sales[month].find((t) => t.code === "a");
@@ -1027,7 +1027,7 @@ describe("breakability — every check above can fail", () => {
 
   it("changing a line's postingDate from 6 April to 2 April flips nothing under either period type", () => {
     // A diya-gl book/lines fixture, not the advanced scenario: brickwork's
-    // own TXN-0012 (Smith & Co Accountants, purchases account 5800) is
+    // own TXN-0012 (Smith & Co Accountants, legal and professional) is
     // dated 2025-04-06, and diyaGlToScenario buckets a line by its own
     // postingDate, so this mutation needs no month-key bookkeeping.
     const { book: bwBook, lines: bwLines } = loadFixture("se-brickwork-pro-nonvat");

@@ -318,7 +318,7 @@ describe("the four multi-file extractors over examples/ltd-latest", () => {
 
     const journal = await extractMultiFileTransactions(set, "ltd", extractionMap);
     const bank = await extractBankTransactions(set, "ltd", PERIOD, extractionMap);
-    const payroll = await extractPayrollTransactions(set, extractionMap);
+    const payroll = await extractPayrollTransactions(set, "ltd", extractionMap);
     const opening = await extractJournalEntries(set, "ltd", PERIOD, extractionMap);
 
     expect(journal.length + bank.length + payroll.length + opening.length).toBe(724);

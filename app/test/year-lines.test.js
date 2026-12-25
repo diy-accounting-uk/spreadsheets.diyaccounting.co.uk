@@ -23,7 +23,8 @@ import * as ltd from "../products/ltd.js";
 
 const PRODUCTS = { bst, taxi, se, ltd };
 const YEAR_ENDS = { bst: "2026-04-05", taxi: "2026-04-05", se: "2026-04-05", ltd: "2026-03-31" };
-const PURCHASE_ACCOUNTS = { bst: "5200", taxi: "5400", se: "5200", ltd: "5200" };
+const SALES_ACCOUNTS = { bst: "sales-product-a", taxi: "fares", se: "sales-product-a", ltd: "sales-product-a" };
+const PURCHASE_ACCOUNTS = { bst: "premises-costs", taxi: "road-tax-and-insurance", se: "rent-and-rates", ltd: "rent-and-rates" };
 
 let entry = 0;
 const line = (sourceJournalID, postingDate, accountMainID, amount, more = {}) => ({
@@ -47,16 +48,19 @@ async function figuresOf(book, lines, product) {
 
 describe.each(["bst", "taxi", "se", "ltd"])("a %s book", (product) => {
   const book = bookOf(product);
-  const inYear = [line("sales", "2025-05-01", "4000", 10000), line("purchases", "2025-08-04", PURCHASE_ACCOUNTS[product], 400)];
+  const inYear = [
+    line("sales", "2025-05-01", SALES_ACCOUNTS[product], 10000),
+    line("purchases", "2025-08-04", PURCHASE_ACCOUNTS[product], 400),
+  ];
   const bank = (day, amount) =>
-    line("bank", day, "1200", amount, {
+    line("bank", day, "current-account", amount, {
       "debitCreditCode": "D",
       "documentType": "bank-statement",
       "diya-gl:bankCode": "DR",
-      "diya-gl:bankAccountID": "1200",
+      "diya-gl:bankAccountID": "current-account",
     });
   const outside = [
-    line("sales", "2024-08-01", "4000", 300),
+    line("sales", "2024-08-01", SALES_ACCOUNTS[product], 300),
     line("purchases", "2026-04-20", PURCHASE_ACCOUNTS[product], 70, { documentType: "credit-note" }),
     ...(product === "se" || product === "ltd" ? [bank("2026-04-21", 55)] : []),
   ];
@@ -71,7 +75,7 @@ describe.each(["bst", "taxi", "se", "ltd"])("a %s book", (product) => {
     expect(leftOut[0]).toEqual({
       entryNumber: outside[0].entryNumber,
       date: "2024-08-01",
-      account: "4000",
+      account: SALES_ACCOUNTS[product],
       counterparty: "Example",
       amount: 300,
       reason: "its date is outside the book's year, so it is in no figure of this year.",
@@ -80,7 +84,7 @@ describe.each(["bst", "taxi", "se", "ltd"])("a %s book", (product) => {
 
   it("counts a line on the year's first and last day", async () => {
     const start = new Date(book.documentInfo.periodCoveredStart).toISOString().slice(0, 10);
-    const edges = [line("sales", start, "4000", 1), line("sales", YEAR_ENDS[product], "4000", 2)];
+    const edges = [line("sales", start, SALES_ACCOUNTS[product], 1), line("sales", YEAR_ENDS[product], SALES_ACCOUNTS[product], 2)];
     expect(linesOutsideYear(book, edges).leftOut).toEqual([]);
     expect(await figuresOf(book, edges, product)).not.toEqual(await figuresOf(book, [], product));
   });
@@ -107,8 +111,8 @@ describe.each(["bst", "taxi", "se", "ltd"])("a %s book", (product) => {
 
 describe("a company's accounts, return and trial balance", () => {
   const book = bookOf("ltd");
-  const inYear = [line("sales", "2025-05-01", "4000", 10000)];
-  const lines = [...inYear, line("sales", "2024-08-01", "4000", 300), line("sales", "2026-04-20", "4000", 700)];
+  const inYear = [line("sales", "2025-05-01", "sales-product-a", 10000)];
+  const lines = [...inYear, line("sales", "2024-08-01", "sales-product-a", 300), line("sales", "2026-04-20", "sales-product-a", 700)];
   let results;
   beforeAll(async () => {
     results = await figuresOf(book, lines, "ltd");
@@ -140,7 +144,7 @@ describe("a company's accounts, return and trial balance", () => {
 
   it("keeps an opening balance whatever its date", () => {
     const opening = ["D", "C"].map((debitCreditCode) =>
-      line("journal", "2025-03-31", debitCreditCode === "D" ? "1200" : "3000", 100, {
+      line("journal", "2025-03-31", debitCreditCode === "D" ? "current-account" : "share-capital", 100, {
         debitCreditCode,
         documentType: "journal",
         documentReference: "OB-001",
@@ -155,8 +159,8 @@ describe("a company's accounts, return and trial balance", () => {
 describe("a VAT return", () => {
   const VAT = { taxCode: "S", taxRate: 0.2 };
   const book = bookOf("ltd", { vatRegistered: true });
-  const march = line("sales", "2026-03-10", "4000", 1200, VAT);
-  const april = line("sales", "2026-04-20", "4000", 600, VAT);
+  const march = line("sales", "2026-03-10", "sales-product-a", 1200, VAT);
+  const april = line("sales", "2026-04-20", "sales-product-a", 600, VAT);
 
   it("leaves out a line after the year that names no VAT period, and names it", async () => {
     const answer = await deriveVatReturn(book, [march, april], { periodEnd: "2026-04-30" });
@@ -190,7 +194,7 @@ describe("a VAT return", () => {
 describe("a workbook written from a book with a line outside its year", () => {
   it("does not hold the line, and the answer names it", async () => {
     const book = bookOf("bst");
-    const lines = [line("sales", "2025-05-01", "4000", 10000), line("sales", "2024-08-01", "4000", 300)];
+    const lines = [line("sales", "2025-05-01", "sales-product-a", 10000), line("sales", "2024-08-01", "sales-product-a", 300)];
     const { workbook, filename, leftOut } = await saveWorkbook(book, lines);
     expect(leftOut.map(({ date, amount }) => [date, amount])).toEqual([["2024-08-01", 300]]);
     const read = await readBookSource(workbook, filename, { products: PRODUCTS });
@@ -203,9 +207,9 @@ describe("a workbook whose tab holds a line of another year", () => {
   it("reads back at the workbook's own turnover, with the line as a warning", async () => {
     const book = bookOf("bst");
     const lines = [
-      line("sales", "2025-05-01", "4000", 9000),
-      line("sales", "2025-06-02", "4000", 1000),
-      line("sales", "2025-08-01", "4000", 300),
+      line("sales", "2025-05-01", "sales-product-a", 9000),
+      line("sales", "2025-06-02", "sales-product-a", 1000),
+      line("sales", "2025-08-01", "sales-product-a", 300),
     ];
     const { workbook, filename } = await saveWorkbook(book, lines);
     const zip = await JSZip.loadAsync(workbook);

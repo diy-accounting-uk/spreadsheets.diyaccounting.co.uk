@@ -430,7 +430,7 @@ describe("book-ltd-directors-loan-always-long-term", () => {
 });
 
 describe("book-ltd-loan-interest-in-administrative-expenses", () => {
-  it("warns with the total of the lines coded 5803", () => {
+  it("warns with the total of the lines coded interest-payable", () => {
     const fixture = fresh();
     const purchase = fixture.lines.find((l) => l.sourceJournalID === "purchases");
     purchase.accountMainID = "interest-payable";

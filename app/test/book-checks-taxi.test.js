@@ -269,7 +269,7 @@ describe("the fare-miles warning is raised only on the mileage route", () => {
 // ============================== the register helper ==============================
 
 describe("the register helper", () => {
-  it("previewBookHelper names the 7000 line", () => {
+  it("previewBookHelper names the fixed-asset-purchases line", () => {
     const fixture = loadTaxi("examples/basic-taxi-driver/taxi");
     fixture.book.fixedAssets = [];
 

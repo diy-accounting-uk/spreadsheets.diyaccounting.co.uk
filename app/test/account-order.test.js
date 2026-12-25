@@ -13,6 +13,7 @@ import { bookProfile, chartOfAccounts, queryLines, trialBalance } from "../lib/b
 import { canonicalBookToml, canonicalLinesJsonl, lineOrderOf, orderedBookTopLevel } from "../lib/diya-gl-canonical.js";
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
 import { budgetAgainstActual, dayBook, spendByCategory } from "../lib/ledger-reports.js";
+import { inNumbers, numberOf } from "./helpers/number-form.js";
 
 const EXAMPLES = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "examples");
 const load = (path) => loadDiyaGlData(resolve(EXAMPLES, path));
@@ -152,7 +153,8 @@ describe("a table keyed by account", () => {
 });
 
 describe.each(BOOKS)("a %s book on the %s chart, %s, in long codes", (product, chart, path) => {
-  const loaded = load(path);
+  const source = load(path);
+  const loaded = inNumbers(source.book, source.lines);
   const onChart = Object.entries(BANK_BALANCES).filter(([account]) => longCodeOf(chart, account));
   const bankAccounts = onChart.length > 0 ? Object.fromEntries(onChart) : BANK_BALANCES;
   const numbered = {
@@ -244,52 +246,76 @@ describe("a Company book with accounts of its own beside the chart's", () => {
       purchases: { ...company.accounts.purchases, 5950: own("Royalties"), 5150: own("Training") },
       bank: { ...company.accounts.bank, 1205: own("Reserve account") },
     },
-    budget: ["5900", "5700", "5200", "4001", "4000"].map((accountMainID) => ({ accountMainID, month: "2025-04", amount: 10 })),
+    budget: ["fixed-asset-purchases", "insurance", "rent-and-rates", "sales-product-b", "sales-product-a"].map((accountMainID) => ({
+      accountMainID,
+      month: "2025-04",
+      amount: 10,
+    })),
   };
   const purchase = companyLines.find((line) => line.sourceJournalID === "purchases" && !line["diya-gl:vatPeriodEnd"]);
-  const receipt = companyLines.find((line) => line.sourceJournalID === "bank" && line["diya-gl:bankAccountID"] === "1210");
+  const receipt = companyLines.find((line) => line.sourceJournalID === "bank" && line["diya-gl:bankAccountID"] === "savings-account");
   const lines = [
-    ...["5950", "5900", "5150", "5100", "5200", "5000"].map((accountMainID, index) => ({
-      ...purchase,
-      entryNumber: `OWN-${index}`,
-      accountMainID,
-      amount: 120,
-    })),
+    ...["5950", "fixed-asset-purchases", "5150", "directors-wages", "rent-and-rates", "stock-and-materials"].map(
+      (accountMainID, index) => ({
+        ...purchase,
+        entryNumber: `OWN-${index}`,
+        accountMainID,
+        amount: 120,
+      }),
+    ),
     receipt,
     { ...receipt, "entryNumber": "OWN-BANK", "accountMainID": "1205", "diya-gl:bankAccountID": "1205" },
   ];
 
   it("lists each one among the chart's by its number", () => {
     const text = canonicalBookToml(book);
-    const places = ["5101", "5150", "5200", "5900", "5950"].map((account) => text.indexOf(`[accounts.purchases."${account}"]`));
+    const places = ["casual-wages", "5150", "rent-and-rates", "fixed-asset-purchases", "5950"].map((account) =>
+      text.indexOf(`[accounts.purchases."${account}"]`),
+    );
     expect(places.every((place) => place > 0)).toBe(true);
     expect(places).toEqual([...places].sort((a, b) => a - b));
     expect(spendByCategory(book, lines).rows.map(({ accountMainID }) => accountMainID)).toEqual([
-      "5000",
-      "5100",
+      "stock-and-materials",
+      "directors-wages",
       "5150",
-      "5200",
-      "5900",
+      "rent-and-rates",
+      "fixed-asset-purchases",
       "5950",
     ]);
     expect(queryLines(book, lines, { groupBy: "accountMainID", journal: "purchases" }).groups.map(({ key }) => key)).toEqual([
-      "5000",
-      "5100",
+      "stock-and-materials",
+      "directors-wages",
       "5150",
-      "5200",
-      "5900",
+      "rent-and-rates",
+      "fixed-asset-purchases",
       "5950",
     ]);
-    expect(dayBook(book, lines, "bank").accounts.map(({ bankAccountID }) => bankAccountID)).toEqual(["1205", "1210"]);
-    expect(bookProfile(book, lines, "ltd").bankAccounts.map(({ id }) => id)).toEqual(["1200", "1205", "1210", "1220", "1230"]);
+    expect(dayBook(book, lines, "bank").accounts.map(({ bankAccountID }) => bankAccountID)).toEqual(["1205", "savings-account"]);
+    expect(bookProfile(book, lines, "ltd").bankAccounts.map(({ id }) => id)).toEqual([
+      "current-account",
+      "1205",
+      "savings-account",
+      "cash-account",
+      "credit-card-account",
+    ]);
   });
 
-  it("answers its trial balance and its budget in the order of the ids", () => {
-    const ids = trialBalance(book, companyLines).accounts.map(({ account }) => account);
+  it("answers its trial balance and its budget in the order of the numbers", () => {
+    const ids = trialBalance(book, companyLines).accounts.map(({ account }) => numberOf("ltd", account));
     expect(ids.length).toBeGreaterThan(15);
     expect(ids).toEqual([...ids].sort());
     const budget = budgetAgainstActual(book, companyLines);
-    expect(budget.accounts.map(({ accountMainID }) => accountMainID)).toEqual(["4000", "4001", "5200", "5700"]);
-    expect(budget.months[0].accounts.map(({ accountMainID }) => accountMainID)).toEqual(["4000", "4001", "5200", "5700"]);
+    expect(budget.accounts.map(({ accountMainID }) => accountMainID)).toEqual([
+      "sales-product-a",
+      "sales-product-b",
+      "rent-and-rates",
+      "insurance",
+    ]);
+    expect(budget.months[0].accounts.map(({ accountMainID }) => accountMainID)).toEqual([
+      "sales-product-a",
+      "sales-product-b",
+      "rent-and-rates",
+      "insurance",
+    ]);
   });
 });

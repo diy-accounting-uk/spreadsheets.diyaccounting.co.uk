@@ -46,7 +46,7 @@ describe("the year of a new book", () => {
       entryNumber: "E-1",
       sourceJournalID: "sales",
       postingDate: "2027-03-01",
-      accountMainID: "4000",
+      accountMainID: "sales-product-a",
       amount: 100000,
       documentType: "invoice",
       taxCode: "OS",

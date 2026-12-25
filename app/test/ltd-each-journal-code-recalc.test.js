@@ -14,7 +14,6 @@ import { fileURLToPath } from "url";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { checkAgainstBook } from "../bin/reconcile.js";
-import { accountOfLongCode } from "../lib/account-codes.js";
 import { calculateFromDiyaGl } from "../lib/diya-gl-calculator.js";
 import { readBookSource } from "../lib/diya-gl-interchange.js";
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
@@ -28,7 +27,6 @@ import JSZip from "jszip";
 const describeCalc = hasLibreOffice() ? describe : describe.skip;
 const ACCRUALS_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "examples", "brickwork-pro-accruals", "ltd");
 const HUB = "Financialaccounts.xlsx";
-const idOf = (longCode) => accountOfLongCode("ltd", longCode);
 // Each month's journal column of the trial balance and a day in the month. The
 // example has journals of its own in March, the last month, so it is left out.
 const MONTHS = [
@@ -48,7 +46,7 @@ const MONTHS = [
 const example = loadDiyaGlData(ACCRUALS_DIR);
 const ROW_OF_ACCOUNT = Object.fromEntries(JOURNAL_CODES.map(({ account, trialBalanceRow }) => [account, trialBalanceRow]));
 const contraOf = (account) =>
-  account === idOf("prepayments-and-accrued-income") ? idOf("accruals-and-deferred-income") : idOf("prepayments-and-accrued-income");
+  account === "prepayments-and-accrued-income" ? "accruals-and-deferred-income" : "prepayments-and-accrued-income";
 
 // Debits the account and credits prepayments, or accruals where prepayments is the account.
 function journalOn({ account, amount, date }) {
@@ -96,7 +94,7 @@ const LOAN_DRAWN = {
   "entryNumber": "LOAN-1",
   "sourceJournalID": "bank",
   "postingDate": "2025-04-01",
-  "accountMainID": idOf("current-account"),
+  "accountMainID": "current-account",
   "debitCreditCode": "D",
   "amount": LOAN.principal,
   "documentType": "bank-statement",
@@ -105,7 +103,7 @@ const LOAN_DRAWN = {
   "taxCode": "OS",
   "taxRate": 0,
   "diya-gl:bankCode": "LCR",
-  "diya-gl:bankAccountID": idOf("current-account"),
+  "diya-gl:bankAccountID": "current-account",
   "diya-gl:loanID": LOAN.loanID,
 };
 
@@ -196,7 +194,7 @@ describeCalc(
   () => {
     const book = { ...example.book, loans: [LOAN] };
     const lines = [...example.lines, LOAN_DRAWN];
-    const journal = { account: idOf("loans-due-within-one-year"), amount: 640, date: "2025-08-20" };
+    const journal = { account: "loans-due-within-one-year", amount: 640, date: "2025-08-20" };
     let register;
     let both;
 

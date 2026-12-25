@@ -359,7 +359,7 @@ describe("setMembers", () => {
         "entryNumber": "TEST-DIVIDEND-PAYMENT-1",
         "sourceJournalID": "bank",
         "postingDate": "2025-03-31",
-        "accountMainID": "1200",
+        "accountMainID": "current-account",
         "amount": 100,
         "detailComment": "Carol Smith",
         "diya-gl:memberID": "MEM-1",
@@ -415,11 +415,11 @@ describe("setCharges", () => {
 
 describe("setStatementBalance", () => {
   it("records a balance under the bank account, replacing one already recorded for that day, in date order", () => {
-    const once = setStatementBalance(book, lines, { account: "1200", date: "2025-09-30", balance: 100 });
-    const twice = setStatementBalance(once, lines, { account: "1200", date: "2025-06-30", balance: 50 });
-    const replaced = setStatementBalance(twice, lines, { account: "1200", date: "2025-09-30", balance: 120 });
+    const once = setStatementBalance(book, lines, { account: "current-account", date: "2025-09-30", balance: 100 });
+    const twice = setStatementBalance(once, lines, { account: "current-account", date: "2025-06-30", balance: 50 });
+    const replaced = setStatementBalance(twice, lines, { account: "current-account", date: "2025-09-30", balance: 120 });
     expect(replaced["diya-gl:statementBalances"]).toEqual({
-      1200: [
+      "current-account": [
         { date: "2025-06-30", balance: 50 },
         { date: "2025-09-30", balance: 120 },
       ],
@@ -427,11 +427,11 @@ describe("setStatementBalance", () => {
   });
 
   it("refuses an account the chart does not declare as a bank account, a balance that is not a number and a day that is not a date", () => {
-    expect(() => setStatementBalance(book, lines, { account: "4000", date: "2025-09-30", balance: 1 })).toThrow(
+    expect(() => setStatementBalance(book, lines, { account: "sales-product-a", date: "2025-09-30", balance: 1 })).toThrow(
       /declared in the book's own chart/,
     );
-    expect(() => setStatementBalance(book, lines, { account: "1200", date: "2025-09-30", balance: "1" })).toThrow(/a number/);
-    expect(() => setStatementBalance(book, lines, { account: "1200", date: "30/09/2025", balance: 1 })).toThrow(
+    expect(() => setStatementBalance(book, lines, { account: "current-account", date: "2025-09-30", balance: "1" })).toThrow(/a number/);
+    expect(() => setStatementBalance(book, lines, { account: "current-account", date: "30/09/2025", balance: 1 })).toThrow(
       /would leave the book invalid/,
     );
   });

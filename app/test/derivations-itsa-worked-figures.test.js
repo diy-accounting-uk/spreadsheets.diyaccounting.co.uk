@@ -32,7 +32,8 @@ const posting = (sourceJournalID, postingDate, accountMainID, amount, more = {})
   detailComment: "Somebody",
   ...more,
 });
-const sale = (date, amount, account = "4000", more) => posting("sales", date, account, amount, more);
+const salesAccountOf = (product) => (product === "taxi" ? "fares" : "sales-product-a");
+const sale = (date, amount, account = "sales-product-a", more) => posting("sales", date, account, amount, more);
 const cost = (date, amount, account, more) => posting("purchases", date, account, amount, more);
 
 const update = (book, lines, params) =>
@@ -46,7 +47,7 @@ const across = (answer, field) => answer.periods.map((period) => figureOf(period
 const differenceIn = (period, field) => period.workbookDifferences?.find((difference) => difference.field === field);
 
 describe("business entertainment beside a share of advertising", () => {
-  const lines = [cost("2025-04-10", 100, "5500"), cost("2025-04-10", 50, "5502")];
+  const lines = [cost("2025-04-10", 100, "advertising"), cost("2025-04-10", 50, "business-entertainment")];
   const answerWith = (shares, params) => update(bookOf("se", { shares }), lines, params);
 
   test.each([
@@ -90,8 +91,8 @@ describe("one total of expenses and an asset sold in the year", () => {
   };
   const answerFor = (proceeds) =>
     update(bookOf("se", { shares: { consolidatedExpenses: true }, fixedAssets: [asset] }), [
-      cost("2025-04-10", 40, "5801"),
-      sale("2025-07-10", proceeds, "4006", { "diya-gl:assetID": "A-1" }),
+      cost("2025-04-10", 40, "other-expenses"),
+      sale("2025-07-10", proceeds, "fixed-asset-sales", { "diya-gl:assetID": "A-1" }),
     ]);
 
   test.each([
@@ -110,7 +111,7 @@ describe("one total of expenses and an asset sold in the year", () => {
 
 describe("miles", () => {
   const trip = (product, date, measurableQuantity) =>
-    cost(date, 0.01, product === "taxi" ? "5100" : "5601", {
+    cost(date, 0.01, product === "taxi" ? "fuel" : "motor-expenses", {
       documentType: "mileage-log",
       measurableQuantity,
       measurableUnitOfMeasure: "miles",
@@ -137,7 +138,7 @@ describe("miles", () => {
     ["bst", [0, 0, 0, 0]],
     ["taxi", [45, 45, 45, 45]],
   ])("%s: the miles of a sale are claimed by the Taxi Driver alone", async (product, right) => {
-    const lines = [sale("2025-04-10", 500, "4000", { measurableQuantity: 100, measurableUnitOfMeasure: "miles" })];
+    const lines = [sale("2025-04-10", 500, salesAccountOf(product), { measurableQuantity: 100, measurableUnitOfMeasure: "miles" })];
     expect(await claimed(product, lines)).toEqual(right);
   });
 });
@@ -166,8 +167,8 @@ describe("the days between two calendar years", () => {
 describe("the part of an expense that is not allowable, in a Basic Sole Trader or a Taxi Driver book", () => {
   // Travel, or fuel, with a fifth of it private.
   const CASES = [
-    ["bst", "5600", "5500"],
-    ["taxi", "5100", "5800"],
+    ["bst", "travel-and-hotels", "advertising", "fixed-asset-purchases"],
+    ["taxi", "fuel", "advertising", "legal-and-professional"],
   ];
 
   test.each(CASES)("%s: is each quarter's expense times the share, and one total leaves it out", async (product, travel, advertising) => {
@@ -183,14 +184,14 @@ describe("the part of an expense that is not allowable, in a Basic Sole Trader o
   });
 
   test.each(CASES)("%s: entertainment is whole and the share is of the rest of advertising", async (product, _travel, advertising) => {
-    const lines = [cost("2025-04-10", 100, advertising), cost("2025-04-10", 50, "5502")];
+    const lines = [cost("2025-04-10", 100, advertising), cost("2025-04-10", 50, "business-entertainment")];
     const answer = await update(bookOf(product, { shares: { advertisingCosts: 0.2 } }), lines);
     expect(across(answer, expense("advertisingCosts"))[0]).toBe(150);
     expect(across(answer, notAllowable("advertisingCosts"))[0]).toBe(70);
   });
 
-  test.each(CASES)("%s: the answer names the workbook's missing column and each entry", async (product, travel) => {
-    const lines = [cost("2025-04-10", 100, travel), cost("2025-04-11", 30, "5900")];
+  test.each(CASES)("%s: the answer names the workbook's missing column and each entry", async (product, travel, _advertising, other) => {
+    const lines = [cost("2025-04-10", 100, travel), cost("2025-04-11", 30, other)];
     const { periods } = await update(bookOf(product, { shares: { carVanTravelExpenses: 0.2 } }), lines);
     expect(periods[0].workbookDifferences).toEqual([
       {
@@ -209,7 +210,7 @@ describe("pennies in the last update of a Basic Sole Trader or a Taxi Driver", (
     ["bst", 101],
     ["taxi", 100],
   ])("%s: the year's turnover is the sale's, and the answer names the workbook's", async (product, printed) => {
-    const answer = await update(bookOf(product), [sale("2025-04-10", 100.6)]);
+    const answer = await update(bookOf(product), [sale("2025-04-10", 100.6, salesAccountOf(product))]);
     expect(across(answer, TURNOVER)).toEqual([100.6, 100.6, 100.6, 100.6]);
     expect(answer.periods[2]).not.toHaveProperty("workbookDifferences");
     expect(differenceIn(answer.periods[3], TURNOVER)).toEqual({
@@ -221,7 +222,7 @@ describe("pennies in the last update of a Basic Sole Trader or a Taxi Driver", (
   });
 
   test("a year of whole pounds names no difference", async () => {
-    const answer = await update(bookOf("bst"), [sale("2025-04-10", 100), cost("2025-04-10", 40, "5500")]);
+    const answer = await update(bookOf("bst"), [sale("2025-04-10", 100), cost("2025-04-10", 40, "advertising")]);
     expect(answer.periods.filter((period) => period.workbookDifferences)).toEqual([]);
   });
 
@@ -231,7 +232,7 @@ describe("pennies in the last update of a Basic Sole Trader or a Taxi Driver", (
   });
 
   test("stock is counted to the penny in the quarter that holds the year end", async () => {
-    const lines = QUARTER_DAYS.map((day) => cost(day, 100, "5000"));
+    const lines = QUARTER_DAYS.map((day) => cost(day, 100, "stock-and-materials"));
     const answer = await update(bookOf("bst", { stock: { openingValue: 500.5, closingValue: 300.25 } }), lines);
     expect(across(answer, expense("costOfGoods"))).toEqual([100, 200, 300, 600.25]);
   });
@@ -241,9 +242,9 @@ describe("the turnover that decides one total, in a year that crosses two tax ye
   // The year to 31 December 2025 has February in 2024-25 and May in 2025-26.
   const answerFor = (product, amount) =>
     update(bookOf(product, { yearEnd: "2025-12-31", shares: { consolidatedExpenses: true } }), [
-      sale("2025-02-01", 50000),
-      sale("2025-05-01", amount),
-      cost("2025-05-02", 100, product === "taxi" ? "5100" : "5600"),
+      sale("2025-02-01", 50000, salesAccountOf(product)),
+      sale("2025-05-01", amount, salesAccountOf(product)),
+      cost("2025-05-02", 100, product === "taxi" ? "fuel" : "travel-and-hotels"),
     ]);
 
   test.each([["se"], ["bst"], ["taxi"]])("%s: is that of the tax year's lines", async (product) => {
@@ -257,9 +258,9 @@ describe("the turnover that decides one total, in a year that crosses two tax ye
 describe("pennies in a running total", () => {
   // A fifth of 1.67 is 0.334, and of 6.68 is 1.336.
   test.each([
-    ["se", "5600"],
-    ["bst", "5600"],
-    ["taxi", "5100"],
+    ["se", "travel-and-hotels"],
+    ["bst", "travel-and-hotels"],
+    ["taxi", "fuel"],
   ])("%s: the total is rounded once", async (product, account) => {
     const lines = QUARTER_DAYS.map((day) => cost(day, 1.67, account));
     const shares = { carVanTravelExpenses: 0.2 };
@@ -272,7 +273,7 @@ describe("pennies in a running total", () => {
   test("a year of separate quarters gives each in pennies, and the four come to the year", async () => {
     const days = ["2024-04-10", "2024-07-10", "2024-10-10", "2025-01-10"];
     const book = bookOf("se", { yearEnd: "2025-04-05", shares: { carVanTravelExpenses: 0.2 } });
-    const answer = await update(book, days.map((day) => cost(day, 1.67, "5600"))); // prettier-ignore
+    const answer = await update(book, days.map((day) => cost(day, 1.67, "travel-and-hotels"))); // prettier-ignore
     expect(across(answer, notAllowable("carVanTravelExpenses"))).toEqual([0.33, 0.33, 0.33, 0.35]);
   });
 });

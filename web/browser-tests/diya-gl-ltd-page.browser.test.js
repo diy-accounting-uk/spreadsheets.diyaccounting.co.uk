@@ -248,8 +248,7 @@ test.describe("DIYA-GL page — Ltd page boots on a real package (LT-T7)", () =>
     await expect(payrollTable).toBeVisible();
     await expect(payrollTable.locator("tr.entry-row")).toHaveCount(3);
     const payrollAccounts = await payrollTable.locator("tr.entry-row .entry-account-select option:checked").allTextContents();
-    const payrollNames = payrollAccounts.map((text) => text.split(" — ")[1]);
-    expect(payrollNames.sort()).toEqual(["Directors wages (non-PAYE)", "Employee wages (non-PAYE)", "Employee wages (non-PAYE)"]);
+    expect(payrollAccounts.sort()).toEqual(["Directors wages (non-PAYE)", "Employee wages (non-PAYE)", "Employee wages (non-PAYE)"]);
     await expect(payrollTable.locator(".entry-add-account option")).toHaveCount(2);
   });
 });

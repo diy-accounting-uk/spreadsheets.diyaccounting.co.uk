@@ -15,7 +15,6 @@ import JSZip from "jszip";
 import { parse as parseTOML } from "smol-toml";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { accountOfLongCode } from "../lib/account-codes.js";
 import { deriveCompanyTax, deriveItsaAnnualSubmission } from "../lib/derivations/index.js";
 import { buildNewBook } from "../lib/diya-gl-new-book.js";
 import { rollForward } from "../lib/diya-gl-roll-forward.js";
@@ -43,13 +42,12 @@ const ratesOf = (product, year) =>
   parseTOML(readFileSync(resolve(ROOT, "app", "data", product === "ltd" ? `ltd-${year}.toml` : `se-${year}-${year + 1}.toml`), "utf8"));
 
 function booksOf(product, kind = {}, proceeds = 8000) {
-  const idOf = (longCode) => accountOfLongCode(product, longCode);
   const book = buildNewBook(
     { product, businessName: "Turner and Sons", yearEnd: "2026-03-31", vatRegistered: false },
     ratesOf(product, 2025),
   );
   book.fixedAssets = [HELD, { ...BOUGHT, ...kind }];
-  book.accounts.sales[idOf("fixed-asset-sales")] ??= { accountMainDescription: "Fixed asset disposals" };
+  book.accounts.sales["fixed-asset-sales"] ??= { accountMainDescription: "Fixed asset disposals" };
   const line = (number, sourceJournalID, postingDate, accountMainID, amount, more) => ({
     entryNumber: `E-${number}`,
     sourceJournalID,
@@ -72,24 +70,24 @@ function booksOf(product, kind = {}, proceeds = 8000) {
     });
   if (product === "ltd") {
     book.accounts.assets = {
-      [idOf("plant-and-machinery")]: { "accountMainDescription": "Plant and machinery", "diya-gl:accountClass": "asset" },
+      "plant-and-machinery": { "accountMainDescription": "Plant and machinery", "diya-gl:accountClass": "asset" },
     };
     book.accounts.capital = {
-      [idOf("retained-earnings")]: { "accountMainDescription": "Retained earnings", "diya-gl:accountClass": "equity" },
+      "retained-earnings": { "accountMainDescription": "Retained earnings", "diya-gl:accountClass": "equity" },
     };
   }
-  const held = () => [
-    opening(4, idOf("plant-and-machinery"), "D", 5000),
-    opening(5, idOf("plant-and-machinery"), "C", 1000),
-    opening(6, idOf("retained-earnings"), "C", 4000),
+  const held = [
+    opening(4, "plant-and-machinery", "D", 5000),
+    opening(5, "plant-and-machinery", "C", 1000),
+    opening(6, "retained-earnings", "C", 4000),
   ];
   return {
     book,
     lines: [
-      ...(product === "ltd" ? held() : []),
-      line(1, "sales", "2025-05-01", idOf("sales-product-a"), 100000),
-      line(2, "purchases", "2025-06-01", idOf("fixed-asset-purchases"), 10000, { "diya-gl:assetID": "A-2" }),
-      line(3, "sales", "2025-12-01", idOf("fixed-asset-sales"), proceeds, { "diya-gl:assetID": "A-2" }),
+      ...(product === "ltd" ? held : []),
+      line(1, "sales", "2025-05-01", "sales-product-a", 100000),
+      line(2, "purchases", "2025-06-01", "fixed-asset-purchases", 10000, { "diya-gl:assetID": "A-2" }),
+      line(3, "sales", "2025-12-01", "fixed-asset-sales", proceeds, { "diya-gl:assetID": "A-2" }),
     ],
   };
 }
@@ -184,7 +182,7 @@ describeCalc("the workbook of an asset bought and sold in one year, recalculated
       const { book, lines } = booksOf(product, kind, proceeds);
       const kept = await pageOf({
         book,
-        lines: lines.filter((line) => line.accountMainID !== accountOfLongCode(product, "fixed-asset-sales")),
+        lines: lines.filter((line) => line.accountMainID !== "fixed-asset-sales"),
       });
       const known = failing(kept.cells, kept.inputs);
       if (product === "se") expect(known).toEqual([]);

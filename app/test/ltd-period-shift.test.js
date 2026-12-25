@@ -30,7 +30,7 @@ import { dateFromExcelSerial } from "../lib/calculators/shared.js";
 const APP_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const ROOT = resolve(APP_DIR, "..");
 const HUB = "Financialaccounts.xlsx";
-const CURRENT_ACCOUNT = BANK_ACCOUNT_FILES["1200"];
+const CURRENT_ACCOUNT = BANK_ACCOUNT_FILES["current-account"];
 const MASTER_BOOK = "examples/precision-code-ltd/full";
 
 // The year end examples/ltd-latest is generated for, seven months on from the

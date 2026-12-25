@@ -32,8 +32,8 @@ const entry = (sourceJournalID, postingDate, accountMainID, amount, more) => ({
   ...STANDARD,
   ...more,
 });
-const sale = (date, amount, more) => entry("sales", date, "4000", amount, more);
-const buy = (date, amount, more) => entry("purchases", date, "5000", amount, more);
+const sale = (date, amount, more) => entry("sales", date, "sales-product-a", amount, more);
+const buy = (date, amount, more) => entry("purchases", date, "stock-and-materials", amount, more);
 const vatOf = (book, lines, periodEnd = "2025-06-30") =>
   deriveVatReturn(
     book,
@@ -73,8 +73,8 @@ describe.each(PRODUCTS)("a quarter that crosses the year end of a %s book", (pro
 });
 
 describe.each([
-  ["se", "2026-03-31", "4900", "5950"],
-  ["ltd", "2026-03-31", "4100", "5950"],
+  ["se", "2026-03-31", "exchange-differences", "5950"],
+  ["ltd", "2026-03-31", "uk-property-total-rent", "5950"],
 ])("a line of a %s book on an account that the workbook has no column for", (product, yearEnd, income, expense) => {
   test("fills the boxes by its own tax code, and the difference from the workbook names its account", async () => {
     const lines = [
@@ -86,7 +86,7 @@ describe.each([
     expect(boxesOf(answer)).toEqual([300, 0, 300, 10, 290, 1500, 200, 0, 0]);
     expect(answer.workbookBoxes).toMatchObject({ box1: 200, box4: 0, box6: 1000, box7: 0 });
     expect(answer.workbookDifference).toContain(
-      `The boxes take 2 lines on accounts ${income}, ${expense}, which the workbook's VAT return has no column for`,
+      `The boxes take 2 lines on accounts ${expense}, ${income}, which the workbook's VAT return has no column for`,
     );
     expect(answer.workbookDifference).toContain("box 1 £300.00 (workbook £200.00)");
     expect(answer.lines.box1.map(({ entryNumber }) => entryNumber)).toEqual(["T-1", "T-2"]);
@@ -172,9 +172,9 @@ describe.each([
 test("the Flat Rate Scheme takes its percentage of a sale on an account with no column", async () => {
   const book = bookOf("ltd", "2026-03-31");
   Object.assign(book.entityInformation, { "diya-gl:vatFlatRateScheme": true, "diya-gl:vatFlatRatePercent": 12.5 });
-  const answer = await vatOf(book, [sale("2025-05-10", 1200), sale("2025-05-10", 600, { accountMainID: "4100" })]);
+  const answer = await vatOf(book, [sale("2025-05-10", 1200), sale("2025-05-10", 600, { accountMainID: "uk-property-total-rent" })]);
   expect(boxesOf(answer)).toEqual([225, 0, 225, 0, 225, 1800, 0, 0, 0]);
-  expect(answer.workbookDifference).toContain("on account 4100");
+  expect(answer.workbookDifference).toContain("on account uk-property-total-rent");
 });
 
 describe.each(PRODUCTS)("a line of a %s book that states its own tax point", (product, yearEnd) => {
@@ -231,10 +231,10 @@ test("the Flat Rate Scheme takes the percentage of the day of the tax point", as
 
 test("a rent of the month after the year is left out and named, and counts for the days not covered when it names its VAT period", async () => {
   const book = bookOf("se", "2026-03-31");
-  const rent = sale("2026-04-10", 600, { accountMainID: "4100" });
+  const rent = sale("2026-04-10", 600, { accountMainID: "uk-property-total-rent" });
   const without = await vatOf(book, [rent], "2026-04-30");
   expect(without.boxes.box1).toBe(0);
-  expect(without.leftOut).toMatchObject([{ date: "2026-04-10", account: "4100", amount: 600 }]);
+  expect(without.leftOut).toMatchObject([{ date: "2026-04-10", account: "uk-property-total-rent", amount: 600 }]);
   const answer = await vatOf(book, [{ ...rent, "diya-gl:vatPeriodEnd": "2026-04-30" }], "2026-04-30");
   expect(answer.boxes.box1).toBe(100);
   expect(answer.notCovered).toEqual([{ from: "2026-04-01", to: "2026-04-30", lines: 1 }]);
@@ -263,7 +263,7 @@ describe.each(PRODUCTS)("goods acquired from the EU in Northern Ireland, in a %s
   test("reclaim their VAT on the scheme when they are capital goods of £2,000 or more including it", async () => {
     const book = bookOf(product, yearEnd);
     Object.assign(book.entityInformation, { "diya-gl:vatFlatRateScheme": true, "diya-gl:vatFlatRatePercent": 12.5 });
-    const machine = (amount) => ({ ...lines[1], accountMainID: "5900", amount });
+    const machine = (amount) => ({ ...lines[1], accountMainID: "fixed-asset-purchases", amount });
     expect((await vatOf(book, [machine(1700)])).boxes).toMatchObject({ box2: 340, box4: 340, box7: 1700, box9: 1700 });
     expect((await vatOf(book, [machine(1600)])).boxes).toMatchObject({ box2: 320, box4: 0, box7: 1600, box9: 1600 });
   });
@@ -274,13 +274,14 @@ describe.each(PRODUCTS)("goods acquired from the EU in Northern Ireland, in a %s
 });
 
 describe.each(PRODUCTS)("a reverse charge purchase in a %s book", (product, yearEnd) => {
+  const overheads = product === "ltd" ? "telephone-postage-and-stationery" : "general-admin";
   const from = (accountMainID, more) => buy("2025-05-10", 1000, { accountMainID, taxCode: "RC", taxRate: undefined, ...more });
 
   test.each([
-    ["a sub-contractor paid gross, with no CIS field", "5001", {}, 1000],
-    ["a sub-contractor with a deduction", "5001", { "diya-gl:cisRate": 0.2 }, 1000],
-    ["construction on another account that carries a CIS field", "5501", { "diya-gl:cisRate": 0 }, 1000],
-    ["services from abroad", "5501", {}, 2000],
+    ["a sub-contractor paid gross, with no CIS field", "subcontractors", {}, 1000],
+    ["a sub-contractor with a deduction", "subcontractors", { "diya-gl:cisRate": 0.2 }, 1000],
+    ["construction on another account that carries a CIS field", overheads, { "diya-gl:cisRate": 0 }, 1000],
+    ["services from abroad", overheads, {}, 2000],
   ])("from %s", async (_, account, more, box6) => {
     const answer = await vatOf(bookOf(product, yearEnd), [sale("2025-05-10", 1200), from(account, more)]);
     expect(boxesOf(answer)).toEqual([400, 0, 400, 200, 200, box6, 1000, 0, 0]);
@@ -332,7 +333,7 @@ describe.each(PRODUCTS)("a line of a %s book with no VAT code, on an account of 
 
 describe("a mileage claim", () => {
   const claim = (more) =>
-    entry("purchases", "2025-05-12", "5601", 45, { measurableQuantity: 100, measurableUnitOfMeasure: "miles", ...more });
+    entry("purchases", "2025-05-12", "motor-expenses", 45, { measurableQuantity: 100, measurableUnitOfMeasure: "miles", ...more });
 
   test.each(PRODUCTS)("fills no box of a %s book, whatever its code, and is not named as left out", async (product, yearEnd) => {
     for (const code of [{ taxCode: "NA", taxRate: 0 }, {}, { taxCode: undefined, taxRate: undefined }]) {
@@ -385,7 +386,7 @@ describe.each(PRODUCTS)("capital goods of a %s book on the Flat Rate Scheme", (p
     return (await vatOf(book, [sale("2025-05-10", 1200), ...lines])).boxes;
   };
   const part = (amount, more) =>
-    buy("2025-05-10", amount, { accountMainID: "5900", detailComment: "Oven Ltd", documentReference: "INV-77", ...more });
+    buy("2025-05-10", amount, { accountMainID: "fixed-asset-purchases", detailComment: "Oven Ltd", documentReference: "INV-77", ...more });
 
   test("reclaim the VAT of one invoice of £2,000 or more, on one line or on several", async () => {
     expect(await boxesFor([part(2400)])).toMatchObject({ box4: 400, box7: 2000 });
@@ -405,14 +406,14 @@ describe.each(PRODUCTS)("capital goods of a %s book on the Flat Rate Scheme", (p
 test.each(PRODUCTS)(
   "VAT that a %s book states on a bank or a journal line is in no box, and is named with what to do",
   async (product, yearEnd) => {
-    const bank = entry("bank", "2025-05-12", "1200", 60, {
+    const bank = entry("bank", "2025-05-12", "current-account", 60, {
       "taxAmount": 10,
       "debitCreditCode": "C",
       "documentType": "bank-statement",
       "diya-gl:bankCode": "B",
-      "diya-gl:bankAccountID": "1200",
+      "diya-gl:bankAccountID": "current-account",
     });
-    const journal = entry("journal", "2025-05-13", product === "ltd" ? "5801" : "5801", 500, {
+    const journal = entry("journal", "2025-05-13", product === "ltd" ? "charitable-donations" : "other-expenses", 500, {
       taxAmount: 100,
       debitCreditCode: "D",
       documentType: "journal",

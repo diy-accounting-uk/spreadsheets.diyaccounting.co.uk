@@ -2,7 +2,7 @@
 // Copyright (C) 2006-2026 DIY Accounting Limited
 //
 // provisions-share-capital.test.js — BrickWork Pro Ltd with a provision of
-// 1,200.00 for a warranty claim (5800 to 2700, by journal) and 40.00 still
+// 1,200.00 for a warranty claim (by journal) and 40.00 still
 // unpaid on Mike Brown's 100 shares of £1. The trial balance balances, the
 // published balance sheet carries called up share capital not paid on row 5
 // and provisions for liabilities on row 27, the filed accounts carry both
@@ -40,7 +40,10 @@ function bookWith({ unpaid = UNPAID } = {}) {
     ...example.book,
     accounts: {
       ...example.book.accounts,
-      liabilities: { ...example.book.accounts.liabilities, 2700: { accountMainDescription: "Provisions for liabilities" } },
+      liabilities: {
+        ...example.book.accounts.liabilities,
+        "provisions-for-liabilities": { accountMainDescription: "Provisions for liabilities" },
+      },
     },
     members: example.book.members.map((member) => ({ ...member, amountUnpaid: unpaid })),
   };
@@ -52,8 +55,8 @@ function linesWith(book, amount = PROVISION) {
     reason: "Warranty claim on the Elm Street job, expected to settle next year",
     entryType: "adjusting",
     lines: [
-      { entryNumber: "TXN-PROV-1", postingDate: "2026-03-31", accountMainID: "5800", debitCreditCode: "D", amount },
-      { entryNumber: "TXN-PROV-2", postingDate: "2026-03-31", accountMainID: "2700", debitCreditCode: "C", amount },
+      { entryNumber: "TXN-PROV-1", postingDate: "2026-03-31", accountMainID: "legal-and-professional", debitCreditCode: "D", amount },
+      { entryNumber: "TXN-PROV-2", postingDate: "2026-03-31", accountMainID: "provisions-for-liabilities", debitCreditCode: "C", amount },
     ],
   });
 }
@@ -119,8 +122,8 @@ describe("a Company book with a provision and share capital not fully paid", asy
       rolled.lines
         .filter((line) => String(line.documentReference).startsWith("OB-") && String(line.accountMainID) === account)
         .map((line) => [line.debitCreditCode, line.amount]);
-    expect(opening("1500")).toEqual([["D", UNPAID]]);
-    expect(opening("2700")).toEqual([["C", PROVISION]]);
+    expect(opening("share-capital-not-paid")).toEqual([["D", UNPAID]]);
+    expect(opening("provisions-for-liabilities")).toEqual([["C", PROVISION]]);
     expect(rolled.book.openingBalances).toMatchObject({ shareCapitalNotPaid: UNPAID, provisionsForLiabilities: PROVISION });
     expect(validateBook(rolled.book).errors).toEqual([]);
     const checks = rollForwardChecks({
@@ -131,9 +134,15 @@ describe("a Company book with a provision and share capital not fully paid", asy
       rolledReport: await report(rolled.book, rolled.lines),
       rolledLines: rolled.lines,
     });
-    expect(checks.filter((check) => check.key.startsWith("openingJournal.1500") || check.key.startsWith("openingJournal.2700"))).toEqual([
-      { key: "openingJournal.1500", expected: UNPAID, actual: UNPAID, result: "pass" },
-      { key: "openingJournal.2700", expected: -PROVISION, actual: -PROVISION, result: "pass" },
+    expect(
+      checks.filter(
+        (check) =>
+          check.key.startsWith("openingJournal.share-capital-not-paid") ||
+          check.key.startsWith("openingJournal.provisions-for-liabilities"),
+      ),
+    ).toEqual([
+      { key: "openingJournal.share-capital-not-paid", expected: UNPAID, actual: UNPAID, result: "pass" },
+      { key: "openingJournal.provisions-for-liabilities", expected: -PROVISION, actual: -PROVISION, result: "pass" },
     ]);
   });
 });
@@ -145,13 +154,15 @@ describe("a package of the book", () => {
     const { zip, filename } = await savePackageZip(book, lines);
     const source = await readBookSource(zip, filename, { products: PRODUCTS });
     expect(source.book.members.map((member) => member.amountUnpaid)).toEqual([UNPAID]);
-    const provision = source.lines.filter((line) => line.sourceJournalID === "journal" && String(line.accountMainID) === "2700");
+    const provision = source.lines.filter(
+      (line) => line.sourceJournalID === "journal" && String(line.accountMainID) === "provisions-for-liabilities",
+    );
     expect(provision.map((line) => [line.debitCreditCode, line.amount])).toEqual([["C", PROVISION]]);
   }, 60000);
 });
 
 describe("book-ltd-provision-debit-balance", () => {
-  it("passes a provision and warns when a release takes 2700 past nil", () => {
+  it("passes a provision and warns when a release takes provisions-for-liabilities past nil", () => {
     const book = bookWith();
     expect(checkOf(book, linesWith(book), "book-ltd-provision-debit-balance").result).toBe("pass");
     const overReleased = addJournalEntry(book, linesWith(book), {
@@ -159,8 +170,20 @@ describe("book-ltd-provision-debit-balance", () => {
       reason: "Warranty claim settled for less",
       entryType: "adjusting",
       lines: [
-        { entryNumber: "TXN-PROV-3", postingDate: "2026-03-31", accountMainID: "2700", debitCreditCode: "D", amount: 1500 },
-        { entryNumber: "TXN-PROV-4", postingDate: "2026-03-31", accountMainID: "5800", debitCreditCode: "C", amount: 1500 },
+        {
+          entryNumber: "TXN-PROV-3",
+          postingDate: "2026-03-31",
+          accountMainID: "provisions-for-liabilities",
+          debitCreditCode: "D",
+          amount: 1500,
+        },
+        {
+          entryNumber: "TXN-PROV-4",
+          postingDate: "2026-03-31",
+          accountMainID: "legal-and-professional",
+          debitCreditCode: "C",
+          amount: 1500,
+        },
       ],
     });
     const check = checkOf(book, overReleased, "book-ltd-provision-debit-balance");
@@ -181,13 +204,16 @@ describe("book-ltd-share-capital-not-paid", () => {
   });
 });
 
-describe("account 1500", () => {
+describe("account share-capital-not-paid", () => {
   it("is the share register's: a journal on it is refused", () => {
     const book = {
       ...bookWith(),
       accounts: {
         ...bookWith().accounts,
-        assets: { ...example.book.accounts.assets, 1500: { accountMainDescription: "Called up share capital not paid" } },
+        assets: {
+          ...example.book.accounts.assets,
+          "share-capital-not-paid": { accountMainDescription: "Called up share capital not paid" },
+        },
       },
     };
     expect(() =>
@@ -196,8 +222,14 @@ describe("account 1500", () => {
         reason: "Call on shares",
         entryType: "adjusting",
         lines: [
-          { entryNumber: "TXN-SH-1", postingDate: "2026-03-31", accountMainID: "1500", debitCreditCode: "D", amount: 10 },
-          { entryNumber: "TXN-SH-2", postingDate: "2026-03-31", accountMainID: "2700", debitCreditCode: "C", amount: 10 },
+          { entryNumber: "TXN-SH-1", postingDate: "2026-03-31", accountMainID: "share-capital-not-paid", debitCreditCode: "D", amount: 10 },
+          {
+            entryNumber: "TXN-SH-2",
+            postingDate: "2026-03-31",
+            accountMainID: "provisions-for-liabilities",
+            debitCreditCode: "C",
+            amount: 10,
+          },
         ],
       }),
     ).toThrow("the share register gives that account its figure");

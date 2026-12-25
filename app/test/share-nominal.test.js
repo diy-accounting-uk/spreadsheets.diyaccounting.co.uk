@@ -21,7 +21,7 @@ const REGISTER_CHECK = "RegisterofMembers: nominal value x shares issued = PubBa
 
 // The fixture's 100 shares of £1, restated as 500 shares of £0.20: the same
 // £100 of share capital.
-function twentyPenceBook(book, { formatVersion = "diya-gl/3", stated = true } = {}) {
+function twentyPenceBook(book, { formatVersion = "diya-gl/5", stated = true } = {}) {
   const restate = ({ nominalValue, ...holding }) => ({ ...holding, shares: holding.shares * 5, ...(stated ? { nominalValue: 0.2 } : {}) });
   const restated = {
     ...book,

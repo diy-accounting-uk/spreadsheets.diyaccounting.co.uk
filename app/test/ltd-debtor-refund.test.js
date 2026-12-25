@@ -51,7 +51,7 @@ const refund = {
   "entryNumber": "REFUND-1",
   "sourceJournalID": "bank",
   "postingDate": "2025-05-15",
-  "accountMainID": "1200",
+  "accountMainID": "current-account",
   "debitCreditCode": "C",
   "amount": REFUND,
   "documentType": "bank-statement",
@@ -61,7 +61,7 @@ const refund = {
   "taxCode": "OS",
   "taxRate": 0,
   "diya-gl:bankCode": "DR",
-  "diya-gl:bankAccountID": "1200",
+  "diya-gl:bankAccountID": "current-account",
 };
 const refunded = addBankLine(book, addSaleLine(book, lines, { line: creditNote }), { line: refund });
 

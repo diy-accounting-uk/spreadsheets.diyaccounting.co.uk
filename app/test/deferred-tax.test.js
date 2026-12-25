@@ -13,7 +13,6 @@ import { readFileSync } from "fs";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { parse as parseTOML } from "smol-toml";
-import { accountOfLongCode } from "../lib/account-codes.js";
 import { loadDiyaGlData, diyaGlToScenario, extractTaxDataFromBook } from "../lib/diya-gl-loader.js";
 import { calculateFromDiyaGl } from "../lib/diya-gl-calculator.js";
 import { calculateLtdTrialBalance } from "../lib/calculators/ltd.js";
@@ -30,7 +29,6 @@ import { PRODUCTS } from "../lib/products.js";
 import { createMethods } from "../lib/mcp/server.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const account = (longCode) => accountOfLongCode("ltd", longCode);
 const example = loadDiyaGlData(resolve(ROOT, "examples", "brickwork-pro", "ltd-vat"));
 const rateData = parseTOML(readFileSync(resolve(ROOT, "app", "data", "ltd-2027.toml"), "utf8"));
 const ltd2021 = parseTOML(readFileSync(resolve(ROOT, "app", "data", "ltd-2021.toml"), "utf8"));
@@ -102,7 +100,7 @@ describe("deferred tax on BrickWork Pro's van", async () => {
     expect(rolled.book.entityInformation["diya-gl:accountsFramework"]).toBe("frs102-section-1a");
     expect(rolled.book.openingBalances.deferredTax).toBe(ct.K43);
     const opening = rolled.lines.filter(
-      (line) => String(line.documentReference).startsWith("OB-") && String(line.accountMainID) === account("deferred-tax"),
+      (line) => String(line.documentReference).startsWith("OB-") && String(line.accountMainID) === "deferred-tax",
     );
     expect(opening.map((line) => [line.debitCreditCode, line.amount])).toEqual([["C", ct.K43]]);
     const checks = rollForwardChecks({
@@ -137,7 +135,7 @@ describe("book-ltd-deferred-tax-frs105", () => {
       entryNumber: "OB-DT-1",
       sourceJournalID: "journal",
       postingDate: "2025-04-01",
-      accountMainID: account("deferred-tax"),
+      accountMainID: "deferred-tax",
       debitCreditCode: "C",
       amount: 500,
       documentType: "journal",
@@ -222,9 +220,9 @@ describe("deferred tax on a book with premises, a sold van and a licence", () =>
   });
   const lines = [
     ...precision.lines,
-    opening("TXN-IA-OB-1", account("intangible-assets"), "D", 10000, "Intangible assets cost"),
-    opening("TXN-IA-OB-2", account("intangible-assets"), "C", 2000, "Intangible assets accumulated amortisation"),
-    opening("TXN-IA-OB-3", account("retained-earnings"), "C", 8000, "Retained earnings"),
+    opening("TXN-IA-OB-1", "intangible-assets", "D", 10000, "Intangible assets cost"),
+    opening("TXN-IA-OB-2", "intangible-assets", "C", 2000, "Intangible assets accumulated amortisation"),
+    opening("TXN-IA-OB-3", "retained-earnings", "C", 8000, "Retained earnings"),
   ];
   const { results, tb } = figures(book, lines);
   const ct = results.CorporationTax;
@@ -273,7 +271,7 @@ describe("the deferred tax rate of a year whose purchases are all credited", () 
     entryNumber,
     sourceJournalID: "purchases",
     postingDate: "2021-06-01",
-    accountMainID: account("business-entertainment"),
+    accountMainID: "business-entertainment",
     amount,
     documentType,
     documentReference: entryNumber,

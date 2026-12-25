@@ -61,7 +61,7 @@ describe.each(EXAMPLES)("the nominal ledger of %s", (example) => {
   });
 
   it("answers every figure to at most two places", () => {
-    const ledger = nominalLedger(book, lines, "1200", { yearEndPostings: yearEnd });
+    const ledger = nominalLedger(book, lines, "current-account", { yearEndPostings: yearEnd });
     const figures = [ledger.openingBalance, ledger.closingBalance, ledger.totals.debit, ledger.totals.credit];
     for (const row of ledger.rows) figures.push(row.debit, row.credit, row.balance);
     expect(figures.filter((value) => penny(value) !== value)).toEqual([]);
@@ -70,11 +70,13 @@ describe.each(EXAMPLES)("the nominal ledger of %s", (example) => {
   it("opens a range on the balance the lines before it leave", () => {
     const from = "2025-07-01";
     const to = "2025-09-30";
-    const ledger = nominalLedger(book, lines, "1200", { from, to, yearEndPostings: yearEnd });
-    const before = trialBalance(book, lines, { to: "2025-06-30", yearEndPostings: yearEnd }).accounts.find((a) => a.account === "1200");
+    const ledger = nominalLedger(book, lines, "current-account", { from, to, yearEndPostings: yearEnd });
+    const before = trialBalance(book, lines, { to: "2025-06-30", yearEndPostings: yearEnd }).accounts.find(
+      (a) => a.account === "current-account",
+    );
     expect(ledger.openingBalance).toBeCloseTo(penny(before.debit - before.credit), 2);
     expect(ledger.rows.every((row) => row.postingDate >= from && row.postingDate <= to)).toBe(true);
-    const through = trialBalance(book, lines, { to, yearEndPostings: yearEnd }).accounts.find((a) => a.account === "1200");
+    const through = trialBalance(book, lines, { to, yearEndPostings: yearEnd }).accounts.find((a) => a.account === "current-account");
     expect(near(ledger.closingBalance, through.debit - through.credit)).toBe(true);
   });
 });
@@ -82,7 +84,7 @@ describe.each(EXAMPLES)("the nominal ledger of %s", (example) => {
 describe("the nominal ledger against figures read off the example's own lines", () => {
   it("holds the Precision Code debtors control at its opening 11160 and its closing 7540", () => {
     const { book, lines, yearEnd } = loaded("precision-code-ltd/full");
-    const ledger = nominalLedger(book, lines, "1300", { yearEndPostings: yearEnd });
+    const ledger = nominalLedger(book, lines, "trade-debtors", { yearEndPostings: yearEnd });
     expect(ledger.name).toBe("Trade debtors");
     expect(ledger.openingBalance).toBe(11160);
     expect(ledger.closingBalance).toBe(7540);
@@ -90,7 +92,7 @@ describe("the nominal ledger against figures read off the example's own lines", 
 
   it("holds the BrickWork Pro bank account at its opening 20000 and its closing 29524.70", () => {
     const { book, lines, yearEnd } = loaded("brickwork-pro/ltd-vat");
-    const ledger = nominalLedger(book, lines, "1200", { yearEndPostings: yearEnd });
+    const ledger = nominalLedger(book, lines, "current-account", { yearEndPostings: yearEnd });
     expect(ledger.openingBalance).toBe(20000);
     expect(ledger.closingBalance).toBe(29524.7);
     expect(ledger.totals).toEqual({ debit: 134520, credit: 124995.3 });
@@ -101,17 +103,17 @@ describe("the nominal ledger against figures read off the example's own lines", 
     const target = lines.find(
       (line) =>
         line.sourceJournalID === "bank" &&
-        line["diya-gl:bankAccountID"] === "1200" &&
+        line["diya-gl:bankAccountID"] === "current-account" &&
         line.debitCreditCode === "D" &&
         line.postingDate > "2025-04-01",
     );
     const changed = lines.map((line) => (line === target ? { ...line, amount: line.amount + 100 } : line));
-    expect(nominalLedger(book, changed, "1200", { yearEndPostings: yearEnd }).closingBalance).toBeCloseTo(29624.7, 2);
+    expect(nominalLedger(book, changed, "current-account", { yearEndPostings: yearEnd }).closingBalance).toBeCloseTo(29624.7, 2);
   });
 
   it("refuses a book that is not a Company book, and an account the book never posts to returns no rows", () => {
     const { book, lines } = loadDiyaGlData(resolve(ROOT, "examples", "brickwork-pro/bst-nonvat"));
-    expect(() => nominalLedger(book, lines, "1200")).toThrow("Company");
+    expect(() => nominalLedger(book, lines, "current-account")).toThrow("Company");
     const company = loaded("brickwork-pro/ltd-vat");
     const empty = nominalLedger(company.book, company.lines, "9999", {});
     expect(empty.rows).toEqual([]);
@@ -160,16 +162,18 @@ describe("the day books", () => {
       { ...precision, balance: 181215.43 },
       { ...brick, balance: 29524.7 },
     ]) {
-      const cash = dayBook(book, lines, "bank", { bankAccountID: "1200" });
-      const account = cash.accounts.find((entry) => entry.bankAccountID === "1200");
+      const cash = dayBook(book, lines, "bank", { bankAccountID: "current-account" });
+      const account = cash.accounts.find((entry) => entry.bankAccountID === "current-account");
       expect(account.closingBalance).toBe(balance);
       expect(cash.rows.at(-1).balance).toBe(balance);
-      expect(trialBalance(book, lines, { yearEndPostings: yearEnd }).accounts.find((a) => a.account === "1200").debit).toBe(balance);
+      expect(trialBalance(book, lines, { yearEndPostings: yearEnd }).accounts.find((a) => a.account === "current-account").debit).toBe(
+        balance,
+      );
     }
   });
 
   it("splits the BrickWork Pro bank account's receipts and payments as the lines state them", () => {
-    const cash = dayBook(brick.book, brick.lines, "bank", { bankAccountID: "1200" });
+    const cash = dayBook(brick.book, brick.lines, "bank", { bankAccountID: "current-account" });
     expect(cash.totals).toEqual({ receipts: 134520, payments: 124995.3 });
     expect(cash.apart.map((entry) => entry.reason).join(" ")).toContain("opening balance");
   });
@@ -231,8 +235,8 @@ describe("customer and supplier statements", () => {
     ]) {
       const all = statements(book, lines, "customer");
       const closing = all.counterparties.reduce((sum, entry) => sum + entry.closingBalance, 0);
-      expect(near(nominalLedger(book, lines, "1300", { yearEndPostings: yearEnd }).closingBalance, expected)).toBe(true);
-      const control = nominalLedger(book, lines, "1300");
+      expect(near(nominalLedger(book, lines, "trade-debtors", { yearEndPostings: yearEnd }).closingBalance, expected)).toBe(true);
+      const control = nominalLedger(book, lines, "trade-debtors");
       expect(near(control.openingBalance + closing - all.unattributed.payments, expected)).toBe(true);
     }
   });
@@ -244,19 +248,19 @@ describe("customer and supplier statements", () => {
     ]) {
       const all = statements(book, lines, "supplier");
       const closing = all.counterparties.reduce((sum, entry) => sum + entry.closingBalance, 0);
-      expect(near(nominalLedger(book, lines, "2100", { yearEndPostings: yearEnd }).closingBalance, expected)).toBe(true);
-      // The lines alone: the hire purchase register's year-end posting to 2100 belongs to no supplier.
-      const control = nominalLedger(book, lines, "2100");
+      expect(near(nominalLedger(book, lines, "trade-creditors", { yearEndPostings: yearEnd }).closingBalance, expected)).toBe(true);
+      // The lines alone: the hire purchase register's year-end posting to trade creditors belongs to no supplier.
+      const control = nominalLedger(book, lines, "trade-creditors");
       expect(near(-control.openingBalance + closing - all.unattributed.payments, -control.closingBalance)).toBe(true);
     }
   });
 
   it("ties the statements to the control account over a range, the payments no statement owns before it collapsing into an opening figure", () => {
     for (const { book, lines, side, account, sign } of [
-      { ...precision, side: "customer", account: "1300", sign: 1 },
-      { ...precision, side: "supplier", account: "2100", sign: -1 },
-      { ...brick, side: "customer", account: "1300", sign: 1 },
-      { ...brick, side: "supplier", account: "2100", sign: -1 },
+      { ...precision, side: "customer", account: "trade-debtors", sign: 1 },
+      { ...precision, side: "supplier", account: "trade-creditors", sign: -1 },
+      { ...brick, side: "customer", account: "trade-debtors", sign: 1 },
+      { ...brick, side: "supplier", account: "trade-creditors", sign: -1 },
     ]) {
       const control = nominalLedger(book, lines, account);
       const whole = statements(book, lines, side);
@@ -327,13 +331,16 @@ describe("top customers and suppliers, and spend by category", () => {
 
   it("groups spend by account with the account's name and a net figure that sums to the purchases' net", () => {
     const spend = spendByCategory(precision.book, precision.lines, {});
-    expect(spend.rows[0]).toMatchObject({ accountMainID: "5900" });
+    expect(spend.rows[0]).toMatchObject({ accountMainID: "fixed-asset-purchases" });
     expect(spend.rows[0].net).toBeCloseTo(52500, 2);
     expect(spend.rows[0].name).toBeTruthy();
     expect(spend.total.gross).toBe(135342.25);
     const sum = spend.rows.reduce((total, row) => total + row.net, 0);
     expect(sum).toBeCloseTo(spend.total.net, 1);
-    expect(spendByCategory(brick.book, brick.lines, { top: 2 }).rows.map((row) => row.accountMainID)).toEqual(["5001", "5000"]);
+    expect(spendByCategory(brick.book, brick.lines, { top: 2 }).rows.map((row) => row.accountMainID)).toEqual([
+      "subcontractors",
+      "stock-and-materials",
+    ]);
   });
 
   it("honours a date range", () => {
@@ -374,8 +381,8 @@ describe("the ledger tool", () => {
   });
 
   it("answers each view with the engine function's own figures", async () => {
-    expect(await call({ report: "nominal", account: "1300" })).toEqual(
-      same(nominalLedger(book, lines, "1300", { yearEndPostings: yearEnd })),
+    expect(await call({ report: "nominal", account: "trade-debtors" })).toEqual(
+      same(nominalLedger(book, lines, "trade-debtors", { yearEndPostings: yearEnd })),
     );
     expect(await call({ report: "dayBook", journal: "sales" })).toEqual(same(dayBook(book, lines, "sales")));
     expect(await call({ report: "statement", side: "customer", counterparty: "Northgate Contracts" })).toEqual(

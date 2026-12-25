@@ -71,7 +71,7 @@ describe("new_book", () => {
       expect(result.book.entityInformation.organizationIdentifier).toBe("Lark Lane");
       expect(result.book.entityInformation["diya-gl:product"]).toBe(schemaName);
       expect(result.book.entityInformation["diya-gl:vatRegistered"]).toBe(Boolean(vatRegistered));
-      expect(result.book.documentInfo["diya-gl:formatVersion"]).toBe("diya-gl/4");
+      expect(result.book.documentInfo["diya-gl:formatVersion"]).toBe("diya-gl/5");
       expect(result.book.accounts).toEqual(chartWithClasses(product));
       const rateData = parseTOML(readFileSync(resolve(DATA_DIR, `${dataFile}.toml`), "utf8"));
       expect(result.book.tax).toEqual(taxTablesForProduct(rateData, product));
@@ -94,7 +94,7 @@ describe("new_book", () => {
               entryNumber: "TXN-0001",
               sourceJournalID: "sales",
               postingDate: "2026-05-01",
-              accountMainID: "4000",
+              accountMainID: "sales-product-a",
               amount: 250,
               documentType: "invoice",
               documentReference: "INV-1",
@@ -234,36 +234,56 @@ describe("new_book", () => {
 
 describe("a new book with property accounts", () => {
   const params = { businessName: "Lark Lane", yearEnd: "2027-04-05" };
-  const codesOf = (accounts) => Object.keys(accounts).map(Number);
 
   it.each(["bst", "taxi", "se"])("adds the accounts asked for to a %s book, each with its class and its HMRC field", (product) => {
     const book = buildNewBook({ product, ...params, property: ["uk", "foreign"] });
     const trade = newBookAccounts(product);
-    expect(codesOf(book.accounts.sales)).toEqual([
-      ...codesOf(trade.sales),
-      4100,
-      4101,
-      4102,
-      4103,
-      4104,
-      4105,
-      4106,
-      4107,
-      4150,
-      4151,
-      4152,
-      4153,
-      4154,
+    expect(Object.keys(book.accounts.sales)).toEqual([
+      ...Object.keys(trade.sales),
+      "uk-property-total-rent",
+      "uk-property-premiums-for-the-grant-of-a-lease",
+      "uk-property-reverse-premiums-and-inducements",
+      "uk-property-other-income",
+      "uk-property-tax-taken-off-rent",
+      "uk-property-rent-a-room",
+      "uk-property-private-use-adjustment",
+      "uk-property-balancing-charge",
+      "foreign-property-rents-and-other-receipts",
+      "foreign-property-premiums-for-the-grant-of-a-lease",
+      "foreign-property-other-income",
+      "foreign-property-foreign-tax-taken-off-or-paid",
+      "foreign-property-uk-tax-taken-off-rent",
     ]);
-    expect(codesOf(book.accounts.purchases).filter((code) => code >= 6500 && code < 6600)).toEqual([
-      6500, 6501, 6502, 6503, 6504, 6505, 6506, 6507, 6508, 6510, 6511, 6512, 6550, 6551, 6552, 6553, 6554, 6555, 6556, 6557, 6558, 6560,
+    expect(Object.keys(book.accounts.purchases).filter((code) => /^(uk|foreign)-property-/.test(code))).toEqual([
+      "uk-property-rent-rates-insurance-and-ground-rents",
+      "uk-property-repairs-and-maintenance",
+      "uk-property-non-residential-finance-costs",
+      "uk-property-residential-finance-costs",
+      "uk-property-legal-management-and-other-professional-fees",
+      "uk-property-costs-of-services",
+      "uk-property-travel-expenses",
+      "uk-property-other-allowable-expenses",
+      "uk-property-expenses-as-one-total",
+      "uk-property-replacing-domestic-items",
+      "uk-property-plant-and-machinery",
+      "uk-property-zero-emission-cars",
+      "foreign-property-rent-rates-insurance-and-ground-rents",
+      "foreign-property-repairs-and-maintenance",
+      "foreign-property-non-residential-finance-costs",
+      "foreign-property-residential-finance-costs",
+      "foreign-property-legal-management-and-other-professional-fees",
+      "foreign-property-costs-of-services",
+      "foreign-property-travel-expenses",
+      "foreign-property-other-allowable-expenses",
+      "foreign-property-expenses-as-one-total",
+      "foreign-property-replacing-domestic-items",
     ]);
-    expect(book.accounts.sales[4100]).toEqual({
+    expect(book.accounts.sales["uk-property-total-rent"]).toEqual({
       "accountMainDescription": "Total rent",
       "diya-gl:ukPropertyField": "income.periodAmount",
       "diya-gl:accountClass": "income",
     });
-    expect(book.accounts.purchases[6551]).toEqual({
+    expect(book.accounts.purchases["foreign-property-repairs-and-maintenance"]).toEqual({
       "accountMainDescription": "Property repairs and maintenance, foreign property",
       "diya-gl:foreignPropertyField": "expenses.repairsAndMaintenance",
       "diya-gl:accountClass": "expense",
@@ -281,10 +301,10 @@ describe("a new book with property accounts", () => {
 
   it("adds one location's accounts alone, and none when none is asked for", () => {
     const uk = buildNewBook({ product: "se", ...params, property: ["uk"] });
-    expect(uk.accounts.sales[4100]).toBeDefined();
-    expect(uk.accounts.sales[4150]).toBeUndefined();
+    expect(uk.accounts.sales["uk-property-total-rent"]).toBeDefined();
+    expect(uk.accounts.sales["foreign-property-rents-and-other-receipts"]).toBeUndefined();
     expect(buildNewBook({ product: "se", ...params, property: [] })).toEqual(buildNewBook({ product: "se", ...params }));
-    expect(newBookAccounts("se").sales[4100]).toBeUndefined();
+    expect(newBookAccounts("se").sales["uk-property-total-rent"]).toBeUndefined();
   });
 
   it("refuses a Company book and a location that is neither", () => {
@@ -292,7 +312,7 @@ describe("a new book with property accounts", () => {
     expect(() => buildNewBook({ product: "se", ...params, property: ["france"] })).toThrow(
       /property is a list of uk, foreign; got "france"/,
     );
-    expect(standardChartWelshName("ltd", "4100")).toBeUndefined();
+    expect(standardChartWelshName("ltd", "uk-property-total-rent")).toBeUndefined();
   });
 
   function newBookAccounts(product) {
@@ -320,7 +340,7 @@ describe("a new book that states no tax rates", () => {
           entryNumber: "TXN-0001",
           sourceJournalID: "sales",
           postingDate: "2026-05-01",
-          accountMainID: "4000",
+          accountMainID: product === "taxi" ? "fares" : "sales-product-a",
           amount: 40000,
           documentType: "invoice",
           documentReference: "INV-1",

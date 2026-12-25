@@ -41,21 +41,21 @@ const ltd = load("ltd-vat");
 const taxi = loadDiyaGlData(resolve(ROOT, "examples", "basic-taxi-driver"));
 const pence = (amount) => Math.round(amount * 100);
 
-const aprilMoves = bankMovements(se.book, se.lines, "1200").filter(
+const aprilMoves = bankMovements(se.book, se.lines, "current-account").filter(
   ({ line }) => String(line.postingDate) <= "2025-04-30" && line["diya-gl:bankCode"] !== "BC",
 );
 
 describe("a bank account's balance in the book", () => {
   it("follows the bank journal in a Self Employed book, as the bank workbook's month closings do", () => {
-    const months = bankBalancesByMonth(se.lines, "1200", { start: "2025-04-01", end: "2026-03-31" });
-    expect(pence(bankLedgerBalance(se.book, se.lines, "1200", "2025-04-30"))).toBe(pence(months[0].closing));
-    expect(pence(bankLedgerBalance(se.book, se.lines, "1200", "2026-03-31"))).toBe(pence(months.at(-1).closing));
+    const months = bankBalancesByMonth(se.lines, "current-account", { start: "2025-04-01", end: "2026-03-31" });
+    expect(pence(bankLedgerBalance(se.book, se.lines, "current-account", "2025-04-30"))).toBe(pence(months[0].closing));
+    expect(pence(bankLedgerBalance(se.book, se.lines, "current-account", "2026-03-31"))).toBe(pence(months.at(-1).closing));
   });
 
   it("is the trial balance's figure for the account in a Company book", () => {
     for (const day of ["2025-06-30", "2026-03-31"]) {
-      const row = trialBalance(ltd.book, ltd.lines, { to: day }).accounts.find((one) => one.account === "1200");
-      expect(pence(bankLedgerBalance(ltd.book, ltd.lines, "1200", day))).toBe(pence(row.debit - row.credit));
+      const row = trialBalance(ltd.book, ltd.lines, { to: day }).accounts.find((one) => one.account === "current-account");
+      expect(pence(bankLedgerBalance(ltd.book, ltd.lines, "current-account", day))).toBe(pence(row.debit - row.credit));
     }
   });
 
@@ -75,7 +75,7 @@ describe("a bank account's balance in the book", () => {
       entryNumber,
       sourceJournalID,
       postingDate: "2025-05-01",
-      accountMainID: sourceJournalID === "sales" ? "4000" : "5501",
+      accountMainID: sourceJournalID === "sales" ? "sales-product-a" : "general-admin",
       amount,
       documentType: "credit-note",
       documentReference: entryNumber,
@@ -90,13 +90,19 @@ describe("a bank account's balance in the book", () => {
   });
 
   it("refuses an account the book does not reconcile", () => {
-    expect(() => bankLedgerBalance(se.book, se.lines, "1210", "2026-03-31")).toThrow(/the book reconciles 1200, not "1210"/);
+    expect(() => bankLedgerBalance(se.book, se.lines, "savings-account", "2026-03-31")).toThrow(
+      /the book reconciles current-account, not "savings-account"/,
+    );
   });
 });
 
 describe("bankReconciliation and the cleared mark", () => {
   it("lists every line not yet cleared as open, and agrees with a statement that shows only the opening balance", () => {
-    const reconciliation = bankReconciliation(se.book, se.lines, { account: "1200", date: "2025-04-30", statementBalance: 15000 });
+    const reconciliation = bankReconciliation(se.book, se.lines, {
+      account: "current-account",
+      date: "2025-04-30",
+      statementBalance: 15000,
+    });
     expect(reconciliation.openItems.map((item) => item.entryNumber)).toEqual(aprilMoves.map(({ line }) => line.entryNumber));
     expect(reconciliation.expectedStatement).toBe(15000);
     expect(reconciliation).toMatchObject({ difference: 0, reconciled: true });
@@ -107,16 +113,16 @@ describe("bankReconciliation and the cleared mark", () => {
     let lines = markCleared(se.book, se.lines, { entryNumbers: cleared, clearedDate: "2025-04-30" });
     lines = markCleared(se.book, lines, { entryNumbers: [kept], clearedDate: "2025-05-02" });
     expect(validateLines(lines, se.book).valid).toBe(true);
-    const ledger = bankLedgerBalance(se.book, lines, "1200", "2025-04-30");
+    const ledger = bankLedgerBalance(se.book, lines, "current-account", "2025-04-30");
     const keptMove = aprilMoves[0].movement;
     const reconciliation = bankReconciliation(se.book, lines, {
-      account: "1200",
+      account: "current-account",
       date: "2025-04-30",
       statementBalance: (pence(ledger) - pence(keptMove)) / 100,
     });
     expect(reconciliation.openItems).toEqual([expect.objectContaining({ entryNumber: kept, amount: keptMove })]);
     expect(reconciliation.reconciled).toBe(true);
-    const off = bankReconciliation(se.book, lines, { account: "1200", date: "2025-04-30", statementBalance: ledger });
+    const off = bankReconciliation(se.book, lines, { account: "current-account", date: "2025-04-30", statementBalance: ledger });
     expect(off.difference).toBe(keptMove);
     expect(
       markUncleared(se.book, lines, { entryNumbers: [kept] }).find((line) => line.entryNumber === kept)[CLEARED_FIELD],
@@ -124,9 +130,9 @@ describe("bankReconciliation and the cleared mark", () => {
   });
 
   it("reads the statement balance recorded for the day, and none for another day", () => {
-    const book = setStatementBalance(se.book, se.lines, { account: "1200", date: "2025-04-30", balance: 15000 });
-    expect(bankReconciliation(book, se.lines, { account: "1200", date: "2025-04-30" }).statementBalance).toBe(15000);
-    expect(bankReconciliation(book, se.lines, { account: "1200", date: "2025-05-31" })).toMatchObject({
+    const book = setStatementBalance(se.book, se.lines, { account: "current-account", date: "2025-04-30", balance: 15000 });
+    expect(bankReconciliation(book, se.lines, { account: "current-account", date: "2025-04-30" }).statementBalance).toBe(15000);
+    expect(bankReconciliation(book, se.lines, { account: "current-account", date: "2025-05-31" })).toMatchObject({
       statementBalance: null,
       difference: null,
       reconciled: false,
@@ -153,15 +159,15 @@ describe("signOffBankReconciliation", () => {
     entryNumbers: aprilMoves.map(({ line }) => line.entryNumber),
     clearedDate: "2025-04-30",
   });
-  const statement = bankLedgerBalance(se.book, cleared, "1200", "2025-04-30");
-  const signOff = { account: "1200", month: "2025-04", signedOffBy: "Ada Mason", signedOffDate: "2025-05-03" };
+  const statement = bankLedgerBalance(se.book, cleared, "current-account", "2025-04-30");
+  const signOff = { account: "current-account", month: "2025-04", signedOffBy: "Ada Mason", signedOffDate: "2025-05-03" };
 
   it("records the reconciliation and closes the month, so its lines are locked", () => {
     const book = signOffBankReconciliation(se.book, cleared, { ...signOff, statementBalance: statement });
     expect(validateBook(book).valid).toBe(true);
     expect(book[RECONCILIATIONS_FIELD]).toEqual([
       {
-        account: "1200",
+        account: "current-account",
         date: "2025-04-30",
         statementBalance: statement,
         ledgerBalance: statement,
@@ -175,7 +181,7 @@ describe("signOffBankReconciliation", () => {
         periodStart: "2025-04-01",
         periodEnd: "2025-04-30",
         closedDate: "2025-05-03",
-        reason: "Bank reconciliation of 1200 signed off by Ada Mason",
+        reason: "Bank reconciliation of current-account signed off by Ada Mason",
       },
     ]);
     const april = aprilMoves[0].line;
@@ -188,11 +194,15 @@ describe("signOffBankReconciliation", () => {
   it("refuses a cleared mark set or taken off on or before a signed-off day, and takes one after it or once reopened", () => {
     const [open, ...rest] = aprilMoves.map(({ line }) => line.entryNumber);
     const partly = markCleared(se.book, se.lines, { entryNumbers: rest, clearedDate: "2025-04-30" });
-    const expected = bankReconciliation(se.book, partly, { account: "1200", date: "2025-04-30", statementBalance: 0 }).expectedStatement;
+    const expected = bankReconciliation(se.book, partly, {
+      account: "current-account",
+      date: "2025-04-30",
+      statementBalance: 0,
+    }).expectedStatement;
     const book = signOffBankReconciliation(se.book, partly, { ...signOff, statementBalance: expected });
     expect(() => markCleared(book, partly, { entryNumbers: [open], clearedDate: "2025-04-30" })).toThrow(
       new RegExp(
-        `markCleared refuses ${open}: it changes the open items of the reconciliation of 1200 at 2025-04-30 signed off by Ada Mason`,
+        `markCleared refuses ${open}: it changes the open items of the reconciliation of current-account at 2025-04-30 signed off by Ada Mason`,
       ),
     );
     expect(() => markUncleared(book, partly, { entryNumbers: [rest[0]] })).toThrow(/markUncleared refuses .*reopenPeriod/);
@@ -207,7 +217,7 @@ describe("signOffBankReconciliation", () => {
 
   it("refuses a difference left unexplained, and a month with no statement balance", () => {
     expect(() => signOffBankReconciliation(se.book, cleared, { ...signOff, statementBalance: statement + 1 })).toThrow(
-      /refuses 1200 at 2025-04-30: the statement shows .* a difference of 1$/,
+      /refuses current-account at 2025-04-30: the statement shows .* a difference of 1$/,
     );
     expect(() => signOffBankReconciliation(se.book, cleared, signOff)).toThrow(/no statement balance is recorded for that day/);
   });
@@ -252,7 +262,7 @@ describe("signOffBankReconciliation in a book whose period starts mid-month", ()
 describe("a Company's VAT control account and control accounts", () => {
   it("nets output and input VAT, carries the bank payments, and closes at the trial balance's VAT figure", () => {
     const [year] = vatControlAccount(ltd.book, ltd.lines);
-    const row = trialBalance(ltd.book, ltd.lines, { to: "2026-03-31" }).accounts.find((one) => one.account === "2200");
+    const row = trialBalance(ltd.book, ltd.lines, { to: "2026-03-31" }).accounts.find((one) => one.account === "vat-liability");
     expect(pence(year.closingBalance)).toBe(pence(row.credit - row.debit));
     expect(pence(year.netVat)).toBe(pence(year.outputVat) - pence(year.inputVat));
     expect(pence(year.closingBalance)).toBe(pence(year.netVat) - pence(year.bankPayments) + pence(year.otherPostings));
@@ -279,17 +289,20 @@ describe("a Company's VAT control account and control accounts", () => {
 
   it("lists the control accounts with their balances, and refuses a book that keeps no ledger accounts", () => {
     const { accounts, atZero } = controlAccounts(ltd.book, ltd.lines);
-    expect(accounts.find((row) => row.account === "2200")).toMatchObject({
+    expect(accounts.find((row) => row.account === "vat-liability")).toMatchObject({
       role: "VAT",
       balance: -vatControlAccount(ltd.book, ltd.lines)[0].closingBalance,
     });
     expect(atZero).toEqual([]);
     const suspense = {
       ...ltd.book,
-      accounts: { ...ltd.book.accounts, liabilities: { ...ltd.book.accounts.liabilities, 9999: { accountMainDescription: "Suspense" } } },
+      accounts: {
+        ...ltd.book.accounts,
+        liabilities: { ...ltd.book.accounts.liabilities, "suspense-account": { accountMainDescription: "Suspense" } },
+      },
     };
     expect(controlAccounts(suspense, ltd.lines).accounts.at(-1)).toMatchObject({
-      account: "9999",
+      account: "suspense-account",
       role: "suspense",
       target: "zero",
       balance: 0,
@@ -306,7 +319,7 @@ describe("the MCP server's reconciliation tool", () => {
     const call = async (name, args) => (await methods["tools/call"]({ name, arguments: args })).structuredContent;
 
     const bank = await call("reconciliation", { date: "2025-04-30" });
-    expect(bank.accounts.map((one) => one.account)).toEqual(["1200"]);
+    expect(bank.accounts.map((one) => one.account)).toEqual(["current-account"]);
     expect(bank.accounts[0].openItems).toHaveLength(aprilMoves.length);
 
     const edited = await call("edit_lines", {
@@ -316,7 +329,7 @@ describe("the MCP server's reconciliation tool", () => {
         {
           edit: "signOffBankReconciliation",
           params: {
-            account: "1200",
+            account: "current-account",
             month: "2025-04",
             signedOffBy: "Ada Mason",
             signedOffDate: "2025-05-03",
@@ -338,5 +351,5 @@ describe("the MCP server's reconciliation tool", () => {
 });
 
 function statement() {
-  return bankLedgerBalance(se.book, se.lines, "1200", "2025-04-30");
+  return bankLedgerBalance(se.book, se.lines, "current-account", "2025-04-30");
 }

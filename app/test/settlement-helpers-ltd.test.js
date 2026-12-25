@@ -168,7 +168,7 @@ describe("sale-from-receipt: a receipt from a customer that owes nothing", () =>
     });
   });
 
-  it("commits a sales line coded 4000, carrying the book's own VAT treatment", () => {
+  it("commits a sales line coded sales-product-a, carrying the book's own VAT treatment", () => {
     const settled = applySettlement({ book, lines: withReceipt }, suggestion.id);
     const added = settled[settled.length - 1];
 
@@ -238,7 +238,7 @@ describe("purchase-from-payment: a payment to a supplier that is owed nothing", 
     });
   });
 
-  it("commits a purchases line coded 5000, carrying the book's own VAT treatment", () => {
+  it("commits a purchases line coded stock-and-materials, carrying the book's own VAT treatment", () => {
     const settled = applySettlement({ book, lines: withPayment }, suggestion.id);
     const added = settled[settled.length - 1];
 
@@ -296,7 +296,7 @@ describe("receipt-for-sale: the invoice Acme Corp has paid in part", () => {
     });
   });
 
-  it("commits a bank receipt on 1200, coded DR", () => {
+  it("commits a bank receipt on current-account, coded DR", () => {
     const settled = applySettlement({ book, lines }, suggestion.id);
     const added = settled[settled.length - 1];
 
@@ -348,7 +348,7 @@ describe("payment-for-purchase: the electricity bill still unpaid", () => {
     });
   });
 
-  it("commits a bank payment on 1200, coded CR", () => {
+  it("commits a bank payment on current-account, coded CR", () => {
     const settled = applySettlement({ book, lines }, suggestion.id);
     const added = settled[settled.length - 1];
 

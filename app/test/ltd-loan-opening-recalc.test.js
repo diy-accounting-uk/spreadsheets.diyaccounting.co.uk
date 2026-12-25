@@ -55,7 +55,7 @@ function loanLine(entryNumber, postingDate, side, amount) {
     entryNumber,
     "sourceJournalID": "bank",
     postingDate,
-    "accountMainID": "1200",
+    "accountMainID": "current-account",
     "debitCreditCode": side,
     amount,
     "documentType": "bank-statement",
@@ -64,7 +64,7 @@ function loanLine(entryNumber, postingDate, side, amount) {
     "taxCode": "OS",
     "taxRate": 0,
     "diya-gl:bankCode": "LCR",
-    "diya-gl:bankAccountID": "1200",
+    "diya-gl:bankAccountID": "current-account",
     "diya-gl:loanID": LOAN.loanID,
   };
 }

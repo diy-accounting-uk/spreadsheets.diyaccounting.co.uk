@@ -228,7 +228,7 @@ test.describe("DIYA-GL books — the Self Employed page", () => {
     const cashTable = page.locator('.entries-table[data-journal="cash"]');
     await expect(cashTable).toBeVisible();
     await expect(cashTable.locator("tr.entry-row")).toHaveCount(aprilLinesOn("cash").length);
-    await expect(cashTable.locator("tr.entry-row .entry-account-select option:checked").first()).toHaveText(/ — Cash account$/);
+    await expect(cashTable.locator("tr.entry-row .entry-account-select option:checked").first()).toHaveText("Cash account");
     await expect(cashTable.locator(".entry-add-account option")).toHaveCount(1);
 
     await page.locator('[data-journal-switch="payroll"]').click();
@@ -236,8 +236,7 @@ test.describe("DIYA-GL books — the Self Employed page", () => {
     await expect(payrollTable).toBeVisible();
     await expect(payrollTable.locator("tr.entry-row")).toHaveCount(aprilLinesOn("payroll").length);
     const payrollAccounts = await payrollTable.locator("tr.entry-row .entry-account-select option:checked").allTextContents();
-    const payrollNames = payrollAccounts.map((text) => text.split(" — ")[1]);
-    expect(payrollNames.sort()).toEqual(["Directors wages (non-PAYE)", "Employee wages (non-PAYE)", "Employee wages (non-PAYE)"]);
+    expect(payrollAccounts.sort()).toEqual(["Directors wages (non-PAYE)", "Employee wages (non-PAYE)", "Employee wages (non-PAYE)"]);
     await expect(payrollTable.locator(".entry-add-account option")).toHaveCount(2);
   });
 

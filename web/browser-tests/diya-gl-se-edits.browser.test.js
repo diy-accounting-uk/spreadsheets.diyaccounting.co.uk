@@ -610,7 +610,7 @@ test.describe("DIYA-GL Self Employed page — E2: each rule flips on its own cra
 
     const check = await bookCheck(page, id);
     await check.locator("[data-helper-preview]").click();
-    await expect(check.locator(".helper-changes li")).toContainText("account Savings account → Current account");
+    await expect(check.locator(".helper-changes li")).toContainText("account savings-account → Current account");
     await check.locator("[data-helper-apply]").click();
     await expect.poll(() => ruleState(page, id)).toBe("pass");
     await allChecksPass(page);

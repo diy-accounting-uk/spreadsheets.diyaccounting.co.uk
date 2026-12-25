@@ -56,7 +56,7 @@ const LATHE_SALE = {
   "entryNumber": "TXN-9100",
   "sourceJournalID": "sales",
   "postingDate": "2025-11-14",
-  "accountMainID": "4006",
+  "accountMainID": "fixed-asset-sales",
   "amount": 2400,
   "documentType": "invoice",
   "documentReference": "INV-9100",
@@ -166,7 +166,7 @@ describeCalc("a Self Employed plant disposal beside motor assets, recalculated b
   });
 
   it("names the asset of each sale when two assets are sold on one day", async () => {
-    const van = lines.find((line) => line.accountMainID === "4006" && line.entryNumber !== LATHE_SALE.entryNumber);
+    const van = lines.find((line) => line.accountMainID === "fixed-asset-sales" && line.entryNumber !== LATHE_SALE.entryNumber);
     // The lathe's sale comes first in the book, so taken by date alone it
     // would land on the first motor row sold that day, the van's.
     const lathesSale = { ...LATHE_SALE, postingDate: van.postingDate };
@@ -180,7 +180,7 @@ describeCalc("a Self Employed plant disposal beside motor assets, recalculated b
       const exportedBook = await extractBook(set, "se", exportedLines, SE_CELL_MAP);
       const assetOfSale = (net) => {
         const sale = exportedLines.find(
-          (line) => line.accountMainID === "4006" && Math.abs(line.amount / (1 + line.taxRate) - net) < 0.005,
+          (line) => line.accountMainID === "fixed-asset-sales" && Math.abs(line.amount / (1 + line.taxRate) - net) < 0.005,
         );
         return exportedBook.fixedAssets.find((asset) => asset.assetID === sale["diya-gl:assetID"]);
       };

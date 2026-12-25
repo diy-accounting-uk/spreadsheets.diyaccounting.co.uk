@@ -47,8 +47,10 @@ describe("a statement balance through save_workbook and extract_book", () => {
     const loaded = loadDiyaGlData(resolve(ROOT, "examples", "cheese-shop", "l2"));
     const year = new Date(loaded.book.documentInfo.periodCoveredStart).getUTCFullYear();
     const statements = {
-      1200: [{ date: `${year}-04-30`, balance: bankLedgerBalance(loaded.book, loaded.lines, "1200", `${year}-04-30`) }],
-      1220: [{ date: `${year}-09-30`, balance: 12.5 }],
+      "current-account": [
+        { date: `${year}-04-30`, balance: bankLedgerBalance(loaded.book, loaded.lines, "current-account", `${year}-04-30`) },
+      ],
+      "cash-account": [{ date: `${year}-09-30`, balance: 12.5 }],
     };
     const book = { ...loaded.book, "diya-gl:statementBalances": statements };
     expect(await roundTrip(book, loaded.lines, "cheese-shop-l2")).toEqual(statements);

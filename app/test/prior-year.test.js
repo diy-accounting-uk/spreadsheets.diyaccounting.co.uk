@@ -164,7 +164,7 @@ describe("rolling Precision Code Ltd forward", () => {
       entryNumber,
       "sourceJournalID": "bank",
       postingDate,
-      "accountMainID": "1200",
+      "accountMainID": "current-account",
       "debitCreditCode": side,
       amount,
       "documentType": "bank-statement",
@@ -173,7 +173,7 @@ describe("rolling Precision Code Ltd forward", () => {
       "taxCode": "OS",
       "taxRate": 0,
       "diya-gl:bankCode": "LCR",
-      "diya-gl:bankAccountID": "1200",
+      "diya-gl:bankAccountID": "current-account",
       "diya-gl:loanID": LOAN.loanID,
     });
     const book = { ...example.book, loans: [LOAN] };
@@ -303,7 +303,7 @@ describe("averageEmployees", () => {
   const payroll = (month, person) => ({
     "sourceJournalID": "payroll",
     "postingDate": `${month}-28`,
-    "accountMainID": "7000",
+    "accountMainID": "fixed-asset-purchases",
     "debitCreditCode": "D",
     "amount": 1000,
     "detailComment": person,

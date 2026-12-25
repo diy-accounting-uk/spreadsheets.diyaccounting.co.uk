@@ -54,7 +54,8 @@ const PRODUCTS = [
 const bookOf = (product, yearEnd) =>
   buildNewBook({ product, businessName: "Alder Trading", yearEnd, vatRegistered: product === "se" || product === "ltd" });
 const linesOf = (product) => {
-  const cost = product === "taxi" ? "5700" : "5501";
+  const income = product === "taxi" ? "fares" : "sales-product-a";
+  const cost = product === "ltd" ? "telephone-postage-and-stationery" : "general-admin";
   const entry = (n, sourceJournalID, accountMainID, amount, more) => ({
     entryNumber: `T-${n}`,
     sourceJournalID,
@@ -68,8 +69,8 @@ const linesOf = (product) => {
     ...more,
   });
   return [
-    entry(1, "sales", "4000", 1200, { debitCreditCode: "C" }),
-    entry(2, "sales", "4000", 240, { debitCreditCode: "D", documentType: "receipt" }),
+    entry(1, "sales", income, 1200, { debitCreditCode: "C" }),
+    entry(2, "sales", income, 240, { debitCreditCode: "D", documentType: "receipt" }),
     entry(3, "purchases", cost, 600),
     entry(4, "purchases", cost, 120, { debitCreditCode: "C" }),
   ];

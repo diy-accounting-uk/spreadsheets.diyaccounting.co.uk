@@ -35,23 +35,23 @@ describe("the April statement of the l7 current account", () => {
   }, 120000);
 
   it("the book records the statement at 30 April 2026 at its own balance that day", () => {
-    const recorded = book["diya-gl:statementBalances"][1200].map(({ date, balance }) => ({
+    const recorded = book["diya-gl:statementBalances"]["current-account"].map(({ date, balance }) => ({
       date: new Date(date).toISOString().slice(0, 10),
       balance,
     }));
-    expect(recorded).toEqual([{ date: "2026-04-30", balance: bankLedgerBalance(book, lines, "1200", "2026-04-30") }]);
+    expect(recorded).toEqual([{ date: "2026-04-30", balance: bankLedgerBalance(book, lines, "current-account", "2026-04-30") }]);
   });
 
   it("the written Apr tab holds the balance in A3", async () => {
     const zip = await JSZip.loadAsync(currentAccount);
     const xml = await zip.file((await buildSheetMap(zip)).get("Apr")).async("string");
-    expect(readCellValue(xml, "A3", await loadSharedStrings(zip))).toBe(book["diya-gl:statementBalances"][1200][0].balance);
+    expect(readCellValue(xml, "A3", await loadSharedStrings(zip))).toBe(book["diya-gl:statementBalances"]["current-account"][0].balance);
   });
 
   describeCalc("recalculated", () => {
     it("A2, the tab's closing balance, equals A3, and A4 reads 0", async () => {
       const results = await runSpreadsheet(currentAccount, {}, { Apr: ["A2", "A3", "A4"] });
-      const balance = book["diya-gl:statementBalances"][1200][0].balance;
+      const balance = book["diya-gl:statementBalances"]["current-account"][0].balance;
       expect(results.Apr.A3).toBe(balance);
       expect(results.Apr.A2).toBeCloseTo(balance, 2);
       expect(results.Apr.A4).toBeCloseTo(0, 2);

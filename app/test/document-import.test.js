@@ -14,7 +14,7 @@ import { join, resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { createHash } from "crypto";
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
-import { migrateToV4 } from "../lib/diya-gl-v4.js";
+import { migrateToV5 } from "../lib/diya-gl-v5.js";
 import { validateLines } from "../lib/diya-gl-schema.js";
 import { canonicalBookToml, canonicalLinesJsonl } from "../lib/diya-gl-canonical.js";
 import { HISTORY_FIELD } from "../lib/diya-gl-history.js";
@@ -35,7 +35,7 @@ import { importFolderToBookDirectory } from "../bin/attach.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const example = loadDiyaGlData(resolve(ROOT, "examples", "precision-code-ltd", "full"));
-const { book, lines } = migrateToV4(example.book, example.lines);
+const { book, lines } = migrateToV5(example.book, example.lines);
 const encode = (text) => new TextEncoder().encode(text);
 const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
 

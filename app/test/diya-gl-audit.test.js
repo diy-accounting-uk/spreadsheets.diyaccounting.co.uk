@@ -146,8 +146,8 @@ describe("addJournalEntry", () => {
     reason: "Accrue the year's accountancy fee",
     entryType: "adjusting",
     lines: [
-      { entryNumber: "TXN-9101", postingDate: "2026-03-31", accountMainID: "5600", debitCreditCode: "D", amount: 1200 },
-      { entryNumber: "TXN-9102", postingDate: "2026-03-31", accountMainID: "2100", debitCreditCode: "C", amount: 1200 },
+      { entryNumber: "TXN-9101", postingDate: "2026-03-31", accountMainID: "travel-and-hotels", debitCreditCode: "D", amount: 1200 },
+      { entryNumber: "TXN-9102", postingDate: "2026-03-31", accountMainID: "trade-creditors", debitCreditCode: "C", amount: 1200 },
     ],
   };
 
@@ -186,7 +186,9 @@ describe("reverseEntry", () => {
   const reason = "Entered twice";
 
   it("reverses a sale as a credit note linked to the sale, with the reason", () => {
-    const sale = lineOf((line) => line.sourceJournalID === "sales" && line.documentType === "invoice" && line.accountMainID !== "4005");
+    const sale = lineOf(
+      (line) => line.sourceJournalID === "sales" && line.documentType === "invoice" && line.accountMainID !== "bad-debts-written-off",
+    );
     const [mirror] = reverseEntry(book, lines, { entryNumber: sale.entryNumber, reason }).slice(lines.length);
     const { lineNumber: _dropped, ...rest } = sale;
     expect(mirror).toEqual({
@@ -201,8 +203,8 @@ describe("reverseEntry", () => {
   it("reverses every leg of a journal entry and a bank receipt coded DR with the other debit or credit code", () => {
     const leg = { sourceJournalID: "journal", postingDate: "2026-03-31", amount: 50, documentReference: "JNL-9" };
     const journal = [
-      { ...leg, entryNumber: "TXN-9201", accountMainID: "5600", debitCreditCode: "D" },
-      { ...leg, entryNumber: "TXN-9202", accountMainID: "2100", debitCreditCode: "C" },
+      { ...leg, entryNumber: "TXN-9201", accountMainID: "travel-and-hotels", debitCreditCode: "D" },
+      { ...leg, entryNumber: "TXN-9202", accountMainID: "trade-creditors", debitCreditCode: "C" },
     ];
     const journalMirrors = reverseEntry(book, [...lines, ...journal], { entryNumber: "TXN-9201", reason }).slice(lines.length + 2);
     expect(journalMirrors.map((mirror) => [mirror.entryNumber, mirror.debitCreditCode, mirror["diya-gl:reversesEntry"]])).toEqual([
@@ -214,16 +216,18 @@ describe("reverseEntry", () => {
     expect(bankMirror.debitCreditCode).toBe(receipt.debitCreditCode === "D" ? "C" : "D");
   });
 
-  it("refuses an opening line, a sale on 4005, a bank code the opposite block does not analyse, a payroll line, a reversal and a second reversal", () => {
+  it("refuses an opening line, a sale on bad-debts-written-off, a bank code the opposite block does not analyse, a payroll line, a reversal and a second reversal", () => {
     const opening = lineOf((line) => String(line.documentReference).startsWith("OB-"));
     expect(() => reverseEntry(book, lines, { entryNumber: opening.entryNumber, reason })).toThrow(/opening journal line/);
-    const writtenOff = lineOf((line) => line.sourceJournalID === "sales" && line.accountMainID === "4005");
-    expect(() => reverseEntry(book, lines, { entryNumber: writtenOff.entryNumber, reason })).toThrow(/4005/);
+    const writtenOff = lineOf((line) => line.sourceJournalID === "sales" && line.accountMainID === "bad-debts-written-off");
+    expect(() => reverseEntry(book, lines, { entryNumber: writtenOff.entryNumber, reason })).toThrow(/bad-debts-written-off/);
     const unanalysed = lineOf((line) => line.sourceJournalID === "bank" && !["DR", "CR", "BC"].includes(line["diya-gl:bankCode"]));
     expect(() => reverseEntry(book, lines, { entryNumber: unanalysed.entryNumber, reason })).toThrow(/only DR and CR/);
     const payroll = lineOf((line) => line.sourceJournalID === "payroll");
     expect(() => reverseEntry(book, lines, { entryNumber: payroll.entryNumber, reason })).toThrow(/payroll line has no opposite form/);
-    const sale = lineOf((line) => line.sourceJournalID === "sales" && line.documentType === "invoice" && line.accountMainID !== "4005");
+    const sale = lineOf(
+      (line) => line.sourceJournalID === "sales" && line.documentType === "invoice" && line.accountMainID !== "bad-debts-written-off",
+    );
     const once = reverseEntry(book, lines, { entryNumber: sale.entryNumber, reason });
     expect(() => reverseEntry(book, once, { entryNumber: sale.entryNumber, reason })).toThrow(/already reversed/);
     expect(() => reverseEntry(book, once, { entryNumber: `${sale.entryNumber}-R1`, reason })).toThrow(/itself a reversal/);
@@ -234,12 +238,12 @@ describe("reverseEntry", () => {
       entryNumber: "TXN-9301",
       sourceJournalID: "purchases",
       postingDate: "2025-06-01",
-      accountMainID: "5900",
+      accountMainID: "fixed-asset-purchases",
       amount: 900,
       documentType: "invoice",
     };
     expect(() => reverseEntry(book, [...lines, asset], { entryNumber: "TXN-9301", reason })).toThrow(
-      /5900 is a fixed asset the asset schedule capitalises/,
+      /fixed-asset-purchases is a fixed asset the asset schedule capitalises/,
     );
   });
 

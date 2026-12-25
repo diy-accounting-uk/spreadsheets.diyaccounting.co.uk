@@ -34,6 +34,7 @@ import { buildSheetMap } from "../lib/spreadsheet-runner.js";
 import { buildFileReportDocument } from "../bin/export.js";
 import { validateBstAnchors } from "../lib/anchors/bst.js";
 import { validateTaxiAnchors } from "../lib/anchors/taxi.js";
+import { buildNewBook } from "../lib/diya-gl-new-book.js";
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
 import { saveWorkbook } from "../lib/product-workbook.js";
 import * as bst from "../products/bst.js";
@@ -100,7 +101,7 @@ async function withSheetRenamed(bytes, from, to) {
 // Read once, shared by every test below: the reference D and its canonical
 // text, and the JSON/diya-gl-zip forms built from it.
 const workbookSource = await readBookSource(BST_XLSX_BYTES, "GB_Accounts_Basic_Sole_Trader.xlsx");
-const referenceLinesJsonl = canonicalLinesJsonl(workbookSource.lines);
+const referenceLinesJsonl = canonicalLinesJsonl(workbookSource.lines, workbookSource.book);
 const referenceReport = buildFileReportDocument(workbookSource.book, workbookSource.lines, "bst", bst);
 const referenceJson = writeBookJson(workbookSource.book, workbookSource.lines);
 const referenceDiyaGlZipBytes = await writeDiyaGlZip({
@@ -139,7 +140,7 @@ const referenceBookToml = stripProvenance(writtenBookToml);
 
 function expectSameBook(source) {
   expect(stripProvenance(canonicalBookToml(source.book))).toBe(referenceBookToml);
-  expect(canonicalLinesJsonl(source.lines)).toBe(referenceLinesJsonl);
+  expect(canonicalLinesJsonl(source.lines, source.book)).toBe(referenceLinesJsonl);
 }
 
 describe("detectBookSource: content, never the name a file arrived under", () => {
@@ -301,7 +302,7 @@ describe("a multi-file package, sniffed by the files and sheets it carries", () 
     expect(source.kind).toBe("package-set");
     expect(source.product).toBe("se");
     expect(stripProvenance(canonicalBookToml(source.book))).toBe(stripProvenance(readFileSync(join(outputDir, "book.toml"), "utf-8")));
-    expect(canonicalLinesJsonl(source.lines)).toBe(readFileSync(join(outputDir, "lines.jsonl"), "utf-8"));
+    expect(canonicalLinesJsonl(source.lines, source.book)).toBe(readFileSync(join(outputDir, "lines.jsonl"), "utf-8"));
   }, 120000);
 
   it("sniffs the product from the files a set carries", async () => {
@@ -558,7 +559,7 @@ describe("the Taxi anchor table", () => {
 
 describe("breakability: a corrupted diya-gl book fails validation by name", () => {
   it("fails a diya-gl zip whose lines.jsonl carries an account no chart declares, naming the violation", async () => {
-    const brokenLines = referenceLinesJsonl.replace(/"accountMainID":"?\d+"?/, '"accountMainID":"9999"');
+    const brokenLines = referenceLinesJsonl.replace(/"accountMainID":"[^"]+"/, '"accountMainID":"9999"');
     expect(brokenLines).not.toBe(referenceLinesJsonl);
     const bytes = await zipOf({ "book.toml": writtenBookToml, "lines.jsonl": brokenLines });
 
@@ -674,7 +675,7 @@ describe("writeBookJson: canonical key order, round trips to the same D", () => 
 describe("the JSON interchange's product, at all four ids", () => {
   it("reads a JSON document at each product id it accepts", async () => {
     for (const [id, schemaName] of Object.entries({ bst: "BasicSoleTrader", taxi: "TaxiDriver", se: "SelfEmployed", ltd: "Company" })) {
-      const text = writeBookJson(bookDeclaring(schemaName), workbookSource.lines);
+      const text = writeBookJson(buildNewBook({ product: id, businessName: "Alder Trading", yearEnd: "2026-03-31" }), []);
       expect(JSON.parse(text).product).toBe(id);
       const source = await readBookSource(new TextEncoder().encode(text), `${id}.json`);
       expect(source.kind).toBe("json");

@@ -79,13 +79,13 @@ const FIXTURES = [
   {
     name: "bst-scenario-basic",
     dir: resolve(ROOT, "examples", "precision-code-ltd", "bst"),
-    // Advertising (account 5500, BST code "a") lands on Profit & Loss Acc!C17.
+    // Advertising (account advertising, BST code "a") lands on Profit & Loss Acc!C17.
     addPurchase: {
       line: {
         entryNumber: "TEST-ADD-PURCHASE-1",
         sourceJournalID: "purchases",
         postingDate: "2025-08-15",
-        accountMainID: "5500",
+        accountMainID: "advertising",
         amount: 200,
         documentType: "invoice",
         detailComment: "Test synthetic advertising spend",
@@ -95,13 +95,13 @@ const FIXTURES = [
       amount: 200,
       categoryCell: "C17",
     },
-    // A second sales account (4001) the fixture already carries (e.g. TXN-0016).
+    // A second sales account (sales-product-b) the fixture already carries (e.g. TXN-0016).
     addSale: {
       line: {
         entryNumber: "TEST-ADD-SALE-1",
         sourceJournalID: "sales",
         postingDate: "2025-09-10",
-        accountMainID: "4001",
+        accountMainID: "sales-product-b",
         amount: 815,
         documentType: "invoice",
         documentReference: "INV-TEST-1",
@@ -113,33 +113,39 @@ const FIXTURES = [
       amount: 815,
       monthCell: "I4", // September
     },
-    // TXN-0016: Beta Systems, account 4001, 1200 on 2025-04-01 (April).
+    // TXN-0016: Beta Systems, account sales-product-b, 1200 on 2025-04-01 (April).
     changeSaleLine: { entryNumber: "TXN-0016", newAmount: 1450, delta: 250, monthCell: "D4" },
-    // TXN-0164: BuildTech Solutions, account 5001 (direct costs, "d"), 5000 on 2025-06-15.
+    // TXN-0164: BuildTech Solutions, account direct-costs (direct costs, "d"), 5000 on 2025-06-15.
     changePurchaseLine: { entryNumber: "TXN-0164", newAmount: 5450, delta: 450, categoryCell: "C7" },
-    // TXN-0029: FreshField Ltd, account 4001, 360 on 2025-04-03.
+    // TXN-0029: FreshField Ltd, account sales-product-b, 360 on 2025-04-03.
     removeSaleLine: { entryNumber: "TXN-0029", amount: 360, monthCell: "D4" },
-    // TXN-0030: AWS, account 5002, 180 on 2025-04-03.
+    // TXN-0030: AWS, account other-expenses, 180 on 2025-04-03.
     removePurchaseLine: { entryNumber: "TXN-0030", amount: 180, categoryCell: "C21" },
-    // TXN-0032: CloudNine Ltd, account 4001, 600 on 2025-04-05 (April, D4).
+    // TXN-0032: CloudNine Ltd, account sales-product-b, 600 on 2025-04-05 (April, D4).
     // Moved to 2025-05-05 (May, E4) -- still inside the period, so the year
     // total is untouched.
     changeDateLine: { entryNumber: "TXN-0032", oldMonthCell: "D4", newPostingDate: "2025-05-05", newMonthCell: "E4" },
-    // TXN-0098: Google Ads, account 5500 (Advertising, code "a", C17), 600 on
-    // 2025-05-10. Reposted to 5501 (General admin, code "g", C14) -- both
+    // TXN-0098: Google Ads, account advertising (Advertising, code "a", C17), 600 on
+    // 2025-05-10. Reposted to general-admin (General admin, code "g", C14) -- both
     // expense-side accounts, so net profit does not move.
-    changeAccountLine: { entryNumber: "TXN-0098", amount: 600, oldCategoryCell: "C17", newAccountMainID: "5501", newCategoryCell: "C14" },
+    changeAccountLine: {
+      entryNumber: "TXN-0098",
+      amount: 600,
+      oldCategoryCell: "C17",
+      newAccountMainID: "general-admin",
+      newCategoryCell: "C14",
+    },
   },
   {
     name: "bst-brickwork-pro-nonvat",
     dir: resolve(ROOT, "examples", "brickwork-pro", "bst-nonvat"),
-    // Employee costs (account 5101, BST code "e") lands on Profit & Loss Acc!C11.
+    // Employee costs (account employee-costs, BST code "e") lands on Profit & Loss Acc!C11.
     addPurchase: {
       line: {
         entryNumber: "TEST-ADD-PURCHASE-1",
         sourceJournalID: "purchases",
         postingDate: "2025-10-05",
-        accountMainID: "5101",
+        accountMainID: "employee-costs",
         amount: 175,
         documentType: "invoice",
         detailComment: "Test synthetic employee cost",
@@ -154,7 +160,7 @@ const FIXTURES = [
         entryNumber: "TEST-ADD-SALE-1",
         sourceJournalID: "sales",
         postingDate: "2025-11-20",
-        accountMainID: "4000",
+        accountMainID: "sales-product-a",
         amount: 2200,
         documentType: "invoice",
         documentReference: "INV-TEST-1",
@@ -167,47 +173,43 @@ const FIXTURES = [
       amount: 2200,
       monthCell: "K4", // November
     },
-    // TXN-0014: Acme Developments, account 4000, 4550 on 2025-04-10 (April).
+    // TXN-0014: Acme Developments, account sales-product-a, 4550 on 2025-04-10 (April).
     changeSaleLine: { entryNumber: "TXN-0014", newAmount: 4850, delta: 300, monthCell: "D4" },
-    // TXN-0028: JB Plastering, account 5001 (direct costs, "d"), 6000 on 2025-05-15.
+    // TXN-0028: JB Plastering, account direct-costs (direct costs, "d"), 6000 on 2025-05-15.
     changePurchaseLine: { entryNumber: "TXN-0028", newAmount: 6450, delta: 450, categoryCell: "C7" },
-    // TXN-0018: Brickwork job, account 4000, 1950 on 2025-04-20 (April).
+    // TXN-0018: Brickwork job, account sales-product-a, 1950 on 2025-04-20 (April).
     removeSaleLine: { entryNumber: "TXN-0018", amount: 1950, monthCell: "D4" },
-    // TXN-0009: Vodafone, account 5501, 60 on 2025-04-01.
+    // TXN-0009: Vodafone, account general-admin, 60 on 2025-04-01.
     removePurchaseLine: { entryNumber: "TXN-0009", amount: 60, categoryCell: "C14" },
     // TXN-0025: a sales line dated 2025-05-10 (May, E4). Moved to
     // 2025-06-10 (June, F4) -- still inside the period, so the year total is
     // untouched.
     changeDateLine: { entryNumber: "TXN-0025", oldMonthCell: "E4", newPostingDate: "2025-06-10", newMonthCell: "F4" },
-    // TXN-0035: MyBuilder, account 5500 (Advertising, code "a", C17), 300 on
-    // 2025-06-01. Reposted to 5501 (General admin, code "g", C14) -- both
+    // TXN-0035: MyBuilder, account advertising (Advertising, code "a", C17), 300 on
+    // 2025-06-01. Reposted to general-admin (General admin, code "g", C14) -- both
     // expense-side accounts, so net profit does not move.
-    changeAccountLine: { entryNumber: "TXN-0035", amount: 300, oldCategoryCell: "C17", newAccountMainID: "5501", newCategoryCell: "C14" },
+    changeAccountLine: {
+      entryNumber: "TXN-0035",
+      amount: 300,
+      oldCategoryCell: "C17",
+      newAccountMainID: "general-admin",
+      newCategoryCell: "C14",
+    },
   },
   {
-    // The no-ledger, mileage route: this book's own chart of accounts
-    // numbers its purchase codes the way the Taxi Driver masters do (5100 is
-    // Fuel, not BST's Directors wages), so BST_PURCHASE_CODE_MAP -- keyed by
-    // account number, not by the book's own accountMainDescription --
-    // diya-gl-loader.js's resolveBstPurchaseCodeMap() reads this book's own
-    // declared chart under [accounts.purchases] and resolves it to
-    // TAXI_BST_PURCHASE_CODE_MAP (the Taxi Driver masters' numbering, read
-    // onto BST's codes), not the generic BST_PURCHASE_CODE_MAP. Every edit
-    // below is anchored to a code letter verified against
-    // calculateFromDiyaGl's own output under that resolved map, not to the
-    // account's plain-English description.
+    // The no-ledger, mileage route: this book's own chart of accounts is the
+    // Taxi Driver's. Every edit below is anchored to a code letter verified
+    // against calculateFromDiyaGl's own output.
     name: "bst-sp-sixty",
     dir: resolve(ROOT, "examples", "sp-sixty-driving", "bst"),
-    // Account 5400 ("Road tax and insurance" in this book's own chart) reads
-    // under TAXI_BST_PURCHASE_CODE_MAP as code "o", landing on C21 (Other
-    // Expenses) -- not on Repairs & Maintenance, which BST_PURCHASE_CODE_MAP
-    // (built for a BST-numbered chart) would have read it as.
+    // Account road-tax-and-insurance reads as code "o", landing on C21 (Other
+    // Expenses).
     addPurchase: {
       line: {
         entryNumber: "TEST-ADD-PURCHASE-1",
         sourceJournalID: "purchases",
         postingDate: "2025-08-20",
-        accountMainID: "5400",
+        accountMainID: "road-tax-and-insurance",
         amount: 95,
         documentType: "invoice",
         detailComment: "Test synthetic road tax renewal",
@@ -222,7 +224,7 @@ const FIXTURES = [
         entryNumber: "TEST-ADD-SALE-1",
         sourceJournalID: "sales",
         postingDate: "2025-09-12",
-        accountMainID: "4000",
+        accountMainID: "fares",
         amount: 340,
         documentType: "receipt",
         detailComment: "Daily fares",
@@ -234,28 +236,34 @@ const FIXTURES = [
       amount: 340,
       monthCell: "I4", // September
     },
-    // TXN-0001: the year's first fare-day banking, account 4000, 174 on
+    // TXN-0001: the year's first fare-day banking, account fares, 174 on
     // 2025-04-07 (April). It also carries the day's business miles, which
     // BST's mileage claim never reads off a sales line (see
     // scenario-extractor.js buildGrouped: a sale only carries "mileage" for
     // Taxi's carriesMileage="all"; BST's "claims" mode reads purchases
     // only), so changing its amount moves no motoring figure.
     changeSaleLine: { entryNumber: "TXN-0001", newAmount: 214, delta: 40, monthCell: "D4" },
-    // TXN-0182: DVLA, account 5400 (code "o"), 180 on 2025-04-06.
+    // TXN-0182: DVLA, account road-tax-and-insurance (code "o"), 180 on 2025-04-06.
     changePurchaseLine: { entryNumber: "TXN-0182", newAmount: 235, delta: 55, categoryCell: "C21" },
-    // TXN-0002: Daily fares, account 4000, 198 on 2025-04-08 (April).
+    // TXN-0002: Daily fares, account fares, 198 on 2025-04-08 (April).
     removeSaleLine: { entryNumber: "TXN-0002", amount: 198, monthCell: "D4" },
-    // TXN-0181: Vehicle insurance, account 5700, 30 on 2025-04-01.
+    // TXN-0181: Vehicle insurance, account general-admin, 30 on 2025-04-01.
     removePurchaseLine: { entryNumber: "TXN-0181", amount: 30, categoryCell: "C14" },
-    // TXN-0003: Daily fares, account 4000, 221 on 2025-04-09 (April, D4).
+    // TXN-0003: Daily fares, account fares, 221 on 2025-04-09 (April, D4).
     // Moved to 2025-05-09 (May, E4) -- still inside the period, so the year
     // total is untouched.
     changeDateLine: { entryNumber: "TXN-0003", oldMonthCell: "D4", newPostingDate: "2025-05-09", newMonthCell: "E4" },
-    // TXN-0201: SignWorks, account 5800 (Advertising under
-    // TAXI_BST_PURCHASE_CODE_MAP, code "a", C17), 150 on 2025-06-15.
-    // Reposted to 5700 (General admin, code "g", C14) -- both expense-side
+    // TXN-0201: SignWorks, account advertising (Advertising,
+    // code "a", C17), 150 on 2025-06-15.
+    // Reposted to general-admin (General admin, code "g", C14) -- both expense-side
     // accounts, so net profit does not move.
-    changeAccountLine: { entryNumber: "TXN-0201", amount: 150, oldCategoryCell: "C17", newAccountMainID: "5700", newCategoryCell: "C14" },
+    changeAccountLine: {
+      entryNumber: "TXN-0201",
+      amount: 150,
+      oldCategoryCell: "C17",
+      newAccountMainID: "general-admin",
+      newCategoryCell: "C14",
+    },
   },
 ];
 

@@ -629,7 +629,7 @@ describe("the purchase-from-payment repost account on the SE advanced book", () 
     return { book, lines: withAcmePaidUp(book, lines) };
   }
 
-  it("prefers 5002 for a payment with no invoice behind it", () => {
+  it("prefers other-direct-costs for a payment with no invoice behind it", () => {
     const { book, lines } = advancedBook();
     const withPayment = addBankLine(book, lines, {
       line: unexplainedPayment({ entryNumber: "TEST-PAYMENT-SE-1", amount: 333.03 }),
@@ -642,7 +642,7 @@ describe("the purchase-from-payment repost account on the SE advanced book", () 
     expect(suggestion.changes[0].becomes).toBe(book.accounts.purchases["other-direct-costs"].accountMainDescription);
   });
 
-  it("falls back to the chart's first account once 5002 is gone", () => {
+  it("falls back to the chart's first account once other-direct-costs is gone", () => {
     const { book, lines } = advancedBook();
     delete book.accounts.purchases["other-direct-costs"];
     const withPayment = addBankLine(book, lines, {

@@ -92,7 +92,7 @@ describe("the Company example with a pay run", () => {
       expect(line.debitCreditCode).toBe("C");
       expect(line.amount).toBeCloseTo(owedIn(index + 1), 2);
     });
-    const due = trialBalance(example.book, example.lines).accounts.find((row) => row.account === "2170");
+    const due = trialBalance(example.book, example.lines).accounts.find((row) => row.account === "pension-contributions-due");
     expect(due.credit - due.debit).toBeCloseTo(owedIn(12), 2);
     expect(example.results.TrialBalance.EJ30).toBeCloseTo(-owedIn(12), 2);
     for (let month = 1; month <= 12; month++) {

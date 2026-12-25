@@ -46,7 +46,7 @@ describeCalc(
         "entryNumber": "TXN-LDR-0001",
         "sourceJournalID": "bank",
         "postingDate": "2025-09-30",
-        "accountMainID": "1200",
+        "accountMainID": "current-account",
         "debitCreditCode": "C",
         "amount": LENT,
         "documentType": "bank-statement",
@@ -55,7 +55,7 @@ describeCalc(
         "taxCode": "OS",
         "taxRate": 0,
         "diya-gl:bankCode": "LDR",
-        "diya-gl:bankAccountID": "1200",
+        "diya-gl:bankAccountID": "current-account",
       },
     ];
     let inputs;

@@ -95,11 +95,11 @@ describe.each([
     taxRate: taxCode === "S" || taxCode === "RC" ? 0.2 : 0,
   });
   const lines = [
-    trade(1, "sales", "2025-07-10", "4000", 1200, "S"),
-    trade(2, "sales", "2025-08-12", "4000", 600, "Z"),
-    trade(3, "purchases", "2025-07-20", "5000", 240, "S"),
-    trade(4, "purchases", "2025-08-05", "5600", 1000, "RC"),
-    trade(5, "purchases", "2025-08-20", "5900", 2400, "S"),
+    trade(1, "sales", "2025-07-10", "sales-product-a", 1200, "S"),
+    trade(2, "sales", "2025-08-12", "sales-product-a", 600, "Z"),
+    trade(3, "purchases", "2025-07-20", "stock-and-materials", 240, "S"),
+    trade(4, "purchases", "2025-08-05", "travel-and-hotels", 1000, "RC"),
+    trade(5, "purchases", "2025-08-20", "fixed-asset-purchases", 2400, "S"),
   ];
   const behindOf = (scheme) => {
     const book = buildNewBook({ product, businessName: "Flat Rate Trading", yearEnd: "2026-03-31", vatRegistered: true }, taxData);

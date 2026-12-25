@@ -33,7 +33,8 @@ const advancedBook = () => loadDiyaGlData(ADVANCED_DIR);
 function lossYear() {
   const { book, lines } = advancedBook();
   const purchase = lines.find(
-    (line) => line.sourceJournalID === "purchases" && line.accountMainID === "5000" && line["diya-gl:vatPeriodEnd"] === undefined,
+    (line) =>
+      line.sourceJournalID === "purchases" && line.accountMainID === "stock-and-materials" && line["diya-gl:vatPeriodEnd"] === undefined,
   );
   const large = { ...purchase, entryNumber: "LOSS-0001", documentReference: "LOSS-0001", amount: 500000 };
   return { book, lines: [...lines, large] };

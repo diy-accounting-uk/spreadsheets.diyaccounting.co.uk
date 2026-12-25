@@ -992,7 +992,7 @@ test.describe("DIYA-GL Ltd page — the entries grid", () => {
   test("the account cell is one select whose option names the account", async ({ page }) => {
     const row = await addSale(page);
     await expect(row.locator(".entry-account-name")).toHaveCount(0);
-    await expect(row.locator(".entry-account-select option:checked")).toHaveText("Sales Product A");
+    await expect(row.locator(".entry-account-select option:checked")).toHaveText("Product A - Consultancy");
   });
 });
 

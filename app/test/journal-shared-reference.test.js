@@ -23,8 +23,8 @@ const SHARED = "JNL-001";
 const { book, lines } = loadDiyaGlData(EXAMPLE_DIR);
 const accrual = lines.filter((line) => line.documentReference === "JNL-ACC-001");
 const stockMovement = [
-  { entryNumber: "TXN-9201", accountMainID: "1100", debitCreditCode: "C" },
-  { entryNumber: "TXN-9202", accountMainID: "5000", debitCreditCode: "D" },
+  { entryNumber: "TXN-9201", accountMainID: "stock", debitCreditCode: "C" },
+  { entryNumber: "TXN-9202", accountMainID: "stock-and-materials", debitCreditCode: "D" },
 ].map((line, index) => ({
   ...line,
   lineNumber: index + 1,
@@ -51,7 +51,7 @@ function takesJournalsCheck(checkedLines) {
 
 describe("an accrual journal under the stock movement's reference", () => {
   it("is the two-line accrual the example book posts", () => {
-    expect(accrual.map((line) => line.accountMainID).sort()).toEqual(["2350", "5800"]);
+    expect(accrual.map((line) => line.accountMainID).sort()).toEqual(["accruals-and-deferred-income", "legal-and-professional"]);
   });
 
   it("is left out of the trial balance with the reason naming the stock count", () => {
@@ -68,7 +68,7 @@ describe("an accrual journal under the stock movement's reference", () => {
     const named = check.offenders.map((offender) => offender.entryNumber).sort();
     expect(named).toEqual([...accrual.map((line) => line.entryNumber), "TXN-9201", "TXN-9202"].sort());
     for (const line of accrual) expect(check.consequence).toContain(line.entryNumber);
-    expect(check.consequence).toContain(`${SHARED} (TXN-9201 on account 1100)`);
+    expect(check.consequence).toContain(`${SHARED} (TXN-9201 on account stock)`);
   });
 
   it("is named by nothing once the accrual has its own reference", () => {

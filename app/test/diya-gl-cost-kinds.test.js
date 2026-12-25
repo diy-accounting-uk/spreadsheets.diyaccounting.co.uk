@@ -61,39 +61,45 @@ describe("the cost kinds", () => {
 // capital allowances.
 const POSTINGS = {
   bst: {
-    "Stock and materials": ["5000 Cost of sales", "Cost of Sales (stock + direct)"],
-    "Tools and equipment": ["5900 Fixed asset purchases", "Capital Allowances"],
-    "Travel and fuel": ["5601 Motor expenses", "Motor Expenses"],
-    "Phone and internet": ["5501 General admin", "General Admin"],
-    "Premises": ["5200 Premises costs", "Premises Costs"],
-    "Professional fees": ["5800 Legal and professional fees", "Legal & Professional"],
-    "Something else": ["5002 Other expenses", "Other Expenses"],
+    "Stock and materials": ["stock-and-materials Cost of sales", "Cost of Sales (stock + direct)"],
+    "Tools and equipment": ["fixed-asset-purchases Fixed asset purchases", "Capital Allowances"],
+    "Travel and fuel": ["motor-expenses Motor expenses", "Motor Expenses"],
+    "Phone and internet": ["general-admin General admin", "General Admin"],
+    "Premises": ["premises-costs Premises costs", "Premises Costs"],
+    "Professional fees": ["legal-and-professional Legal and professional fees", "Legal & Professional"],
+    "Something else": ["other-expenses Other expenses", "Other Expenses"],
   },
   taxi: {
-    "Tools and equipment": ["7000 Fixed assets", null],
-    "Travel and fuel": ["5100 Fuel", "Fuel"],
-    "Phone and internet": ["5700 General admin", "General Admin"],
-    "Premises": ["5600 Premises costs", "Premises Costs"],
-    "Professional fees": ["5900 Legal and professional", "Legal & Professional"],
-    "Something else": ["6200 Other expenses", "Other Expenses"],
+    "Tools and equipment": ["fixed-asset-purchases Fixed assets", null],
+    "Travel and fuel": ["fuel Fuel", "Fuel"],
+    "Phone and internet": ["general-admin General admin", "General Admin"],
+    "Premises": ["premises-costs Premises costs", "Premises Costs"],
+    "Professional fees": ["legal-and-professional Legal and professional", "Legal & Professional"],
+    "Something else": ["other-expenses Other expenses", "Other Expenses"],
   },
   se: {
-    "Stock and materials": ["5000 Purchases after stock adjustment", "Materials / Stock"],
-    "Tools and equipment": ["5900 Fixed asset purchases", null],
-    "Travel and fuel": ["5601 Motor Expenses", "Motor Expenses"],
-    "Phone and internet": ["5501 General Administrative Expenses", "General Admin"],
-    "Premises": ["5201 Premises Rent Rates Power", "Premises Rent Rates Power"],
-    "Professional fees": ["5800 Legal & Professional Fees", "Legal & Professional"],
-    "Something else": ["5801 Other Expenses", "Other Expenses"],
+    "Stock and materials": ["stock-and-materials Purchases after stock adjustment", "Materials / Stock"],
+    "Tools and equipment": ["fixed-asset-purchases Fixed asset purchases", null],
+    "Travel and fuel": ["motor-expenses Motor Expenses", "Motor Expenses"],
+    "Phone and internet": ["general-admin General Administrative Expenses", "General Admin"],
+    "Premises": ["premises-costs Premises Rent Rates Power", "Premises Rent Rates Power"],
+    "Professional fees": ["legal-and-professional Legal & Professional Fees", "Legal & Professional"],
+    "Something else": ["other-expenses Other Expenses", "Other Expenses"],
   },
   ltd: {
-    "Stock and materials": ["5000 Materials / Stock", "Materials / Stock (code s)"],
-    "Tools and equipment": ["5900 Fixed asset purchases", null],
-    "Travel and fuel": ["5601 Motor Vehicle", "Motor Vehicle (code v)"],
-    "Phone and internet": ["5501 General Admin (Telephone, Postage & Stationery)", "Telephone, Postage & Stationery (code g)"],
-    "Premises": ["5200 Premises", "Premises (code r)"],
-    "Professional fees": ["5800 Legal & Professional", "Legal & Professional (code l)"],
-    "Something else": ["5501 General Admin (Telephone, Postage & Stationery)", "Telephone, Postage & Stationery (code g)"],
+    "Stock and materials": ["stock-and-materials Materials / Stock", "Materials / Stock (code s)"],
+    "Tools and equipment": ["fixed-asset-purchases Fixed asset purchases", null],
+    "Travel and fuel": ["motor-expenses Motor Vehicle", "Motor Vehicle (code v)"],
+    "Phone and internet": [
+      "telephone-postage-and-stationery General Admin (Telephone, Postage & Stationery)",
+      "Telephone, Postage & Stationery (code g)",
+    ],
+    "Premises": ["rent-and-rates Premises", "Premises (code r)"],
+    "Professional fees": ["legal-and-professional Legal & Professional", "Legal & Professional (code l)"],
+    "Something else": [
+      "telephone-postage-and-stationery General Admin (Telephone, Postage & Stationery)",
+      "Telephone, Postage & Stationery (code g)",
+    ],
   },
 };
 const STATEMENTS = {
@@ -161,33 +167,33 @@ describe("a cost kind's account in a book", () => {
 
   it("takes the first account of the kind that the book's own chart declares", () => {
     const { book } = loadDiyaGlData(resolve(ROOT, "examples", "precision-code-ltd"));
-    expect(costKindAccount(book, "Tools and equipment")).toBe("5900");
-    expect(costKindAccount(book, "Phone and internet")).toBe("5501");
-    expect(costKindAccount(book, "Travel and fuel")).toBe("5601");
-    expect(costKindAccount(newBook("ltd"), "Travel and fuel")).toBe("5601");
+    expect(costKindAccount(book, "Tools and equipment")).toBe("fixed-asset-purchases");
+    expect(costKindAccount(book, "Phone and internet")).toBe("telephone-postage-and-stationery");
+    expect(costKindAccount(book, "Travel and fuel")).toBe("motor-expenses");
+    expect(costKindAccount(newBook("ltd"), "Travel and fuel")).toBe("motor-expenses");
   });
 
   it("gives a taxi book's other expenses to Something else alone, and a company's other costs an overhead account", () => {
     const taxi = newBook("taxi");
-    expect(costKindAccount(taxi, "Something else")).toBe("6200");
-    expect(costKindOfAccount(taxi, "6200")).toBe("Something else");
+    expect(costKindAccount(taxi, "Something else")).toBe("other-expenses");
+    expect(costKindOfAccount(taxi, "other-expenses")).toBe("Something else");
     const { book: ltd } = loadDiyaGlData(resolve(ROOT, "examples", "precision-code-ltd"));
-    expect(costKindAccount(ltd, "Something else")).toBe("5501");
-    expect(ltd.accounts.purchases["5501"].accountMainDescription).toMatch(/^General admin/);
+    expect(costKindAccount(ltd, "Something else")).toBe("telephone-postage-and-stationery");
+    expect(ltd.accounts.purchases["telephone-postage-and-stationery"].accountMainDescription).toMatch(/^General admin/);
   });
 
   it("gives a Basic Sole Trader book on the taxi chart the taxi chart's accounts", () => {
     const { book } = loadDiyaGlData(resolve(ROOT, "examples", "sp-sixty-driving", "bst"));
     const taxi = newBook("taxi");
     for (const costKind of COST_KINDS) expect(costKindAccount(book, costKind)).toBe(costKindAccount(taxi, costKind));
-    expect(costKindAccount(book, "Travel and fuel")).toBe("5100");
-    expect(costKindOfAccount(book, "5900")).toBe("Professional fees");
+    expect(costKindAccount(book, "Travel and fuel")).toBe("fuel");
+    expect(costKindOfAccount(book, "legal-and-professional")).toBe("Professional fees");
   });
 
   it("reads back from the account to its kind", () => {
-    expect(costKindOfAccount(newBook("taxi"), "5100")).toBe("Travel and fuel");
-    expect(costKindOfAccount(newBook("se"), "5800")).toBe("Professional fees");
-    expect(costKindOfAccount(newBook("bst"), "4000")).toBeUndefined();
+    expect(costKindOfAccount(newBook("taxi"), "fuel")).toBe("Travel and fuel");
+    expect(costKindOfAccount(newBook("se"), "legal-and-professional")).toBe("Professional fees");
+    expect(costKindOfAccount(newBook("bst"), "sales-product-a")).toBeUndefined();
   });
 
   it("refuses a word outside the list, naming the list", () => {

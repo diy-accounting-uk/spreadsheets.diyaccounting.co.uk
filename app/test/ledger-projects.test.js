@@ -2,7 +2,7 @@
 // Copyright (C) 2006-2026 DIY Accounting Limited
 //
 // ledger-projects.test.js — the project cost report. Precision Code Ltd's
-// book, as diya-gl/4, with two projects in the register and lines tagged to
+// book, as diya-gl/5, with two projects in the register and lines tagged to
 // them: purchases (TXN-0017, TXN-0020, TXN-0021, TXN-0022, TXN-0018), pay runs
 // (TXN-0074, TXN-0131, TXN-0075, TXN-0189), a sale (TXN-0016) and a journal
 // line. Every figure is worked by hand from those lines' own amounts and
@@ -13,7 +13,7 @@ import { readFileSync } from "fs";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
-import { migrateToV4 } from "../lib/diya-gl-v4.js";
+import { migrateToV5 } from "../lib/diya-gl-v5.js";
 import { setProject, setLineProject } from "../lib/diya-gl-edits.js";
 import { projectCosts, spendByCategory, ledgerReport } from "../lib/ledger-reports.js";
 import { TOOLS, createSession, loadIntoSession } from "../lib/mcp/diya-gl-tools.js";
@@ -22,7 +22,7 @@ import * as engine from "../lib/diya-gl-engine.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const example = loadDiyaGlData(resolve(ROOT, "examples", "precision-code-ltd", "full"));
-const v4 = migrateToV4(example.book, example.lines);
+const v5 = migrateToV5(example.book, example.lines);
 
 const SMART = {
   projectID: "SMART-1",
@@ -39,8 +39,8 @@ const TAGS = {
   "RND-2": ["TXN-0018", "TXN-0189"],
 };
 
-let book = [SMART, RND].reduce((current, project) => setProject(current, v4.lines, { project }), v4.book);
-let lines = v4.lines;
+let book = [SMART, RND].reduce((current, project) => setProject(current, v5.lines, { project }), v5.book);
+let lines = v5.lines;
 for (const [projectID, entries] of Object.entries(TAGS)) {
   for (const entryNumber of entries) lines = setLineProject(book, lines, { entryNumber, projectID });
 }
@@ -64,9 +64,9 @@ describe("a project's purchases", () => {
 
   it("groups by account, largest net first, with the entries behind each", () => {
     expect(smart.purchases.rows.map((row) => [row.accountMainID, row.count, row.net, row.entryNumbers])).toEqual([
-      ["5700", 1, 1440, ["TXN-0021"]],
-      ["5200", 1, 1000, ["TXN-0017"]],
-      ["5002", 2, 57.5, ["TXN-0020", "TXN-0022"]],
+      ["insurance", 1, 1440, ["TXN-0021"]],
+      ["rent-and-rates", 1, 1000, ["TXN-0017"]],
+      ["other-direct-costs", 2, 57.5, ["TXN-0020", "TXN-0022"]],
     ]);
   });
 
@@ -191,7 +191,7 @@ describe("a day range and one project", () => {
   });
 
   it("answers an empty register with no projects", () => {
-    expect(projectCosts(v4.book, v4.lines).projects).toEqual([]);
+    expect(projectCosts(v5.book, v5.lines).projects).toEqual([]);
   });
 });
 

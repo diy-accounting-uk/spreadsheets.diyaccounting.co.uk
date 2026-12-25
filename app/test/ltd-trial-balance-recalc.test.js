@@ -174,7 +174,7 @@ describeCalc(
     });
 
     it("names the one cell of the recalculated workbook that parts from the book", () => {
-      const rentRow = ROW_OF_ACCOUNT["5200"];
+      const rentRow = ROW_OF_ACCOUNT["rent-and-rates"];
       const column = CLOSING_COLUMNS[2];
       const broken = { ...trial, [`${column}${rentRow}`]: trial[`${column}${rentRow}`] + 1 };
       const found = [];
@@ -186,7 +186,7 @@ describeCalc(
 
     it("names the rows and months a changed line moves, and no other", () => {
       const purchase = lines.find(
-        (line) => line.sourceJournalID === "purchases" && line.accountMainID === "5200" && !line["diya-gl:vatPeriodEnd"],
+        (line) => line.sourceJournalID === "purchases" && line.accountMainID === "rent-and-rates" && !line["diya-gl:vatPeriodEnd"],
       );
       const changed = lines.map((line) => (line === purchase ? { ...line, amount: line.amount + 120 } : line));
       const month = ends.findIndex((end) => isoOf(purchase.postingDate) <= end);
@@ -198,7 +198,8 @@ describeCalc(
       const expected = new Set();
       // The rent row takes the net, trade creditors the gross and VAT the tax.
       for (const column of CLOSING_COLUMNS.slice(month))
-        for (const row of [ROW_OF_ACCOUNT["5200"], ROW_OF_ACCOUNT["2100"], ROW_OF_ACCOUNT["2200"]]) expected.add(`${column} ${row}`);
+        for (const row of [ROW_OF_ACCOUNT["rent-and-rates"], ROW_OF_ACCOUNT["trade-creditors"], ROW_OF_ACCOUNT["vat-liability"]])
+          expected.add(`${column} ${row}`);
       expect(moved).toEqual(expected);
     });
   },

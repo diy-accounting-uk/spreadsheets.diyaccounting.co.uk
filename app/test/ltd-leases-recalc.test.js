@@ -94,7 +94,7 @@ async function recalculate(book, lines, extraReads = {}) {
 const example = loadDiyaGlData(BOOK_DIR);
 const leasedBook = { ...example.book, leases: [PRINTER] };
 const leasedLines = example.lines.map((line) =>
-  String(line.accountMainID) === "5701" ? { ...line, "diya-gl:leaseID": PRINTER.leaseID } : line,
+  String(line.accountMainID) === "leasing-charges" ? { ...line, "diya-gl:leaseID": PRINTER.leaseID } : line,
 );
 
 describeCalc(

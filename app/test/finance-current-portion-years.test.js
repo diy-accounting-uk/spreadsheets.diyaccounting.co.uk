@@ -39,7 +39,9 @@ const PRINTER = {
   classification: "finance",
 };
 const book = { ...example.book, leases: [PRINTER] };
-const lines = example.lines.map((line) => (String(line.accountMainID) === "5701" ? { ...line, "diya-gl:leaseID": PRINTER.leaseID } : line));
+const lines = example.lines.map((line) =>
+  String(line.accountMainID) === "leasing-charges" ? { ...line, "diya-gl:leaseID": PRINTER.leaseID } : line,
+);
 
 function figures(forBook, forLines) {
   const taxData = extractTaxDataFromBook(forBook, "ltd");

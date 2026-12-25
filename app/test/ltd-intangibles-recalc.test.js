@@ -5,7 +5,7 @@
 // assets, written to a package and recalculated in LibreOffice: the goodwill
 // it bought in July (ten years by default), a trademark brought forward over
 // a stated eight years, and a software licence brought forward and sold in
-// October for 500.00 on 4006. The Intangibles sheet works out each charge,
+// October for 500.00 of fixed asset sales. The Intangibles sheet works out each charge,
 // the trial balance's rows 4, 5, 17, 85 and 86 take the totals across the
 // cross-file link, the balance sheet and note 5 show them, and the
 // calculator matches the workbook on every cell it works out.
@@ -86,14 +86,14 @@ describeCalc(
     const book = { ...example.book, intangibleAssets: [GOODWILL, TRADEMARK, LICENCE] };
     const lines = [
       ...example.lines.map((line) => (line.entryNumber === "TXN-0197" ? { ...line, "diya-gl:assetID": GOODWILL.assetID } : line)),
-      journalLine("TXN-IA-OB-1", "0050", "D", 3600, "Intangible assets cost"),
-      journalLine("TXN-IA-OB-2", "0050", "C", 900, "Intangible assets accumulated amortisation"),
-      journalLine("TXN-IA-OB-3", "3100", "C", 2700, "Retained earnings"),
+      journalLine("TXN-IA-OB-1", "intangible-assets", "D", 3600, "Intangible assets cost"),
+      journalLine("TXN-IA-OB-2", "intangible-assets", "C", 900, "Intangible assets accumulated amortisation"),
+      journalLine("TXN-IA-OB-3", "retained-earnings", "C", 2700, "Retained earnings"),
       {
         "entryNumber": "TXN-IA-SALE",
         "sourceJournalID": "sales",
         "postingDate": "2025-10-15",
-        "accountMainID": "4006",
+        "accountMainID": "fixed-asset-sales",
         "amount": 500,
         "documentType": "invoice",
         "documentReference": "INV-IA-1",

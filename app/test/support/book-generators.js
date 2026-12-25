@@ -88,7 +88,7 @@ const pick = (items, index) => items[index % items.length];
 // Bank codes both the current and cash account workbooks analyse in the block they land in.
 const RECEIPT_CODES = ["DR", "K", "LDR", "LCR", "DL"];
 const PAYMENT_CODES = ["CR", "W", "B", "J", "LDR", "LCR", "RP", "RV", "RC", "RT", "DV", "DL"];
-const BANK_ACCOUNTS = ["1200", "1210", "1220", "1230"];
+const BANK_ACCOUNTS = ["current-account", "savings-account", "cash-account", "credit-card-account"];
 
 const index = fc.nat({ max: 99 });
 const text = fc.stringMatching(/^[A-Za-z][A-Za-z0-9 ]{0,15}$/);

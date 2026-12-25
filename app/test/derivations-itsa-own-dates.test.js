@@ -27,9 +27,10 @@ function entry(sourceJournalID, postingDate, accountMainID, amount, more = {}) {
     ...more,
   };
 }
-const sale = (date, amount, account = "4000", more) => entry("sales", date, account, amount, more);
+const salesAccountOf = (product) => (product === "taxi" ? "fares" : "sales-product-a");
+const sale = (date, amount, account = "sales-product-a", more) => entry("sales", date, account, amount, more);
 const cost = (date, amount, account, more) => entry("purchases", date, account, amount, more);
-const bank = (date, code, direction, amount, account = "1200") => ({
+const bank = (date, code, direction, amount, account = "current-account") => ({
   "sourceJournalID": "bank",
   "postingDate": date,
   "accountMainID": account,
@@ -77,13 +78,14 @@ describe("a book whose year ends on 31 December", () => {
   });
 
   test("bands its miles over its own days, and puts its stock in the quarter that its year ends in", async () => {
-    const miles = (date, measurableQuantity) => cost(date, 0.01, "5601", { measurableQuantity, measurableUnitOfMeasure: "miles" });
+    const miles = (date, measurableQuantity) =>
+      cost(date, 0.01, "motor-expenses", { measurableQuantity, measurableUnitOfMeasure: "miles" });
     const lines = [
       miles("2025-02-10", 1000),
       miles("2025-05-10", 100),
       miles("2025-08-10", 200),
-      cost("2025-02-11", 70, "5000"),
-      cost("2025-05-11", 50, "5000"),
+      cost("2025-02-11", 70, "stock-and-materials"),
+      cost("2025-05-11", 50, "stock-and-materials"),
     ];
     for (const product of ["se", "bst"]) {
       const book = { ...bookOf(product, "2025-12-31"), stock: { openingValue: 500, closingValue: 480 } };
@@ -129,7 +131,8 @@ describe("a partnership's or an LLP's book", () => {
 
 describe("a line dated outside the year", () => {
   test.each(PRODUCTS)("is in no quarterly figure of a %s book, and is named", async (product) => {
-    const lines = [sale("2025-05-10", 1000), sale("2024-08-10", 30), sale("2026-04-20", 7)];
+    const account = salesAccountOf(product);
+    const lines = [sale("2025-05-10", 1000, account), sale("2024-08-10", 30, account), sale("2026-04-20", 7, account)];
     const period = await only(bookOf(product), lines, { periodEndDate: "2026-04-05" });
     expect(period.periodIncome.turnover).toBe(1000);
     expect(period.leftOut.map(({ entryNumber, amount }) => [entryNumber, amount])).toEqual([
@@ -139,9 +142,9 @@ describe("a line dated outside the year", () => {
   });
 
   test.each([
-    ["se", "5900", "annualInvestmentAllowance", 1800],
-    ["bst", "5900", "annualInvestmentAllowance", 1800],
-    ["taxi", "7000", "capitalAllowanceMainPool", 1800 * 0.18],
+    ["se", "fixed-asset-purchases", "annualInvestmentAllowance", 1800],
+    ["bst", "fixed-asset-purchases", "annualInvestmentAllowance", 1800],
+    ["taxi", "fixed-asset-purchases", "capitalAllowanceMainPool", 1800 * 0.18],
   ])("is in no allowance of a %s book, and is named", async (product, account, allowance, amount) => {
     const lines = numbered([cost("2025-05-10", 1800, account), cost("2026-04-20", 500, account), cost("2024-08-10", 300, account)]);
     const answer = await deriveItsaAnnualSubmission(bookOf(product), lines);
@@ -159,15 +162,15 @@ describe("a line dated outside the year", () => {
 
 describe("business entertainment", () => {
   test.each(PRODUCTS)("goes with advertising and none of it is allowable (%s)", async (product) => {
-    const advertising = product === "taxi" ? "5800" : "5500";
-    const lines = [cost("2025-05-01", 200, "5502"), cost("2025-05-02", 30, advertising)];
+    const advertising = "advertising";
+    const lines = [cost("2025-05-01", 200, "business-entertainment"), cost("2025-05-02", 30, advertising)];
     const period = await only(bookOf(product), lines, FIRST_QUARTER);
     expect(spent(period.periodExpenses)).toEqual({ advertisingCosts: 230 });
     expect(spent(period.periodDisallowableExpenses)).toEqual({ advertisingCostsDisallowable: 200 });
   });
 
   test("is named where the workbook has no column for it, and is in no one total", async () => {
-    const lines = [cost("2025-05-01", 200, "5502"), cost("2025-05-02", 30, "5500")];
+    const lines = [cost("2025-05-01", 200, "business-entertainment"), cost("2025-05-02", 30, "advertising")];
     const book = bookOf("bst");
     expect((await only(book, lines, FIRST_QUARTER)).workbookDifferences).toEqual([
       expect.objectContaining({ field: "periodDisallowableExpenses.advertisingCostsDisallowable", figure: 200, workbookFigure: 0 }),
@@ -185,8 +188,8 @@ describe("business entertainment", () => {
 
 describe("other business income", () => {
   test.each([
-    ["taxi", "4001"],
-    ["se", "4004"],
+    ["taxi", "other-business-income"],
+    ["se", "investment-grants-received"],
   ])("of a %s book is named as left out of the update, and is in the annual submission", async (product, account) => {
     const lines = [sale("2025-05-01", 120, account), sale("2025-08-01", 5, account)];
     const period = await only(bookOf(product), lines, FIRST_QUARTER);
@@ -221,7 +224,8 @@ describe("calendar quarters", () => {
   });
 
   test.each(PRODUCTS)("of a %s book that runs to 5 April leave out the days after 31 March, and name them", async (product) => {
-    const lines = [sale("2026-03-30", 20), sale("2026-04-03", 9)];
+    const account = salesAccountOf(product);
+    const lines = [sale("2026-03-30", 20, account), sale("2026-04-03", 9, account)];
     const period = await only(bookOf(product), lines, { quarterlyPeriodType: "calendar", periodEndDate: "2026-03-31" });
     expect(period.periodIncome.turnover).toBe(20);
     expect(period.leftOut).toEqual([
@@ -235,7 +239,8 @@ describe("a figure below nil", () => {
 
   test.each(PRODUCTS)("is refused for turnover, with the entries named (%s)", async (product) => {
     const book = bookOf(product);
-    const lines = [sale("2025-05-01", 20), sale("2025-05-02", 70, "4000", back), sale("2025-08-01", 80)];
+    const account = salesAccountOf(product);
+    const lines = [sale("2025-05-01", 20, account), sale("2025-05-02", 70, account, back), sale("2025-08-01", 80, account)];
     await expect(update(book, lines, FIRST_QUARTER)).rejects.toThrow(/turnover from 2025-04-06 to 2025-07-05 is -£50\.00.*Look at T-2\./);
     const answer = await update(book, lines);
     expect(answer.periods.map((period) => period.periodIncome.turnover)).toEqual([30, 30, 30]);
@@ -243,7 +248,7 @@ describe("a figure below nil", () => {
   });
 
   test("is answered for an expense, which HMRC takes either way", async () => {
-    const period = await only(bookOf("se"), [cost("2025-05-01", 50, "5500", back)], FIRST_QUARTER);
+    const period = await only(bookOf("se"), [cost("2025-05-01", 50, "advertising", back)], FIRST_QUARTER);
     expect(period.periodExpenses.advertisingCosts).toBe(-50);
   });
 });
@@ -253,7 +258,7 @@ describe("what the workbook leaves out of an expense or puts in another", () => 
     const lines = [
       bank("2025-05-01", "B", "out", 13),
       bank("2025-05-02", "B", "in", 3),
-      bank("2025-05-03", "B", "out", 5, "1220"),
+      bank("2025-05-03", "B", "out", 5, "cash-account"),
       bank("2025-05-04", "J", "out", 40),
       bank("2025-05-05", "J", "in", 4),
     ];
@@ -269,7 +274,11 @@ describe("what the workbook leaves out of an expense or puts in another", () => 
   test("loan interest on its own account goes with interest, and its part that is not allowable goes with it", async () => {
     const book = bookOf("se");
     book.tax = { ...book.tax, selfEmployment: { ...book.tax?.selfEmployment, interestOnBankOtherLoans: 0.5, professionalFees: 0.1 } };
-    const period = await only(book, [cost("2025-05-01", 24, "5803"), cost("2025-05-01", 10, "5800")], FIRST_QUARTER);
+    const period = await only(
+      book,
+      [cost("2025-05-01", 24, "interest-payable"), cost("2025-05-01", 10, "legal-and-professional")],
+      FIRST_QUARTER,
+    );
     expect(spent(period.periodExpenses)).toEqual({ interestOnBankOtherLoans: 24, professionalFees: 10 });
     expect(spent(period.periodDisallowableExpenses)).toEqual({ interestOnBankOtherLoansDisallowable: 12, professionalFeesDisallowable: 1 });
   });

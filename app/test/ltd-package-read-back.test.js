@@ -106,9 +106,9 @@ for (const [name, { dir, paysPensionAndStudentLoan }] of Object.entries(BOOKS)) 
     });
 
     it("names the cell each read account name comes from", () => {
-      const entry = reportedAt(source.notCarried, "accounts.sales.4000.accountMainDescription");
+      const entry = reportedAt(source.notCarried, "accounts.sales.sales-product-a.accountMainDescription");
       expect(entry.reason).toContain("Sales.xlsx");
-      expect(entry.reason).toContain(`"${source.book.accounts.sales["4000"].accountMainDescription}"`);
+      expect(entry.reason).toContain(`"${source.book.accounts.sales["sales-product-a"].accountMainDescription}"`);
     });
 
     it("gives every employee field back, or names it in the report", () => {
@@ -150,7 +150,7 @@ for (const [name, { dir, paysPensionAndStudentLoan }] of Object.entries(BOOKS)) 
     it("reads the year-end stock count back as the stock register, not as a journal", () => {
       expect(source.book.stock.closingValue).toBe(original.book.stock.closingValue);
       const stockJournals = source.lines.filter(
-        (line) => line.sourceJournalID === "journal" && String(line.accountMainID) === "1100" && line.documentReference !== "OB-001",
+        (line) => line.sourceJournalID === "journal" && String(line.accountMainID) === "stock" && line.documentReference !== "OB-001",
       );
       expect(stockJournals).toEqual([]);
     });

@@ -5,7 +5,7 @@
 // statement or file read into it: the fields the book schema declares, the
 // rules validateBook adds beside the schema, the canonical book.toml form,
 // and the SHA-256 digest an entry names its file by. Precision Code Ltd's
-// year to 31 March 2026, as a diya-gl/4 book.
+// year to 31 March 2026, as a diya-gl/5 book.
 
 import { describe, it, expect } from "vitest";
 import { createHash } from "crypto";
@@ -13,20 +13,20 @@ import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { parse as parseTOML } from "smol-toml";
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
-import { migrateToV4 } from "../lib/diya-gl-v4.js";
+import { migrateToV5 } from "../lib/diya-gl-v5.js";
 import { validateBook } from "../lib/diya-gl-schema.js";
 import { canonicalBookToml } from "../lib/diya-gl-canonical.js";
 import { IMPORT_LOG_FIELD, sha256Hex } from "../lib/diya-gl-import-log.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const example = loadDiyaGlData(resolve(ROOT, "examples", "precision-code-ltd", "full"));
-const { book } = migrateToV4(example.book, example.lines);
+const { book } = migrateToV5(example.book, example.lines);
 
 const LLOYDS_HASH = createHash("sha256").update("Transaction Date,Transaction Type").digest("hex");
 const ENTRY = {
   importID: "IMP-0001",
   importedAt: "2026-04-02T09:15:00.000Z",
-  bankAccountID: "1200",
+  bankAccountID: "current-account",
   fileName: "lloyds-march.csv",
   format: "csv",
   preset: "lloyds",
@@ -46,7 +46,7 @@ const ENTRY = {
 const withLog = (...entries) => ({ ...book, [IMPORT_LOG_FIELD]: entries });
 
 describe("the import log in a book", () => {
-  it("is a book field the v4 schema accepts", () => {
+  it("is a book field the v5 schema accepts", () => {
     expect(validateBook(withLog(ENTRY))).toEqual({ valid: true, errors: [] });
   });
 
@@ -70,7 +70,7 @@ describe("the import log in a book", () => {
   it("refuses a statement import that names no bank account, and accepts a mailbox pull that names none", () => {
     const { bankAccountID, preset, openingBalance, closingBalance, openingSource, entryNumbers, ...noAccount } = ENTRY;
     expect([bankAccountID, preset, openingBalance, closingBalance, openingSource, entryNumbers.length]).toEqual([
-      "1200",
+      "current-account",
       "lloyds",
       20000,
       14952.6,
@@ -101,7 +101,7 @@ describe("the import log in a book", () => {
       '[["diya-gl:importLog"]]',
       'importID = "IMP-0001"',
       'importedAt = "2026-04-02T09:15:00.000Z"',
-      'bankAccountID = "1200"',
+      'bankAccountID = "current-account"',
       'fileName = "lloyds-march.csv"',
       'format = "csv"',
       'preset = "lloyds"',

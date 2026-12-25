@@ -17,7 +17,6 @@ import JSZip from "jszip";
 import { parse as parseTOML } from "smol-toml";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { accountOfLongCode } from "../lib/account-codes.js";
 import { deriveItsaAnnualSubmission } from "../lib/derivations/index.js";
 import { buildNewBook } from "../lib/diya-gl-new-book.js";
 import { rollForward } from "../lib/diya-gl-roll-forward.js";
@@ -29,7 +28,6 @@ import { extractBook, extractLines } from "../lib/xlsx-exporter.js";
 import { buildSheetMap, readCellValue } from "../lib/xlsx-parts.js";
 import { differences, failing, pageOf, workbookOf } from "./helpers/recalculated-book.js";
 
-const account = (longCode) => accountOfLongCode("se", longCode);
 const describeCalc = hasLibreOffice() ? describe : describe.skip;
 const ratesOf = (taxYear) =>
   parseTOML(readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "..", "data", `se-${taxYear}.toml`), "utf8"));
@@ -66,11 +64,11 @@ function bookOf({ kind = {}, paid = [10000], proceeds, held = [PRESS] }) {
     ratesOf("2025-2026"),
   );
   book.fixedAssets = [...held, { ...CAR, ...kind }];
-  book.accounts.sales[account("fixed-asset-sales")] ??= { accountMainDescription: "Fixed asset disposals" };
+  book.accounts.sales["fixed-asset-sales"] ??= { accountMainDescription: "Fixed asset disposals" };
   const lines = [
-    line("sales", "2025-05-01", account("sales-product-a"), 100000),
-    ...paid.map((amount) => line("purchases", "2025-06-01", account("fixed-asset-purchases"), amount, OF_CAR)),
-    ...(proceeds ? [line("sales", "2025-12-01", account("fixed-asset-sales"), proceeds, OF_CAR)] : []),
+    line("sales", "2025-05-01", "sales-product-a", 100000),
+    ...paid.map((amount) => line("purchases", "2025-06-01", "fixed-asset-purchases", amount, OF_CAR)),
+    ...(proceeds ? [line("sales", "2025-12-01", "fixed-asset-sales", proceeds, OF_CAR)] : []),
   ];
   return { book, lines: lines.map((one, index) => ({ entryNumber: `E-${index + 1}`, documentReference: `R-${index + 1}`, ...one })) };
 }
@@ -215,7 +213,7 @@ describeCalc("a car bought in the year, in a Self Employed book", () => {
       const sale = {
         entryNumber: "S-1",
         documentReference: "R-1",
-        ...line("sales", "2026-12-01", account("fixed-asset-sales"), 6000, OF_CAR),
+        ...line("sales", "2026-12-01", "fixed-asset-sales", 6000, OF_CAR),
       };
       const page = await pageOf({ book: next.book, lines: [...next.lines, sale] });
       const workbook = await workbookOf(page.inputs);

@@ -13,15 +13,15 @@ import { fileURLToPath } from "url";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync } from "fs";
 import { tmpdir } from "os";
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
-import { migrateToV4 } from "../lib/diya-gl-v4.js";
+import { migrateToV5 } from "../lib/diya-gl-v5.js";
 import { IMPORT_LOG_FIELD, importLogFaults } from "../lib/diya-gl-import-log.js";
 import { connectSource, pullSource, localCredential } from "../lib/source-connectors.js";
 import { TOOLS, createSession, loadIntoSession } from "../lib/mcp/diya-gl-tools.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const example = loadDiyaGlData(resolve(ROOT, "examples", "precision-code-ltd", "full"));
-const { book, lines } = migrateToV4(example.book, example.lines);
-const ACCOUNT = "1210";
+const { book, lines } = migrateToV5(example.book, example.lines);
+const ACCOUNT = "savings-account";
 
 // A fetch answering from a table of [url fragment, body] pairs, first match
 // wins, recording every url asked for.

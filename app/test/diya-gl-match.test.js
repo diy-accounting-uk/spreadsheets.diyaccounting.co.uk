@@ -4,7 +4,7 @@
 // diya-gl-match.test.js — a bank line's stored match to the sales,
 // purchases, refunds or tax it settles, the ranked suggestions with their reasons, and the
 // saved rules such as "SHELL is fuel". Precision Code Ltd's book, as
-// diya-gl/4, banks TechStart Ltd's £2,400.00 (TXN-0064) a week after
+// diya-gl/5, banks TechStart Ltd's £2,400.00 (TXN-0064) a week after
 // invoice INV-1101 (TXN-0053).
 
 import { describe, it, expect } from "vitest";
@@ -13,7 +13,7 @@ import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { parse as parseTOML } from "smol-toml";
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
-import { migrateToV4 } from "../lib/diya-gl-v4.js";
+import { migrateToV5 } from "../lib/diya-gl-v5.js";
 import { validateBook, validateLines } from "../lib/diya-gl-schema.js";
 import { setMatch, confirmMatch, clearMatch, setMatchRule, removeMatchRule } from "../lib/diya-gl-edits.js";
 import { suggestMatches, openEntries, unmatchedBankLines, matchingRules, matchFaults } from "../lib/diya-gl-match.js";
@@ -22,7 +22,7 @@ import { rollForward } from "../lib/diya-gl-roll-forward.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const example = loadDiyaGlData(resolve(ROOT, "examples", "precision-code-ltd", "full"));
-const { book, lines } = migrateToV4(example.book, example.lines);
+const { book, lines } = migrateToV5(example.book, example.lines);
 
 const RECEIPT = "TXN-0064";
 const INVOICE = "TXN-0053";
@@ -33,11 +33,11 @@ function bankLine(entryNumber, fields) {
   return {
     entryNumber,
     "sourceJournalID": "bank",
-    "accountMainID": "1200",
+    "accountMainID": "current-account",
     "documentType": "bank-statement",
     "taxCode": "OS",
     "taxRate": 0,
-    "diya-gl:bankAccountID": "1200",
+    "diya-gl:bankAccountID": "current-account",
     ...fields,
   };
 }
@@ -103,7 +103,7 @@ describe("a stored match", () => {
     expect(isOpen(cleared)).toBe(true);
   });
 
-  it("is valid against the diya-gl/4 schema and the book", () => {
+  it("is valid against the diya-gl/5 schema and the book", () => {
     const matched = confirmed(lines, RECEIPT, [{ entryNumber: INVOICE, amount: 2400 }]);
     expect(validateLines(matched, book).errors).toEqual([]);
   });
@@ -208,7 +208,7 @@ describe("a refund", () => {
       entryNumber: "TXN-9911",
       sourceJournalID: "purchases",
       postingDate: "2025-06-10",
-      accountMainID: "5000",
+      accountMainID: "stock-and-materials",
       amount: 120,
       documentType: "credit-note",
       documentReference: "TP-CN-01",
@@ -501,7 +501,13 @@ describe("what ties a suggested match to its bank line", () => {
 });
 
 describe("the saved match rules", () => {
-  const FUEL = { ruleID: "R-1", contains: "shell", direction: "out", costKind: "Travel and fuel", accountMainID: "5300" };
+  const FUEL = {
+    ruleID: "R-1",
+    contains: "shell",
+    direction: "out",
+    costKind: "Travel and fuel",
+    accountMainID: "distribution-and-transport",
+  };
   const withRule = setMatchRule(book, lines, { rule: FUEL });
   const shell = (debitCreditCode) =>
     bankLine("TXN-9905", {
@@ -517,7 +523,7 @@ describe("the saved match rules", () => {
       {
         ruleID: "R-1",
         costKind: "Travel and fuel",
-        accountMainID: "5300",
+        accountMainID: "distribution-and-transport",
         reason: 'The bank line says "shell", and your rule R-1 makes that Travel and fuel.',
       },
     ]);

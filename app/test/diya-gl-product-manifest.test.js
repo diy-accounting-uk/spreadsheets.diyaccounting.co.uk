@@ -13,7 +13,7 @@ import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { parse as parseTOML } from "smol-toml";
 import { loadDiyaGlData, diyaGlToScenario } from "../lib/diya-gl-loader.js";
-import { resolveBstPurchaseCodeMap } from "../lib/scenario-extractor.js";
+import { BST_PURCHASE_CODE_MAP } from "../lib/scenario-extractor.js";
 import { BST_SALES_ACCOUNTS, signedAmount } from "../lib/scenario-extractor.js";
 import { calculateBstResults } from "../lib/calculators/bst.js";
 import * as bst from "../products/bst.js";
@@ -29,7 +29,7 @@ await import(MANIFEST_FILE);
 const globalsAfter = Object.keys(globalThis).filter((key) => !globalsBefore.has(key));
 const manifest = globalThis.DiyaGlProducts.bst;
 
-const engine = { BST_SALES_ACCOUNTS, resolveBstPurchaseCodeMap };
+const engine = { BST_SALES_ACCOUNTS, BST_PURCHASE_CODE_MAP };
 
 const BOOKS = [
   { name: "precision-code-ltd/bst", dir: resolve(ROOT, "examples", "precision-code-ltd", "bst"), mileageRoute: false },

@@ -108,16 +108,26 @@ async function changeLines(page, change) {
   }, change);
 }
 
-test("the trial balance shows an account by its code and name, and never by a name from the program", async ({ page }) => {
+test("the trial balance shows each account's name with its code under it, and heads its lines with the name alone", async ({ page }) => {
   await newCompany(page);
   await changeLines(page, ADD_ASSET);
   await openView(page, "trial-balance");
   const accounts = page.locator(".trial-balance-account-btn");
-  await expect(accounts.filter({ hasText: "Accumulated depreciation, plant and machinery" })).toHaveText(
-    /^plant-and-machinery-depreciation\s+Accumulated/,
+  const words = await accounts.evaluateAll((buttons) =>
+    buttons.map((button) => [
+      button.dataset.trialBalanceAccount,
+      ...[...button.querySelectorAll("span > span")].map((span) => span.textContent),
+    ]),
   );
-  await expect(accounts.filter({ hasText: "Corporation tax charge" })).toHaveText(/^\s*Corporation tax charge$/);
-  for (const words of await accounts.allInnerTexts()) expect(words).not.toMatch(/[a-z]-[a-z]+-?[a-z]*\s|\d-dep/);
+  expect(words).toContainEqual([
+    "plant-and-machinery-depreciation",
+    "Accumulated depreciation, plant and machinery",
+    "plant-and-machinery-depreciation",
+  ]);
+  for (const [account, name, code] of words) {
+    expect(code).toBe(account);
+    expect(name).toMatch(/^[A-Z]/);
+  }
   await accounts.filter({ hasText: "Corporation tax charge" }).click();
   await expect(page.locator("#trial-balance-lines").getByRole("heading")).toHaveText(/^Lines for Corporation tax charge, /);
   const picker = await page.locator("#trial-balance-period").boundingBox();

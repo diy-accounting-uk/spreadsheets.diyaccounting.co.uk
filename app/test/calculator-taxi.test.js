@@ -147,7 +147,7 @@ describe("Taxi calculator — other business income", () => {
     expect(results.VitalTax.G6).toBe(500);
     expect(results["SE Short"].O99).toBe(500);
 
-    const withoutGrant = runFixture(dir, (lines) => lines.filter((l) => l.accountMainID !== "4001"));
+    const withoutGrant = runFixture(dir, (lines) => lines.filter((l) => l.accountMainID !== "other-business-income"));
     expect(scenario.expected.total_other_income).toBe(500);
     expect(results["SE Short"].D106).toBe(withoutGrant.results["SE Short"].D106 + 500);
   });
@@ -191,7 +191,7 @@ describe("Taxi calculator — a six-month year spreads the forecast", () => {
       entryNumber: "TXN-9001",
       sourceJournalID: "purchases",
       postingDate: "2025-10-06",
-      accountMainID: "7000",
+      accountMainID: "fixed-asset-purchases",
       amount: 6000,
       documentType: "invoice",
       detailComment: "Lincoln Motors",
@@ -277,7 +277,7 @@ describe("Taxi calculator checks are breakable", () => {
     const anchor = { ...scenario, ...scenario.expected };
 
     const mutatedLines = [...lines];
-    const idx = mutatedLines.findIndex((l) => l.sourceJournalID === "purchases" && l.accountMainID === "5100");
+    const idx = mutatedLines.findIndex((l) => l.sourceJournalID === "purchases" && l.accountMainID === "fuel");
     expect(idx).toBeGreaterThanOrEqual(0);
     mutatedLines[idx] = { ...mutatedLines[idx], amount: mutatedLines[idx].amount + 10000 };
     const results = calculateTaxiResults(book, mutatedLines, taxData, anchor);

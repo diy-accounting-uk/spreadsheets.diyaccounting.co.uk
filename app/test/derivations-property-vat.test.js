@@ -16,16 +16,20 @@ const Q1 = { periodStartDate: "2025-04-06", periodEndDate: "2025-07-05" };
 const SIDES = [
   {
     side: "UK",
-    rentOf: (book, extra) => deriveUkPropertyPeriod(book, [sale("2025-05-01", "4100", 120, null, extra)], Q1).income.periodAmount,
+    rentOf: (book, extra) =>
+      deriveUkPropertyPeriod(book, [sale("2025-05-01", "uk-property-total-rent", 120, null, extra)], Q1).income.periodAmount,
     costOf: (book, extra) =>
-      deriveUkPropertyPeriod(book, [purchase("2025-05-01", "6501", 120, null, extra)], Q1).expenses.repairsAndMaintenance,
+      deriveUkPropertyPeriod(book, [purchase("2025-05-01", "uk-property-repairs-and-maintenance", 120, null, extra)], Q1).expenses
+        .repairsAndMaintenance,
   },
   {
     side: "foreign",
     rentOf: (book, extra) =>
-      deriveForeignPropertyPeriod(book, [sale("2025-05-01", "4150", 120, "gite", extra)], Q1).entries[0].income.rentIncome.rentAmount,
+      deriveForeignPropertyPeriod(book, [sale("2025-05-01", "foreign-property-rents-and-other-receipts", 120, "gite", extra)], Q1)
+        .entries[0].income.rentIncome.rentAmount,
     costOf: (book, extra) =>
-      deriveForeignPropertyPeriod(book, [purchase("2025-05-01", "6551", 120, "gite", extra)], Q1).entries[0].expenses.repairsAndMaintenance,
+      deriveForeignPropertyPeriod(book, [purchase("2025-05-01", "foreign-property-repairs-and-maintenance", 120, "gite", extra)], Q1)
+        .entries[0].expenses.repairsAndMaintenance,
   },
 ];
 

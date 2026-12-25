@@ -4,26 +4,26 @@
 // provisional-lines-schema.test.js — the provisional line state: a bank
 // line expected after the last statement, kept in the book with what it was
 // made from, and left out of every figure. Precision Code Ltd's year to
-// 31 March 2026, as a diya-gl/4 book.
+// 31 March 2026, as a diya-gl/5 book.
 
 import { describe, it, expect } from "vitest";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
-import { migrateToV4 } from "../lib/diya-gl-v4.js";
+import { migrateToV5 } from "../lib/diya-gl-v5.js";
 import { validateLines } from "../lib/diya-gl-schema.js";
 import { canonicalLinesJsonl } from "../lib/diya-gl-canonical.js";
 import { isPosted } from "../lib/posting-status.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const example = loadDiyaGlData(resolve(ROOT, "examples", "precision-code-ltd", "full"));
-const { book, lines } = migrateToV4(example.book, example.lines);
+const { book, lines } = migrateToV5(example.book, example.lines);
 
 const RENT = {
   "entryNumber": "TXN-0920",
   "sourceJournalID": "bank",
   "postingDate": "2026-02-01",
-  "accountMainID": "1200",
+  "accountMainID": "current-account",
   "debitCreditCode": "C",
   "amount": 1200,
   "documentType": "other",
@@ -33,7 +33,7 @@ const RENT = {
   "taxRate": 0,
   "postingStatus": "provisional",
   "diya-gl:bankCode": "CR",
-  "diya-gl:bankAccountID": "1200",
+  "diya-gl:bankAccountID": "current-account",
   "diya-gl:provisional": {
     kind: "recurring",
     basis: "WorkSpace Ltd is paid £1,200.00 on the 1st of each month: the last on 2026-01-01.",
@@ -43,7 +43,7 @@ const RENT = {
 const errorsOf = (line) => validateLines([...lines, line], book).errors;
 
 describe("a provisional line", () => {
-  it("is a bank line the v4 schema accepts, with what it was made from", () => {
+  it("is a bank line the v5 schema accepts, with what it was made from", () => {
     expect(errorsOf(RENT)).toEqual([]);
   });
 

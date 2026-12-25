@@ -133,6 +133,7 @@ describe("the three example books", () => {
 
 const BASE_BOOK = {
   documentInfo: { periodCoveredStart: "2025-04-01", periodCoveredEnd: "2026-03-31" },
+  entityInformation: { "diya-gl:product": "BasicSoleTrader" },
   accounts: {
     sales: { "sales-product-a": { accountMainDescription: "Sales" } },
     purchases: { "stock-and-materials": { accountMainDescription: "Stock" }, "general-admin": { accountMainDescription: "General admin" } },
@@ -622,12 +623,12 @@ describe("the fix-it helpers", () => {
     expect(preview.title).toBe("Repost these entries to the chart");
     expect(preview.summary).toBe("This will change 1 line. Nothing else in the book moves.");
     expect(preview.changes).toEqual([
-      { entryNumber: "BREAK-ACCOUNT", was: "9999", becomes: "General admin", amount: 15.0, what: "account" },
+      { entryNumber: "BREAK-ACCOUNT", was: "9999", becomes: "Stock", amount: 15.0, what: "account" },
     ]);
 
     const applied = applyHelper(fixture, "book-accounts-in-chart");
     const fixedLine = applied.find((l) => l.entryNumber === "BREAK-ACCOUNT");
-    expect(fixedLine.accountMainID).toBe("general-admin");
+    expect(fixedLine.accountMainID).toBe("stock-and-materials");
   });
 
   it("book-amounts-whole-pence: preview text matches the page's own wording, and applying it rounds the amount", () => {

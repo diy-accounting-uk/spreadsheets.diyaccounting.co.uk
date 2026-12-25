@@ -119,9 +119,9 @@ function bstSheets({ purchaseRows = {}, salesRows = {} } = {}) {
 describe("buildReverseCodeMap", () => {
   it("inverts BST purchase code map", () => {
     const reverse = buildReverseCodeMap(BST_PURCHASE_CODE_MAP);
-    expect(reverse.s).toBe("5000");
-    expect(reverse.d).toBe("5001");
-    expect(reverse.f).toBe("5900");
+    expect(reverse.s).toBe("stock-and-materials");
+    expect(reverse.d).toBe("direct-costs");
+    expect(reverse.f).toBe("fixed-asset-purchases");
   });
 
   it("uses first account for ambiguous codes", () => {
@@ -132,14 +132,14 @@ describe("buildReverseCodeMap", () => {
 
   it("inverts Ltd sales code map", () => {
     const reverse = buildReverseCodeMap(LTD_SALES_CODE_MAP);
-    expect(reverse.a).toBe("4000");
-    expect(reverse.fs).toBe("4006");
+    expect(reverse.a).toBe("sales-product-a");
+    expect(reverse.fs).toBe("fixed-asset-sales");
   });
 
   it("inverts Ltd purchase code map", () => {
     const reverse = buildReverseCodeMap(LTD_PURCHASE_CODE_MAP);
-    expect(reverse.s).toBe("5000");
-    expect(reverse.fa).toBe("5900");
+    expect(reverse.s).toBe("stock-and-materials");
+    expect(reverse.fa).toBe("fixed-asset-purchases");
   });
 });
 
@@ -164,18 +164,18 @@ describe("normaliseLine", () => {
 
 describe("account identity through the workbook", () => {
   it("keeps the account a row was written with, not the first its code letter names", async () => {
-    // 5300, 5301 and 5002 all reach BST as the code letter "o". Without the
+    // These three accounts all reach BST as the code letter "o". Without the
     // carrier column each row comes back as whichever account the reverse map
     // met first, and the three become one.
     const buffer = await buildWorkbook(
       bstSheets({
         purchaseRows: {
-          [`${ACCOUNT_ID_COLUMN}5`]: "5301",
+          [`${ACCOUNT_ID_COLUMN}5`]: "equipment-hire",
           A6: APRIL_SEVENTH,
           B6: "Bell Hire",
           E6: "o",
           G6: 90,
-          [`${ACCOUNT_ID_COLUMN}6`]: "5300",
+          [`${ACCOUNT_ID_COLUMN}6`]: "distribution-and-transport",
           A7: APRIL_SEVENTH,
           B7: "Cove Ltd",
           E7: "o",
@@ -184,7 +184,28 @@ describe("account identity through the workbook", () => {
       }),
     );
     const purchases = (await extractBstTransactions(buffer)).filter((line) => line.sourceJournalID === "purchases");
-    expect(purchases.map((line) => line.accountMainID)).toEqual(["5301", "5300", "5002"]);
+    expect(purchases.map((line) => line.accountMainID)).toEqual(["equipment-hire", "distribution-and-transport", "other-expenses"]);
+  });
+
+  // 5300 is a cost on each chart, and the other row says which chart the workbook is on.
+  it.each([
+    ["its own chart", ["5300", "5501"], ["distribution-and-transport", "general-admin"]],
+    ["the Taxi Driver chart", ["5300", "6200"], ["repairs-and-maintenance", "other-expenses"]],
+  ])("gives the account numbers of an earlier workbook the long codes of %s", async (_, [first, second], longCodes) => {
+    const buffer = await buildWorkbook(
+      bstSheets({
+        purchaseRows: {
+          [`${ACCOUNT_ID_COLUMN}5`]: first,
+          [`${ACCOUNT_ID_COLUMN}6`]: second,
+          A6: APRIL_SEVENTH,
+          B6: "Bell Hire",
+          E6: "o",
+          G6: 90,
+        },
+      }),
+    );
+    const purchases = (await extractBstTransactions(buffer)).filter((line) => line.sourceJournalID === "purchases");
+    expect(purchases.map((line) => line.accountMainID)).toEqual(longCodes);
   });
 
   it("falls back to the code letter for a book filled in by hand", async () => {
@@ -194,9 +215,9 @@ describe("account identity through the workbook", () => {
   });
 
   it("keeps a sales row's own income account", async () => {
-    const buffer = await buildWorkbook(bstSheets({ salesRows: { [`${ACCOUNT_ID_COLUMN}4`]: "4003" } }));
+    const buffer = await buildWorkbook(bstSheets({ salesRows: { [`${ACCOUNT_ID_COLUMN}4`]: "other-income" } }));
     const sales = (await extractBstTransactions(buffer)).filter((line) => line.sourceJournalID === "sales");
-    expect(sales[0].accountMainID).toBe("4003");
+    expect(sales[0].accountMainID).toBe("other-income");
   });
 });
 
@@ -295,7 +316,7 @@ describe("analysisHeadings", () => {
 describe("extractBook", () => {
   async function exportedBook() {
     const dir = mkdtempSync(join(tmpdir(), "xlsx-exporter-book-"));
-    const buffer = await buildWorkbook(bstSheets({ purchaseRows: { [`${ACCOUNT_ID_COLUMN}5`]: "5301" } }));
+    const buffer = await buildWorkbook(bstSheets({ purchaseRows: { [`${ACCOUNT_ID_COLUMN}5`]: "equipment-hire" } }));
     writeFileSync(join(dir, "book.xlsx"), buffer);
     const lines = await extractBstTransactions(buffer);
     return { book: await extractBook(await workbookSetFromDirectory(dir), "bst", lines, CELL_MAP), lines };
@@ -311,13 +332,13 @@ describe("extractBook", () => {
   it("declares every account the exported lines name", async () => {
     const { book, lines } = await exportedBook();
     expect(validateLines(lines, book).errors).toEqual([]);
-    expect(book.accounts.purchases["5301"]).toBeDefined();
-    expect(book.accounts.sales["4000"]).toBeDefined();
+    expect(book.accounts.purchases["equipment-hire"]).toBeDefined();
+    expect(book.accounts.sales["sales-product-a"]).toBeDefined();
   });
 
   it("names each account from the sheet's own analysis column heading", async () => {
     const { book } = await exportedBook();
-    expect(book.accounts.purchases["5301"]).toEqual({
+    expect(book.accounts.purchases["equipment-hire"]).toEqual({
       "accountMainDescription": "Other Expenses",
       "diya-gl:column": "V",
       "diya-gl:accountClass": "expense",
@@ -326,13 +347,13 @@ describe("extractBook", () => {
 
   it("names a sale the Sales tab gives no column of its own by the product's chart, and by its code where that chart has no such account", async () => {
     const { book } = await exportedBook();
-    expect(book.accounts.sales["4000"].accountMainDescription).toBe("Sales");
+    expect(book.accounts.sales["sales-product-a"].accountMainDescription).toBe("Sales");
 
     const dir = mkdtempSync(join(tmpdir(), "xlsx-exporter-book-"));
-    const buffer = await buildWorkbook(bstSheets({ salesRows: { [`${ACCOUNT_ID_COLUMN}4`]: "4003" } }));
+    const buffer = await buildWorkbook(bstSheets({ salesRows: { [`${ACCOUNT_ID_COLUMN}4`]: "other-income" } }));
     writeFileSync(join(dir, "book.xlsx"), buffer);
     const otherIncome = await extractBook(await workbookSetFromDirectory(dir), "bst", await extractBstTransactions(buffer), CELL_MAP);
-    expect(otherIncome.accounts.sales["4003"].accountMainDescription).toBe("Account 4003");
+    expect(otherIncome.accounts.sales["other-income"].accountMainDescription).toBe("Account other-income");
   });
 
   it("carries the business's own details off the boxes of the form: the description from C8, the postcode from C17", async () => {
@@ -404,7 +425,7 @@ describe("extractBankTransactions — the opening balance in A1", () => {
 
     const opening = lines.filter((line) => line["diya-gl:bankCode"] === "BC");
     expect(opening).toHaveLength(1);
-    expect(opening[0]).toMatchObject({ postingDate: "2025-04-01", accountMainID: "1200", amount: 25000, debitCreditCode: "D" });
+    expect(opening[0]).toMatchObject({ postingDate: "2025-04-01", accountMainID: "current-account", amount: 25000, debitCreditCode: "D" });
     expect(lines.find((line) => line["diya-gl:bankCode"] === "DR").postingDate).toBe("2025-04-22");
   });
 
@@ -416,8 +437,8 @@ describe("extractBankTransactions — the opening balance in A1", () => {
     const lines = await extractBankTransactions(await workbookSetFromDirectory(dir), "ltd", LTD_PERIOD);
 
     expect(lines.map((line) => [line.accountMainID, line.amount, line.postingDate])).toEqual([
-      ["1210", 5000, "2025-04-01"],
-      ["1220", 500, "2025-04-01"],
+      ["savings-account", 5000, "2025-04-01"],
+      ["cash-account", 500, "2025-04-01"],
     ]);
   });
 
@@ -549,8 +570,8 @@ describe("extractJournalEntries — the Ltd year-end stock count", () => {
       const lines = await extractJournalEntries(await workbookSetFromDirectory(dir), "ltd", LTD_PERIOD);
 
       expect(lines.map((line) => [line.accountMainID, line.documentReference, line.postingDate])).toEqual([
-        ["1100", "OB-001", "2025-04-01"],
-        ["3000", "OB-001", "2025-04-01"],
+        ["stock", "OB-001", "2025-04-01"],
+        ["share-capital", "OB-001", "2025-04-01"],
       ]);
     });
   }
@@ -564,11 +585,11 @@ describe("extractJournalEntries — the Ltd year-end stock count", () => {
           A4: "Date",
           A5: 46112,
           B5: "JNL-001",
-          C5: "5800",
+          C5: "legal-and-professional",
           D5: 1500,
           A6: 46112,
           B6: "JNL-001",
-          C6: "2350",
+          C6: "accruals-and-deferred-income",
           E6: 1500,
         },
       },
@@ -576,7 +597,7 @@ describe("extractJournalEntries — the Ltd year-end stock count", () => {
     const lines = await extractJournalEntries(await workbookSetFromDirectory(dir), "ltd", LTD_PERIOD);
     const byReference = (reference) => lines.filter((line) => line.documentReference === reference).map((line) => line.accountMainID);
 
-    expect(byReference("JNL-001")).toEqual(["5800", "2350"]);
+    expect(byReference("JNL-001")).toEqual(["legal-and-professional", "accruals-and-deferred-income"]);
     expect(lines.some((line) => line.documentReference?.startsWith("JNL-001-"))).toBe(false);
   });
 });
@@ -589,8 +610,8 @@ describe("extractJournalEntries — the Ltd opening balance sheet's land and bui
     const lines = await extractJournalEntries(await workbookSetFromDirectory(dir), "ltd", LTD_PERIOD);
 
     expect(lines.map((line) => [line.accountMainID, line.debitCreditCode, line.amount])).toEqual([
-      ["0000", "D", 200000],
-      ["0000", "C", 40000],
+      ["land-and-buildings", "D", 200000],
+      ["land-and-buildings", "C", 40000],
     ]);
   });
 
@@ -600,7 +621,7 @@ describe("extractJournalEntries — the Ltd opening balance sheet's land and bui
     });
     const lines = await extractJournalEntries(await workbookSetFromDirectory(dir), "ltd", LTD_PERIOD);
 
-    expect(lines.map((line) => [line.accountMainID, line.debitCreditCode, line.amount])).toEqual([["0000", "D", 200000]]);
+    expect(lines.map((line) => [line.accountMainID, line.debitCreditCode, line.amount])).toEqual([["land-and-buildings", "D", 200000]]);
   });
 });
 
@@ -633,11 +654,13 @@ describe("extractionMap records the opening-balance lines", () => {
     // actual returned line by that entryNumber.
     const landAndBuildings = extractionMap.lineForCell("Financialaccounts.xlsx", "OpenAccounts", "G13");
     expect(landAndBuildings).toMatchObject({ file: "Financialaccounts.xlsx", sheet: "OpenAccounts", cells: { amount: "G13" } });
-    expect(journalLines.find((line) => line.entryNumber === landAndBuildings.entryNumber)).toMatchObject({ accountMainID: "0000" });
+    expect(journalLines.find((line) => line.entryNumber === landAndBuildings.entryNumber)).toMatchObject({
+      accountMainID: "land-and-buildings",
+    });
 
     const bankOpening = extractionMap.lineForCell("Currentaccount.xlsx", "Apr", "A1");
     expect(bankOpening).toMatchObject({ file: "Currentaccount.xlsx", sheet: "Apr", cells: { amount: "A1" } });
-    expect(bankLines.find((line) => line.entryNumber === bankOpening.entryNumber)).toMatchObject({ accountMainID: "1200" });
+    expect(bankLines.find((line) => line.entryNumber === bankOpening.entryNumber)).toMatchObject({ accountMainID: "current-account" });
 
     expect(extractionMap.lines().length).toBe(journalLines.length + bankLines.length);
   });
@@ -652,7 +675,7 @@ describe("extractionMap over the shipped examples records every recordable line,
 
     const journal = await extractMultiFileTransactions(set, "ltd", extractionMap);
     const bank = await extractBankTransactions(set, "ltd", period, extractionMap);
-    const payroll = await extractPayrollTransactions(set, extractionMap);
+    const payroll = await extractPayrollTransactions(set, "ltd", extractionMap);
     const opening = await extractJournalEntries(set, "ltd", period, extractionMap);
     const total = journal.length + bank.length + payroll.length + opening.length;
 
@@ -804,39 +827,39 @@ describe("extractTaxiTransactions — the Sales week", () => {
 
   it("posts a fare or rental line to the one income account the taxi chart keeps", async () => {
     const sales = await taxiJournal(taxiSheets(), "sales");
-    const income = sales.filter((line) => line.accountMainID !== "4001");
+    const income = sales.filter((line) => line.accountMainID !== "other-business-income");
     expect(income).toHaveLength(3);
-    expect(income.every((line) => line.accountMainID === "4000")).toBe(true);
+    expect(income.every((line) => line.accountMainID === "fares")).toBe(true);
   });
 
   it("keeps a row's own income account where the sheet carries one", async () => {
-    const sales = await taxiJournal(taxiSheets({ salesRows: { [`${ACCOUNT_ID_COLUMN}5`]: "4001" } }), "sales");
-    expect(sales[0].accountMainID).toBe("4001");
+    const sales = await taxiJournal(taxiSheets({ salesRows: { [`${ACCOUNT_ID_COLUMN}5`]: "other-business-income" } }), "sales");
+    expect(sales[0].accountMainID).toBe("other-business-income");
   });
 
   it("reads the rental row as a fare dated the week's last day, named Rental due", async () => {
     const sales = await taxiJournal(taxiSheets(), "sales");
     const rental = sales.find((line) => line.detailComment === "Rental due");
-    expect(rental).toMatchObject({ postingDate: "2025-04-07", amount: 300, accountMainID: "4000" });
+    expect(rental).toMatchObject({ postingDate: "2025-04-07", amount: 300, accountMainID: "fares" });
     expect(rental.measurableQuantity).toBeUndefined();
   });
 
-  it("reads the other-income row as a 4001 line named Any other income", async () => {
+  it("reads the other-income row as a other-business-income line named Any other income", async () => {
     const sales = await taxiJournal(taxiSheets(), "sales");
     const otherIncome = sales.find((line) => line.detailComment === "Any other income");
-    expect(otherIncome).toMatchObject({ amount: 50, accountMainID: "4001" });
+    expect(otherIncome).toMatchObject({ amount: 50, accountMainID: "other-business-income" });
   });
 
-  it("reads column F on a day row as a 4001 line sharing the day's name", async () => {
+  it("reads column F on a day row as a other-business-income line sharing the day's name", async () => {
     const sales = await taxiJournal(taxiSheets(), "sales");
-    const grant = sales.find((line) => line.detailComment === "Daily fares; Grant" && line.accountMainID === "4001");
-    expect(grant).toMatchObject({ postingDate: "2025-04-07", amount: 25, accountMainID: "4001" });
+    const grant = sales.find((line) => line.detailComment === "Daily fares; Grant" && line.accountMainID === "other-business-income");
+    expect(grant).toMatchObject({ postingDate: "2025-04-07", amount: 25, accountMainID: "other-business-income" });
   });
 
   it("numbers the fare before the other income on a shared row", async () => {
     const sales = await taxiJournal(taxiSheets(), "sales");
     const fare = sales.find((line) => line.detailComment === "Daily fares; Grant" && line.measurableQuantity !== undefined);
-    const otherIncome = sales.find((line) => line.detailComment === "Daily fares; Grant" && line.accountMainID === "4001");
+    const otherIncome = sales.find((line) => line.detailComment === "Daily fares; Grant" && line.accountMainID === "other-business-income");
     expect(fare.entryNumber < otherIncome.entryNumber).toBe(true);
   });
 
@@ -848,11 +871,11 @@ describe("extractTaxiTransactions — the Sales week", () => {
   });
 
   it("BZ names the fare's account and never the other income's", async () => {
-    const sales = await taxiJournal(taxiSheets({ salesRows: { [`${ACCOUNT_ID_COLUMN}6`]: "4005" } }), "sales");
+    const sales = await taxiJournal(taxiSheets({ salesRows: { [`${ACCOUNT_ID_COLUMN}6`]: "bad-debts-written-off" } }), "sales");
     const fare = sales.find((line) => line.measurableQuantity === 112);
-    const grant = sales.find((line) => line.detailComment === "Daily fares; Grant" && line.accountMainID === "4001");
-    expect(fare.accountMainID).toBe("4005");
-    expect(grant.accountMainID).toBe("4001");
+    const grant = sales.find((line) => line.detailComment === "Daily fares; Grant" && line.accountMainID === "other-business-income");
+    expect(fare.accountMainID).toBe("bad-debts-written-off");
+    expect(grant.accountMainID).toBe("other-business-income");
   });
 });
 
@@ -863,7 +886,7 @@ describe("extractTaxiTransactions — the Purchases block", () => {
       {
         sourceJournalID: "purchases",
         postingDate: "2025-04-06",
-        accountMainID: "5100",
+        accountMainID: "fuel",
         amount: 52,
         detailComment: "Shell",
         entryNumber: "PUR-0001",
@@ -878,7 +901,7 @@ describe("extractTaxiTransactions — the Purchases block", () => {
 
   it("falls to other expenses for a code letter the chart does not name", async () => {
     const purchases = await taxiJournal(taxiSheets({ purchaseRows: { D5: "z" } }), "purchases");
-    expect(purchases[0].accountMainID).toBe("6200");
+    expect(purchases[0].accountMainID).toBe("other-expenses");
   });
 
   it("prices a mileage claim against every mile claimed ahead of it, the Sales tab's included", async () => {
@@ -940,10 +963,8 @@ describe("extractTaxiTransactions — the exported book", () => {
   });
 
   it("keeps the taxi chart's fixed assets among the purchases, not the assets", async () => {
-    // The taxi chart codes fixed assets to 7000, which is outside the range
-    // the other three products' purchase accounts sit in.
     const { book } = await exportedTaxiBook(taxiSheets({ purchaseRows: { A6: TAXI_FIRST_DAY + 2, B6: "Amazon", D6: "f", F6: 200 } }));
-    expect(book.accounts.purchases["7000"]).toEqual({
+    expect(book.accounts.purchases["fixed-asset-purchases"]).toEqual({
       "accountMainDescription": "Fixed Assets Motor Vehicles",
       "diya-gl:column": "S",
       "diya-gl:accountClass": "asset",
@@ -973,7 +994,7 @@ describe("extractTaxiTransactions — the extraction map", () => {
     // regions against the same row; lineForCell answers whichever region's
     // own columns actually hold the cell asked for, not just the last one
     // recorded.
-    const otherIncomeLine = lines.find((line) => line.accountMainID === "4001");
+    const otherIncomeLine = lines.find((line) => line.accountMainID === "other-business-income");
     const found = map.lineForCell(null, "SalesApr", "F6");
     expect(found.readAs).toBe("amount");
     expect(found.entryNumber).toBe(otherIncomeLine.entryNumber);
@@ -1051,7 +1072,7 @@ async function exportedPayroll(blocksByTab) {
   const sheets = { Employee: {} };
   for (const tab of PAYSLIP_MONTH_TABS) sheets[tab] = blocksByTab[tab] || {};
   writeFileSync(join(dir, "Payslips.xlsx"), await buildWorkbook(sheets));
-  return extractPayrollTransactions(await workbookSetFromDirectory(dir));
+  return extractPayrollTransactions(await workbookSetFromDirectory(dir), "ltd");
 }
 
 describe("extractPayrollTransactions — the month's own block row", () => {
@@ -1125,7 +1146,7 @@ const BOB_JOINED = 45809; // 2025-06-01, after the payroll year opens on 2025-04
 // periodCovered() takes the accounting period from a posting; a register
 // test that carries no transaction of its own still needs one to date the
 // package by.
-const DUMMY_POSTING = { sourceJournalID: "sales", postingDate: "2025-04-01", accountMainID: "4000", amount: 1 };
+const DUMMY_POSTING = { sourceJournalID: "sales", postingDate: "2025-04-01", accountMainID: "sales-product-a", amount: 1 };
 
 function employeeSheetBlock(base, { surname, forenames, startDateSerial, weekly = false, niCategory = "A" }) {
   const cells = {
@@ -1247,7 +1268,7 @@ describe("extractBook — the Ltd registers of members and directors", () => {
 
 describe("extractBook — the Ltd payroll register", () => {
   async function payrollLinesFor(dir) {
-    return extractPayrollTransactions(await workbookSetFromDirectory(dir));
+    return extractPayrollTransactions(await workbookSetFromDirectory(dir), "ltd");
   }
 
   it("recovers the book's own employee id from the payslip reference, not the sheet's payroll number", async () => {
@@ -1861,7 +1882,7 @@ describe("the counter leg's round trip through the writer and the export", () =>
     lines.find(
       (line) =>
         line.sourceJournalID === "bank" &&
-        line.accountMainID === "1200" &&
+        line.accountMainID === "current-account" &&
         line.amount === 100 &&
         String(line.postingDate).slice(0, 10) === "2025-06-10",
     );

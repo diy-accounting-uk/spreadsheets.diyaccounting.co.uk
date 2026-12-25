@@ -28,6 +28,8 @@ import {
 } from "../lib/diya-gl-schema.js";
 import { schemaVersionOf } from "../lib/app-resources.js";
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
+import { withLongCodes } from "../lib/diya-gl-v5.js";
+import { inNumbers } from "./helpers/number-form.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..", "..");
@@ -182,8 +184,21 @@ describe("diya-gl schema, the standalone-generated validators agree with the run
     v5: { book: readSchema("diya-gl-book-v5.schema.json"), lines: readSchema("diya-gl-lines-v5.schema.json") },
   };
   const fullDir = join(EXAMPLES_DIR, "precision-code-ltd", "full");
-  const v2Book = readBook(fullDir);
-  const v2Lines = readLines(fullDir);
+  const fullBook = readBook(fullDir);
+  const { book: numbered, lines: v2Lines } = inNumbers(fullBook, readLines(fullDir));
+  // A v2 book states no class and no concept on its accounts.
+  const withoutClasses = (table) =>
+    Object.fromEntries(
+      Object.entries(table).map(([id, { "diya-gl:accountClass": _class, "diya-gl:summaryConcept": _concept, ...account }]) => [
+        id,
+        account,
+      ]),
+    );
+  const v2Book = {
+    ...numbered,
+    documentInfo: { ...numbered.documentInfo, "diya-gl:formatVersion": "diya-gl/2" },
+    accounts: Object.fromEntries(Object.entries(numbered.accounts).map(([name, table]) => [name, withoutClasses(table)])),
+  };
   const v3Book = {
     ...v2Book,
     "documentInfo": { ...v2Book.documentInfo, "diya-gl:formatVersion": "diya-gl/3" },
@@ -193,10 +208,11 @@ describe("diya-gl schema, the standalone-generated validators agree with the run
   const v4Book = { ...v3Book, documentInfo: { ...v3Book.documentInfo, "diya-gl:formatVersion": "diya-gl/4" } };
   const v4Lines = v3Lines.map((line) => (line.documentReference === "JNL-001" ? { ...line, "diya-gl:reverseOn": "2026-04-01" } : line));
   const v5Book = {
-    ...v4Book,
-    "documentInfo": { ...v4Book.documentInfo, "diya-gl:formatVersion": "diya-gl/5" },
+    ...fullBook,
+    "documentInfo": { ...fullBook.documentInfo, "diya-gl:formatVersion": "diya-gl/5" },
     "diya-gl:statementBalances": { "current-account": [{ date: "2025-04-30", balance: 100 }] },
   };
+  const { lines: v5Lines } = withLongCodes(v4Book, v4Lines);
 
   // generateStandaloneValidatorSource() emits a module with a bare
   // require("ajv-formats/dist/formats") for its format checks - the same
@@ -234,7 +250,7 @@ describe("diya-gl schema, the standalone-generated validators agree with the run
       [v2Book, v2Lines],
       [v3Book, v3Lines],
       [v4Book, v4Lines],
-      [v5Book, v4Lines],
+      [v5Book, v5Lines],
     ].map(([book, lines]) => ({
       validBook: validateBook(book),
       validLines: validateLines(lines, book),
@@ -288,7 +304,7 @@ describe("diya-gl schema, opening balances below nil", () => {
         "entryNumber": "TXN-0001",
         "sourceJournalID": "bank",
         "postingDate": "2022-04-01",
-        "accountMainID": "1200",
+        "accountMainID": "current-account",
         "debitCreditCode": "C",
         "amount": 0.01,
         "documentType": "bank-statement",
@@ -297,7 +313,7 @@ describe("diya-gl schema, opening balances below nil", () => {
         "taxCode": "OS",
         "taxRate": 0,
         "diya-gl:bankCode": "CR",
-        "diya-gl:bankAccountID": "1200",
+        "diya-gl:bankAccountID": "current-account",
       },
     });
     const rolled = rollForward(book, lines, rates("ltd-2023"));
@@ -354,11 +370,9 @@ describe("a partnership or LLP book's partners register", () => {
   });
 
   it("refuses a business structure on a book that is not Self Employed", () => {
-    const company = {
-      ...as("partnership", null),
-      entityInformation: { ...as("partnership").entityInformation, "diya-gl:product": "Company" },
-    };
-    expect(validateBook(company).errors).toEqual([
+    const { book: company } = loadDiyaGlData(resolve(EXAMPLES_DIR, "brickwork-pro", "ltd-nonvat"));
+    const entityInformation = { ...company.entityInformation, "diya-gl:businessStructure": "partnership" };
+    expect(validateBook({ ...company, entityInformation }).errors).toEqual([
       'entityInformation: diya-gl:businessStructure belongs to a SelfEmployed book, got diya-gl:product "Company"',
     ]);
   });
@@ -400,7 +414,13 @@ describe("the property register", () => {
   it("takes a UK and a foreign property, and a line that names one", () => {
     const book = withProperties({ ...gite, hmrcPropertyId: "8e8b8450-dc1b-4360-8109-7067337b42cb" }, flat);
     expect(validateBook(book)).toMatchObject({ valid: true });
-    const line = { entryNumber: "P-1", sourceJournalID: "sales", postingDate: "2026-05-01", accountMainID: "4150", amount: 10 };
+    const line = {
+      entryNumber: "P-1",
+      sourceJournalID: "sales",
+      postingDate: "2026-05-01",
+      accountMainID: "foreign-property-rents-and-other-receipts",
+      amount: 10,
+    };
     expect(validateLines([{ ...line, "diya-gl:propertyRef": "gite" }], book).errors).toEqual([]);
     expect(validateLines([{ ...line, "diya-gl:propertyRef": "villa" }], book).errors).toEqual([
       'line 1 (P-1): diya-gl:propertyRef "villa" does not match any diya-gl:properties[].propertyRef in book.toml',

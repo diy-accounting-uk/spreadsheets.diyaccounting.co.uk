@@ -381,7 +381,7 @@ test.describe("DIYA-GL Taxi books page — check offender lines", () => {
     const fareMiles = await bookCheck(page, "book-taxi-fare-miles");
     await expect(fareMiles).toHaveClass(/warn/);
     await expect(fareMiles.locator(".check-offenders li").first()).toHaveText(
-      /^TXN-0001 · \d{1,2} [A-Z][a-z]{2} \d{4} · fares · £[\d,.]+$/,
+      /^TXN-0001 · \d{1,2} [A-Z][a-z]{2} \d{4} · Fares income · £[\d,.]+$/,
     );
 
     const lines = await (await checksTab(page)).locator(".check-offenders li").allInnerTexts();

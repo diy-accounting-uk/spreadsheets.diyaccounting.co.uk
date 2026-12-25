@@ -53,13 +53,13 @@ const offenderText = new Function(
 
 describe("offenderText", () => {
   it("names a line by its entry number, date, account and amount", () => {
-    expect(offenderText({ entryNumber: "TXN-0014", postingDate: "2025-04-04", accountMainID: "4000", amount: 8190 })).toBe(
-      "TXN-0014 · 4 Apr 2025 · 4000 · £8,190.00",
+    expect(offenderText({ entryNumber: "TXN-0014", postingDate: "2025-04-04", accountMainID: "sales-product-a", amount: 8190 })).toBe(
+      "TXN-0014 · 4 Apr 2025 · sales-product-a · £8,190.00",
     );
   });
 
   it("names a control account by its number and role, with its balance", () => {
-    expect(offenderText({ account: "2150", role: "net wages", balance: -250 })).toBe("2150 net wages · -£250.00");
+    expect(offenderText({ account: "net-wages-due", role: "net wages", balance: -250 })).toBe("net-wages-due net wages · -£250.00");
   });
 
   it("names a history event by its number and operation, with what is wrong with it", () => {

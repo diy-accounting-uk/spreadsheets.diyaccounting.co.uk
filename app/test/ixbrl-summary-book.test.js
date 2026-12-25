@@ -130,19 +130,19 @@ describe("readBookSource on DIY Accounting Limited's 2025 accounts", () => {
     const { book, lines } = await readBookSource(fixture("diya-2025-accounts.xhtml"), "x");
     const opening = lines.filter((line) => line.documentReference === "OB-001");
     expect(opening.map((line) => [line.accountMainID, line.debitCreditCode, line.amount])).toEqual([
-      ["1200", "D", 3409],
-      ["2100", "C", 3307],
-      ["3100", "C", 102],
+      ["current-account", "D", 3409],
+      ["trade-creditors", "C", 3307],
+      ["retained-earnings", "C", 102],
     ]);
-    expect(book.openingBalances).toEqual({ bankAccounts: { 1200: 3409 }, tradeCreditors: 3307, retainedEarnings: 102 });
+    expect(book.openingBalances).toEqual({ bankAccounts: { "current-account": 3409 }, tradeCreditors: 3307, retainedEarnings: 102 });
   });
 
   it("works the year before's opening balance sheet back from its closing one", async () => {
     const { comparative } = await readBookSource(fixture("diya-2025-accounts.xhtml"), "x");
     const opening = comparative.lines.filter((line) => line.documentReference === "OB-001");
-    // 3100 and 1200 each less the year's profit: the reserves start below nil and the account overdrawn.
-    expect(opening.find((line) => line.accountMainID === "3100")).toMatchObject({ debitCreditCode: "D" });
-    expect(opening.find((line) => line.accountMainID === "1200")).toMatchObject({ debitCreditCode: "C" });
+    // Retained earnings and the current account each less the year's profit: the reserves start below nil and the account overdrawn.
+    expect(opening.find((line) => line.accountMainID === "retained-earnings")).toMatchObject({ debitCreditCode: "D" });
+    expect(opening.find((line) => line.accountMainID === "current-account")).toMatchObject({ debitCreditCode: "C" });
     expect(comparative.book.documentInfo.entriesComment).toMatch(/worked back from the file's prior-year balance sheet/);
   });
 
@@ -153,18 +153,18 @@ describe("readBookSource on DIY Accounting Limited's 2025 accounts", () => {
         .filter((line) => line.documentReference.startsWith("IXBRL-"))
         .map((line) => [line.documentReference, line.sourceJournalID, line.accountMainID, line.amount]);
     expect(posted(lines)).toEqual([
-      ["IXBRL-TurnoverRevenue", "sales", "4000", 7639],
-      ["IXBRL-OtherOperatingIncomeFormat2", "sales", "4003", 22],
-      ["IXBRL-OtherOperatingExpensesFormat2", "purchases", "5501", 2482],
-      ["IXBRL-Debtors", "bank", "1200", 7661],
-      ["IXBRL-Creditors", "bank", "1200", 2570],
-      ["IXBRL-CorporationTaxPayable", "bank", "1200", 984.01],
-      ["IXBRL-Equity", "bank", "1200", 4162.99],
+      ["IXBRL-TurnoverRevenue", "sales", "sales-product-a", 7639],
+      ["IXBRL-OtherOperatingIncomeFormat2", "sales", "other-income", 22],
+      ["IXBRL-OtherOperatingExpensesFormat2", "purchases", "telephone-postage-and-stationery", 2482],
+      ["IXBRL-Debtors", "bank", "current-account", 7661],
+      ["IXBRL-Creditors", "bank", "current-account", 2570],
+      ["IXBRL-CorporationTaxPayable", "bank", "current-account", 984.01],
+      ["IXBRL-Equity", "bank", "current-account", 4162.99],
     ]);
     expect(posted(comparative.lines).slice(0, 3)).toEqual([
-      ["IXBRL-TurnoverRevenue", "sales", "4000", 8908],
-      ["IXBRL-OtherOperatingIncomeFormat2", "sales", "4003", 36],
-      ["IXBRL-OtherOperatingExpensesFormat2", "purchases", "5501", 3014],
+      ["IXBRL-TurnoverRevenue", "sales", "sales-product-a", 8908],
+      ["IXBRL-OtherOperatingIncomeFormat2", "sales", "other-income", 36],
+      ["IXBRL-OtherOperatingExpensesFormat2", "purchases", "telephone-postage-and-stationery", 3014],
     ]);
   });
 
@@ -246,7 +246,7 @@ describe("the builders' small company accounts, read back", () => {
     expect(interest).toHaveLength(1);
     expect(interest[0]).toMatchObject({
       debitCreditCode: "D",
-      accountMainID: "1200",
+      accountMainID: "current-account",
       amount: 100,
       documentReference: "IXBRL-OtherInterestReceivableSimilarIncomeFinanceIncome",
     });
@@ -287,7 +287,7 @@ describe("the builders' small company accounts, read back", () => {
     const addition = source.lines.find((line) => line.documentReference === "IXBRL-PropertyPlantEquipmentAdditions");
     expect(addition).toMatchObject({
       "sourceJournalID": "purchases",
-      "accountMainID": "5900",
+      "accountMainID": "fixed-asset-purchases",
       "amount": 1000,
       "diya-gl:assetID": "FA-IXBRL-computerEquipment-additions",
     });
@@ -337,7 +337,7 @@ describe("the builders' other accounts, read back", () => {
       capitalAndReserves: 20000,
     });
     const profit = source.lines.find((line) => line.documentReference === "IXBRL-NetAssetsLiabilities");
-    expect(profit).toMatchObject({ sourceJournalID: "sales", accountMainID: "4000" });
+    expect(profit).toMatchObject({ sourceJournalID: "sales", accountMainID: "sales-product-a" });
     expect(source.book.documentInfo.entriesComment).toMatch(/^Summary of the figures in an iXBRL accounts file/);
   });
 
@@ -428,9 +428,9 @@ describe("a Format 2 small company file", () => {
         .map((line) => [line.documentReference, line.accountMainID]),
     );
     expect(posted).toMatchObject({
-      "IXBRL-TurnoverRevenue": "4000",
-      "IXBRL-RawMaterialsConsumablesUsed": "5000",
-      "IXBRL-StaffCostsEmployeeBenefitsExpense": "5101",
+      "IXBRL-TurnoverRevenue": "sales-product-a",
+      "IXBRL-RawMaterialsConsumablesUsed": "stock-and-materials",
+      "IXBRL-StaffCostsEmployeeBenefitsExpense": "casual-wages",
     });
   });
 
@@ -468,8 +468,8 @@ describe("a Format 2 small company file", () => {
       "x",
     );
     const interest = source.lines.find((line) => line.documentReference === "IXBRL-InterestPayableSimilarChargesFinanceCosts");
-    expect(interest).toMatchObject({ sourceJournalID: "purchases", accountMainID: "5803", amount: 60 });
-    expect(source.book.accounts.purchases["5803"]).toBeDefined();
+    expect(interest).toMatchObject({ sourceJournalID: "purchases", accountMainID: "interest-payable", amount: 60 });
+    expect(source.book.accounts.purchases["interest-payable"]).toBeDefined();
     closeTo((await resultsOf(source.book, source.lines))["PubP&L"].F49, 940);
   });
 
@@ -554,9 +554,9 @@ describe("a Format 1 small company file with distribution costs and other operat
         .map((line) => [line.documentReference, [line.sourceJournalID, line.accountMainID, line.amount]]),
     );
     expect(posted).toMatchObject({
-      "IXBRL-DistributionCosts": ["purchases", "5501", 500],
-      "IXBRL-OtherOperatingIncomeFormat1": ["sales", "4003", 200],
-      "IXBRL-InterestPayableSimilarChargesFinanceCosts": ["purchases", "5803", 100],
+      "IXBRL-DistributionCosts": ["purchases", "telephone-postage-and-stationery", 500],
+      "IXBRL-OtherOperatingIncomeFormat1": ["sales", "other-income", 200],
+      "IXBRL-InterestPayableSimilarChargesFinanceCosts": ["purchases", "interest-payable", 100],
     });
   });
 
@@ -648,8 +648,12 @@ describe("fixed asset disposals", () => {
   it("posts a disposal with a gain as a sale at the net book value plus the gain, and takes the gain out of the expenses", async () => {
     const { source, profitBeforeTax } = await sourceWithGain(500);
     expect(saleLines(source)).toHaveLength(1);
-    expect(saleLines(source)[0]).toMatchObject({ sourceJournalID: "sales", accountMainID: "4006", amount: 6500 });
-    expect(expenseLine(source)).toMatchObject({ sourceJournalID: "purchases", accountMainID: "5501", amount: 5000 });
+    expect(saleLines(source)[0]).toMatchObject({ sourceJournalID: "sales", accountMainID: "fixed-asset-sales", amount: 6500 });
+    expect(expenseLine(source)).toMatchObject({
+      sourceJournalID: "purchases",
+      accountMainID: "telephone-postage-and-stationery",
+      amount: 5000,
+    });
     expect(source.book.fixedAssets).toEqual([
       expect.objectContaining({
         class: "plantMachinery",
@@ -668,8 +672,12 @@ describe("fixed asset disposals", () => {
   it("posts a disposal with a loss as a sale at the net book value less the loss, and puts the loss back in the expenses", async () => {
     const { source, profitBeforeTax } = await sourceWithGain(-1000);
     expect(saleLines(source)).toHaveLength(1);
-    expect(saleLines(source)[0]).toMatchObject({ sourceJournalID: "sales", accountMainID: "4006", amount: 5000 });
-    expect(expenseLine(source)).toMatchObject({ sourceJournalID: "purchases", accountMainID: "5501", amount: 5000 });
+    expect(saleLines(source)[0]).toMatchObject({ sourceJournalID: "sales", accountMainID: "fixed-asset-sales", amount: 5000 });
+    expect(expenseLine(source)).toMatchObject({
+      sourceJournalID: "purchases",
+      accountMainID: "telephone-postage-and-stationery",
+      amount: 5000,
+    });
     const results = await resultsOf(source.book, source.lines);
     closeTo(results.PubBalSht.F6, 0);
     closeTo(results["PubP&L"].F49, profitBeforeTax);
@@ -695,7 +703,7 @@ describe("every filed balance sheet line, read back from the summary books", () 
     profitAndLossAccount: (sheet) => sheet.F39 - sheet.F36,
     capitalAndReserves: (sheet) => sheet.F39,
   };
-  // The mapping posts these to 1300, 2100 or 2600, so the book states each only inside its debtors or creditors total.
+  // The mapping posts these to trade debtors, trade creditors or long term creditors, so the book states each only inside its debtors or creditors total.
   const IN_A_TOTAL = [
     "prepaymentsAccruedIncome",
     "calledUpShareCapitalNotPaid",
@@ -881,7 +889,7 @@ describe("a fixed asset note that opens above the prior-year balance sheet", () 
     expect(Math.abs(side("D") - side("C"))).toBeLessThan(0.01);
     expect(opening).toContainEqual(
       expect.objectContaining({
-        accountMainID: "3100",
+        accountMainID: "retained-earnings",
         debitCreditCode: "C",
         amount: 300,
         lineItemComment: expect.stringMatching(/1300.*1000/),
@@ -956,9 +964,9 @@ describe("a micro-entity file with the headings outside the totals", () => {
       expect(Math.abs(sheet.F39 - netAssets)).toBeLessThan(0.01);
     }
     const opening = source.lines.filter((line) => line.documentReference === "OB-001");
-    expect(opening).toContainEqual(expect.objectContaining({ accountMainID: "1300", debitCreditCode: "D", amount: 160 }));
-    expect(opening).toContainEqual(expect.objectContaining({ accountMainID: "1200", debitCreditCode: "D", amount: 3000 }));
-    expect(opening).toContainEqual(expect.objectContaining({ accountMainID: "2100", debitCreditCode: "C", amount: 1590 }));
+    expect(opening).toContainEqual(expect.objectContaining({ accountMainID: "trade-debtors", debitCreditCode: "D", amount: 160 }));
+    expect(opening).toContainEqual(expect.objectContaining({ accountMainID: "current-account", debitCreditCode: "D", amount: 3000 }));
+    expect(opening).toContainEqual(expect.objectContaining({ accountMainID: "trade-creditors", debitCreditCode: "C", amount: 1590 }));
     expect(source.differences.join(" ")).not.toMatch(/net assets/);
   });
 });
@@ -1007,12 +1015,14 @@ describe("a file with provisions for liabilities", () => {
       expect(Math.abs(sheet.F33 - netAssets)).toBeLessThan(0.01);
     }
     const opening = source.lines.filter((line) => line.documentReference === "OB-001");
-    expect(opening).toContainEqual(expect.objectContaining({ accountMainID: "2700", debitCreditCode: "C", amount: 200 }));
-    expect(opening).toContainEqual(expect.objectContaining({ accountMainID: "2600", debitCreditCode: "C", amount: 1500 }));
+    expect(opening).toContainEqual(
+      expect.objectContaining({ accountMainID: "provisions-for-liabilities", debitCreditCode: "C", amount: 200 }),
+    );
+    expect(opening).toContainEqual(expect.objectContaining({ accountMainID: "long-term-creditors", debitCreditCode: "C", amount: 1500 }));
     const made = source.lines.filter((line) => line.documentReference === "IXBRL-ProvisionsForLiabilitiesBalanceSheetSubtotal");
     expect(made).toEqual([
-      expect.objectContaining({ accountMainID: "2100", debitCreditCode: "D", amount: 100 }),
-      expect.objectContaining({ accountMainID: "2700", debitCreditCode: "C", amount: 100 }),
+      expect.objectContaining({ accountMainID: "trade-creditors", debitCreditCode: "D", amount: 100 }),
+      expect.objectContaining({ accountMainID: "provisions-for-liabilities", debitCreditCode: "C", amount: 100 }),
     ]);
   });
 });
@@ -1154,8 +1164,10 @@ describe("readBookSource on register accounts whose creditors total is above the
       capitalAndReserves: 135701,
     });
     const opening = source.lines.filter((line) => line.documentReference === "OB-001");
-    expect(opening).toContainEqual(expect.objectContaining({ accountMainID: "2100", debitCreditCode: "C", amount: 312628 }));
-    expect(opening).toContainEqual(expect.objectContaining({ accountMainID: "2300", debitCreditCode: "C", amount: 676 }));
+    expect(opening).toContainEqual(expect.objectContaining({ accountMainID: "trade-creditors", debitCreditCode: "C", amount: 312628 }));
+    expect(opening).toContainEqual(
+      expect.objectContaining({ accountMainID: "corporation-tax-liability", debitCreditCode: "C", amount: 676 }),
+    );
   });
 
   // Acorah: the 2025 creditors of 11,293 hold trade creditors 576, taxation and social security 0 and
@@ -1175,7 +1187,7 @@ describe("readBookSource on register accounts whose creditors total is above the
       capitalAndReserves: -4096,
     });
     const opening = source.lines.filter((line) => line.documentReference === "OB-001");
-    expect(opening).toContainEqual(expect.objectContaining({ accountMainID: "2100", debitCreditCode: "C", amount: 11293 }));
+    expect(opening).toContainEqual(expect.objectContaining({ accountMainID: "trade-creditors", debitCreditCode: "C", amount: 11293 }));
   });
 });
 

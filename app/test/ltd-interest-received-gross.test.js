@@ -35,7 +35,7 @@ const LARGE_SALE = {
   entryNumber: "TXN-9000",
   sourceJournalID: "sales",
   postingDate: "2025-11-14",
-  accountMainID: "4000",
+  accountMainID: "sales-product-a",
   amount: 240000,
   documentType: "invoice",
   documentReference: "INV-9000",
@@ -48,7 +48,7 @@ const INTEREST = {
   "entryNumber": "TXN-9001",
   "sourceJournalID": "bank",
   "postingDate": "2025-11-30",
-  "accountMainID": "1210",
+  "accountMainID": "savings-account",
   "debitCreditCode": "D",
   "amount": 100,
   "documentType": "bank-statement",
@@ -58,7 +58,7 @@ const INTEREST = {
   "taxCode": "OS",
   "taxRate": 0,
   "diya-gl:bankCode": "K",
-  "diya-gl:bankAccountID": "1210",
+  "diya-gl:bankAccountID": "savings-account",
 };
 
 function corporationTax(extraLines) {

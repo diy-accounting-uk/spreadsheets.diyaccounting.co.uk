@@ -12,7 +12,7 @@ import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { parse as parseTOML } from "smol-toml";
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
-import { migrateToV4 } from "../lib/diya-gl-v4.js";
+import { migrateToV5 } from "../lib/diya-gl-v5.js";
 import { validateBook } from "../lib/diya-gl-schema.js";
 import { setKeepUntil } from "../lib/diya-gl-edits.js";
 import { rollForward } from "../lib/diya-gl-roll-forward.js";
@@ -22,7 +22,7 @@ import { TOOLS, createSession } from "../lib/mcp/diya-gl-tools.js";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const load = (subset) => {
   const example = loadDiyaGlData(resolve(ROOT, "examples", "precision-code-ltd", subset));
-  return migrateToV4(example.book, example.lines);
+  return migrateToV5(example.book, example.lines);
 };
 // The company's book without the van it bought in the year, so each case
 // below states the assets bought in it for itself.

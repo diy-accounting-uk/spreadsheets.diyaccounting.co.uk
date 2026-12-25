@@ -314,7 +314,7 @@ describe("a corrupted code letter names its own key", () => {
   const ctx = ctxFor(fixture);
   // The engine's own map with fuel moved onto repairs: the fuel key empties
   // and repairs takes both, and nothing else moves.
-  const brokenCtx = { ...ctx, engine: { ...engine, TAXI_PURCHASE_CODE_MAP: { ...TAXI_PURCHASE_CODE_MAP, 5100: "r" } } };
+  const brokenCtx = { ...ctx, engine: { ...engine, TAXI_PURCHASE_CODE_MAP: { ...TAXI_PURCHASE_CODE_MAP, fuel: "r" } } };
   const sumsFor = (usedCtx) => {
     const row = Object.fromEntries(CATEGORIES.map((c) => [c.key, 0]));
     for (const line of fixture.lines) {

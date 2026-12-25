@@ -24,7 +24,13 @@ const SIDES = [
   {
     side: "UK",
     tag: "diya-gl:ukPropertyField",
-    accounts: { rent: "4100", other: "4103", repairs: "6501", finance: "6503", items: "6510" },
+    accounts: {
+      rent: "uk-property-total-rent",
+      other: "uk-property-other-income",
+      repairs: "uk-property-repairs-and-maintenance",
+      finance: "uk-property-residential-finance-costs",
+      items: "uk-property-replacing-domestic-items",
+    },
     ref: "leeds",
     otherRef: "gite",
     derive: deriveUkPropertyPeriod,
@@ -34,7 +40,13 @@ const SIDES = [
   {
     side: "foreign",
     tag: "diya-gl:foreignPropertyField",
-    accounts: { rent: "4150", other: "4152", repairs: "6551", finance: "6553", items: "6560" },
+    accounts: {
+      rent: "foreign-property-rents-and-other-receipts",
+      other: "foreign-property-other-income",
+      repairs: "foreign-property-repairs-and-maintenance",
+      finance: "foreign-property-residential-finance-costs",
+      items: "foreign-property-replacing-domestic-items",
+    },
     ref: "gite",
     otherRef: "leeds",
     derive: deriveForeignPropertyPeriod,

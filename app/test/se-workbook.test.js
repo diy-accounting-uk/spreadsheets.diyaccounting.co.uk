@@ -217,7 +217,7 @@ describe("an entry none of the nine workbooks has a cell for", () => {
       "entryNumber": "TXN-9001",
       "sourceJournalID": "bank",
       "postingDate": "2025-04-15",
-      "accountMainID": "1200",
+      "accountMainID": "current-account",
       "debitCreditCode": "C",
       "amount": 250,
       "documentType": "bank-statement",
@@ -227,7 +227,7 @@ describe("an entry none of the nine workbooks has a cell for", () => {
       "taxCode": "OS",
       "taxRate": 0,
       "diya-gl:bankCode": "CR",
-      "diya-gl:bankAccountID": "1200",
+      "diya-gl:bankAccountID": "current-account",
       ...overrides,
     };
   }
@@ -249,7 +249,7 @@ describe("an entry none of the nine workbooks has a cell for", () => {
       entryNumber: "TXN-9002",
       sourceJournalID: "purchases",
       postingDate: "2025-11-20",
-      accountMainID: "5900",
+      accountMainID: "fixed-asset-purchases",
       amount: 4200,
       documentType: "invoice",
       documentReference: "PUR-FA-009",
@@ -273,7 +273,7 @@ describe("an entry none of the nine workbooks has a cell for", () => {
       entryNumber,
       sourceJournalID: "sales",
       postingDate: "2025-12-01",
-      accountMainID: "4006",
+      accountMainID: "fixed-asset-sales",
       amount: 900,
       documentType: "invoice",
       documentReference: reference,
@@ -394,7 +394,7 @@ describe("an entry none of the nine workbooks has a cell for", () => {
   }
 
   it("leaves out a bank entry that is neither a receipt nor a payment", () => {
-    const entry = { date: "2025-04-20", source: "Neither one thing", code: "CR", amount: 75, account: "1200" };
+    const entry = { date: "2025-04-20", source: "Neither one thing", code: "CR", amount: 75, account: "current-account" };
     const { scenario, untouched } = scenarioWithBankEntry(entry);
 
     const skips = writerSkips(scenario);
@@ -404,13 +404,13 @@ describe("an entry none of the nine workbooks has a cell for", () => {
   });
 
   it("leaves out a bank entry on an account with no workbook", () => {
-    const entry = { date: "2025-04-21", source: "Somewhere else", code: "CR", direction: "out", amount: 250, account: "1210" };
+    const entry = { date: "2025-04-21", source: "Somewhere else", code: "CR", direction: "out", amount: 250, account: "savings-account" };
     const { scenario, untouched } = scenarioWithBankEntry(entry);
 
     const skips = writerSkips(scenario);
     expect(skips).toHaveLength(1);
     expect(skips[0]).toMatchObject({ kind: "bank", date: "2025-04-21", code: "CR", amount: 250 });
-    expect(skips[0].why).toContain("1210");
+    expect(skips[0].why).toContain("savings-account");
     const writes = cellWrites(scenario, 2025);
     const withoutIt = cellWrites(untouched, 2025);
     expect(writes["Bank.xlsx"]).toEqual(withoutIt["Bank.xlsx"]);
