@@ -146,13 +146,13 @@ export function longCodeFaults(book) {
  * @returns {{ book: Object, lines: Array }}
  */
 export function withLongCodes(book, lines) {
-  const chart = chartOfBook(book);
+  const chart = chartOfBook(book, { lines });
   const named = withAccountsRenamed(book, lines, (id) => (chart && longCodeOf(chart, id)) ?? id);
   return { book: withAccountsInKeyOrder(named.book), lines: named.lines };
 }
 
 function namesAnAccountByNumber(book, lines) {
-  const chart = chartOfBook(book);
+  const chart = chartOfBook(book, { lines });
   if (!chart) return false;
   let isFound = false;
   withAccountsRenamed(book, lines, (id) => {

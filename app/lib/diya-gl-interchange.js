@@ -41,7 +41,7 @@ import { validateLtdAnchors } from "./anchors/ltd.js";
 import { AnchorError, validateAnchors } from "./anchors/run.js";
 import { workbookSetFromWorkbook, workbookSetFromZipBytes, workbookBaseName, isWorkbookEntry } from "./workbook-set.js";
 import { buildSheetMap } from "./spreadsheet-runner.js";
-import { isUnknownField, validateBook, validateLines } from "./diya-gl-schema.js";
+import { bookFaults, isUnknownField } from "./diya-gl-schema.js";
 import { canonicalBookToml, canonicalLinesJsonl, lineOrderOf, orderedBookTopLevel, orderedLine } from "./diya-gl-canonical.js";
 import { serializeReportDocument } from "./report-serializer.js";
 import { readDiyaGlFiles } from "./diya-gl-loader.js";
@@ -381,9 +381,7 @@ async function readWorkbookSource(kind, bytes, name, deps) {
 // the book was saved as, book then lines against it, every violation named
 // rather than the first one only. A book that passes then reads as v5.
 function validated(kind, book, lines) {
-  const bookErrors = validateBook(book);
-  const lineErrors = validateLines(lines, book);
-  const errors = [...(bookErrors.valid ? [] : bookErrors.errors), ...(lineErrors.valid ? [] : lineErrors.errors)];
+  const errors = bookFaults(book, lines);
   if (errors.length > 0) throw new InvalidDiyaGlBookError(errors);
   return { kind, ...migrateToV5(book, lines) };
 }

@@ -385,6 +385,59 @@ describe("an edit given a value that the schema's list does not have", () => {
   });
 });
 
+// ── Values that the reader refuses ──────────────────────────────────────────
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+function wrongValuesFor(value) {
+  if (typeof value === "string") return DAY.test(value) ? ["", "2025-02-30", 7] : ["", " ", 7, null];
+  if (typeof value === "number") return [-1, 0, 0.001, Number.NaN, Number.POSITIVE_INFINITY, "x", null];
+  return typeof value === "boolean" ? ["yes"] : [];
+}
+
+// Each copy of the params with a wrong value in one place: in each value they hold, with that value taken out, and
+// with a field that the schema does not know in each record.
+function withEachWrongValue(params) {
+  const found = [];
+  const walk = (value, path, rebuild) => {
+    for (const wrong of wrongValuesFor(value)) found.push([`${path} as ${String(wrong) || "nothing"}`, rebuild(wrong)]);
+    if (Array.isArray(value)) {
+      found.push([`${path} as an empty list`, rebuild([])], [`${path} twice over`, rebuild([...value, ...value])]);
+      value.forEach((entry, at) => walk(entry, `${path}[${at}]`, (one) => rebuild(value.map((held, i) => (i === at ? one : held)))));
+    } else if (value && typeof value === "object") {
+      if (path !== "params") found.push([`${path}.marmalade`, rebuild({ ...value, marmalade: 1 })]);
+      for (const [field, entry] of Object.entries(value)) {
+        const { [field]: _without, ...rest } = value;
+        found.push([`${path} without ${field}`, rebuild(rest)]);
+        walk(entry, `${path}.${field}`, (one) => rebuild({ ...value, [field]: one }));
+      }
+    }
+  };
+  walk(params, "params", (changed) => changed);
+  return found;
+}
+
+const WITH_PARAMS = EVERY_EDIT.filter((edit) => Object.keys(CASES[edit]?.params ?? {}).length > 0);
+
+describe("an edit given a value that the reader refuses", () => {
+  it.each(WITH_PARAMS)("%s refuses it, or leaves a book that opens", async (edit) => {
+    const { params, state = company } = CASES[edit];
+    const shut = [];
+    let refused = 0;
+    for (const [what, changed] of withEachWrongValue(params)) {
+      let after;
+      try {
+        after = run(edit, state, changed);
+      } catch {
+        refused += 1;
+        continue;
+      }
+      await reopened(after).catch((error) => shut.push(`${what}: ${error.message}`));
+    }
+    expect(shut).toEqual([]);
+    expect(refused).toBeGreaterThan(0);
+  });
+});
+
 describe("the guard on every recorded edit", () => {
   const taking = (edit) => () => recordedEdit(edit, company.book, company.lines, {}, WHO);
   const declared = { accountMainDescription: "Mine" };

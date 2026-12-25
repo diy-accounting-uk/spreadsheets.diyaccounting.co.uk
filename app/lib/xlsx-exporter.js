@@ -355,13 +355,14 @@ function accountAt(xml, row, sharedStrings, reverseMap, codeStr, fallback) {
 // The carrier column of a workbook written before accounts went by their long
 // codes holds the account's number, which the chart of its product turns into
 // the long code. A Basic Sole Trader workbook may be kept on the Taxi Driver
-// chart: knownChart, or else what the numbers its rows carry say.
-function namedByLongCode(lines, product, knownChart) {
+// chart, which chartOfBook tells from the workbook's evidence and the rows.
+function namedByLongCode(lines, product, evidence) {
   const accounts = { sales: {}, purchases: {} };
   for (const { sourceJournalID, accountMainID } of lines) {
     if (accounts[sourceJournalID] && /^\d+$/.test(accountMainID)) accounts[sourceJournalID][accountMainID] = {};
   }
-  const chart = knownChart ?? chartOfBook({ entityInformation: { "diya-gl:product": SCHEMA_PRODUCT_NAMES[product] }, accounts });
+  const book = { entityInformation: { "diya-gl:product": SCHEMA_PRODUCT_NAMES[product] }, accounts };
+  const chart = chartOfBook(book, { ...evidence, lines });
   for (const line of lines) line.accountMainID = longCodeOf(chart, line.accountMainID) ?? line.accountMainID;
   return lines;
 }
@@ -489,7 +490,7 @@ export async function extractBstTransactions(xlsxBuffer, extractionMap) {
     }
   }
 
-  return namedByLongCode(lines, "bst", namedChart ?? chartOfLetters(numberedPurchases));
+  return namedByLongCode(lines, "bst", { named: namedChart, lettered: chartOfLetters(numberedPurchases) });
 }
 
 // The Taxi Driver Sales tabs are laid out a week at a time: a row per day,
@@ -2572,13 +2573,14 @@ const BANK_ACCOUNT_NAMES = {
 // bank interest paid, when a journal names it.
 const TABLE_OF_CLASS = { income: "sales", expense: "purchases" };
 
-function chartOfAccounts(lines, salesHeadings, purchaseHeadings, product, knownChart) {
-  const chart =
-    knownChart ??
-    chartOfBook({
+function chartOfAccounts(lines, salesHeadings, purchaseHeadings, product, namedChart) {
+  const chart = chartOfBook(
+    {
       entityInformation: { "diya-gl:product": SCHEMA_PRODUCT_NAMES[product] },
       accounts: { sales: {}, purchases: Object.fromEntries(lines.map((line) => [String(line.accountMainID), {}])) },
-    });
+    },
+    { named: namedChart },
+  );
   const salesCodes = SALES_CODE_MAP;
   const purchaseCodes =
     product === "ltd"

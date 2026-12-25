@@ -9,6 +9,7 @@
 // book (the books page, the MCP edit tool, the CLI, the hosted connector)
 // writes its event through these two. Nothing here reads or writes a file.
 
+import { refuseIfItWouldNotOpen } from "./book-opens.js";
 import { enteredEdit } from "./diya-gl-edits.js";
 import { refuseUnlistedInLines } from "./closed-lists.js";
 import { refuseUndeclaredAccounts } from "./unknown-account.js";
@@ -159,7 +160,8 @@ const nowUtc = () => new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
  * Record a change to a book: compare two states and append one event to the
  * history of the state before. The approval mark comes off a line that is
  * added or whose figures changed, except for an approval or an undo. No
- * event is written when nothing changed.
+ * event is written when nothing changed. A change after which the saved book
+ * would not open is refused.
  * @param {{before: {book: Object, lines: Array}, after: {book: Object, lines: Array},
  *   op: string, by: string, via: string, reason?: string, tool?: string, at?: string,
  *   restoredVersion?: number, undoes?: number}} change
@@ -198,6 +200,7 @@ export function recordChange({ before, after, op, by, via, reason, tool, at, res
     ...(undoes !== undefined && { undoes }),
   };
   book[HISTORY_FIELD] = [...history, event];
+  refuseIfItWouldNotOpen(before, { book, lines }, op);
   return { book, lines };
 }
 

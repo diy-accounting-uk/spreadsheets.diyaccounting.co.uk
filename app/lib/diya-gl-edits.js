@@ -25,7 +25,7 @@ import { isLtdBookOpeningBankLine } from "./ltd-layout.js";
 import { accountClasses } from "./account-classes.js";
 import { refuseLockedLine, refuseLockedAddition, revisedFilingOf, isoDay } from "./diya-gl-filings.js";
 import { REGISTER_OWNED_ACCOUNTS } from "./journal-accounts.js";
-import { MATCH_FIELD, MATCH_RULES_FIELD, matchFaults } from "./diya-gl-match.js";
+import { MATCH_FIELD, MATCH_RULES_FIELD, matchFaults, takeItsMatchOffFirst } from "./diya-gl-match.js";
 import { payslipLineOf } from "./product-sheets/payslips.js";
 import { accountNameOf } from "./book-checks/account-names.js";
 import { refuseUnlisted } from "./closed-lists.js";
@@ -909,6 +909,8 @@ export function reverseEntry(book, lines, params) {
   if (reversed.some((line) => line["diya-gl:reversesEntry"] !== undefined)) {
     throw new Error(`reverseEntry refuses ${entryNumber}: it is itself a reversal`);
   }
+  const matched = reversed.find((line) => line[MATCH_FIELD]);
+  if (matched) throw new Error(`reverseEntry refuses ${entryNumber}. ${takeItsMatchOffFirst(matched)}`);
   const taken = new Set(lines.map((line) => line.entryNumber));
   const nextNumber = (reversedNumber) => {
     let suffix = 1;

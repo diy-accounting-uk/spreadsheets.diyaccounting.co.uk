@@ -7,6 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 import { ACCOUNT_CODES, accountOfLongCode, accountOnChart, chartOfBook, isOnChart, longCodeOf } from "../lib/account-codes.js";
+import { NEW_BOOK_CHARTS } from "../lib/diya-gl-new-book.js";
 import { accountClasses } from "../lib/account-classes.js";
 import { propertyAccount } from "../lib/property-accounts.js";
 import {
@@ -135,5 +136,70 @@ describe("chartOfBook", () => {
     expect(chartOfBook(book("BasicSoleTrader", ["general-admin"], ["sales-product-a"]))).toBe("bst");
     expect(chartOfBook(book("BasicSoleTrader", ["5100", "7000", "9999"]))).toBe("taxi");
     expect(chartOfBook({})).toBeUndefined();
+  });
+});
+
+describe("the chart of a Basic Sole Trader book whose account numbers both charts have", () => {
+  const isTradeAccount = ({ longCode, chartTable }) =>
+    (chartTable === "sales" || chartTable === "purchases") && !/-property-/.test(longCode);
+  const nameOn = (chart, longCode) => {
+    const names = Object.assign({}, ...Object.values(NEW_BOOK_CHARTS[chart]));
+    return names[longCode]?.accountMainDescription ?? ACCOUNT_CODES[chart].find((entry) => entry.longCode === longCode).name;
+  };
+  const readApart = ACCOUNT_CODES.bst
+    .filter(isTradeAccount)
+    .map(({ account, chartTable, longCode }) => ({ account, chartTable, bst: longCode, taxi: longCodeOf("taxi", account) }))
+    .filter(({ bst, taxi }) => taxi && taxi !== bst);
+  const pairs = readApart.flatMap((first, index) => readApart.slice(index + 1).map((second) => [first, second]));
+  const bookOf = (accounts, nameOf) => {
+    const tables = { sales: {}, purchases: {} };
+    for (const entry of accounts) tables[entry.chartTable][entry.account] = { accountMainDescription: nameOf(entry) };
+    return { entityInformation: { "diya-gl:product": "BasicSoleTrader" }, accounts: tables };
+  };
+  const lineOn = (accountMainID, detailComment) => ({ accountMainID, detailComment });
+
+  it("has eleven numbers to tell apart, and 55 pairs of them", () => {
+    expect(readApart.map(({ account }) => account)).toEqual("4000 4001 5100 5200 5300 5400 5500 5600 5700 5800 5900".split(" "));
+    expect(pairs.length).toBe(55);
+  });
+
+  it.each(["bst", "taxi"])("is the %s chart when a pair of accounts has its names, or one of the two does", (chart) => {
+    const names = (entry) => nameOn(chart, entry[chart]);
+    for (const pair of pairs) {
+      const told = pair.filter(({ account }) => account !== "4001");
+      expect(chartOfBook(bookOf(pair, names)), pair.map(names).join(", ")).toBe(chart);
+      for (const own of told) {
+        const book = bookOf(pair, (entry) => (entry === own ? names(entry) : "My own words"));
+        expect(chartOfBook(book), `${own.account} ${names(own)}`).toBe(chart);
+      }
+    }
+  });
+
+  it("is the Basic Sole Trader chart when no name, line or letter tells, and when two names tell against each other", () => {
+    for (const pair of pairs) expect(chartOfBook(bookOf(pair, () => "My own words"))).toBe("bst");
+    const [rent, fuel] = ["5200", "5100"].map((number) => readApart.find(({ account }) => account === number));
+    expect(chartOfBook(bookOf([rent, fuel], ({ account }) => (account === "5200" ? "Office rent" : "Petrol")))).toBe("bst");
+  });
+
+  it("takes the words of the lines after the names", () => {
+    const [fuel, hire] = ["5100", "5200"].map((number) => readApart.find(({ account }) => account === number));
+    const unnamed = bookOf([fuel, hire], () => "My own words");
+    const petrol = [lineOn("5100", "Petrol at the garage")];
+    expect(chartOfBook(unnamed, { lines: petrol })).toBe("taxi");
+    expect(chartOfBook(unnamed, { lines: [lineOn("5200", "Office rent"), lineOn("5200", "Rates")].concat(petrol) })).toBe("bst");
+    expect(
+      chartOfBook(
+        bookOf([hire], () => "Premises costs"),
+        { lines: petrol },
+      ),
+    ).toBe("bst");
+  });
+
+  it("takes the workbook's name for the chart first, then the accounts of one chart, then the letters", () => {
+    const named = bookOf(readApart, (entry) => nameOn("bst", entry.bst));
+    expect(chartOfBook(named, { lettered: "taxi" })).toBe("taxi");
+    named.accounts.purchases["5000"] = { accountMainDescription: "Fuel" };
+    expect(chartOfBook(named, { lettered: "taxi" })).toBe("bst");
+    expect(chartOfBook(named, { named: "taxi", lettered: "bst" })).toBe("taxi");
   });
 });

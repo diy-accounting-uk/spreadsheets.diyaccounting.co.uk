@@ -6,7 +6,8 @@
 // lines are on those alone does not say. A workbook written from a book on the
 // taxi chart names it in its custom document properties. An older workbook
 // holds each purchase's account number beside its expense letter, and the two
-// agree on one chart only.
+// agree on one chart only. chartOfBook (account-codes.js) weighs the two with the
+// rest of the evidence.
 
 import { accountOfLongCode, chartOfBook, longCodeOf } from "./account-codes.js";
 import { BST_PURCHASE_CODE_MAP } from "./scenario-extractor.js";

@@ -457,23 +457,105 @@ export function accountOnChart(from, to, longCode) {
 
 const CHART_OF_PRODUCT = { Company: "ltd", SelfEmployed: "se", BasicSoleTrader: "bst", TaxiDriver: "taxi" };
 
+// The words that people use for an account beside those of its own name, for
+// the accounts whose number means another account on the other sole trader
+// chart.
+const USUAL_WORDS = {
+  "sales-product-a": "sale turnover invoice customer",
+  "sales-product-b": "sale turnover invoice customer",
+  "fares": "fare taking cab taxi passenger",
+  "other-business-income": "",
+  "directors-wages": "director wage salary",
+  "fuel": "fuel petrol diesel",
+  "premises-costs": "premise rent rate office shop workshop studio",
+  "car-hire": "car cab taxi vehicle hire rental",
+  "distribution-and-transport": "distribution transport delivery carriage courier",
+  "repairs-and-maintenance": "repair maintenance servicing mot tyre",
+  "road-tax-and-insurance": "road tax insurance",
+  "advertising": "advertising advert promotion marketing website",
+  "employee-costs": "employee staff wage salary",
+  "travel-and-hotels": "travel hotel subsistence train",
+  "insurance": "",
+  "general-admin": "admin administration telephone phone stationery postage",
+  "legal-and-professional": "legal professional accountant accountancy solicitor",
+  "fixed-asset-purchases": "asset equipment machinery",
+};
+
+// Words that stand in the names of accounts on both charts.
+const WORDS_OF_ANY_ACCOUNT = new Set(["and", "of", "the", "other", "general", "business", "income", "cost", "expense", "fee", "purchase"]);
+
+const wordsOf = (text) =>
+  (
+    String(text ?? "")
+      .toLowerCase()
+      .match(/[a-z]+/g) ?? []
+  ).map((word) => word.replace(/s$/, ""));
+
+const WORDS_OF_LONG_CODE = Object.fromEntries(
+  Object.entries(USUAL_WORDS).map(([longCode, usual]) => [
+    longCode,
+    new Set([...wordsOf(NAME_OF_LONG_CODE[longCode]), ...wordsOf(usual)].filter((word) => !WORDS_OF_ANY_ACCOUNT.has(word))),
+  ]),
+);
+
+// The sole trader chart that most of the texts fit, each one written for an
+// account number: undefined when none tells, or as many tell the one chart as
+// the other. A text tells a chart when more of its words are of that chart's
+// account of the number.
+function chartOfTexts(texts) {
+  let lean = 0;
+  for (const [number, text] of texts) {
+    const [onBst, onTaxi] = [longCodeOf("bst", number), longCodeOf("taxi", number)];
+    if (!onBst || !onTaxi || onBst === onTaxi) continue;
+    const words = new Set(wordsOf(text));
+    const shared = (longCode) => [...words].filter((word) => WORDS_OF_LONG_CODE[longCode].has(word)).length;
+    lean += Math.sign(shared(onTaxi) - shared(onBst));
+  }
+  return lean > 0 ? "taxi" : lean < 0 ? "bst" : undefined;
+}
+
+// The one sole trader chart that has every account declared, of those on
+// either: undefined when both have them, and the Basic Sole Trader's when
+// neither does.
+function chartOfAccountsDeclared(accounts) {
+  const has = (name, account) => BY_ACCOUNT[name].has(account) || BY_LONG_CODE[name].has(account);
+  const known = accounts.filter((account) => has("bst", account) || has("taxi", account));
+  const isOn = (name) => known.every((account) => has(name, account));
+  if (isOn("bst") && isOn("taxi")) return undefined;
+  return isOn("taxi") ? "taxi" : "bst";
+}
+
 /**
  * The chart a book's accounts are on, whether it names them by number or by
- * long code: its product's, or the taxi chart for a Basic Sole Trader book
- * that declares an account only the taxi chart has. An account on neither
- * chart says nothing about which one it is.
+ * long code: its product's. A Basic Sole Trader book may be kept on the Taxi
+ * Driver chart, and a number can mean a different account on each. The
+ * evidence, in order, each used when the ones before it tell nothing:
+ * 1. the chart that the book's workbook names;
+ * 2. the accounts it declares, when only one chart has them all. An account
+ *    on neither chart says nothing about which one it is;
+ * 3. the expense letters beside the numbers of its workbook;
+ * 4. the names it gives the accounts whose number the charts read apart;
+ * 5. the words of its lines on those accounts;
+ * 6. the Basic Sole Trader's own chart, when nothing tells.
  * @param {Object} book - parsed book.toml
+ * @param {Object} [evidence]
+ * @param {string} [evidence.named] - the chart that the book's workbook names
+ * @param {string} [evidence.lettered] - the chart that the workbook's expense letters fit
+ * @param {Array} [evidence.lines] - the book's lines
  * @returns {string|undefined} undefined for a book that declares no product with a chart
  */
-export function chartOfBook(book) {
+export function chartOfBook(book, { named, lettered, lines = [] } = {}) {
   const chart = CHART_OF_PRODUCT[book?.entityInformation?.["diya-gl:product"]];
   if (chart !== "bst") return chart;
-  const has = (name, account) => BY_ACCOUNT[name].has(account) || BY_LONG_CODE[name].has(account);
-  const declared = ["sales", "purchases"]
-    .flatMap((table) => Object.keys(book.accounts?.[table] || {}))
-    .filter((account) => has("bst", account) || has("taxi", account));
-  const isOn = (name) => declared.every((account) => has(name, account));
-  return !isOn("bst") && isOn("taxi") ? "taxi" : "bst";
+  const declared = ["sales", "purchases"].flatMap((table) => Object.entries(book.accounts?.[table] || {}));
+  return (
+    named ??
+    chartOfAccountsDeclared(declared.map(([account]) => account)) ??
+    lettered ??
+    chartOfTexts(declared.map(([account, { accountMainDescription } = {}]) => [account, accountMainDescription])) ??
+    chartOfTexts(lines.map((line) => [line.accountMainID, `${line.detailComment ?? ""} ${line.lineItemComment ?? ""}`])) ??
+    chart
+  );
 }
 
 // Where an account stands: numbers in order, then the ids the posting rules
