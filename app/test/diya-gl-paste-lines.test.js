@@ -9,11 +9,26 @@ import { readFileSync } from "fs";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { createContext, runInContext } from "vm";
+import { migrateToV5 } from "../lib/diya-gl-v5.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const context = createContext({});
 runInContext(readFileSync(resolve(ROOT, "web/diya-gl.co.uk/public/paste-lines.js"), "utf8"), context);
 const { rowsOf, isRows, plan } = context.DiyaGlPasteLines;
+const SHELL = readFileSync(resolve(ROOT, "web/diya-gl.co.uk/public/shell.js"), "utf8");
+// The page's own reading of an account that a person names by its number.
+const BOOK = {
+  documentInfo: { "diya-gl:formatVersion": "diya-gl/5" },
+  entityInformation: { "diya-gl:product": "BasicSoleTrader" },
+  accounts: { sales: { "sales-product-a": {}, "sales-product-b": {} } },
+};
+const accountWords = new Function(
+  "SNAPSHOT",
+  `${/ {2}function accountWords\(text\) \{\n[\s\S]*?\n {2}\}/.exec(SHELL)[0]}\nreturn accountWords;`,
+)({
+  book: BOOK,
+  context: { engine: { migrateToV5 } },
+});
 const plain = (value) => JSON.parse(JSON.stringify(value));
 
 const COLUMNS = [
@@ -29,12 +44,13 @@ const readers = {
   options: (column) =>
     column.id === "account"
       ? [
-          { value: "4000", label: "4000 — Sales" },
-          { value: "4001", label: "4001 — Repairs" },
+          { value: "sales-product-a", label: "Sales" },
+          { value: "sales-product-b", label: "Repairs" },
         ]
       : null,
-  standing: () => "4000",
+  standing: () => "sales-product-a",
   vatWords: (text) => text,
+  accountWords,
   finish: (values) => ({ values, entry: values }),
 };
 const entriesOf = (text) => plain(plan(text, COLUMNS, readers).rows.map((row) => row.entry));
@@ -70,8 +86,8 @@ describe("the clipboard's rows", () => {
 
 describe("what the rows become", () => {
   it("takes the columns in the grid's order when the first row is a line", () => {
-    expect(entriesOf("2025-04-13\t4001\tINV-1\tAcme\t100")).toEqual([
-      { date: "2025-04-13", account: "4001", documentReference: "INV-1", detail: "Acme", amount: 100 },
+    expect(entriesOf("2025-04-13\tsales-product-b\tINV-1\tAcme\t100")).toEqual([
+      { date: "2025-04-13", account: "sales-product-b", documentReference: "INV-1", detail: "Acme", amount: 100 },
     ]);
   });
 
@@ -81,18 +97,26 @@ describe("what the rows become", () => {
     expect(plain(planned.rows[0])).toMatchObject({
       number: 2,
       problems: [],
-      entry: { date: "2025-04-13", account: "4000", documentReference: "", detail: "Acme", amount: 100 },
+      entry: { date: "2025-04-13", account: "sales-product-a", documentReference: "", detail: "Acme", amount: 100 },
     });
   });
 
-  it("takes an account by its code, its name or both", () => {
-    const accounts = entriesOf(["4001", "repairs", "4001 — Repairs", ""].map((one) => `2025-04-13\t${one}\t\tAcme\t1`).join("\n"));
-    expect(accounts.map((entry) => entry.account)).toEqual(["4001", "4001", "4001", "4000"]);
+  it("takes an account by its code, its name, or the number an earlier format gave it", () => {
+    const accounts = entriesOf(
+      ["sales-product-b", "repairs", "4001", "4001 — Repairs", ""].map((one) => `2025-04-13\t${one}\t\tAcme\t1`).join("\n"),
+    );
+    expect(accounts.map((entry) => entry.account)).toEqual([
+      "sales-product-b",
+      "sales-product-b",
+      "sales-product-b",
+      "sales-product-b",
+      "sales-product-a",
+    ]);
   });
 
   it("gives every reason that a row does not read, and reads the rows round it", () => {
     const planned = plan(
-      "2025-04-13\t4000\t\tAcme\t1\nsoon\t9999\t\tBell\tten\n2025-04-14\t4000\t\tCrane\t\n2025-04-15\t4000\t\tDunn\t4\textra",
+      "2025-04-13\tsales-product-a\t\tAcme\t1\nsoon\t9999\t\tBell\tten\n2025-04-14\tsales-product-a\t\tCrane\t\n2025-04-15\tsales-product-a\t\tDunn\t4\textra",
       COLUMNS,
       readers,
     );

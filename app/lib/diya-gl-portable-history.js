@@ -222,6 +222,9 @@ export function versionFolder(number) {
   return String(number).padStart(4, "0");
 }
 
+const canonicalText = ({ book, lines }) => ({ bookToml: canonicalBookToml(book), linesJsonl: canonicalLinesJsonl(lines, book) });
+const sameText = (a, b) => a.bookToml === b.bookToml && a.linesJsonl === b.linesJsonl;
+
 /**
  * The versions a book folder carries. When book.toml or lines.jsonl differ
  * from the latest version, the folder was changed by hand since, and that
@@ -253,13 +256,15 @@ export function versionsFromFolderFiles(readFile, { handEditAt, handEditBy } = {
   }
   const latest = versions.at(-1);
   const current = parseDiyaGlData(bookToml, linesJsonl);
-  const canonical = { bookToml: canonicalBookToml(current.book), linesJsonl: canonicalLinesJsonl(current.lines, current.book) };
-  const changed = !latest || latest.bookToml !== canonical.bookToml || latest.linesJsonl !== canonical.linesJsonl;
+  const canonical = canonicalText(current);
+  // The latest version may be in an earlier format than the engine writes, so
+  // the two are compared as the engine reads them.
+  const saved = latest && parseDiyaGlData(latest.bookToml, latest.linesJsonl);
+  const changed = !saved || !sameText(canonicalText(saved), canonical);
   if (changed) {
     if (!isInstant(handEditAt))
       throw new Error("The folder was changed since its last version; recording it needs the time as an ISO 8601 instant");
-    const previous = latest ? parseDiyaGlData(latest.bookToml, latest.linesJsonl).book : undefined;
-    const message = latest ? versionMessage(previous, current.book) || HAND_EDIT_MESSAGE : versionMessage(undefined, current.book);
+    const message = saved ? versionMessage(saved.book, current.book) || HAND_EDIT_MESSAGE : versionMessage(undefined, current.book);
     versions.push({ savedAt: handEditAt, ...(handEditBy ? { savedBy: handEditBy } : {}), message, ...canonical });
   }
   return { versions: numbered(versions), handEdit: changed };

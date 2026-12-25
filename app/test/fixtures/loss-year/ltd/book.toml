@@ -7,108 +7,108 @@ periodCoveredStart = 2025-04-01
 periodCoveredEnd = 2026-03-31
 defaultCurrency = "GBP"
 entriesComment = "A first year whose costs are more than its sales"
-"diya-gl:formatVersion" = "diya-gl/4"
+"diya-gl:formatVersion" = "diya-gl/5"
 
 [entityInformation]
 organizationIdentifier = "Fallow Lane Ltd"
 "diya-gl:product" = "Company"
 "diya-gl:vatRegistered" = false
 
-[accounts.sales."4000"]
+[accounts.sales.sales-product-a]
 accountMainDescription = "Sales Product A"
 "diya-gl:accountClass" = "income"
 "diya-gl:summaryConcept" = "TurnoverRevenue"
 
-[accounts.sales."4001"]
+[accounts.sales.sales-product-b]
 accountMainDescription = "Sales Product B"
 "diya-gl:accountClass" = "income"
 "diya-gl:summaryConcept" = "TurnoverRevenue"
 
-[accounts.sales."4002"]
+[accounts.sales.sales-product-c]
 accountMainDescription = "Sales Product C"
 "diya-gl:accountClass" = "income"
 "diya-gl:summaryConcept" = "TurnoverRevenue"
 
-[accounts.sales."4003"]
+[accounts.sales.other-income]
 accountMainDescription = "Other Direct Income"
 "diya-gl:accountClass" = "income"
 "diya-gl:summaryConcept" = "TurnoverRevenue"
 
-[accounts.sales."4004"]
+[accounts.sales.investment-grants-received]
 accountMainDescription = "Grants Received"
 "diya-gl:accountClass" = "income"
 "diya-gl:summaryConcept" = "TurnoverRevenue"
 
-[accounts.purchases."5000"]
+[accounts.purchases.stock-and-materials]
 accountMainDescription = "Materials / Stock"
 "diya-gl:accountClass" = "expense"
 "diya-gl:summaryConcept" = "CostSales"
 
-[accounts.purchases."5100"]
+[accounts.purchases.directors-wages]
 accountMainDescription = "Directors Wages"
 "diya-gl:accountClass" = "expense"
 "diya-gl:summaryConcept" = "AdministrativeExpenses"
 
-[accounts.purchases."5200"]
+[accounts.purchases.rent-and-rates]
 accountMainDescription = "Premises"
 "diya-gl:accountClass" = "expense"
 "diya-gl:summaryConcept" = "AdministrativeExpenses"
 
-[accounts.purchases."5400"]
+[accounts.purchases.repairs-and-maintenance]
 accountMainDescription = "Repairs & Maintenance"
 "diya-gl:accountClass" = "expense"
 "diya-gl:summaryConcept" = "AdministrativeExpenses"
 
-[accounts.purchases."5500"]
+[accounts.purchases.advertising]
 accountMainDescription = "Advertising"
 "diya-gl:accountClass" = "expense"
 "diya-gl:summaryConcept" = "AdministrativeExpenses"
 
-[accounts.purchases."5502"]
+[accounts.purchases.business-entertainment]
 accountMainDescription = "Business entertainment"
 "diya-gl:column" = "AJ"
 "diya-gl:accountClass" = "expense"
 "diya-gl:summaryConcept" = "AdministrativeExpenses"
 
-[accounts.purchases."5600"]
+[accounts.purchases.travel-and-hotels]
 accountMainDescription = "Travel & Hotel"
 "diya-gl:accountClass" = "expense"
 "diya-gl:summaryConcept" = "AdministrativeExpenses"
 
-[accounts.purchases."5700"]
+[accounts.purchases.insurance]
 accountMainDescription = "Insurance"
 "diya-gl:accountClass" = "expense"
 "diya-gl:summaryConcept" = "AdministrativeExpenses"
 
-[accounts.purchases."5800"]
+[accounts.purchases.legal-and-professional]
 accountMainDescription = "Legal & Professional"
 "diya-gl:accountClass" = "expense"
 "diya-gl:summaryConcept" = "AdministrativeExpenses"
 
-[accounts.purchases."5900"]
+[accounts.purchases.fixed-asset-purchases]
 accountMainDescription = "Fixed asset purchases"
 "diya-gl:accountClass" = "asset"
 "diya-gl:summaryConcept" = "AdditionsOtherThanThroughBusinessCombinationsPropertyPlantEquipment"
 
-[accounts.bank."1200"]
+[accounts.bank.current-account]
 accountMainDescription = "Current account"
 accountType = "bank"
 "diya-gl:accountClass" = "asset"
 "diya-gl:summaryConcept" = "CashBankOnHand"
 
-[accounts.bank."1210"]
+[accounts.bank.savings-account]
 accountMainDescription = "Savings account"
 accountType = "bank"
 "diya-gl:accountClass" = "asset"
 "diya-gl:summaryConcept" = "CashBankOnHand"
 
-[accounts.bank."1220"]
+[accounts.bank.cash-account]
 accountMainDescription = "Cash account"
 accountType = "bank"
 "diya-gl:accountClass" = "asset"
 "diya-gl:summaryConcept" = "CashBankOnHand"
 
-[accounts.bank."1230"]
+[accounts.bank.credit-card-account]
 accountMainDescription = "Credit card account"
 accountType = "bank"
 "diya-gl:accountClass" = "asset"

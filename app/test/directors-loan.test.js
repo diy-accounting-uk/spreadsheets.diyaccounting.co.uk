@@ -34,7 +34,7 @@ function precision() {
   return { book, lines, taxData: extractTaxDataFromBook(book, "ltd") };
 }
 
-const touchesLoanAccount = (line) => String(line.accountMainID) === "2500" || line["diya-gl:bankCode"] === "DL";
+const touchesLoanAccount = (line) => String(line.accountMainID) === "directors-loan-account" || line["diya-gl:bankCode"] === "DL";
 
 // A payment from the current account to the director (the bank is credited)
 // or a receipt from the director (the bank is debited).
@@ -43,7 +43,7 @@ function directorBankLine(entryNumber, postingDate, side, amount) {
     entryNumber,
     "sourceJournalID": "bank",
     postingDate,
-    "accountMainID": "1200",
+    "accountMainID": "current-account",
     "debitCreditCode": side,
     amount,
     "documentType": "bank-statement",
@@ -53,7 +53,7 @@ function directorBankLine(entryNumber, postingDate, side, amount) {
     "taxCode": "OS",
     "taxRate": 0,
     "diya-gl:bankCode": "DL",
-    "diya-gl:bankAccountID": "1200",
+    "diya-gl:bankAccountID": "current-account",
   };
 }
 
@@ -81,9 +81,9 @@ describe("the directors' loan account statement", () => {
   it("runs from the opening balance to the account's trial balance closing balance", () => {
     const { book, lines, taxData } = precision();
     const statement = directorsLoanStatement(book, lines, taxData);
-    const row2500 = trialBalance(book, lines, {}).accounts.find((row) => row.account === "2500");
+    const closing = trialBalance(book, lines, {}).accounts.find((row) => row.account === "directors-loan-account");
     expect(statement.broughtForward).toBe(20000);
-    expect(statement.carriedForward).toBeCloseTo(row2500.credit - row2500.debit, 2);
+    expect(statement.carriedForward).toBeCloseTo(closing.credit - closing.debit, 2);
     let balance = statement.broughtForward;
     for (const row of statement.rows) {
       balance += row.credit - row.debit;

@@ -34,7 +34,7 @@ const sale = {
   entryNumber: "TXN-9001",
   sourceJournalID: "sales",
   postingDate: "2025-05-02",
-  accountMainID: "4000",
+  accountMainID: "sales-product-a",
   amount: 120,
   documentType: "invoice",
   documentReference: "INV-9001",
@@ -50,8 +50,8 @@ const accrual = {
   reverseOn: "2026-04-01",
   workings: "2,160.00 a year / 12 = 180.00",
   lines: [
-    { entryNumber: "TXN-9101", postingDate: "2026-03-31", accountMainID: "5700", debitCreditCode: "D", amount: 180 },
-    { entryNumber: "TXN-9102", postingDate: "2026-03-31", accountMainID: "2100", debitCreditCode: "C", amount: 180 },
+    { entryNumber: "TXN-9101", postingDate: "2026-03-31", accountMainID: "insurance", debitCreditCode: "D", amount: 180 },
+    { entryNumber: "TXN-9102", postingDate: "2026-03-31", accountMainID: "trade-creditors", debitCreditCode: "C", amount: 180 },
   ],
 };
 
@@ -230,8 +230,8 @@ describe("yearEndAdjustments", () => {
         date: "2026-03-31",
         reason: "Insurance for March, billed in April",
         accounts: [
-          { accountMainID: "5700", debitCreditCode: "D", amount: 180 },
-          { accountMainID: "2100", debitCreditCode: "C", amount: 180 },
+          { accountMainID: "insurance", debitCreditCode: "D", amount: 180 },
+          { accountMainID: "trade-creditors", debitCreditCode: "C", amount: 180 },
         ],
         amount: 180,
         workings: "2,160.00 a year / 12 = 180.00",

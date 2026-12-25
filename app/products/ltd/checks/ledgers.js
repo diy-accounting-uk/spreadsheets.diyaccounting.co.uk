@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2006-2026 DIY Accounting Limited
 
+import { accountOfLongCode } from "../../../lib/account-codes.js";
 import { journalAnalysisAmounts } from "../../../lib/journal-accounts.js";
 import { BANK_ACCOUNT_FILES } from "../../../lib/ltd-layout.js";
 import { loansOf, statutoryPayRecoveredOf } from "../../../lib/product-sheets/payslips.js";
@@ -97,7 +98,7 @@ export function checkLedgers(ctx) {
         netBankPayments("CR") -
         cisWithheld -
         amountsFinanced -
-        journalDebit("2100"),
+        journalDebit(accountOfLongCode("ltd", "trade-creditors")),
     );
   }
 
@@ -129,7 +130,10 @@ export function checkLedgers(ctx) {
     check(
       "Trial Balance: PAYE creditor = the year's payroll deductions less the payments coded RP",
       -num(finalBalances.EJ34),
-      (expected.opening_balance?.paye_due || 0) + payrollDue - netBankPayments("RP") - journalDebit("2400"),
+      (expected.opening_balance?.paye_due || 0) +
+        payrollDue -
+        netBankPayments("RP") -
+        journalDebit(accountOfLongCode("ltd", "paye-and-ni-liability")),
     );
   }
 
@@ -166,7 +170,7 @@ export function checkLedgers(ctx) {
         vatOn(invoiced - invoicedExempt) -
         statedInputVat -
         netBankPayments("RV") -
-        journalDebit("2200"),
+        journalDebit(accountOfLongCode("ltd", "vat-liability")),
     );
   }
 
@@ -189,7 +193,7 @@ export function checkLedgers(ctx) {
         cisWithheld -
         cisSuffered -
         netBankPayments("RC") -
-        journalDebit("2410") -
+        journalDebit(accountOfLongCode("ltd", "cis-liability")) -
         Object.values(expected.payroll_set_offs || {}).reduce((total, setOffs) => total + setOffs.cisSetOff, 0),
     );
   }
@@ -350,7 +354,7 @@ export function checkLedgers(ctx) {
     const firstDayOf = {};
     for (const transactions of Object.values(expected.bank)) {
       for (const tx of transactions) {
-        const fileName = BANK_ACCOUNT_FILES[tx.account || "1200"];
+        const fileName = BANK_ACCOUNT_FILES[tx.account || accountOfLongCode("ltd", "current-account")];
         if (!fileName) continue;
         const key = dateKey(tx.date);
         if (!firstDayOf[fileName] || key < firstDayOf[fileName]) firstDayOf[fileName] = key;
@@ -362,7 +366,7 @@ export function checkLedgers(ctx) {
     }
     for (const transactions of Object.values(expected.bank)) {
       for (const tx of transactions) {
-        const fileName = BANK_ACCOUNT_FILES[tx.account || "1200"];
+        const fileName = BANK_ACCOUNT_FILES[tx.account || accountOfLongCode("ltd", "current-account")];
         if (!fileName) continue;
         const movement = movements[fileName];
         if (tx.code === "BC" && dateKey(tx.date) === firstDayOf[fileName]) movement.opening += tx.amount;
@@ -415,10 +419,10 @@ export function checkLedgers(ctx) {
       // -SUM(EJ22:EJ24), 0)), so an overdraft leaves current assets and
       // stands among the creditors, and TrialBalance row 41's hire purchase
       // and lease liabilities due within one year (HPfinance M2, Leases AC15),
-      // with the journals on 2610, which carry the loans' parts due within
+      // with the journals that carry the loans' parts due within
       // one year.
       const loansDueWithinOneYear = (expected.journals || [])
-        .filter((journal) => String(journal.account) === "2610")
+        .filter((journal) => String(journal.account) === accountOfLongCode("ltd", "loans-due-within-one-year"))
         .reduce((total, journal) => total + (journal.credit || 0) - (journal.debit || 0), 0);
       const dueWithinOneYear =
         num(results["Fixedassets.xlsx!HPfinance"]?.M2) + num(results["Fixedassets.xlsx!Leases"]?.AC15) + loansDueWithinOneYear;

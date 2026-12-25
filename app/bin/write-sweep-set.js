@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
 // Copyright (C) 2006-2026 DIY Accounting Limited
 //
-// write-sweep-set.js — write the package each product's fixture book saves
-// as, unzipped, one folder per product, for Excel to open beside the
+// write-sweep-set.js — write the package each fixture book saves as,
+// unzipped, one folder per book, for Excel to open beside the
 // committed packages before a diya-gl release.
 //
 //   node app/bin/write-sweep-set.js --out target/excel-sweep
@@ -19,29 +19,30 @@ import { savePackageZip } from "../lib/product-workbook.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
-/** The fixture book each product's package is written from. */
+/** The fixture book each package is written from, by the folder it goes to. */
 export const SWEEP_BOOKS = {
-  ltd: "examples/precision-code-ltd/full",
-  se: "examples/precision-code-ltd/advanced",
-  bst: "examples/precision-code-ltd/bst",
-  taxi: "examples/sp-sixty-driving/taxi",
+  "ltd": "examples/precision-code-ltd/full",
+  "ltd-journals": "examples/brickwork-pro-accruals/ltd",
+  "se": "examples/precision-code-ltd/advanced",
+  "bst": "examples/precision-code-ltd/bst",
+  "taxi": "examples/sp-sixty-driving/taxi",
 };
 
 /**
- * Write each product's package, unzipped, under out/<product>/.
+ * Write each fixture book's package, unzipped, under out/<folder>/.
  * @param {string} out
- * @returns {Promise<string[]>} every file written, in product then zip order
+ * @returns {Promise<string[]>} every file written, in folder then zip order
  */
 export async function writeSweepSet(out) {
   rmSync(out, { recursive: true, force: true });
   const written = [];
-  for (const [product, directory] of Object.entries(SWEEP_BOOKS)) {
+  for (const [folder, directory] of Object.entries(SWEEP_BOOKS)) {
     const { book, lines } = loadDiyaGlData(resolve(ROOT, directory));
     const { zip } = await savePackageZip(book, lines);
     const archive = await JSZip.loadAsync(zip);
     for (const entry of Object.values(archive.files)) {
       if (entry.dir) continue;
-      const target = join(out, product, entry.name);
+      const target = join(out, folder, entry.name);
       mkdirSync(dirname(target), { recursive: true });
       writeFileSync(target, await entry.async("nodebuffer"));
       written.push(target);

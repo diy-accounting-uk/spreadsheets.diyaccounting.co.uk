@@ -6,6 +6,8 @@
 // or provisional line is kept in the book and left out of every figure, and
 // the provisional lines' own total is given apart.
 
+import { accountOrderOfChart } from "./account-codes.js";
+
 /**
  * @param {Object} line
  * @returns {boolean} whether the line is totalled
@@ -44,7 +46,7 @@ export function provisionalTotal(lines, { from, to } = {}) {
     const moneyOut = some.filter((line) => line.debitCreditCode !== "D").reduce((total, line) => total + pence(line.amount), 0);
     return { count: some.length, moneyIn: moneyIn / 100, moneyOut: moneyOut / 100, net: (moneyIn - moneyOut) / 100 };
   };
-  const accounts = [...new Set(held.map((line) => line["diya-gl:bankAccountID"] ?? line.accountMainID))].sort();
+  const accounts = [...new Set(held.map((line) => line["diya-gl:bankAccountID"] ?? line.accountMainID))].sort(accountOrderOfChart("ltd"));
   return {
     ...sum(held),
     entryNumbers: held.map((line) => line.entryNumber),

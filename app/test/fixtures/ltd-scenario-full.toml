@@ -77,7 +77,7 @@ reference = "INV-1301"
 description = "Software licence renewal"
 code = "b"
 amount = 1200
-account = "4001"
+account = "sales-product-b"
 
 [[sales.apr]]
 date = 2025-04-03
@@ -86,7 +86,7 @@ reference = "INV-2601"
 description = "Software monitoring licence"
 code = "b"
 amount = 360
-account = "4001"
+account = "sales-product-b"
 
 [[sales.apr]]
 date = 2025-04-05
@@ -95,7 +95,7 @@ reference = "INV-1401"
 description = "SaaS licence fee"
 code = "b"
 amount = 600
-account = "4001"
+account = "sales-product-b"
 
 [[sales.apr]]
 date = 2025-04-08
@@ -104,7 +104,7 @@ reference = "INV-2401"
 description = "Managed services"
 code = "a"
 amount = 480
-account = "4000"
+account = "sales-product-a"
 
 [[sales.apr]]
 date = 2025-04-10
@@ -113,7 +113,7 @@ reference = "INV-2201"
 description = "Monthly support contract"
 code = "a"
 amount = 720
-account = "4000"
+account = "sales-product-a"
 
 [[sales.apr]]
 date = 2025-04-15
@@ -122,7 +122,7 @@ reference = "INV-1001"
 description = "IT consultancy services"
 code = "a"
 amount = 25000
-account = "4000"
+account = "sales-product-a"
 
 [[sales.apr]]
 date = 2025-04-18
@@ -131,7 +131,7 @@ reference = "INV-1101"
 description = "IT consultancy retainer"
 code = "a"
 amount = 2400
-account = "4000"
+account = "sales-product-a"
 
 [[sales.apr]]
 date = 2025-04-20
@@ -140,7 +140,7 @@ reference = "INV-1201"
 description = "Ad-hoc consultancy project"
 code = "a"
 amount = 1800
-account = "4000"
+account = "sales-product-a"
 
 [[sales.apr]]
 date = 2025-04-28
@@ -149,7 +149,7 @@ reference = "INV-2701"
 description = "Data analytics commission"
 code = "d"
 amount = 840
-account = "4003"
+account = "other-income"
 
 [[sales.may]]
 date = 2025-05-03
@@ -158,7 +158,7 @@ reference = "INV-2602"
 description = "Software monitoring licence"
 code = "b"
 amount = 360
-account = "4001"
+account = "sales-product-b"
 
 [[sales.may]]
 date = 2025-05-05
@@ -167,7 +167,7 @@ reference = "INV-1402"
 description = "SaaS licence fee"
 code = "b"
 amount = 600
-account = "4001"
+account = "sales-product-b"
 
 [[sales.may]]
 date = 2025-05-08
@@ -176,7 +176,7 @@ reference = "INV-2402"
 description = "Managed services"
 code = "a"
 amount = 480
-account = "4000"
+account = "sales-product-a"
 
 [[sales.may]]
 date = 2025-05-10
@@ -185,7 +185,7 @@ reference = "INV-2202"
 description = "Monthly support contract"
 code = "a"
 amount = 720
-account = "4000"
+account = "sales-product-a"
 
 [[sales.may]]
 date = 2025-05-12
@@ -194,7 +194,7 @@ reference = "INV-2001"
 description = "IT support consultancy"
 code = "a"
 amount = 960
-account = "4000"
+account = "sales-product-a"
 
 [[sales.may]]
 date = 2025-05-15
@@ -203,7 +203,7 @@ reference = "INV-1002"
 description = "IT consultancy services"
 code = "a"
 amount = 25000
-account = "4000"
+account = "sales-product-a"
 
 [[sales.may]]
 date = 2025-05-16
@@ -212,7 +212,7 @@ reference = "INV-2801"
 description = "Technical training delivery"
 code = "c"
 amount = 1200
-account = "4002"
+account = "sales-product-c"
 
 [[sales.may]]
 date = 2025-05-18
@@ -221,7 +221,7 @@ reference = "INV-1102"
 description = "IT consultancy retainer"
 code = "a"
 amount = 2400
-account = "4000"
+account = "sales-product-a"
 
 [[sales.may]]
 date = 2025-05-25
@@ -230,7 +230,7 @@ reference = "INV-2501"
 description = "Quarterly consulting engagement"
 code = "a"
 amount = 1200
-account = "4000"
+account = "sales-product-a"
 
 [[sales.jun]]
 date = 2025-06-03
@@ -239,7 +239,7 @@ reference = "INV-2603"
 description = "Software monitoring licence"
 code = "b"
 amount = 360
-account = "4001"
+account = "sales-product-b"
 
 [[sales.jun]]
 date = 2025-06-05
@@ -248,7 +248,7 @@ reference = "INV-1403"
 description = "SaaS licence fee"
 code = "b"
 amount = 600
-account = "4001"
+account = "sales-product-b"
 
 [[sales.jun]]
 date = 2025-06-08
@@ -257,7 +257,7 @@ reference = "INV-2403"
 description = "Managed services"
 code = "a"
 amount = 480
-account = "4000"
+account = "sales-product-a"
 
 [[sales.jun]]
 date = 2025-06-10
@@ -266,7 +266,7 @@ reference = "INV-2203"
 description = "Monthly support contract"
 code = "a"
 amount = 720
-account = "4000"
+account = "sales-product-a"
 
 [[sales.jun]]
 date = 2025-06-15
@@ -275,7 +275,7 @@ reference = "INV-1003"
 description = "IT consultancy services"
 code = "a"
 amount = 25000
-account = "4000"
+account = "sales-product-a"
 
 [[sales.jun]]
 date = 2025-06-18
@@ -284,7 +284,7 @@ reference = "INV-1103"
 description = "IT consultancy retainer"
 code = "a"
 amount = 2400
-account = "4000"
+account = "sales-product-a"
 
 [[sales.jun]]
 date = 2025-06-20
@@ -293,7 +293,7 @@ reference = "INV-1202"
 description = "Ad-hoc consultancy project"
 code = "a"
 amount = 1800
-account = "4000"
+account = "sales-product-a"
 
 [[sales.jun]]
 date = 2025-06-20
@@ -302,7 +302,7 @@ reference = "INV-1501"
 description = "Advanced DevOps training course"
 code = "c"
 amount = 2400
-account = "4002"
+account = "sales-product-c"
 
 [[sales.jun]]
 date = 2025-06-22
@@ -311,7 +311,7 @@ reference = "INV-2101"
 description = "Project consultancy"
 code = "a"
 amount = 1440
-account = "4000"
+account = "sales-product-a"
 
 [[sales.jul]]
 date = 2025-07-01
@@ -320,7 +320,7 @@ reference = "INV-1302"
 description = "Software licence renewal"
 code = "b"
 amount = 1200
-account = "4001"
+account = "sales-product-b"
 
 [[sales.jul]]
 date = 2025-07-03
@@ -329,7 +329,7 @@ reference = "INV-2604"
 description = "Software monitoring licence"
 code = "b"
 amount = 360
-account = "4001"
+account = "sales-product-b"
 
 [[sales.jul]]
 date = 2025-07-05
@@ -338,7 +338,7 @@ reference = "INV-1404"
 description = "SaaS licence fee"
 code = "b"
 amount = 600
-account = "4001"
+account = "sales-product-b"
 
 [[sales.jul]]
 date = 2025-07-08
@@ -347,7 +347,7 @@ reference = "INV-2404"
 description = "Managed services"
 code = "a"
 amount = 480
-account = "4000"
+account = "sales-product-a"
 
 [[sales.jul]]
 date = 2025-07-10
@@ -356,7 +356,7 @@ reference = "INV-2204"
 description = "Monthly support contract"
 code = "a"
 amount = 720
-account = "4000"
+account = "sales-product-a"
 
 [[sales.jul]]
 date = 2025-07-14
@@ -365,7 +365,7 @@ reference = "INV-2301"
 description = "Project delivery"
 code = "a"
 amount = 2160
-account = "4000"
+account = "sales-product-a"
 
 [[sales.jul]]
 date = 2025-07-15
@@ -374,7 +374,7 @@ reference = "INV-1004"
 description = "IT consultancy services"
 code = "a"
 amount = 25000
-account = "4000"
+account = "sales-product-a"
 
 [[sales.jul]]
 date = 2025-07-18
@@ -383,7 +383,7 @@ reference = "INV-1104"
 description = "IT consultancy retainer"
 code = "a"
 amount = 2400
-account = "4000"
+account = "sales-product-a"
 
 [[sales.jul]]
 date = 2025-07-28
@@ -392,7 +392,7 @@ reference = "INV-2702"
 description = "Data analytics commission"
 code = "d"
 amount = 840
-account = "4003"
+account = "other-income"
 
 [[sales.aug]]
 date = 2025-08-01
@@ -402,7 +402,7 @@ description = "Small business innovation grant"
 code = "g"
 amount = 2500
 vat_exempt = true
-account = "4004"
+account = "investment-grants-received"
 
 [[sales.aug]]
 date = 2025-08-03
@@ -411,7 +411,7 @@ reference = "INV-2605"
 description = "Software monitoring licence"
 code = "b"
 amount = 360
-account = "4001"
+account = "sales-product-b"
 
 [[sales.aug]]
 date = 2025-08-05
@@ -420,7 +420,7 @@ reference = "INV-1405"
 description = "SaaS licence fee"
 code = "b"
 amount = 600
-account = "4001"
+account = "sales-product-b"
 
 [[sales.aug]]
 date = 2025-08-08
@@ -429,7 +429,7 @@ reference = "INV-2405"
 description = "Managed services"
 code = "a"
 amount = 480
-account = "4000"
+account = "sales-product-a"
 
 [[sales.aug]]
 date = 2025-08-10
@@ -438,7 +438,7 @@ reference = "INV-2205"
 description = "Monthly support contract"
 code = "a"
 amount = 720
-account = "4000"
+account = "sales-product-a"
 
 [[sales.aug]]
 date = 2025-08-12
@@ -447,7 +447,7 @@ reference = "INV-2002"
 description = "IT support consultancy"
 code = "a"
 amount = 960
-account = "4000"
+account = "sales-product-a"
 
 [[sales.aug]]
 date = 2025-08-15
@@ -456,7 +456,7 @@ reference = "INV-1005"
 description = "IT consultancy services"
 code = "a"
 amount = 25000
-account = "4000"
+account = "sales-product-a"
 
 [[sales.aug]]
 date = 2025-08-18
@@ -465,7 +465,7 @@ reference = "INV-1105"
 description = "IT consultancy retainer"
 code = "a"
 amount = 2400
-account = "4000"
+account = "sales-product-a"
 
 [[sales.aug]]
 date = 2025-08-20
@@ -474,7 +474,7 @@ reference = "INV-1203"
 description = "Ad-hoc consultancy project"
 code = "a"
 amount = 1800
-account = "4000"
+account = "sales-product-a"
 
 [[sales.aug]]
 date = 2025-08-25
@@ -483,7 +483,7 @@ reference = "INV-2502"
 description = "Quarterly consulting engagement"
 code = "a"
 amount = 1200
-account = "4000"
+account = "sales-product-a"
 
 [[sales.sep]]
 date = 2025-09-03
@@ -492,7 +492,7 @@ reference = "INV-2606"
 description = "Software monitoring licence"
 code = "b"
 amount = 360
-account = "4001"
+account = "sales-product-b"
 
 [[sales.sep]]
 date = 2025-09-05
@@ -501,7 +501,7 @@ reference = "INV-1406"
 description = "SaaS licence fee"
 code = "b"
 amount = 600
-account = "4001"
+account = "sales-product-b"
 
 [[sales.sep]]
 date = 2025-09-08
@@ -510,7 +510,7 @@ reference = "INV-2406"
 description = "Managed services"
 code = "a"
 amount = 480
-account = "4000"
+account = "sales-product-a"
 
 [[sales.sep]]
 date = 2025-09-10
@@ -519,7 +519,7 @@ reference = "INV-2206"
 description = "Monthly support contract"
 code = "a"
 amount = 720
-account = "4000"
+account = "sales-product-a"
 
 [[sales.sep]]
 date = 2025-09-15
@@ -528,7 +528,7 @@ reference = "INV-1006"
 description = "IT consultancy services"
 code = "a"
 amount = 25000
-account = "4000"
+account = "sales-product-a"
 
 [[sales.sep]]
 date = 2025-09-16
@@ -537,7 +537,7 @@ reference = "INV-2802"
 description = "Technical training delivery"
 code = "c"
 amount = 1200
-account = "4002"
+account = "sales-product-c"
 
 [[sales.sep]]
 date = 2025-09-18
@@ -546,7 +546,7 @@ reference = "INV-1106"
 description = "IT consultancy retainer"
 code = "a"
 amount = 2400
-account = "4000"
+account = "sales-product-a"
 
 [[sales.sep]]
 date = 2025-09-20
@@ -555,7 +555,7 @@ reference = "INV-1504"
 description = "Agile methodology workshop"
 code = "c"
 amount = 960
-account = "4002"
+account = "sales-product-c"
 
 [[sales.sep]]
 date = 2025-09-22
@@ -564,7 +564,7 @@ reference = "INV-2102"
 description = "Project consultancy"
 code = "a"
 amount = 1440
-account = "4000"
+account = "sales-product-a"
 
 [[sales.sep]]
 date = 2025-09-25
@@ -573,7 +573,7 @@ reference = "INV-1601"
 description = "Client referral commission"
 code = "d"
 amount = 600
-account = "4003"
+account = "other-income"
 
 [[sales.oct]]
 date = 2025-10-01
@@ -582,7 +582,7 @@ reference = "INV-1303"
 description = "Software licence renewal"
 code = "b"
 amount = 1200
-account = "4001"
+account = "sales-product-b"
 
 [[sales.oct]]
 date = 2025-10-03
@@ -591,7 +591,7 @@ reference = "INV-2607"
 description = "Software monitoring licence"
 code = "b"
 amount = 360
-account = "4001"
+account = "sales-product-b"
 
 [[sales.oct]]
 date = 2025-10-05
@@ -600,7 +600,7 @@ reference = "INV-1407"
 description = "SaaS licence fee"
 code = "b"
 amount = 600
-account = "4001"
+account = "sales-product-b"
 
 [[sales.oct]]
 date = 2025-10-08
@@ -609,7 +609,7 @@ reference = "INV-2407"
 description = "Managed services"
 code = "a"
 amount = 480
-account = "4000"
+account = "sales-product-a"
 
 [[sales.oct]]
 date = 2025-10-10
@@ -618,7 +618,7 @@ reference = "INV-1901"
 description = "Disposal of company van"
 code = "fs"
 amount = 15000
-account = "4006"
+account = "fixed-asset-sales"
 
 [[sales.oct]]
 date = 2025-10-10
@@ -627,7 +627,7 @@ reference = "INV-2207"
 description = "Monthly support contract"
 code = "a"
 amount = 720
-account = "4000"
+account = "sales-product-a"
 
 [[sales.oct]]
 date = 2025-10-14
@@ -636,7 +636,7 @@ reference = "INV-2302"
 description = "Project delivery"
 code = "a"
 amount = 2160
-account = "4000"
+account = "sales-product-a"
 
 [[sales.oct]]
 date = 2025-10-15
@@ -645,7 +645,7 @@ reference = "INV-1007"
 description = "IT consultancy services"
 code = "a"
 amount = 25000
-account = "4000"
+account = "sales-product-a"
 
 [[sales.oct]]
 date = 2025-10-18
@@ -654,7 +654,7 @@ reference = "INV-1107"
 description = "IT consultancy retainer"
 code = "a"
 amount = 2400
-account = "4000"
+account = "sales-product-a"
 
 [[sales.oct]]
 date = 2025-10-20
@@ -663,7 +663,7 @@ reference = "INV-1204"
 description = "Ad-hoc consultancy project"
 code = "a"
 amount = 1800
-account = "4000"
+account = "sales-product-a"
 
 [[sales.oct]]
 date = 2025-10-28
@@ -672,7 +672,7 @@ reference = "INV-2703"
 description = "Data analytics commission"
 code = "d"
 amount = 840
-account = "4003"
+account = "other-income"
 
 [[sales.nov]]
 date = 2025-11-03
@@ -681,7 +681,7 @@ reference = "INV-2608"
 description = "Software monitoring licence"
 code = "b"
 amount = 360
-account = "4001"
+account = "sales-product-b"
 
 [[sales.nov]]
 date = 2025-11-05
@@ -690,7 +690,7 @@ reference = "INV-1408"
 description = "SaaS licence fee"
 code = "b"
 amount = 600
-account = "4001"
+account = "sales-product-b"
 
 [[sales.nov]]
 date = 2025-11-08
@@ -699,7 +699,7 @@ reference = "INV-2408"
 description = "Managed services"
 code = "a"
 amount = 480
-account = "4000"
+account = "sales-product-a"
 
 [[sales.nov]]
 date = 2025-11-10
@@ -708,7 +708,7 @@ reference = "INV-2208"
 description = "Monthly support contract"
 code = "a"
 amount = 720
-account = "4000"
+account = "sales-product-a"
 
 [[sales.nov]]
 date = 2025-11-12
@@ -717,7 +717,7 @@ reference = "INV-2003"
 description = "IT support consultancy"
 code = "a"
 amount = 960
-account = "4000"
+account = "sales-product-a"
 
 [[sales.nov]]
 date = 2025-11-15
@@ -726,7 +726,7 @@ reference = "INV-1008"
 description = "IT consultancy services"
 code = "a"
 amount = 25000
-account = "4000"
+account = "sales-product-a"
 
 [[sales.nov]]
 date = 2025-11-18
@@ -735,7 +735,7 @@ reference = "INV-1108"
 description = "IT consultancy retainer"
 code = "a"
 amount = 2400
-account = "4000"
+account = "sales-product-a"
 
 [[sales.nov]]
 date = 2025-11-20
@@ -744,7 +744,7 @@ reference = "INV-1502"
 description = "Cloud architecture workshop"
 code = "c"
 amount = 3600
-account = "4002"
+account = "sales-product-c"
 
 [[sales.nov]]
 date = 2025-11-25
@@ -753,7 +753,7 @@ reference = "INV-2503"
 description = "Quarterly consulting engagement"
 code = "a"
 amount = 1200
-account = "4000"
+account = "sales-product-a"
 
 [[sales.dec]]
 date = 2025-12-03
@@ -762,7 +762,7 @@ reference = "INV-2609"
 description = "Software monitoring licence"
 code = "b"
 amount = 360
-account = "4001"
+account = "sales-product-b"
 
 [[sales.dec]]
 date = 2025-12-05
@@ -771,7 +771,7 @@ reference = "INV-1409"
 description = "SaaS licence fee"
 code = "b"
 amount = 600
-account = "4001"
+account = "sales-product-b"
 
 [[sales.dec]]
 date = 2025-12-08
@@ -780,7 +780,7 @@ reference = "INV-2409"
 description = "Managed services"
 code = "a"
 amount = 480
-account = "4000"
+account = "sales-product-a"
 
 [[sales.dec]]
 date = 2025-12-10
@@ -789,7 +789,7 @@ reference = "INV-2209"
 description = "Monthly support contract"
 code = "a"
 amount = 720
-account = "4000"
+account = "sales-product-a"
 
 [[sales.dec]]
 date = 2025-12-15
@@ -798,7 +798,7 @@ reference = "INV-1009"
 description = "IT consultancy services"
 code = "a"
 amount = 25000
-account = "4000"
+account = "sales-product-a"
 
 [[sales.dec]]
 date = 2025-12-18
@@ -807,7 +807,7 @@ reference = "INV-1109"
 description = "IT consultancy retainer"
 code = "a"
 amount = 2400
-account = "4000"
+account = "sales-product-a"
 
 [[sales.dec]]
 date = 2025-12-20
@@ -816,7 +816,7 @@ reference = "INV-1205"
 description = "Ad-hoc consultancy project"
 code = "a"
 amount = 1800
-account = "4000"
+account = "sales-product-a"
 
 [[sales.dec]]
 date = 2025-12-22
@@ -825,7 +825,7 @@ reference = "INV-2103"
 description = "Project consultancy"
 code = "a"
 amount = 1440
-account = "4000"
+account = "sales-product-a"
 
 [[sales.jan]]
 date = 2026-01-01
@@ -834,7 +834,7 @@ reference = "INV-1304"
 description = "Software licence renewal"
 code = "b"
 amount = 1200
-account = "4001"
+account = "sales-product-b"
 
 [[sales.jan]]
 date = 2026-01-03
@@ -843,7 +843,7 @@ reference = "INV-2610"
 description = "Software monitoring licence"
 code = "b"
 amount = 360
-account = "4001"
+account = "sales-product-b"
 
 [[sales.jan]]
 date = 2026-01-05
@@ -852,7 +852,7 @@ reference = "INV-1410"
 description = "SaaS licence fee"
 code = "b"
 amount = 600
-account = "4001"
+account = "sales-product-b"
 
 [[sales.jan]]
 date = 2026-01-08
@@ -861,7 +861,7 @@ reference = "INV-2410"
 description = "Managed services"
 code = "a"
 amount = 480
-account = "4000"
+account = "sales-product-a"
 
 [[sales.jan]]
 date = 2026-01-10
@@ -870,7 +870,7 @@ reference = "INV-2210"
 description = "Monthly support contract"
 code = "a"
 amount = 720
-account = "4000"
+account = "sales-product-a"
 
 [[sales.jan]]
 date = 2026-01-14
@@ -879,7 +879,7 @@ reference = "INV-2303"
 description = "Project delivery"
 code = "a"
 amount = 2160
-account = "4000"
+account = "sales-product-a"
 
 [[sales.jan]]
 date = 2026-01-15
@@ -888,7 +888,7 @@ reference = "INV-1010"
 description = "IT consultancy services"
 code = "a"
 amount = 25000
-account = "4000"
+account = "sales-product-a"
 
 [[sales.jan]]
 date = 2026-01-16
@@ -897,7 +897,7 @@ reference = "INV-2803"
 description = "Technical training delivery"
 code = "c"
 amount = 1200
-account = "4002"
+account = "sales-product-c"
 
 [[sales.jan]]
 date = 2026-01-18
@@ -906,7 +906,7 @@ reference = "INV-1110"
 description = "IT consultancy retainer"
 code = "a"
 amount = 2400
-account = "4000"
+account = "sales-product-a"
 
 [[sales.jan]]
 date = 2026-01-25
@@ -915,7 +915,7 @@ reference = "INV-1602"
 description = "Client referral commission"
 code = "d"
 amount = 480
-account = "4003"
+account = "other-income"
 
 [[sales.jan]]
 date = 2026-01-28
@@ -924,7 +924,7 @@ reference = "INV-2704"
 description = "Data analytics commission"
 code = "d"
 amount = 840
-account = "4003"
+account = "other-income"
 
 [[sales.feb]]
 date = 2026-02-03
@@ -933,7 +933,7 @@ reference = "INV-2611"
 description = "Software monitoring licence"
 code = "b"
 amount = 360
-account = "4001"
+account = "sales-product-b"
 
 [[sales.feb]]
 date = 2026-02-05
@@ -942,7 +942,7 @@ reference = "INV-1411"
 description = "SaaS licence fee"
 code = "b"
 amount = 600
-account = "4001"
+account = "sales-product-b"
 
 [[sales.feb]]
 date = 2026-02-08
@@ -951,7 +951,7 @@ reference = "INV-2411"
 description = "Managed services"
 code = "a"
 amount = 480
-account = "4000"
+account = "sales-product-a"
 
 [[sales.feb]]
 date = 2026-02-10
@@ -960,7 +960,7 @@ reference = "INV-2211"
 description = "Monthly support contract"
 code = "a"
 amount = 720
-account = "4000"
+account = "sales-product-a"
 
 [[sales.feb]]
 date = 2026-02-15
@@ -969,7 +969,7 @@ reference = "INV-1011"
 description = "IT consultancy services"
 code = "a"
 amount = 25000
-account = "4000"
+account = "sales-product-a"
 
 [[sales.feb]]
 date = 2026-02-18
@@ -978,7 +978,7 @@ reference = "INV-1111"
 description = "IT consultancy retainer"
 code = "a"
 amount = 2400
-account = "4000"
+account = "sales-product-a"
 
 [[sales.feb]]
 date = 2026-02-20
@@ -987,7 +987,7 @@ reference = "INV-1206"
 description = "Ad-hoc consultancy project"
 code = "a"
 amount = 1800
-account = "4000"
+account = "sales-product-a"
 
 [[sales.feb]]
 date = 2026-02-20
@@ -996,7 +996,7 @@ reference = "INV-1503"
 description = "Security awareness training"
 code = "c"
 amount = 1800
-account = "4002"
+account = "sales-product-c"
 
 [[sales.feb]]
 date = 2026-02-25
@@ -1005,7 +1005,7 @@ reference = "INV-2504"
 description = "Quarterly consulting engagement"
 code = "a"
 amount = 1200
-account = "4000"
+account = "sales-product-a"
 
 [[sales.mar]]
 date = 2026-03-03
@@ -1014,7 +1014,7 @@ reference = "INV-2612"
 description = "Software monitoring licence"
 code = "b"
 amount = 360
-account = "4001"
+account = "sales-product-b"
 
 [[sales.mar]]
 date = 2026-03-05
@@ -1023,7 +1023,7 @@ reference = "INV-1412"
 description = "SaaS licence fee"
 code = "b"
 amount = 600
-account = "4001"
+account = "sales-product-b"
 
 [[sales.mar]]
 date = 2026-03-08
@@ -1032,7 +1032,7 @@ reference = "INV-2412"
 description = "Managed services"
 code = "a"
 amount = 480
-account = "4000"
+account = "sales-product-a"
 
 [[sales.mar]]
 date = 2026-03-10
@@ -1041,7 +1041,7 @@ reference = "INV-2212"
 description = "Monthly support contract"
 code = "a"
 amount = 720
-account = "4000"
+account = "sales-product-a"
 
 [[sales.mar]]
 date = 2026-03-15
@@ -1050,7 +1050,7 @@ reference = "INV-1012"
 description = "IT consultancy services"
 code = "a"
 amount = 25000
-account = "4000"
+account = "sales-product-a"
 
 [[sales.mar]]
 date = 2026-03-18
@@ -1059,7 +1059,7 @@ reference = "INV-1112"
 description = "IT consultancy retainer"
 code = "a"
 amount = 2400
-account = "4000"
+account = "sales-product-a"
 
 [[sales.mar]]
 date = 2026-03-22
@@ -1068,7 +1068,7 @@ reference = "INV-2104"
 description = "Project consultancy"
 code = "a"
 amount = 1440
-account = "4000"
+account = "sales-product-a"
 
 [[sales.mar]]
 date = 2026-03-31
@@ -1077,7 +1077,7 @@ reference = "CN-1801"
 description = "Bad debt written off (INV-0904)"
 code = "o"
 amount = -360
-account = "4005"
+account = "bad-debts-written-off"
 
 [[purchases.apr]]
 date = 2025-04-01
@@ -1085,7 +1085,7 @@ supplier = "WorkSpace Ltd"
 description = "Monthly office rent"
 code = "r"
 amount = 1200
-account = "5200"
+account = "rent-and-rates"
 
 [[purchases.apr]]
 date = 2025-04-01
@@ -1093,7 +1093,7 @@ supplier = "Microsoft"
 description = "Microsoft 365 subscription"
 code = "g"
 amount = 30
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.apr]]
 date = 2025-04-01
@@ -1101,7 +1101,7 @@ supplier = "Slack"
 description = "Slack team subscription"
 code = "g"
 amount = 15
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.apr]]
 date = 2025-04-01
@@ -1109,7 +1109,7 @@ supplier = "GitHub"
 description = "GitHub Team subscription"
 code = "o"
 amount = 45
-account = "5002"
+account = "other-direct-costs"
 
 [[purchases.apr]]
 date = 2025-04-01
@@ -1118,7 +1118,7 @@ description = "Professional indemnity insurance"
 code = "n"
 amount = 1440
 vat_exempt = true
-account = "5700"
+account = "insurance"
 
 [[purchases.apr]]
 date = 2025-04-01
@@ -1126,7 +1126,7 @@ supplier = "Cloudflare"
 description = "CDN and DNS services"
 code = "o"
 amount = 24
-account = "5002"
+account = "other-direct-costs"
 
 [[purchases.apr]]
 date = 2025-04-01
@@ -1134,7 +1134,7 @@ supplier = "Zoom"
 description = "Video conferencing subscription"
 code = "g"
 amount = 18
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.apr]]
 date = 2025-04-03
@@ -1142,7 +1142,7 @@ supplier = "AWS"
 description = "Cloud hosting charges"
 code = "o"
 amount = 180
-account = "5002"
+account = "other-direct-costs"
 
 [[purchases.apr]]
 date = 2025-04-03
@@ -1150,7 +1150,7 @@ supplier = "Argos"
 description = "Miscellaneous office items"
 code = "u"
 amount = 22
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.apr]]
 date = 2025-04-05
@@ -1158,7 +1158,7 @@ supplier = "Ryman"
 description = "Stationery supplies"
 code = "u"
 amount = 24
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.apr]]
 date = 2025-04-05
@@ -1166,7 +1166,7 @@ supplier = "BP"
 description = "Fuel for company vehicle"
 code = "v"
 amount = 180
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.apr]]
 date = 2025-04-05
@@ -1174,7 +1174,7 @@ supplier = "DigitalOcean"
 description = "Cloud VPS hosting"
 code = "o"
 amount = 36
-account = "5002"
+account = "other-direct-costs"
 
 [[purchases.apr]]
 date = 2025-04-08
@@ -1182,7 +1182,7 @@ supplier = "National Rail"
 description = "Train ticket client meeting"
 code = "h"
 amount = 48
-account = "5600"
+account = "travel-and-hotels"
 
 [[purchases.apr]]
 date = 2025-04-10
@@ -1190,7 +1190,7 @@ supplier = "Amazon"
 description = "Office supplies"
 code = "u"
 amount = 36
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.apr]]
 date = 2025-04-10
@@ -1198,7 +1198,7 @@ supplier = "Xerox"
 description = "Printer lease payment"
 code = "f"
 amount = 180
-account = "5701"
+account = "leasing-charges"
 
 [[purchases.apr]]
 date = 2025-04-10
@@ -1206,7 +1206,7 @@ supplier = "TechParts"
 description = "Hardware components for resale"
 code = "s"
 amount = 600
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.apr]]
 date = 2025-04-12
@@ -1214,7 +1214,7 @@ supplier = "NCP"
 description = "Parking charges"
 code = "v"
 amount = 18
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.apr]]
 date = 2025-04-14
@@ -1222,7 +1222,7 @@ supplier = "Toolstation"
 description = "Assorted fixings and parts"
 code = "u"
 amount = 42
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.apr]]
 date = 2025-04-14
@@ -1230,7 +1230,7 @@ supplier = "Uber"
 description = "Taxi to client site"
 code = "h"
 amount = 24
-account = "5600"
+account = "travel-and-hotels"
 
 [[purchases.apr]]
 date = 2025-04-14
@@ -1238,7 +1238,7 @@ supplier = "Costa Coffee"
 description = "Client meeting refreshments"
 code = "h"
 amount = 12
-account = "5600"
+account = "travel-and-hotels"
 
 [[purchases.apr]]
 date = 2025-04-15
@@ -1246,7 +1246,7 @@ supplier = "Shell"
 description = "Fuel for company vehicle"
 code = "v"
 amount = 150
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.apr]]
 date = 2025-04-15
@@ -1254,7 +1254,7 @@ supplier = "Royal Mail"
 description = "Postage"
 code = "g"
 amount = 12
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.apr]]
 date = 2025-04-18
@@ -1262,7 +1262,7 @@ supplier = "Jet"
 description = "Fuel for company vehicle"
 code = "v"
 amount = 96
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.apr]]
 date = 2025-04-20
@@ -1270,7 +1270,7 @@ supplier = "BT Business"
 description = "Telephone line rental"
 code = "g"
 amount = 60
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.apr]]
 date = 2025-04-20
@@ -1278,7 +1278,7 @@ supplier = "Office Maintenance Ltd"
 description = "Premises maintenance and repairs"
 code = "m"
 amount = 120
-account = "5400"
+account = "repairs-and-maintenance"
 
 [[purchases.apr]]
 date = 2025-04-21
@@ -1286,7 +1286,7 @@ supplier = "Greggs"
 description = "Working lunch"
 code = "h"
 amount = 8
-account = "5600"
+account = "travel-and-hotels"
 
 [[purchases.apr]]
 date = 2025-04-22
@@ -1294,7 +1294,7 @@ supplier = "Screwfix"
 description = "Miscellaneous supplies"
 code = "u"
 amount = 18
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.apr]]
 date = 2025-04-25
@@ -1302,7 +1302,7 @@ supplier = "Wilko"
 description = "Cleaning and kitchen supplies"
 code = "u"
 amount = 15
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.apr]]
 date = 2025-04-25
@@ -1311,7 +1311,7 @@ description = "Business mileage to Manchester"
 code = "v"
 amount = 38.25
 vat_exempt = true
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.apr]]
 date = 2025-04-28
@@ -1319,7 +1319,7 @@ supplier = "Shell"
 description = "Additional fuel purchase"
 code = "v"
 amount = 120
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.apr]]
 date = 2025-04-30
@@ -1327,7 +1327,7 @@ supplier = "Smith & Co"
 description = "Monthly accountancy retainer"
 code = "l"
 amount = 300
-account = "5800"
+account = "legal-and-professional"
 
 [[purchases.may]]
 date = 2025-05-01
@@ -1335,7 +1335,7 @@ supplier = "WorkSpace Ltd"
 description = "Monthly office rent"
 code = "r"
 amount = 1200
-account = "5200"
+account = "rent-and-rates"
 
 [[purchases.may]]
 date = 2025-05-01
@@ -1343,7 +1343,7 @@ supplier = "Microsoft"
 description = "Microsoft 365 subscription"
 code = "g"
 amount = 30
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.may]]
 date = 2025-05-01
@@ -1351,7 +1351,7 @@ supplier = "Slack"
 description = "Slack team subscription"
 code = "g"
 amount = 15
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.may]]
 date = 2025-05-01
@@ -1359,7 +1359,7 @@ supplier = "GitHub"
 description = "GitHub Team subscription"
 code = "o"
 amount = 45
-account = "5002"
+account = "other-direct-costs"
 
 [[purchases.may]]
 date = 2025-05-01
@@ -1367,7 +1367,7 @@ supplier = "Cloudflare"
 description = "CDN and DNS services"
 code = "o"
 amount = 24
-account = "5002"
+account = "other-direct-costs"
 
 [[purchases.may]]
 date = 2025-05-01
@@ -1375,7 +1375,7 @@ supplier = "Zoom"
 description = "Video conferencing subscription"
 code = "g"
 amount = 18
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.may]]
 date = 2025-05-03
@@ -1383,7 +1383,7 @@ supplier = "AWS"
 description = "Cloud hosting charges"
 code = "o"
 amount = 180
-account = "5002"
+account = "other-direct-costs"
 
 [[purchases.may]]
 date = 2025-05-03
@@ -1391,7 +1391,7 @@ supplier = "Argos"
 description = "Miscellaneous office items"
 code = "u"
 amount = 22
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.may]]
 date = 2025-05-05
@@ -1399,7 +1399,7 @@ supplier = "Ryman"
 description = "Stationery supplies"
 code = "u"
 amount = 24
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.may]]
 date = 2025-05-05
@@ -1407,7 +1407,7 @@ supplier = "BP"
 description = "Fuel for company vehicle"
 code = "v"
 amount = 180
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.may]]
 date = 2025-05-06
@@ -1415,7 +1415,7 @@ supplier = "Trainline"
 description = "Advance train ticket"
 code = "h"
 amount = 60
-account = "5600"
+account = "travel-and-hotels"
 
 [[purchases.may]]
 date = 2025-05-08
@@ -1423,7 +1423,7 @@ supplier = "National Rail"
 description = "Train ticket client meeting"
 code = "h"
 amount = 48
-account = "5600"
+account = "travel-and-hotels"
 
 [[purchases.may]]
 date = 2025-05-08
@@ -1431,7 +1431,7 @@ supplier = "Hilti"
 description = "Power tool hire"
 code = "q"
 amount = 240
-account = "5301"
+account = "equipment-hire"
 
 [[purchases.may]]
 date = 2025-05-10
@@ -1439,7 +1439,7 @@ supplier = "Amazon"
 description = "Office supplies"
 code = "u"
 amount = 36
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.may]]
 date = 2025-05-10
@@ -1447,7 +1447,7 @@ supplier = "Google Ads"
 description = "PPC advertising campaign"
 code = "a"
 amount = 600
-account = "5500"
+account = "advertising"
 
 [[purchases.may]]
 date = 2025-05-12
@@ -1455,7 +1455,7 @@ supplier = "NCP"
 description = "Parking charges"
 code = "v"
 amount = 18
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.may]]
 date = 2025-05-14
@@ -1463,7 +1463,7 @@ supplier = "Uber"
 description = "Taxi to client site"
 code = "h"
 amount = 24
-account = "5600"
+account = "travel-and-hotels"
 
 [[purchases.may]]
 date = 2025-05-14
@@ -1471,7 +1471,7 @@ supplier = "Costa Coffee"
 description = "Client meeting refreshments"
 code = "h"
 amount = 12
-account = "5600"
+account = "travel-and-hotels"
 
 [[purchases.may]]
 date = 2025-05-15
@@ -1479,7 +1479,7 @@ supplier = "Shell"
 description = "Fuel for company vehicle"
 code = "v"
 amount = 150
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.may]]
 date = 2025-05-15
@@ -1487,7 +1487,7 @@ supplier = "Royal Mail"
 description = "Postage"
 code = "g"
 amount = 12
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.may]]
 date = 2025-05-15
@@ -1495,7 +1495,7 @@ supplier = "ComponentsDirect"
 description = "Electronic components"
 code = "s"
 amount = 480
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.may]]
 date = 2025-05-15
@@ -1504,7 +1504,7 @@ reference = "PUR-FA-001"
 description = "New laptop for development"
 code = "fa"
 amount = 1800
-account = "5900"
+account = "fixed-asset-purchases"
 
 [[purchases.may]]
 date = 2025-05-16
@@ -1512,7 +1512,7 @@ supplier = "WHSmith"
 description = "Magazines and stationery"
 code = "g"
 amount = 18
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.may]]
 date = 2025-05-18
@@ -1520,7 +1520,7 @@ supplier = "Jet"
 description = "Fuel for company vehicle"
 code = "v"
 amount = 96
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.may]]
 date = 2025-05-20
@@ -1528,7 +1528,7 @@ supplier = "BT Business"
 description = "Telephone line rental"
 code = "g"
 amount = 60
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.may]]
 date = 2025-05-20
@@ -1536,7 +1536,7 @@ supplier = "ParcelForce"
 description = "Equipment delivery"
 code = "t"
 amount = 180
-account = "5300"
+account = "distribution-and-transport"
 
 [[purchases.may]]
 date = 2025-05-20
@@ -1544,7 +1544,7 @@ supplier = "CableCo"
 description = "Cabling and connectors"
 code = "s"
 amount = 240
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.may]]
 date = 2025-05-21
@@ -1552,7 +1552,7 @@ supplier = "Greggs"
 description = "Working lunch"
 code = "h"
 amount = 8
-account = "5600"
+account = "travel-and-hotels"
 
 [[purchases.may]]
 date = 2025-05-22
@@ -1560,7 +1560,7 @@ supplier = "Screwfix"
 description = "Miscellaneous supplies"
 code = "u"
 amount = 18
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.may]]
 date = 2025-05-22
@@ -1568,7 +1568,7 @@ supplier = "Halfords"
 description = "Vehicle maintenance supplies"
 code = "v"
 amount = 48
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.may]]
 date = 2025-05-25
@@ -1576,7 +1576,7 @@ supplier = "Wilko"
 description = "Cleaning and kitchen supplies"
 code = "u"
 amount = 15
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.may]]
 date = 2025-05-25
@@ -1585,7 +1585,7 @@ description = "Business mileage to Birmingham"
 code = "v"
 amount = 54
 vat_exempt = true
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.may]]
 date = 2025-05-28
@@ -1593,7 +1593,7 @@ supplier = "Shell"
 description = "Additional fuel purchase"
 code = "v"
 amount = 120
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.may]]
 date = 2025-05-31
@@ -1601,7 +1601,7 @@ supplier = "Smith & Co"
 description = "Monthly accountancy retainer"
 code = "l"
 amount = 300
-account = "5800"
+account = "legal-and-professional"
 
 [[purchases.jun]]
 date = 2025-06-01
@@ -1609,7 +1609,7 @@ supplier = "WorkSpace Ltd"
 description = "Monthly office rent"
 code = "r"
 amount = 1200
-account = "5200"
+account = "rent-and-rates"
 
 [[purchases.jun]]
 date = 2025-06-01
@@ -1617,7 +1617,7 @@ supplier = "Microsoft"
 description = "Microsoft 365 subscription"
 code = "g"
 amount = 30
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.jun]]
 date = 2025-06-01
@@ -1625,7 +1625,7 @@ supplier = "Slack"
 description = "Slack team subscription"
 code = "g"
 amount = 15
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.jun]]
 date = 2025-06-01
@@ -1633,7 +1633,7 @@ supplier = "GitHub"
 description = "GitHub Team subscription"
 code = "o"
 amount = 45
-account = "5002"
+account = "other-direct-costs"
 
 [[purchases.jun]]
 date = 2025-06-01
@@ -1641,7 +1641,7 @@ supplier = "Cloudflare"
 description = "CDN and DNS services"
 code = "o"
 amount = 24
-account = "5002"
+account = "other-direct-costs"
 
 [[purchases.jun]]
 date = 2025-06-01
@@ -1649,7 +1649,7 @@ supplier = "Zoom"
 description = "Video conferencing subscription"
 code = "g"
 amount = 18
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.jun]]
 date = 2025-06-03
@@ -1657,7 +1657,7 @@ supplier = "AWS"
 description = "Cloud hosting charges"
 code = "o"
 amount = 180
-account = "5002"
+account = "other-direct-costs"
 
 [[purchases.jun]]
 date = 2025-06-03
@@ -1665,7 +1665,7 @@ supplier = "Argos"
 description = "Miscellaneous office items"
 code = "u"
 amount = 22
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.jun]]
 date = 2025-06-05
@@ -1673,7 +1673,7 @@ supplier = "Ryman"
 description = "Stationery supplies"
 code = "u"
 amount = 24
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.jun]]
 date = 2025-06-05
@@ -1681,7 +1681,7 @@ supplier = "BP"
 description = "Fuel for company vehicle"
 code = "v"
 amount = 180
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.jun]]
 date = 2025-06-05
@@ -1689,7 +1689,7 @@ supplier = "DigitalOcean"
 description = "Cloud VPS hosting"
 code = "o"
 amount = 36
-account = "5002"
+account = "other-direct-costs"
 
 [[purchases.jun]]
 date = 2025-06-08
@@ -1697,7 +1697,7 @@ supplier = "National Rail"
 description = "Train ticket client meeting"
 code = "h"
 amount = 48
-account = "5600"
+account = "travel-and-hotels"
 
 [[purchases.jun]]
 date = 2025-06-10
@@ -1705,7 +1705,7 @@ supplier = "Amazon"
 description = "Office supplies"
 code = "u"
 amount = 36
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.jun]]
 date = 2025-06-10
@@ -1713,7 +1713,7 @@ supplier = "Vistaprint"
 description = "Business cards and flyers"
 code = "g"
 amount = 96
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.jun]]
 date = 2025-06-12
@@ -1721,7 +1721,7 @@ supplier = "NCP"
 description = "Parking charges"
 code = "v"
 amount = 18
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.jun]]
 date = 2025-06-14
@@ -1729,7 +1729,7 @@ supplier = "Toolstation"
 description = "Assorted fixings and parts"
 code = "u"
 amount = 30
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.jun]]
 date = 2025-06-14
@@ -1737,7 +1737,7 @@ supplier = "Uber"
 description = "Taxi to client site"
 code = "h"
 amount = 24
-account = "5600"
+account = "travel-and-hotels"
 
 [[purchases.jun]]
 date = 2025-06-14
@@ -1745,7 +1745,7 @@ supplier = "Costa Coffee"
 description = "Client meeting refreshments"
 code = "h"
 amount = 12
-account = "5600"
+account = "travel-and-hotels"
 
 [[purchases.jun]]
 date = 2025-06-15
@@ -1753,7 +1753,7 @@ supplier = "Shell"
 description = "Fuel for company vehicle"
 code = "v"
 amount = 150
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.jun]]
 date = 2025-06-15
@@ -1761,7 +1761,7 @@ supplier = "Royal Mail"
 description = "Postage"
 code = "g"
 amount = 12
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.jun]]
 date = 2025-06-15
@@ -1771,7 +1771,7 @@ description = "Sub-contractor network installation"
 code = "c"
 amount = 5000
 cis_deduction = 1000
-account = "5001"
+account = "subcontractors"
 
 [[purchases.jun]]
 date = 2025-06-18
@@ -1779,7 +1779,7 @@ supplier = "Premier Inn"
 description = "Hotel for London client meeting"
 code = "h"
 amount = 180
-account = "5600"
+account = "travel-and-hotels"
 
 [[purchases.jun]]
 date = 2025-06-18
@@ -1787,7 +1787,7 @@ supplier = "ElectroParts"
 description = "Specialist electronic components"
 code = "s"
 amount = 360
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.jun]]
 date = 2025-06-18
@@ -1795,7 +1795,7 @@ supplier = "Jet"
 description = "Fuel for company vehicle"
 code = "v"
 amount = 96
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.jun]]
 date = 2025-06-20
@@ -1803,7 +1803,7 @@ supplier = "BT Business"
 description = "Telephone line rental"
 code = "g"
 amount = 60
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.jun]]
 date = 2025-06-21
@@ -1811,7 +1811,7 @@ supplier = "Greggs"
 description = "Working lunch"
 code = "h"
 amount = 8
-account = "5600"
+account = "travel-and-hotels"
 
 [[purchases.jun]]
 date = 2025-06-22
@@ -1819,7 +1819,7 @@ supplier = "Screwfix"
 description = "Miscellaneous supplies"
 code = "u"
 amount = 18
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.jun]]
 date = 2025-06-25
@@ -1827,7 +1827,7 @@ supplier = "EnergySupply"
 description = "Quarterly utility bill"
 code = "p"
 amount = 360
-account = "5201"
+account = "light-and-heat"
 
 [[purchases.jun]]
 date = 2025-06-25
@@ -1835,7 +1835,7 @@ supplier = "Wilko"
 description = "Cleaning and kitchen supplies"
 code = "u"
 amount = 15
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.jun]]
 date = 2025-06-25
@@ -1844,7 +1844,7 @@ description = "Business mileage to London"
 code = "v"
 amount = 90
 vat_exempt = true
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.jun]]
 date = 2025-06-28
@@ -1852,7 +1852,7 @@ supplier = "Shell"
 description = "Additional fuel purchase"
 code = "v"
 amount = 120
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.jun]]
 date = 2025-06-30
@@ -1860,7 +1860,7 @@ supplier = "Smith & Co"
 description = "Monthly accountancy retainer"
 code = "l"
 amount = 300
-account = "5800"
+account = "legal-and-professional"
 
 [[purchases.jun]]
 date = 2025-06-30
@@ -1870,7 +1870,7 @@ description = "Directors loan interest"
 code = "l"
 amount = 250
 vat_exempt = true
-account = "5803"
+account = "interest-payable"
 
 [[purchases.jun]]
 date = 2025-06-01
@@ -1879,7 +1879,7 @@ reference = "PUR-FA-004"
 description = "Test rig bought under HP-2025-01"
 code = "fa"
 amount = 15600
-account = "5900"
+account = "fixed-asset-purchases"
 
 [[purchases.jul]]
 date = 2025-07-01
@@ -1887,7 +1887,7 @@ supplier = "WorkSpace Ltd"
 description = "Monthly office rent"
 code = "r"
 amount = 1200
-account = "5200"
+account = "rent-and-rates"
 
 [[purchases.jul]]
 date = 2025-07-01
@@ -1895,7 +1895,7 @@ supplier = "Microsoft"
 description = "Microsoft 365 subscription"
 code = "g"
 amount = 30
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.jul]]
 date = 2025-07-01
@@ -1903,7 +1903,7 @@ supplier = "Slack"
 description = "Slack team subscription"
 code = "g"
 amount = 15
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.jul]]
 date = 2025-07-01
@@ -1911,7 +1911,7 @@ supplier = "GitHub"
 description = "GitHub Team subscription"
 code = "o"
 amount = 45
-account = "5002"
+account = "other-direct-costs"
 
 [[purchases.jul]]
 date = 2025-07-01
@@ -1920,7 +1920,7 @@ description = "Goodwill amortisation"
 code = "z"
 amount = 3000
 vat_exempt = true
-account = "5802"
+account = "goodwill-written-off"
 
 [[purchases.jul]]
 date = 2025-07-01
@@ -1928,7 +1928,7 @@ supplier = "Cloudflare"
 description = "CDN and DNS services"
 code = "o"
 amount = 24
-account = "5002"
+account = "other-direct-costs"
 
 [[purchases.jul]]
 date = 2025-07-01
@@ -1936,7 +1936,7 @@ supplier = "Zoom"
 description = "Video conferencing subscription"
 code = "g"
 amount = 18
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.jul]]
 date = 2025-07-03
@@ -1944,7 +1944,7 @@ supplier = "AWS"
 description = "Cloud hosting charges"
 code = "o"
 amount = 180
-account = "5002"
+account = "other-direct-costs"
 
 [[purchases.jul]]
 date = 2025-07-03
@@ -1952,7 +1952,7 @@ supplier = "Argos"
 description = "Miscellaneous office items"
 code = "u"
 amount = 22
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.jul]]
 date = 2025-07-05
@@ -1960,7 +1960,7 @@ supplier = "Ryman"
 description = "Stationery supplies"
 code = "u"
 amount = 24
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.jul]]
 date = 2025-07-05
@@ -1968,7 +1968,7 @@ supplier = "LinkedIn"
 description = "Sponsored content campaign"
 code = "a"
 amount = 480
-account = "5500"
+account = "advertising"
 
 [[purchases.jul]]
 date = 2025-07-05
@@ -1976,7 +1976,7 @@ supplier = "BP"
 description = "Fuel for company vehicle"
 code = "v"
 amount = 180
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.jul]]
 date = 2025-07-08
@@ -1984,7 +1984,7 @@ supplier = "National Rail"
 description = "Train ticket client meeting"
 code = "h"
 amount = 48
-account = "5600"
+account = "travel-and-hotels"
 
 [[purchases.jul]]
 date = 2025-07-10
@@ -1992,7 +1992,7 @@ supplier = "Amazon"
 description = "Office supplies"
 code = "u"
 amount = 36
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.jul]]
 date = 2025-07-10
@@ -2000,7 +2000,7 @@ supplier = "Xerox"
 description = "Printer lease payment"
 code = "f"
 amount = 180
-account = "5701"
+account = "leasing-charges"
 
 [[purchases.jul]]
 date = 2025-07-10
@@ -2008,7 +2008,7 @@ supplier = "TechParts"
 description = "Hardware components for resale"
 code = "s"
 amount = 720
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.jul]]
 date = 2025-07-12
@@ -2016,7 +2016,7 @@ supplier = "NCP"
 description = "Parking charges"
 code = "v"
 amount = 18
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.jul]]
 date = 2025-07-12
@@ -2024,7 +2024,7 @@ supplier = "ToolHire"
 description = "Equipment hire for installation"
 code = "q"
 amount = 480
-account = "5301"
+account = "equipment-hire"
 
 [[purchases.jul]]
 date = 2025-07-14
@@ -2032,7 +2032,7 @@ supplier = "Uber"
 description = "Taxi to client site"
 code = "h"
 amount = 24
-account = "5600"
+account = "travel-and-hotels"
 
 [[purchases.jul]]
 date = 2025-07-14
@@ -2040,7 +2040,7 @@ supplier = "Costa Coffee"
 description = "Client meeting refreshments"
 code = "h"
 amount = 12
-account = "5600"
+account = "travel-and-hotels"
 
 [[purchases.jul]]
 date = 2025-07-15
@@ -2048,7 +2048,7 @@ supplier = "Shell"
 description = "Fuel for company vehicle"
 code = "v"
 amount = 150
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.jul]]
 date = 2025-07-15
@@ -2056,7 +2056,7 @@ supplier = "Royal Mail"
 description = "Postage"
 code = "g"
 amount = 12
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.jul]]
 date = 2025-07-15
@@ -2065,7 +2065,7 @@ reference = "PUR-FA-003"
 description = "Office furniture"
 code = "fa"
 amount = 1200
-account = "5900"
+account = "fixed-asset-purchases"
 
 [[purchases.jul]]
 date = 2025-07-16
@@ -2073,7 +2073,7 @@ supplier = "WHSmith"
 description = "Magazines and stationery"
 code = "g"
 amount = 24
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.jul]]
 date = 2025-07-18
@@ -2081,7 +2081,7 @@ supplier = "Jet"
 description = "Fuel for company vehicle"
 code = "v"
 amount = 96
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.jul]]
 date = 2025-07-20
@@ -2089,7 +2089,7 @@ supplier = "BT Business"
 description = "Telephone line rental"
 code = "g"
 amount = 60
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.jul]]
 date = 2025-07-20
@@ -2097,7 +2097,7 @@ supplier = "DHL"
 description = "International courier"
 code = "t"
 amount = 120
-account = "5300"
+account = "distribution-and-transport"
 
 [[purchases.jul]]
 date = 2025-07-20
@@ -2105,7 +2105,7 @@ supplier = "Office Maintenance Ltd"
 description = "Premises maintenance and repairs"
 code = "m"
 amount = 180
-account = "5400"
+account = "repairs-and-maintenance"
 
 [[purchases.jul]]
 date = 2025-07-21
@@ -2113,7 +2113,7 @@ supplier = "Greggs"
 description = "Working lunch"
 code = "h"
 amount = 8
-account = "5600"
+account = "travel-and-hotels"
 
 [[purchases.jul]]
 date = 2025-07-22
@@ -2121,7 +2121,7 @@ supplier = "Screwfix"
 description = "Miscellaneous supplies"
 code = "u"
 amount = 18
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.jul]]
 date = 2025-07-25
@@ -2129,7 +2129,7 @@ supplier = "Wilko"
 description = "Cleaning and kitchen supplies"
 code = "u"
 amount = 15
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.jul]]
 date = 2025-07-25
@@ -2138,7 +2138,7 @@ description = "Business mileage to Leeds"
 code = "v"
 amount = 20.25
 vat_exempt = true
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.jul]]
 date = 2025-07-28
@@ -2146,7 +2146,7 @@ supplier = "Shell"
 description = "Additional fuel purchase"
 code = "v"
 amount = 120
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.jul]]
 date = 2025-07-31
@@ -2154,7 +2154,7 @@ supplier = "Smith & Co"
 description = "Monthly accountancy retainer"
 code = "l"
 amount = 300
-account = "5800"
+account = "legal-and-professional"
 
 [[purchases.aug]]
 date = 2025-08-01
@@ -2162,7 +2162,7 @@ supplier = "WorkSpace Ltd"
 description = "Monthly office rent"
 code = "r"
 amount = 1200
-account = "5200"
+account = "rent-and-rates"
 
 [[purchases.aug]]
 date = 2025-08-01
@@ -2170,7 +2170,7 @@ supplier = "Microsoft"
 description = "Microsoft 365 subscription"
 code = "g"
 amount = 30
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.aug]]
 date = 2025-08-01
@@ -2178,7 +2178,7 @@ supplier = "Slack"
 description = "Slack team subscription"
 code = "g"
 amount = 15
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.aug]]
 date = 2025-08-01
@@ -2186,7 +2186,7 @@ supplier = "GitHub"
 description = "GitHub Team subscription"
 code = "o"
 amount = 45
-account = "5002"
+account = "other-direct-costs"
 
 [[purchases.aug]]
 date = 2025-08-01
@@ -2194,7 +2194,7 @@ supplier = "Cloudflare"
 description = "CDN and DNS services"
 code = "o"
 amount = 24
-account = "5002"
+account = "other-direct-costs"
 
 [[purchases.aug]]
 date = 2025-08-01
@@ -2202,7 +2202,7 @@ supplier = "Zoom"
 description = "Video conferencing subscription"
 code = "g"
 amount = 18
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.aug]]
 date = 2025-08-03
@@ -2210,7 +2210,7 @@ supplier = "AWS"
 description = "Cloud hosting charges"
 code = "o"
 amount = 180
-account = "5002"
+account = "other-direct-costs"
 
 [[purchases.aug]]
 date = 2025-08-03
@@ -2218,7 +2218,7 @@ supplier = "Argos"
 description = "Miscellaneous office items"
 code = "u"
 amount = 22
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.aug]]
 date = 2025-08-05
@@ -2226,7 +2226,7 @@ supplier = "Ryman"
 description = "Stationery supplies"
 code = "u"
 amount = 24
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.aug]]
 date = 2025-08-05
@@ -2234,7 +2234,7 @@ supplier = "BP"
 description = "Fuel for company vehicle"
 code = "v"
 amount = 180
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.aug]]
 date = 2025-08-05
@@ -2242,7 +2242,7 @@ supplier = "DigitalOcean"
 description = "Cloud VPS hosting"
 code = "o"
 amount = 36
-account = "5002"
+account = "other-direct-costs"
 
 [[purchases.aug]]
 date = 2025-08-06
@@ -2250,7 +2250,7 @@ supplier = "Trainline"
 description = "Advance train ticket"
 code = "h"
 amount = 48
-account = "5600"
+account = "travel-and-hotels"
 
 [[purchases.aug]]
 date = 2025-08-08
@@ -2258,7 +2258,7 @@ supplier = "National Rail"
 description = "Train ticket client meeting"
 code = "h"
 amount = 48
-account = "5600"
+account = "travel-and-hotels"
 
 [[purchases.aug]]
 date = 2025-08-10
@@ -2266,7 +2266,7 @@ supplier = "Amazon"
 description = "Office supplies"
 code = "u"
 amount = 36
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.aug]]
 date = 2025-08-12
@@ -2274,7 +2274,7 @@ supplier = "NCP"
 description = "Parking charges"
 code = "v"
 amount = 18
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.aug]]
 date = 2025-08-14
@@ -2282,7 +2282,7 @@ supplier = "Toolstation"
 description = "Assorted fixings and parts"
 code = "u"
 amount = 48
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.aug]]
 date = 2025-08-14
@@ -2290,7 +2290,7 @@ supplier = "Uber"
 description = "Taxi to client site"
 code = "h"
 amount = 24
-account = "5600"
+account = "travel-and-hotels"
 
 [[purchases.aug]]
 date = 2025-08-14
@@ -2298,7 +2298,7 @@ supplier = "Costa Coffee"
 description = "Client meeting refreshments"
 code = "h"
 amount = 12
-account = "5600"
+account = "travel-and-hotels"
 
 [[purchases.aug]]
 date = 2025-08-15
@@ -2306,7 +2306,7 @@ supplier = "Shell"
 description = "Fuel for company vehicle"
 code = "v"
 amount = 150
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.aug]]
 date = 2025-08-15
@@ -2314,7 +2314,7 @@ supplier = "Royal Mail"
 description = "Postage"
 code = "g"
 amount = 12
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.aug]]
 date = 2025-08-15
@@ -2322,7 +2322,7 @@ supplier = "ComponentsDirect"
 description = "Electronic components"
 code = "s"
 amount = 360
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.aug]]
 date = 2025-08-18
@@ -2330,7 +2330,7 @@ supplier = "PC Repair Shop"
 description = "Laptop screen repair"
 code = "m"
 amount = 240
-account = "5400"
+account = "repairs-and-maintenance"
 
 [[purchases.aug]]
 date = 2025-08-18
@@ -2338,7 +2338,7 @@ supplier = "Jet"
 description = "Fuel for company vehicle"
 code = "v"
 amount = 96
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.aug]]
 date = 2025-08-20
@@ -2346,7 +2346,7 @@ supplier = "BT Business"
 description = "Telephone line rental"
 code = "g"
 amount = 60
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.aug]]
 date = 2025-08-20
@@ -2355,7 +2355,7 @@ description = "Temporary labour"
 code = "w"
 amount = 800
 vat_exempt = true
-account = "5101"
+account = "casual-wages"
 
 [[purchases.aug]]
 date = 2025-08-20
@@ -2363,7 +2363,7 @@ supplier = "CableCo"
 description = "Cabling and connectors"
 code = "s"
 amount = 180
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.aug]]
 date = 2025-08-21
@@ -2371,7 +2371,7 @@ supplier = "Greggs"
 description = "Working lunch"
 code = "h"
 amount = 8
-account = "5600"
+account = "travel-and-hotels"
 
 [[purchases.aug]]
 date = 2025-08-22
@@ -2379,7 +2379,7 @@ supplier = "Screwfix"
 description = "Miscellaneous supplies"
 code = "u"
 amount = 18
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.aug]]
 date = 2025-08-25
@@ -2387,7 +2387,7 @@ supplier = "Wilko"
 description = "Cleaning and kitchen supplies"
 code = "u"
 amount = 15
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.aug]]
 date = 2025-08-25
@@ -2396,7 +2396,7 @@ description = "Business mileage to Manchester"
 code = "v"
 amount = 38.25
 vat_exempt = true
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.aug]]
 date = 2025-08-28
@@ -2404,7 +2404,7 @@ supplier = "Shell"
 description = "Additional fuel purchase"
 code = "v"
 amount = 120
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.aug]]
 date = 2025-08-31
@@ -2412,7 +2412,7 @@ supplier = "Smith & Co"
 description = "Monthly accountancy retainer"
 code = "l"
 amount = 300
-account = "5800"
+account = "legal-and-professional"
 
 [[purchases.aug]]
 date = 2025-08-12
@@ -2420,7 +2420,7 @@ supplier = "The Ivy"
 description = "Client dinner, project kickoff"
 code = "e"
 amount = 350
-account = "5502"
+account = "business-entertainment"
 
 [[purchases.sep]]
 date = 2025-09-01
@@ -2428,7 +2428,7 @@ supplier = "WorkSpace Ltd"
 description = "Monthly office rent"
 code = "r"
 amount = 1200
-account = "5200"
+account = "rent-and-rates"
 
 [[purchases.sep]]
 date = 2025-09-01
@@ -2436,7 +2436,7 @@ supplier = "Microsoft"
 description = "Microsoft 365 subscription"
 code = "g"
 amount = 30
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.sep]]
 date = 2025-09-01
@@ -2444,7 +2444,7 @@ supplier = "Slack"
 description = "Slack team subscription"
 code = "g"
 amount = 15
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.sep]]
 date = 2025-09-01
@@ -2452,7 +2452,7 @@ supplier = "GitHub"
 description = "GitHub Team subscription"
 code = "o"
 amount = 45
-account = "5002"
+account = "other-direct-costs"
 
 [[purchases.sep]]
 date = 2025-09-01
@@ -2460,7 +2460,7 @@ supplier = "Cloudflare"
 description = "CDN and DNS services"
 code = "o"
 amount = 24
-account = "5002"
+account = "other-direct-costs"
 
 [[purchases.sep]]
 date = 2025-09-01
@@ -2468,7 +2468,7 @@ supplier = "Zoom"
 description = "Video conferencing subscription"
 code = "g"
 amount = 18
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.sep]]
 date = 2025-09-03
@@ -2476,7 +2476,7 @@ supplier = "AWS"
 description = "Cloud hosting charges"
 code = "o"
 amount = 180
-account = "5002"
+account = "other-direct-costs"
 
 [[purchases.sep]]
 date = 2025-09-03
@@ -2484,7 +2484,7 @@ supplier = "Argos"
 description = "Miscellaneous office items"
 code = "u"
 amount = 22
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.sep]]
 date = 2025-09-05
@@ -2492,7 +2492,7 @@ supplier = "Ryman"
 description = "Stationery supplies"
 code = "u"
 amount = 24
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.sep]]
 date = 2025-09-05
@@ -2500,7 +2500,7 @@ supplier = "BP"
 description = "Fuel for company vehicle"
 code = "v"
 amount = 180
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.sep]]
 date = 2025-09-08
@@ -2508,7 +2508,7 @@ supplier = "National Rail"
 description = "Train ticket client meeting"
 code = "h"
 amount = 48
-account = "5600"
+account = "travel-and-hotels"
 
 [[purchases.sep]]
 date = 2025-09-08
@@ -2516,7 +2516,7 @@ supplier = "Hilti"
 description = "Power tool hire"
 code = "q"
 amount = 360
-account = "5301"
+account = "equipment-hire"
 
 [[purchases.sep]]
 date = 2025-09-10
@@ -2524,7 +2524,7 @@ supplier = "Amazon"
 description = "Office supplies"
 code = "u"
 amount = 36
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.sep]]
 date = 2025-09-10
@@ -2532,7 +2532,7 @@ supplier = "Royal Mail"
 description = "Special delivery courier"
 code = "t"
 amount = 96
-account = "5300"
+account = "distribution-and-transport"
 
 [[purchases.sep]]
 date = 2025-09-12
@@ -2540,7 +2540,7 @@ supplier = "NCP"
 description = "Parking charges"
 code = "v"
 amount = 18
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.sep]]
 date = 2025-09-14
@@ -2548,7 +2548,7 @@ supplier = "Uber"
 description = "Taxi to client site"
 code = "h"
 amount = 24
-account = "5600"
+account = "travel-and-hotels"
 
 [[purchases.sep]]
 date = 2025-09-14
@@ -2556,7 +2556,7 @@ supplier = "Costa Coffee"
 description = "Client meeting refreshments"
 code = "h"
 amount = 12
-account = "5600"
+account = "travel-and-hotels"
 
 [[purchases.sep]]
 date = 2025-09-15
@@ -2564,7 +2564,7 @@ supplier = "Shell"
 description = "Fuel for company vehicle"
 code = "v"
 amount = 150
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.sep]]
 date = 2025-09-15
@@ -2572,7 +2572,7 @@ supplier = "Royal Mail"
 description = "Postage"
 code = "g"
 amount = 12
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.sep]]
 date = 2025-09-15
@@ -2580,7 +2580,7 @@ supplier = "Jones Solicitors"
 description = "Contract review and legal advice"
 code = "l"
 amount = 960
-account = "5800"
+account = "legal-and-professional"
 
 [[purchases.sep]]
 date = 2025-09-16
@@ -2588,7 +2588,7 @@ supplier = "WHSmith"
 description = "Magazines and stationery"
 code = "g"
 amount = 12
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.sep]]
 date = 2025-09-18
@@ -2596,7 +2596,7 @@ supplier = "ElectroParts"
 description = "Specialist electronic components"
 code = "s"
 amount = 240
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.sep]]
 date = 2025-09-18
@@ -2604,7 +2604,7 @@ supplier = "Jet"
 description = "Fuel for company vehicle"
 code = "v"
 amount = 96
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.sep]]
 date = 2025-09-20
@@ -2612,7 +2612,7 @@ supplier = "BT Business"
 description = "Telephone line rental"
 code = "g"
 amount = 60
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.sep]]
 date = 2025-09-21
@@ -2620,7 +2620,7 @@ supplier = "Greggs"
 description = "Working lunch"
 code = "h"
 amount = 8
-account = "5600"
+account = "travel-and-hotels"
 
 [[purchases.sep]]
 date = 2025-09-22
@@ -2628,7 +2628,7 @@ supplier = "Screwfix"
 description = "Miscellaneous supplies"
 code = "u"
 amount = 18
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.sep]]
 date = 2025-09-22
@@ -2636,7 +2636,7 @@ supplier = "Halfords"
 description = "Vehicle maintenance supplies"
 code = "v"
 amount = 72
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.sep]]
 date = 2025-09-25
@@ -2644,7 +2644,7 @@ supplier = "EnergySupply"
 description = "Quarterly utility bill"
 code = "p"
 amount = 300
-account = "5201"
+account = "light-and-heat"
 
 [[purchases.sep]]
 date = 2025-09-25
@@ -2652,7 +2652,7 @@ supplier = "Wilko"
 description = "Cleaning and kitchen supplies"
 code = "u"
 amount = 15
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.sep]]
 date = 2025-09-25
@@ -2661,7 +2661,7 @@ description = "Business mileage to Bristol"
 code = "v"
 amount = 72
 vat_exempt = true
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.sep]]
 date = 2025-09-28
@@ -2669,7 +2669,7 @@ supplier = "Shell"
 description = "Additional fuel purchase"
 code = "v"
 amount = 120
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.sep]]
 date = 2025-09-30
@@ -2677,7 +2677,7 @@ supplier = "Smith & Co"
 description = "Monthly accountancy retainer"
 code = "l"
 amount = 300
-account = "5800"
+account = "legal-and-professional"
 
 [[purchases.sep]]
 date = 2025-09-30
@@ -2687,7 +2687,7 @@ description = "Directors loan interest"
 code = "l"
 amount = 208
 vat_exempt = true
-account = "5803"
+account = "interest-payable"
 
 [[purchases.sep]]
 date = 2025-09-01
@@ -2696,7 +2696,7 @@ reference = "PUR-FA-005"
 description = "Bench calibration kit bought under HP-2025-02"
 code = "fa"
 amount = 8400
-account = "5900"
+account = "fixed-asset-purchases"
 
 [[purchases.oct]]
 date = 2025-10-01
@@ -2704,7 +2704,7 @@ supplier = "WorkSpace Ltd"
 description = "Monthly office rent"
 code = "r"
 amount = 1200
-account = "5200"
+account = "rent-and-rates"
 
 [[purchases.oct]]
 date = 2025-10-01
@@ -2712,7 +2712,7 @@ supplier = "Microsoft"
 description = "Microsoft 365 subscription"
 code = "g"
 amount = 30
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.oct]]
 date = 2025-10-01
@@ -2720,7 +2720,7 @@ supplier = "Slack"
 description = "Slack team subscription"
 code = "g"
 amount = 15
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.oct]]
 date = 2025-10-01
@@ -2728,7 +2728,7 @@ supplier = "GitHub"
 description = "GitHub Team subscription"
 code = "o"
 amount = 45
-account = "5002"
+account = "other-direct-costs"
 
 [[purchases.oct]]
 date = 2025-10-01
@@ -2737,7 +2737,7 @@ description = "Contents insurance renewal"
 code = "n"
 amount = 360
 vat_exempt = true
-account = "5700"
+account = "insurance"
 
 [[purchases.oct]]
 date = 2025-10-01
@@ -2745,7 +2745,7 @@ supplier = "Cloudflare"
 description = "CDN and DNS services"
 code = "o"
 amount = 24
-account = "5002"
+account = "other-direct-costs"
 
 [[purchases.oct]]
 date = 2025-10-01
@@ -2753,7 +2753,7 @@ supplier = "Zoom"
 description = "Video conferencing subscription"
 code = "g"
 amount = 18
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.oct]]
 date = 2025-10-03
@@ -2761,7 +2761,7 @@ supplier = "AWS"
 description = "Cloud hosting charges"
 code = "o"
 amount = 180
-account = "5002"
+account = "other-direct-costs"
 
 [[purchases.oct]]
 date = 2025-10-03
@@ -2769,7 +2769,7 @@ supplier = "Argos"
 description = "Miscellaneous office items"
 code = "u"
 amount = 22
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.oct]]
 date = 2025-10-05
@@ -2777,7 +2777,7 @@ supplier = "Ryman"
 description = "Stationery supplies"
 code = "u"
 amount = 24
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.oct]]
 date = 2025-10-05
@@ -2785,7 +2785,7 @@ supplier = "BP"
 description = "Fuel for company vehicle"
 code = "v"
 amount = 180
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.oct]]
 date = 2025-10-05
@@ -2793,7 +2793,7 @@ supplier = "DigitalOcean"
 description = "Cloud VPS hosting"
 code = "o"
 amount = 36
-account = "5002"
+account = "other-direct-costs"
 
 [[purchases.oct]]
 date = 2025-10-08
@@ -2801,7 +2801,7 @@ supplier = "National Rail"
 description = "Train ticket client meeting"
 code = "h"
 amount = 48
-account = "5600"
+account = "travel-and-hotels"
 
 [[purchases.oct]]
 date = 2025-10-10
@@ -2809,7 +2809,7 @@ supplier = "Amazon"
 description = "Office supplies"
 code = "u"
 amount = 36
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.oct]]
 date = 2025-10-10
@@ -2817,7 +2817,7 @@ supplier = "Xerox"
 description = "Printer lease payment"
 code = "f"
 amount = 180
-account = "5701"
+account = "leasing-charges"
 
 [[purchases.oct]]
 date = 2025-10-10
@@ -2825,7 +2825,7 @@ supplier = "TechParts"
 description = "Hardware components for resale"
 code = "s"
 amount = 480
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.oct]]
 date = 2025-10-10
@@ -2833,7 +2833,7 @@ supplier = "Google Ads"
 description = "PPC advertising campaign Q3"
 code = "a"
 amount = 1800
-account = "5500"
+account = "advertising"
 
 [[purchases.oct]]
 date = 2025-10-12
@@ -2841,7 +2841,7 @@ supplier = "NCP"
 description = "Parking charges"
 code = "v"
 amount = 18
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.oct]]
 date = 2025-10-14
@@ -2849,7 +2849,7 @@ supplier = "Toolstation"
 description = "Assorted fixings and parts"
 code = "u"
 amount = 36
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.oct]]
 date = 2025-10-14
@@ -2857,7 +2857,7 @@ supplier = "Uber"
 description = "Taxi to client site"
 code = "h"
 amount = 24
-account = "5600"
+account = "travel-and-hotels"
 
 [[purchases.oct]]
 date = 2025-10-14
@@ -2865,7 +2865,7 @@ supplier = "Costa Coffee"
 description = "Client meeting refreshments"
 code = "h"
 amount = 12
-account = "5600"
+account = "travel-and-hotels"
 
 [[purchases.oct]]
 date = 2025-10-15
@@ -2873,7 +2873,7 @@ supplier = "Shell"
 description = "Fuel for company vehicle"
 code = "v"
 amount = 150
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.oct]]
 date = 2025-10-15
@@ -2881,7 +2881,7 @@ supplier = "Royal Mail"
 description = "Postage"
 code = "g"
 amount = 12
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.oct]]
 date = 2025-10-15
@@ -2889,7 +2889,7 @@ supplier = "TechExpo"
 description = "Exhibition stand and materials"
 code = "a"
 amount = 1200
-account = "5500"
+account = "advertising"
 
 [[purchases.oct]]
 date = 2025-10-18
@@ -2897,7 +2897,7 @@ supplier = "Premier Inn"
 description = "Hotel for Birmingham meeting"
 code = "h"
 amount = 120
-account = "5600"
+account = "travel-and-hotels"
 
 [[purchases.oct]]
 date = 2025-10-18
@@ -2905,7 +2905,7 @@ supplier = "Jet"
 description = "Fuel for company vehicle"
 code = "v"
 amount = 96
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.oct]]
 date = 2025-10-20
@@ -2913,7 +2913,7 @@ supplier = "BT Business"
 description = "Telephone line rental"
 code = "g"
 amount = 60
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.oct]]
 date = 2025-10-20
@@ -2921,7 +2921,7 @@ supplier = "Office Maintenance Ltd"
 description = "Premises maintenance and repairs"
 code = "m"
 amount = 96
-account = "5400"
+account = "repairs-and-maintenance"
 
 [[purchases.oct]]
 date = 2025-10-21
@@ -2929,7 +2929,7 @@ supplier = "Greggs"
 description = "Working lunch"
 code = "h"
 amount = 8
-account = "5600"
+account = "travel-and-hotels"
 
 [[purchases.oct]]
 date = 2025-10-22
@@ -2937,7 +2937,7 @@ supplier = "Screwfix"
 description = "Miscellaneous supplies"
 code = "u"
 amount = 18
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.oct]]
 date = 2025-10-25
@@ -2945,7 +2945,7 @@ supplier = "Wilko"
 description = "Cleaning and kitchen supplies"
 code = "u"
 amount = 15
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.oct]]
 date = 2025-10-25
@@ -2954,7 +2954,7 @@ description = "Business mileage to Sheffield"
 code = "v"
 amount = 42.75
 vat_exempt = true
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.oct]]
 date = 2025-10-25
@@ -2963,7 +2963,7 @@ reference = "PUR-FA-002"
 description = "Ford Transit Custom van"
 code = "fa"
 amount = 36000
-account = "5900"
+account = "fixed-asset-purchases"
 
 [[purchases.oct]]
 date = 2025-10-28
@@ -2971,7 +2971,7 @@ supplier = "Shell"
 description = "Additional fuel purchase"
 code = "v"
 amount = 120
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.oct]]
 date = 2025-10-31
@@ -2979,7 +2979,7 @@ supplier = "Smith & Co"
 description = "Monthly accountancy retainer"
 code = "l"
 amount = 300
-account = "5800"
+account = "legal-and-professional"
 
 [[purchases.nov]]
 date = 2025-11-01
@@ -2987,7 +2987,7 @@ supplier = "WorkSpace Ltd"
 description = "Monthly office rent"
 code = "r"
 amount = 1200
-account = "5200"
+account = "rent-and-rates"
 
 [[purchases.nov]]
 date = 2025-11-01
@@ -2995,7 +2995,7 @@ supplier = "Microsoft"
 description = "Microsoft 365 subscription"
 code = "g"
 amount = 30
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.nov]]
 date = 2025-11-01
@@ -3003,7 +3003,7 @@ supplier = "Slack"
 description = "Slack team subscription"
 code = "g"
 amount = 15
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.nov]]
 date = 2025-11-01
@@ -3011,7 +3011,7 @@ supplier = "GitHub"
 description = "GitHub Team subscription"
 code = "o"
 amount = 45
-account = "5002"
+account = "other-direct-costs"
 
 [[purchases.nov]]
 date = 2025-11-01
@@ -3019,7 +3019,7 @@ supplier = "Cloudflare"
 description = "CDN and DNS services"
 code = "o"
 amount = 24
-account = "5002"
+account = "other-direct-costs"
 
 [[purchases.nov]]
 date = 2025-11-01
@@ -3027,7 +3027,7 @@ supplier = "Zoom"
 description = "Video conferencing subscription"
 code = "g"
 amount = 18
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.nov]]
 date = 2025-11-03
@@ -3035,7 +3035,7 @@ supplier = "AWS"
 description = "Cloud hosting charges"
 code = "o"
 amount = 180
-account = "5002"
+account = "other-direct-costs"
 
 [[purchases.nov]]
 date = 2025-11-03
@@ -3043,7 +3043,7 @@ supplier = "Argos"
 description = "Miscellaneous office items"
 code = "u"
 amount = 22
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.nov]]
 date = 2025-11-05
@@ -3051,7 +3051,7 @@ supplier = "Ryman"
 description = "Stationery supplies"
 code = "u"
 amount = 24
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.nov]]
 date = 2025-11-05
@@ -3059,7 +3059,7 @@ supplier = "BP"
 description = "Fuel for company vehicle"
 code = "v"
 amount = 180
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.nov]]
 date = 2025-11-06
@@ -3067,7 +3067,7 @@ supplier = "Trainline"
 description = "Advance train ticket"
 code = "h"
 amount = 72
-account = "5600"
+account = "travel-and-hotels"
 
 [[purchases.nov]]
 date = 2025-11-08
@@ -3075,7 +3075,7 @@ supplier = "National Rail"
 description = "Train ticket client meeting"
 code = "h"
 amount = 48
-account = "5600"
+account = "travel-and-hotels"
 
 [[purchases.nov]]
 date = 2025-11-10
@@ -3083,7 +3083,7 @@ supplier = "Amazon"
 description = "Office supplies"
 code = "u"
 amount = 36
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.nov]]
 date = 2025-11-12
@@ -3091,7 +3091,7 @@ supplier = "NCP"
 description = "Parking charges"
 code = "v"
 amount = 18
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.nov]]
 date = 2025-11-14
@@ -3099,7 +3099,7 @@ supplier = "Uber"
 description = "Taxi to client site"
 code = "h"
 amount = 24
-account = "5600"
+account = "travel-and-hotels"
 
 [[purchases.nov]]
 date = 2025-11-14
@@ -3107,7 +3107,7 @@ supplier = "Costa Coffee"
 description = "Client meeting refreshments"
 code = "h"
 amount = 12
-account = "5600"
+account = "travel-and-hotels"
 
 [[purchases.nov]]
 date = 2025-11-15
@@ -3115,7 +3115,7 @@ supplier = "Shell"
 description = "Fuel for company vehicle"
 code = "v"
 amount = 150
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.nov]]
 date = 2025-11-15
@@ -3123,7 +3123,7 @@ supplier = "Royal Mail"
 description = "Postage"
 code = "g"
 amount = 12
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.nov]]
 date = 2025-11-15
@@ -3131,7 +3131,7 @@ supplier = "ComponentsDirect"
 description = "Electronic components"
 code = "s"
 amount = 540
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.nov]]
 date = 2025-11-15
@@ -3141,7 +3141,7 @@ description = "Sub-contractor cabling works"
 code = "c"
 amount = 3000
 cis_deduction = 600
-account = "5001"
+account = "subcontractors"
 
 [[purchases.nov]]
 date = 2025-11-16
@@ -3149,7 +3149,7 @@ supplier = "WHSmith"
 description = "Magazines and stationery"
 code = "g"
 amount = 30
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.nov]]
 date = 2025-11-18
@@ -3157,7 +3157,7 @@ supplier = "Jet"
 description = "Fuel for company vehicle"
 code = "v"
 amount = 96
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.nov]]
 date = 2025-11-20
@@ -3165,7 +3165,7 @@ supplier = "BT Business"
 description = "Telephone line rental"
 code = "g"
 amount = 60
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.nov]]
 date = 2025-11-20
@@ -3173,7 +3173,7 @@ supplier = "ParcelForce"
 description = "Equipment delivery"
 code = "t"
 amount = 240
-account = "5300"
+account = "distribution-and-transport"
 
 [[purchases.nov]]
 date = 2025-11-20
@@ -3181,7 +3181,7 @@ supplier = "CableCo"
 description = "Cabling and connectors"
 code = "s"
 amount = 300
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.nov]]
 date = 2025-11-21
@@ -3189,7 +3189,7 @@ supplier = "Greggs"
 description = "Working lunch"
 code = "h"
 amount = 8
-account = "5600"
+account = "travel-and-hotels"
 
 [[purchases.nov]]
 date = 2025-11-22
@@ -3197,7 +3197,7 @@ supplier = "Screwfix"
 description = "Miscellaneous supplies"
 code = "u"
 amount = 18
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.nov]]
 date = 2025-11-25
@@ -3205,7 +3205,7 @@ supplier = "Wilko"
 description = "Cleaning and kitchen supplies"
 code = "u"
 amount = 15
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.nov]]
 date = 2025-11-25
@@ -3214,7 +3214,7 @@ description = "Business mileage to London"
 code = "v"
 amount = 81
 vat_exempt = true
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.nov]]
 date = 2025-11-28
@@ -3222,7 +3222,7 @@ supplier = "Shell"
 description = "Additional fuel purchase"
 code = "v"
 amount = 120
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.nov]]
 date = 2025-11-30
@@ -3230,7 +3230,7 @@ supplier = "Smith & Co"
 description = "Monthly accountancy retainer"
 code = "l"
 amount = 300
-account = "5800"
+account = "legal-and-professional"
 
 [[purchases.dec]]
 date = 2025-12-01
@@ -3238,7 +3238,7 @@ supplier = "WorkSpace Ltd"
 description = "Monthly office rent"
 code = "r"
 amount = 1200
-account = "5200"
+account = "rent-and-rates"
 
 [[purchases.dec]]
 date = 2025-12-01
@@ -3246,7 +3246,7 @@ supplier = "Microsoft"
 description = "Microsoft 365 subscription"
 code = "g"
 amount = 30
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.dec]]
 date = 2025-12-01
@@ -3254,7 +3254,7 @@ supplier = "Slack"
 description = "Slack team subscription"
 code = "g"
 amount = 15
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.dec]]
 date = 2025-12-01
@@ -3262,7 +3262,7 @@ supplier = "GitHub"
 description = "GitHub Team subscription"
 code = "o"
 amount = 45
-account = "5002"
+account = "other-direct-costs"
 
 [[purchases.dec]]
 date = 2025-12-01
@@ -3270,7 +3270,7 @@ supplier = "Cloudflare"
 description = "CDN and DNS services"
 code = "o"
 amount = 24
-account = "5002"
+account = "other-direct-costs"
 
 [[purchases.dec]]
 date = 2025-12-01
@@ -3278,7 +3278,7 @@ supplier = "Zoom"
 description = "Video conferencing subscription"
 code = "g"
 amount = 18
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.dec]]
 date = 2025-12-03
@@ -3286,7 +3286,7 @@ supplier = "AWS"
 description = "Cloud hosting charges"
 code = "o"
 amount = 180
-account = "5002"
+account = "other-direct-costs"
 
 [[purchases.dec]]
 date = 2025-12-03
@@ -3294,7 +3294,7 @@ supplier = "Argos"
 description = "Miscellaneous office items"
 code = "u"
 amount = 22
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.dec]]
 date = 2025-12-05
@@ -3302,7 +3302,7 @@ supplier = "Ryman"
 description = "Stationery supplies"
 code = "u"
 amount = 24
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.dec]]
 date = 2025-12-05
@@ -3310,7 +3310,7 @@ supplier = "BP"
 description = "Fuel for company vehicle"
 code = "v"
 amount = 180
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.dec]]
 date = 2025-12-05
@@ -3318,7 +3318,7 @@ supplier = "DigitalOcean"
 description = "Cloud VPS hosting"
 code = "o"
 amount = 36
-account = "5002"
+account = "other-direct-costs"
 
 [[purchases.dec]]
 date = 2025-12-08
@@ -3326,7 +3326,7 @@ supplier = "National Rail"
 description = "Train ticket client meeting"
 code = "h"
 amount = 48
-account = "5600"
+account = "travel-and-hotels"
 
 [[purchases.dec]]
 date = 2025-12-10
@@ -3334,7 +3334,7 @@ supplier = "Amazon"
 description = "Office supplies"
 code = "u"
 amount = 36
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.dec]]
 date = 2025-12-10
@@ -3342,7 +3342,7 @@ supplier = "Vistaprint"
 description = "Business cards and flyers"
 code = "g"
 amount = 120
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.dec]]
 date = 2025-12-12
@@ -3350,7 +3350,7 @@ supplier = "NCP"
 description = "Parking charges"
 code = "v"
 amount = 18
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.dec]]
 date = 2025-12-14
@@ -3358,7 +3358,7 @@ supplier = "Toolstation"
 description = "Assorted fixings and parts"
 code = "u"
 amount = 24
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.dec]]
 date = 2025-12-14
@@ -3366,7 +3366,7 @@ supplier = "Uber"
 description = "Taxi to client site"
 code = "h"
 amount = 24
-account = "5600"
+account = "travel-and-hotels"
 
 [[purchases.dec]]
 date = 2025-12-14
@@ -3374,7 +3374,7 @@ supplier = "Costa Coffee"
 description = "Client meeting refreshments"
 code = "h"
 amount = 12
-account = "5600"
+account = "travel-and-hotels"
 
 [[purchases.dec]]
 date = 2025-12-15
@@ -3382,7 +3382,7 @@ supplier = "Shell"
 description = "Fuel for company vehicle"
 code = "v"
 amount = 150
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.dec]]
 date = 2025-12-15
@@ -3390,7 +3390,7 @@ supplier = "Royal Mail"
 description = "Postage"
 code = "g"
 amount = 12
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.dec]]
 date = 2025-12-15
@@ -3399,7 +3399,7 @@ description = "Charitable donation"
 code = "y"
 amount = 500
 vat_exempt = true
-account = "5801"
+account = "charitable-donations"
 
 [[purchases.dec]]
 date = 2025-12-18
@@ -3407,7 +3407,7 @@ supplier = "ElectroParts"
 description = "Specialist electronic components"
 code = "s"
 amount = 480
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.dec]]
 date = 2025-12-18
@@ -3415,7 +3415,7 @@ supplier = "Jet"
 description = "Fuel for company vehicle"
 code = "v"
 amount = 96
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.dec]]
 date = 2025-12-20
@@ -3423,7 +3423,7 @@ supplier = "BT Business"
 description = "Telephone line rental"
 code = "g"
 amount = 60
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.dec]]
 date = 2025-12-21
@@ -3431,7 +3431,7 @@ supplier = "Greggs"
 description = "Working lunch"
 code = "h"
 amount = 8
-account = "5600"
+account = "travel-and-hotels"
 
 [[purchases.dec]]
 date = 2025-12-22
@@ -3439,7 +3439,7 @@ supplier = "Screwfix"
 description = "Miscellaneous supplies"
 code = "u"
 amount = 18
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.dec]]
 date = 2025-12-25
@@ -3447,7 +3447,7 @@ supplier = "EnergySupply"
 description = "Quarterly utility bill"
 code = "p"
 amount = 420
-account = "5201"
+account = "light-and-heat"
 
 [[purchases.dec]]
 date = 2025-12-25
@@ -3455,7 +3455,7 @@ supplier = "Wilko"
 description = "Cleaning and kitchen supplies"
 code = "u"
 amount = 15
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.dec]]
 date = 2025-12-25
@@ -3464,7 +3464,7 @@ description = "Business mileage to Various"
 code = "v"
 amount = 49.5
 vat_exempt = true
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.dec]]
 date = 2025-12-28
@@ -3472,7 +3472,7 @@ supplier = "Shell"
 description = "Additional fuel purchase"
 code = "v"
 amount = 120
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.dec]]
 date = 2025-12-31
@@ -3480,7 +3480,7 @@ supplier = "Smith & Co"
 description = "Monthly accountancy retainer"
 code = "l"
 amount = 300
-account = "5800"
+account = "legal-and-professional"
 
 [[purchases.dec]]
 date = 2025-12-31
@@ -3489,7 +3489,7 @@ description = "Director fees (non-PAYE)"
 code = "d"
 amount = 5000
 vat_exempt = true
-account = "5100"
+account = "directors-wages"
 
 [[purchases.dec]]
 date = 2025-12-31
@@ -3499,7 +3499,7 @@ description = "Directors loan interest"
 code = "l"
 amount = 167
 vat_exempt = true
-account = "5803"
+account = "interest-payable"
 
 [[purchases.jan]]
 date = 2026-01-01
@@ -3507,7 +3507,7 @@ supplier = "WorkSpace Ltd"
 description = "Monthly office rent"
 code = "r"
 amount = 1200
-account = "5200"
+account = "rent-and-rates"
 
 [[purchases.jan]]
 date = 2026-01-01
@@ -3515,7 +3515,7 @@ supplier = "Microsoft"
 description = "Microsoft 365 subscription"
 code = "g"
 amount = 30
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.jan]]
 date = 2026-01-01
@@ -3523,7 +3523,7 @@ supplier = "Slack"
 description = "Slack team subscription"
 code = "g"
 amount = 15
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.jan]]
 date = 2026-01-01
@@ -3531,7 +3531,7 @@ supplier = "GitHub"
 description = "GitHub Team subscription"
 code = "o"
 amount = 45
-account = "5002"
+account = "other-direct-costs"
 
 [[purchases.jan]]
 date = 2026-01-01
@@ -3539,7 +3539,7 @@ supplier = "Cloudflare"
 description = "CDN and DNS services"
 code = "o"
 amount = 24
-account = "5002"
+account = "other-direct-costs"
 
 [[purchases.jan]]
 date = 2026-01-01
@@ -3547,7 +3547,7 @@ supplier = "Zoom"
 description = "Video conferencing subscription"
 code = "g"
 amount = 18
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.jan]]
 date = 2026-01-03
@@ -3555,7 +3555,7 @@ supplier = "AWS"
 description = "Cloud hosting charges"
 code = "o"
 amount = 180
-account = "5002"
+account = "other-direct-costs"
 
 [[purchases.jan]]
 date = 2026-01-03
@@ -3563,7 +3563,7 @@ supplier = "Argos"
 description = "Miscellaneous office items"
 code = "u"
 amount = 22
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.jan]]
 date = 2026-01-05
@@ -3571,7 +3571,7 @@ supplier = "Ryman"
 description = "Stationery supplies"
 code = "u"
 amount = 24
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.jan]]
 date = 2026-01-05
@@ -3579,7 +3579,7 @@ supplier = "LinkedIn"
 description = "Sponsored content campaign"
 code = "a"
 amount = 480
-account = "5500"
+account = "advertising"
 
 [[purchases.jan]]
 date = 2026-01-05
@@ -3587,7 +3587,7 @@ supplier = "BP"
 description = "Fuel for company vehicle"
 code = "v"
 amount = 180
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.jan]]
 date = 2026-01-08
@@ -3595,7 +3595,7 @@ supplier = "National Rail"
 description = "Train ticket client meeting"
 code = "h"
 amount = 48
-account = "5600"
+account = "travel-and-hotels"
 
 [[purchases.jan]]
 date = 2026-01-08
@@ -3603,7 +3603,7 @@ supplier = "Hilti"
 description = "Power tool hire"
 code = "q"
 amount = 180
-account = "5301"
+account = "equipment-hire"
 
 [[purchases.jan]]
 date = 2026-01-10
@@ -3611,7 +3611,7 @@ supplier = "Amazon"
 description = "Office supplies"
 code = "u"
 amount = 36
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.jan]]
 date = 2026-01-10
@@ -3619,7 +3619,7 @@ supplier = "Xerox"
 description = "Printer lease payment"
 code = "f"
 amount = 180
-account = "5701"
+account = "leasing-charges"
 
 [[purchases.jan]]
 date = 2026-01-10
@@ -3627,7 +3627,7 @@ supplier = "TechParts"
 description = "Hardware components for resale"
 code = "s"
 amount = 600
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.jan]]
 date = 2026-01-12
@@ -3635,7 +3635,7 @@ supplier = "NCP"
 description = "Parking charges"
 code = "v"
 amount = 18
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.jan]]
 date = 2026-01-14
@@ -3643,7 +3643,7 @@ supplier = "Uber"
 description = "Taxi to client site"
 code = "h"
 amount = 24
-account = "5600"
+account = "travel-and-hotels"
 
 [[purchases.jan]]
 date = 2026-01-14
@@ -3651,7 +3651,7 @@ supplier = "Costa Coffee"
 description = "Client meeting refreshments"
 code = "h"
 amount = 12
-account = "5600"
+account = "travel-and-hotels"
 
 [[purchases.jan]]
 date = 2026-01-15
@@ -3659,7 +3659,7 @@ supplier = "Shell"
 description = "Fuel for company vehicle"
 code = "v"
 amount = 150
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.jan]]
 date = 2026-01-15
@@ -3667,7 +3667,7 @@ supplier = "Royal Mail"
 description = "Postage"
 code = "g"
 amount = 12
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.jan]]
 date = 2026-01-16
@@ -3675,7 +3675,7 @@ supplier = "WHSmith"
 description = "Magazines and stationery"
 code = "g"
 amount = 18
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.jan]]
 date = 2026-01-18
@@ -3683,7 +3683,7 @@ supplier = "Jet"
 description = "Fuel for company vehicle"
 code = "v"
 amount = 96
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.jan]]
 date = 2026-01-20
@@ -3691,7 +3691,7 @@ supplier = "BT Business"
 description = "Telephone line rental"
 code = "g"
 amount = 60
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.jan]]
 date = 2026-01-20
@@ -3699,7 +3699,7 @@ supplier = "DHL"
 description = "International courier"
 code = "t"
 amount = 180
-account = "5300"
+account = "distribution-and-transport"
 
 [[purchases.jan]]
 date = 2026-01-20
@@ -3707,7 +3707,7 @@ supplier = "Office Maintenance Ltd"
 description = "Premises maintenance and repairs"
 code = "m"
 amount = 144
-account = "5400"
+account = "repairs-and-maintenance"
 
 [[purchases.jan]]
 date = 2026-01-21
@@ -3715,7 +3715,7 @@ supplier = "Greggs"
 description = "Working lunch"
 code = "h"
 amount = 8
-account = "5600"
+account = "travel-and-hotels"
 
 [[purchases.jan]]
 date = 2026-01-22
@@ -3723,7 +3723,7 @@ supplier = "Screwfix"
 description = "Miscellaneous supplies"
 code = "u"
 amount = 18
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.jan]]
 date = 2026-01-22
@@ -3731,7 +3731,7 @@ supplier = "Halfords"
 description = "Vehicle maintenance supplies"
 code = "v"
 amount = 36
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.jan]]
 date = 2026-01-25
@@ -3739,7 +3739,7 @@ supplier = "Wilko"
 description = "Cleaning and kitchen supplies"
 code = "u"
 amount = 15
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.jan]]
 date = 2026-01-25
@@ -3748,7 +3748,7 @@ description = "Business mileage to Manchester"
 code = "v"
 amount = 38.25
 vat_exempt = true
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.jan]]
 date = 2026-01-28
@@ -3756,7 +3756,7 @@ supplier = "Shell"
 description = "Additional fuel purchase"
 code = "v"
 amount = 120
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.jan]]
 date = 2026-01-31
@@ -3764,7 +3764,7 @@ supplier = "Smith & Co"
 description = "Monthly accountancy retainer"
 code = "l"
 amount = 300
-account = "5800"
+account = "legal-and-professional"
 
 [[purchases.feb]]
 date = 2026-02-01
@@ -3772,7 +3772,7 @@ supplier = "WorkSpace Ltd"
 description = "Monthly office rent"
 code = "r"
 amount = 1200
-account = "5200"
+account = "rent-and-rates"
 
 [[purchases.feb]]
 date = 2026-02-01
@@ -3780,7 +3780,7 @@ supplier = "Microsoft"
 description = "Microsoft 365 subscription"
 code = "g"
 amount = 30
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.feb]]
 date = 2026-02-01
@@ -3788,7 +3788,7 @@ supplier = "Slack"
 description = "Slack team subscription"
 code = "g"
 amount = 15
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.feb]]
 date = 2026-02-01
@@ -3796,7 +3796,7 @@ supplier = "GitHub"
 description = "GitHub Team subscription"
 code = "o"
 amount = 45
-account = "5002"
+account = "other-direct-costs"
 
 [[purchases.feb]]
 date = 2026-02-01
@@ -3804,7 +3804,7 @@ supplier = "Cloudflare"
 description = "CDN and DNS services"
 code = "o"
 amount = 24
-account = "5002"
+account = "other-direct-costs"
 
 [[purchases.feb]]
 date = 2026-02-01
@@ -3812,7 +3812,7 @@ supplier = "Zoom"
 description = "Video conferencing subscription"
 code = "g"
 amount = 18
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.feb]]
 date = 2026-02-03
@@ -3820,7 +3820,7 @@ supplier = "AWS"
 description = "Cloud hosting charges"
 code = "o"
 amount = 180
-account = "5002"
+account = "other-direct-costs"
 
 [[purchases.feb]]
 date = 2026-02-03
@@ -3828,7 +3828,7 @@ supplier = "Argos"
 description = "Miscellaneous office items"
 code = "u"
 amount = 22
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.feb]]
 date = 2026-02-05
@@ -3836,7 +3836,7 @@ supplier = "Ryman"
 description = "Stationery supplies"
 code = "u"
 amount = 24
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.feb]]
 date = 2026-02-05
@@ -3844,7 +3844,7 @@ supplier = "BP"
 description = "Fuel for company vehicle"
 code = "v"
 amount = 180
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.feb]]
 date = 2026-02-05
@@ -3852,7 +3852,7 @@ supplier = "DigitalOcean"
 description = "Cloud VPS hosting"
 code = "o"
 amount = 36
-account = "5002"
+account = "other-direct-costs"
 
 [[purchases.feb]]
 date = 2026-02-06
@@ -3860,7 +3860,7 @@ supplier = "Trainline"
 description = "Advance train ticket"
 code = "h"
 amount = 36
-account = "5600"
+account = "travel-and-hotels"
 
 [[purchases.feb]]
 date = 2026-02-08
@@ -3868,7 +3868,7 @@ supplier = "National Rail"
 description = "Train ticket client meeting"
 code = "h"
 amount = 48
-account = "5600"
+account = "travel-and-hotels"
 
 [[purchases.feb]]
 date = 2026-02-10
@@ -3876,7 +3876,7 @@ supplier = "Amazon"
 description = "Office supplies"
 code = "u"
 amount = 36
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.feb]]
 date = 2026-02-12
@@ -3884,7 +3884,7 @@ supplier = "NCP"
 description = "Parking charges"
 code = "v"
 amount = 18
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.feb]]
 date = 2026-02-12
@@ -3892,7 +3892,7 @@ supplier = "ToolHire"
 description = "Equipment hire for installation"
 code = "q"
 amount = 360
-account = "5301"
+account = "equipment-hire"
 
 [[purchases.feb]]
 date = 2026-02-14
@@ -3900,7 +3900,7 @@ supplier = "Toolstation"
 description = "Assorted fixings and parts"
 code = "u"
 amount = 18
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.feb]]
 date = 2026-02-14
@@ -3908,7 +3908,7 @@ supplier = "Uber"
 description = "Taxi to client site"
 code = "h"
 amount = 24
-account = "5600"
+account = "travel-and-hotels"
 
 [[purchases.feb]]
 date = 2026-02-14
@@ -3916,7 +3916,7 @@ supplier = "Costa Coffee"
 description = "Client meeting refreshments"
 code = "h"
 amount = 12
-account = "5600"
+account = "travel-and-hotels"
 
 [[purchases.feb]]
 date = 2026-02-15
@@ -3924,7 +3924,7 @@ supplier = "Shell"
 description = "Fuel for company vehicle"
 code = "v"
 amount = 150
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.feb]]
 date = 2026-02-15
@@ -3932,7 +3932,7 @@ supplier = "Royal Mail"
 description = "Postage"
 code = "g"
 amount = 12
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.feb]]
 date = 2026-02-15
@@ -3940,7 +3940,7 @@ supplier = "ComponentsDirect"
 description = "Electronic components"
 code = "s"
 amount = 420
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.feb]]
 date = 2026-02-18
@@ -3948,7 +3948,7 @@ supplier = "PC Repair Shop"
 description = "Desktop motherboard replacement"
 code = "m"
 amount = 360
-account = "5400"
+account = "repairs-and-maintenance"
 
 [[purchases.feb]]
 date = 2026-02-18
@@ -3956,7 +3956,7 @@ supplier = "Premier Inn"
 description = "Hotel for two-day workshop"
 code = "h"
 amount = 240
-account = "5600"
+account = "travel-and-hotels"
 
 [[purchases.feb]]
 date = 2026-02-18
@@ -3964,7 +3964,7 @@ supplier = "Jet"
 description = "Fuel for company vehicle"
 code = "v"
 amount = 96
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.feb]]
 date = 2026-02-20
@@ -3972,7 +3972,7 @@ supplier = "BT Business"
 description = "Telephone line rental"
 code = "g"
 amount = 60
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.feb]]
 date = 2026-02-20
@@ -3980,7 +3980,7 @@ supplier = "CableCo"
 description = "Cabling and connectors"
 code = "s"
 amount = 240
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.feb]]
 date = 2026-02-21
@@ -3988,7 +3988,7 @@ supplier = "Greggs"
 description = "Working lunch"
 code = "h"
 amount = 8
-account = "5600"
+account = "travel-and-hotels"
 
 [[purchases.feb]]
 date = 2026-02-22
@@ -3996,7 +3996,7 @@ supplier = "Screwfix"
 description = "Miscellaneous supplies"
 code = "u"
 amount = 18
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.feb]]
 date = 2026-02-25
@@ -4004,7 +4004,7 @@ supplier = "Wilko"
 description = "Cleaning and kitchen supplies"
 code = "u"
 amount = 15
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.feb]]
 date = 2026-02-25
@@ -4013,7 +4013,7 @@ description = "Business mileage to Nottingham"
 code = "v"
 amount = 31.5
 vat_exempt = true
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.feb]]
 date = 2026-02-28
@@ -4021,7 +4021,7 @@ supplier = "Smith & Co"
 description = "Monthly accountancy retainer"
 code = "l"
 amount = 300
-account = "5800"
+account = "legal-and-professional"
 
 [[purchases.feb]]
 date = 2026-02-28
@@ -4029,7 +4029,7 @@ supplier = "Shell"
 description = "Additional fuel purchase"
 code = "v"
 amount = 120
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.mar]]
 date = 2026-03-01
@@ -4037,7 +4037,7 @@ supplier = "WorkSpace Ltd"
 description = "Monthly office rent"
 code = "r"
 amount = 1200
-account = "5200"
+account = "rent-and-rates"
 
 [[purchases.mar]]
 date = 2026-03-01
@@ -4045,7 +4045,7 @@ supplier = "Microsoft"
 description = "Microsoft 365 subscription"
 code = "g"
 amount = 30
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.mar]]
 date = 2026-03-01
@@ -4053,7 +4053,7 @@ supplier = "Slack"
 description = "Slack team subscription"
 code = "g"
 amount = 15
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.mar]]
 date = 2026-03-01
@@ -4061,7 +4061,7 @@ supplier = "GitHub"
 description = "GitHub Team subscription"
 code = "o"
 amount = 45
-account = "5002"
+account = "other-direct-costs"
 
 [[purchases.mar]]
 date = 2026-03-01
@@ -4069,7 +4069,7 @@ supplier = "Cloudflare"
 description = "CDN and DNS services"
 code = "o"
 amount = 24
-account = "5002"
+account = "other-direct-costs"
 
 [[purchases.mar]]
 date = 2026-03-01
@@ -4077,7 +4077,7 @@ supplier = "Zoom"
 description = "Video conferencing subscription"
 code = "g"
 amount = 18
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.mar]]
 date = 2026-03-03
@@ -4085,7 +4085,7 @@ supplier = "AWS"
 description = "Cloud hosting charges"
 code = "o"
 amount = 180
-account = "5002"
+account = "other-direct-costs"
 
 [[purchases.mar]]
 date = 2026-03-03
@@ -4093,7 +4093,7 @@ supplier = "Argos"
 description = "Miscellaneous office items"
 code = "u"
 amount = 22
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.mar]]
 date = 2026-03-05
@@ -4101,7 +4101,7 @@ supplier = "Ryman"
 description = "Stationery supplies"
 code = "u"
 amount = 24
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.mar]]
 date = 2026-03-05
@@ -4109,7 +4109,7 @@ supplier = "BP"
 description = "Fuel for company vehicle"
 code = "v"
 amount = 180
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.mar]]
 date = 2026-03-08
@@ -4117,7 +4117,7 @@ supplier = "National Rail"
 description = "Train ticket client meeting"
 code = "h"
 amount = 48
-account = "5600"
+account = "travel-and-hotels"
 
 [[purchases.mar]]
 date = 2026-03-10
@@ -4125,7 +4125,7 @@ supplier = "Amazon"
 description = "Office supplies"
 code = "u"
 amount = 36
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.mar]]
 date = 2026-03-10
@@ -4133,7 +4133,7 @@ supplier = "Royal Mail"
 description = "Special delivery courier"
 code = "t"
 amount = 144
-account = "5300"
+account = "distribution-and-transport"
 
 [[purchases.mar]]
 date = 2026-03-12
@@ -4141,7 +4141,7 @@ supplier = "NCP"
 description = "Parking charges"
 code = "v"
 amount = 18
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.mar]]
 date = 2026-03-14
@@ -4149,7 +4149,7 @@ supplier = "Uber"
 description = "Taxi to client site"
 code = "h"
 amount = 24
-account = "5600"
+account = "travel-and-hotels"
 
 [[purchases.mar]]
 date = 2026-03-14
@@ -4157,7 +4157,7 @@ supplier = "Costa Coffee"
 description = "Client meeting refreshments"
 code = "h"
 amount = 12
-account = "5600"
+account = "travel-and-hotels"
 
 [[purchases.mar]]
 date = 2026-03-15
@@ -4165,7 +4165,7 @@ supplier = "Shell"
 description = "Fuel for company vehicle"
 code = "v"
 amount = 150
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.mar]]
 date = 2026-03-15
@@ -4173,7 +4173,7 @@ supplier = "Royal Mail"
 description = "Postage"
 code = "g"
 amount = 12
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.mar]]
 date = 2026-03-16
@@ -4181,7 +4181,7 @@ supplier = "WHSmith"
 description = "Magazines and stationery"
 code = "g"
 amount = 24
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.mar]]
 date = 2026-03-18
@@ -4189,7 +4189,7 @@ supplier = "ElectroParts"
 description = "Specialist electronic components"
 code = "s"
 amount = 300
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.mar]]
 date = 2026-03-18
@@ -4197,7 +4197,7 @@ supplier = "Jet"
 description = "Fuel for company vehicle"
 code = "v"
 amount = 96
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.mar]]
 date = 2026-03-20
@@ -4205,7 +4205,7 @@ supplier = "BT Business"
 description = "Telephone line rental"
 code = "g"
 amount = 60
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.mar]]
 date = 2026-03-21
@@ -4213,7 +4213,7 @@ supplier = "Greggs"
 description = "Working lunch"
 code = "h"
 amount = 8
-account = "5600"
+account = "travel-and-hotels"
 
 [[purchases.mar]]
 date = 2026-03-22
@@ -4221,7 +4221,7 @@ supplier = "Screwfix"
 description = "Miscellaneous supplies"
 code = "u"
 amount = 18
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.mar]]
 date = 2026-03-22
@@ -4229,7 +4229,7 @@ supplier = "Halfords"
 description = "Vehicle maintenance supplies"
 code = "v"
 amount = 60
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.mar]]
 date = 2026-03-25
@@ -4237,7 +4237,7 @@ supplier = "EnergySupply"
 description = "Quarterly utility bill"
 code = "p"
 amount = 360
-account = "5201"
+account = "light-and-heat"
 
 [[purchases.mar]]
 date = 2026-03-25
@@ -4245,7 +4245,7 @@ supplier = "Wilko"
 description = "Cleaning and kitchen supplies"
 code = "u"
 amount = 15
-account = "5401"
+account = "consumable-materials"
 
 [[purchases.mar]]
 date = 2026-03-25
@@ -4254,7 +4254,7 @@ description = "Business mileage to Various"
 code = "v"
 amount = 58.5
 vat_exempt = true
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.mar]]
 date = 2026-03-28
@@ -4262,7 +4262,7 @@ supplier = "Shell"
 description = "Additional fuel purchase"
 code = "v"
 amount = 120
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.mar]]
 date = 2026-03-31
@@ -4270,7 +4270,7 @@ supplier = "Smith & Co"
 description = "Monthly accountancy retainer"
 code = "l"
 amount = 300
-account = "5800"
+account = "legal-and-professional"
 
 [[purchases.mar]]
 date = 2026-03-31
@@ -4280,11 +4280,11 @@ description = "Directors loan interest"
 code = "l"
 amount = 125
 vat_exempt = true
-account = "5803"
+account = "interest-payable"
 
 [[bank.apr]]
 date = 2025-04-01
-account = "1200"
+account = "current-account"
 source = "Opening balance"
 code = "BC"
 direction = "in"
@@ -4294,7 +4294,7 @@ reference = "BNK-0001"
 
 [[bank.apr]]
 date = 2025-04-01
-account = "1200"
+account = "current-account"
 source = "WorkSpace Ltd"
 code = "CR"
 direction = "out"
@@ -4304,7 +4304,7 @@ reference = "BNK-CR-001"
 
 [[bank.apr]]
 date = 2025-04-01
-account = "1200"
+account = "current-account"
 source = "Director"
 code = "DL"
 direction = "out"
@@ -4314,7 +4314,7 @@ reference = "BNK-DL-001"
 
 [[bank.apr]]
 date = 2025-04-05
-account = "1200"
+account = "current-account"
 source = "Various suppliers"
 code = "CR"
 direction = "out"
@@ -4324,7 +4324,7 @@ reference = "BNK-CR-MISC-001"
 
 [[bank.apr]]
 date = 2025-04-10
-account = "1200"
+account = "current-account"
 source = "Acme Corp"
 code = "DR"
 direction = "in"
@@ -4334,7 +4334,7 @@ reference = "BNK-DR-037"
 
 [[bank.apr]]
 date = 2025-04-15
-account = "1200"
+account = "current-account"
 source = "Beta Systems"
 code = "DR"
 direction = "in"
@@ -4344,7 +4344,7 @@ reference = "BNK-DR-038"
 
 [[bank.apr]]
 date = 2025-04-19
-account = "1200"
+account = "current-account"
 source = "HMRC"
 code = "RP"
 direction = "out"
@@ -4354,7 +4354,7 @@ reference = "BNK-RP-001"
 
 [[bank.apr]]
 date = 2025-04-20
-account = "1200"
+account = "current-account"
 source = "Acme Corp"
 code = "DR"
 direction = "in"
@@ -4364,7 +4364,7 @@ reference = "BNK-DR-001"
 
 [[bank.apr]]
 date = 2025-04-25
-account = "1200"
+account = "current-account"
 source = "TechStart Ltd"
 code = "DR"
 direction = "in"
@@ -4374,7 +4374,7 @@ reference = "BNK-DR-013"
 
 [[bank.apr]]
 date = 2025-04-25
-account = "1200"
+account = "current-account"
 source = "Gamma Ltd"
 code = "DR"
 direction = "in"
@@ -4384,7 +4384,7 @@ reference = "BNK-DR-039"
 
 [[bank.apr]]
 date = 2025-04-28
-account = "1200"
+account = "current-account"
 source = "Various customers"
 code = "DR"
 direction = "in"
@@ -4394,7 +4394,7 @@ reference = "BNK-DR-025"
 
 [[bank.apr]]
 date = 2025-04-28
-account = "1200"
+account = "current-account"
 source = "Payroll"
 code = "W"
 direction = "out"
@@ -4404,7 +4404,7 @@ reference = "BNK-W-001"
 
 [[bank.apr]]
 date = 2025-04-30
-account = "1200"
+account = "current-account"
 source = "Smith & Co"
 code = "CR"
 direction = "out"
@@ -4414,7 +4414,7 @@ reference = "BNK-CR-013"
 
 [[bank.apr]]
 date = 2025-04-30
-account = "1200"
+account = "current-account"
 source = "Credit card payment"
 code = "X"
 direction = "out"
@@ -4424,7 +4424,7 @@ reference = "BNK-X-CC-001"
 
 [[bank.may]]
 date = 2025-05-01
-account = "1200"
+account = "current-account"
 source = "WorkSpace Ltd"
 code = "CR"
 direction = "out"
@@ -4434,7 +4434,7 @@ reference = "BNK-CR-002"
 
 [[bank.may]]
 date = 2025-05-01
-account = "1200"
+account = "current-account"
 source = "Director"
 code = "DL"
 direction = "out"
@@ -4444,7 +4444,7 @@ reference = "BNK-DL-002"
 
 [[bank.may]]
 date = 2025-05-05
-account = "1200"
+account = "current-account"
 source = "Various suppliers"
 code = "CR"
 direction = "out"
@@ -4454,7 +4454,7 @@ reference = "BNK-CR-MISC-002"
 
 [[bank.may]]
 date = 2025-05-19
-account = "1200"
+account = "current-account"
 source = "HMRC"
 code = "RP"
 direction = "out"
@@ -4464,7 +4464,7 @@ reference = "BNK-RP-002"
 
 [[bank.may]]
 date = 2025-05-20
-account = "1200"
+account = "current-account"
 source = "Acme Corp"
 code = "DR"
 direction = "in"
@@ -4474,7 +4474,7 @@ reference = "BNK-DR-002"
 
 [[bank.may]]
 date = 2025-05-25
-account = "1200"
+account = "current-account"
 source = "HSBC"
 code = "B"
 direction = "out"
@@ -4484,7 +4484,7 @@ reference = "BNK-B-001"
 
 [[bank.may]]
 date = 2025-05-25
-account = "1200"
+account = "current-account"
 source = "TechStart Ltd"
 code = "DR"
 direction = "in"
@@ -4494,7 +4494,7 @@ reference = "BNK-DR-014"
 
 [[bank.may]]
 date = 2025-05-28
-account = "1200"
+account = "current-account"
 source = "Various customers"
 code = "DR"
 direction = "in"
@@ -4504,7 +4504,7 @@ reference = "BNK-DR-026"
 
 [[bank.may]]
 date = 2025-05-28
-account = "1200"
+account = "current-account"
 source = "Payroll"
 code = "W"
 direction = "out"
@@ -4514,7 +4514,7 @@ reference = "BNK-W-002"
 
 [[bank.may]]
 date = 2025-05-31
-account = "1200"
+account = "current-account"
 source = "Smith & Co"
 code = "CR"
 direction = "out"
@@ -4524,7 +4524,7 @@ reference = "BNK-CR-014"
 
 [[bank.may]]
 date = 2025-05-07
-account = "1200"
+account = "current-account"
 source = "HMRC"
 code = "RV"
 direction = "out"
@@ -4534,7 +4534,7 @@ reference = "BNK-RV-VAT-000"
 
 [[bank.jun]]
 date = 2025-06-01
-account = "1200"
+account = "current-account"
 source = "WorkSpace Ltd"
 code = "CR"
 direction = "out"
@@ -4544,7 +4544,7 @@ reference = "BNK-CR-003"
 
 [[bank.jun]]
 date = 2025-06-01
-account = "1200"
+account = "current-account"
 source = "Director"
 code = "DL"
 direction = "out"
@@ -4554,7 +4554,7 @@ reference = "BNK-DL-003"
 
 [[bank.jun]]
 date = 2025-06-05
-account = "1200"
+account = "current-account"
 source = "Various suppliers"
 code = "CR"
 direction = "out"
@@ -4564,7 +4564,7 @@ reference = "BNK-CR-MISC-003"
 
 [[bank.jun]]
 date = 2025-06-10
-account = "1200"
+account = "current-account"
 source = "Cash top-up"
 code = "BC"
 direction = "out"
@@ -4574,7 +4574,7 @@ reference = "BNK-BC-001"
 
 [[bank.jun]]
 date = 2025-06-19
-account = "1200"
+account = "current-account"
 source = "HMRC"
 code = "RP"
 direction = "out"
@@ -4584,7 +4584,7 @@ reference = "BNK-RP-003"
 
 [[bank.jun]]
 date = 2025-06-20
-account = "1200"
+account = "current-account"
 source = "Acme Corp"
 code = "DR"
 direction = "in"
@@ -4594,7 +4594,7 @@ reference = "BNK-DR-003"
 
 [[bank.jun]]
 date = 2025-06-25
-account = "1200"
+account = "current-account"
 source = "TechStart Ltd"
 code = "DR"
 direction = "in"
@@ -4604,7 +4604,7 @@ reference = "BNK-DR-015"
 
 [[bank.jun]]
 date = 2025-06-28
-account = "1200"
+account = "current-account"
 source = "Various customers"
 code = "DR"
 direction = "in"
@@ -4614,7 +4614,7 @@ reference = "BNK-DR-027"
 
 [[bank.jun]]
 date = 2025-06-28
-account = "1200"
+account = "current-account"
 source = "Payroll"
 code = "W"
 direction = "out"
@@ -4624,7 +4624,7 @@ reference = "BNK-W-003"
 
 [[bank.jun]]
 date = 2025-06-30
-account = "1200"
+account = "current-account"
 source = "Directors loan interest"
 code = "B"
 direction = "out"
@@ -4634,7 +4634,7 @@ reference = "BNK-B-INT-001"
 
 [[bank.jun]]
 date = 2025-06-30
-account = "1200"
+account = "current-account"
 source = "Smith & Co"
 code = "CR"
 direction = "out"
@@ -4644,7 +4644,7 @@ reference = "BNK-CR-015"
 
 [[bank.jun]]
 date = 2025-06-01
-account = "1200"
+account = "current-account"
 source = "Close Brothers Asset Finance"
 code = "B"
 direction = "out"
@@ -4654,7 +4654,7 @@ reference = "BNK-HP-INT-001"
 
 [[bank.jun]]
 date = 2025-06-01
-account = "1200"
+account = "current-account"
 source = "Close Brothers Asset Finance"
 code = "CR"
 direction = "out"
@@ -4664,7 +4664,7 @@ reference = "BNK-HP-CAP-001"
 
 [[bank.jul]]
 date = 2025-07-01
-account = "1200"
+account = "current-account"
 source = "WorkSpace Ltd"
 code = "CR"
 direction = "out"
@@ -4674,7 +4674,7 @@ reference = "BNK-CR-004"
 
 [[bank.jul]]
 date = 2025-07-01
-account = "1200"
+account = "current-account"
 source = "Director"
 code = "DL"
 direction = "out"
@@ -4684,7 +4684,7 @@ reference = "BNK-DL-004"
 
 [[bank.jul]]
 date = 2025-07-05
-account = "1200"
+account = "current-account"
 source = "Various suppliers"
 code = "CR"
 direction = "out"
@@ -4694,7 +4694,7 @@ reference = "BNK-CR-MISC-004"
 
 [[bank.jul]]
 date = 2025-07-15
-account = "1200"
+account = "current-account"
 source = "Dividend"
 code = "DV"
 direction = "out"
@@ -4704,7 +4704,7 @@ reference = "BNK-DV-001"
 
 [[bank.jul]]
 date = 2025-07-19
-account = "1200"
+account = "current-account"
 source = "HMRC"
 code = "RP"
 direction = "out"
@@ -4714,7 +4714,7 @@ reference = "BNK-RP-004"
 
 [[bank.jul]]
 date = 2025-07-19
-account = "1200"
+account = "current-account"
 source = "HMRC"
 code = "RC"
 direction = "out"
@@ -4724,7 +4724,7 @@ reference = "BNK-RC-CIS-001"
 
 [[bank.jul]]
 date = 2025-07-20
-account = "1200"
+account = "current-account"
 source = "Acme Corp"
 code = "DR"
 direction = "in"
@@ -4734,7 +4734,7 @@ reference = "BNK-DR-004"
 
 [[bank.jul]]
 date = 2025-07-25
-account = "1200"
+account = "current-account"
 source = "TechStart Ltd"
 code = "DR"
 direction = "in"
@@ -4744,7 +4744,7 @@ reference = "BNK-DR-016"
 
 [[bank.jul]]
 date = 2025-07-28
-account = "1200"
+account = "current-account"
 source = "Various customers"
 code = "DR"
 direction = "in"
@@ -4754,7 +4754,7 @@ reference = "BNK-DR-028"
 
 [[bank.jul]]
 date = 2025-07-28
-account = "1200"
+account = "current-account"
 source = "Payroll"
 code = "W"
 direction = "out"
@@ -4764,7 +4764,7 @@ reference = "BNK-W-004"
 
 [[bank.jul]]
 date = 2025-07-31
-account = "1200"
+account = "current-account"
 source = "Smith & Co"
 code = "CR"
 direction = "out"
@@ -4774,7 +4774,7 @@ reference = "BNK-CR-016"
 
 [[bank.jul]]
 date = 2025-07-31
-account = "1200"
+account = "current-account"
 source = "Credit card payment"
 code = "X"
 direction = "out"
@@ -4784,7 +4784,7 @@ reference = "BNK-X-CC-002"
 
 [[bank.aug]]
 date = 2025-08-07
-account = "1200"
+account = "current-account"
 source = "HMRC"
 code = "RV"
 direction = "out"
@@ -4794,7 +4794,7 @@ reference = "BNK-RV-VAT-001"
 
 [[bank.aug]]
 date = 2025-08-01
-account = "1200"
+account = "current-account"
 source = "WorkSpace Ltd"
 code = "CR"
 direction = "out"
@@ -4804,7 +4804,7 @@ reference = "BNK-CR-005"
 
 [[bank.aug]]
 date = 2025-08-01
-account = "1200"
+account = "current-account"
 source = "Director"
 code = "DL"
 direction = "out"
@@ -4814,7 +4814,7 @@ reference = "BNK-DL-005"
 
 [[bank.aug]]
 date = 2025-08-05
-account = "1200"
+account = "current-account"
 source = "Various suppliers"
 code = "CR"
 direction = "out"
@@ -4824,7 +4824,7 @@ reference = "BNK-CR-MISC-005"
 
 [[bank.aug]]
 date = 2025-08-05
-account = "1200"
+account = "current-account"
 source = "Innovate UK"
 code = "DR"
 direction = "in"
@@ -4834,7 +4834,7 @@ reference = "BNK-RV-001"
 
 [[bank.aug]]
 date = 2025-08-19
-account = "1200"
+account = "current-account"
 source = "HMRC"
 code = "RP"
 direction = "out"
@@ -4844,7 +4844,7 @@ reference = "BNK-RP-005"
 
 [[bank.aug]]
 date = 2025-08-20
-account = "1200"
+account = "current-account"
 source = "Acme Corp"
 code = "DR"
 direction = "in"
@@ -4854,7 +4854,7 @@ reference = "BNK-DR-005"
 
 [[bank.aug]]
 date = 2025-08-25
-account = "1200"
+account = "current-account"
 source = "TechStart Ltd"
 code = "DR"
 direction = "in"
@@ -4864,7 +4864,7 @@ reference = "BNK-DR-017"
 
 [[bank.aug]]
 date = 2025-08-28
-account = "1200"
+account = "current-account"
 source = "Various customers"
 code = "DR"
 direction = "in"
@@ -4874,7 +4874,7 @@ reference = "BNK-DR-029"
 
 [[bank.aug]]
 date = 2025-08-28
-account = "1200"
+account = "current-account"
 source = "Payroll"
 code = "W"
 direction = "out"
@@ -4884,7 +4884,7 @@ reference = "BNK-W-005"
 
 [[bank.aug]]
 date = 2025-08-31
-account = "1200"
+account = "current-account"
 source = "Smith & Co"
 code = "CR"
 direction = "out"
@@ -4894,7 +4894,7 @@ reference = "BNK-CR-017"
 
 [[bank.sep]]
 date = 2025-09-01
-account = "1200"
+account = "current-account"
 source = "WorkSpace Ltd"
 code = "CR"
 direction = "out"
@@ -4904,7 +4904,7 @@ reference = "BNK-CR-006"
 
 [[bank.sep]]
 date = 2025-09-01
-account = "1200"
+account = "current-account"
 source = "Director"
 code = "DL"
 direction = "out"
@@ -4914,7 +4914,7 @@ reference = "BNK-DL-006"
 
 [[bank.sep]]
 date = 2025-09-05
-account = "1200"
+account = "current-account"
 source = "Various suppliers"
 code = "CR"
 direction = "out"
@@ -4924,7 +4924,7 @@ reference = "BNK-CR-MISC-006"
 
 [[bank.sep]]
 date = 2025-09-19
-account = "1200"
+account = "current-account"
 source = "HMRC"
 code = "RP"
 direction = "out"
@@ -4934,7 +4934,7 @@ reference = "BNK-RP-006"
 
 [[bank.sep]]
 date = 2025-09-20
-account = "1200"
+account = "current-account"
 source = "Acme Corp"
 code = "DR"
 direction = "in"
@@ -4944,7 +4944,7 @@ reference = "BNK-DR-006"
 
 [[bank.sep]]
 date = 2025-09-25
-account = "1200"
+account = "current-account"
 source = "TechStart Ltd"
 code = "DR"
 direction = "in"
@@ -4954,7 +4954,7 @@ reference = "BNK-DR-018"
 
 [[bank.sep]]
 date = 2025-09-28
-account = "1200"
+account = "current-account"
 source = "Various customers"
 code = "DR"
 direction = "in"
@@ -4964,7 +4964,7 @@ reference = "BNK-DR-030"
 
 [[bank.sep]]
 date = 2025-09-28
-account = "1200"
+account = "current-account"
 source = "Payroll"
 code = "W"
 direction = "out"
@@ -4974,7 +4974,7 @@ reference = "BNK-W-006"
 
 [[bank.sep]]
 date = 2025-09-30
-account = "1200"
+account = "current-account"
 source = "Directors loan interest"
 code = "B"
 direction = "out"
@@ -4984,7 +4984,7 @@ reference = "BNK-B-INT-002"
 
 [[bank.sep]]
 date = 2025-09-30
-account = "1200"
+account = "current-account"
 source = "Smith & Co"
 code = "CR"
 direction = "out"
@@ -4994,7 +4994,7 @@ reference = "BNK-CR-018"
 
 [[bank.sep]]
 date = 2025-09-01
-account = "1200"
+account = "current-account"
 source = "Close Brothers Asset Finance"
 code = "B"
 direction = "out"
@@ -5004,7 +5004,7 @@ reference = "BNK-HP-INT-002"
 
 [[bank.sep]]
 date = 2025-09-01
-account = "1200"
+account = "current-account"
 source = "Close Brothers Asset Finance"
 code = "CR"
 direction = "out"
@@ -5014,7 +5014,7 @@ reference = "BNK-HP-CAP-002"
 
 [[bank.oct]]
 date = 2025-10-01
-account = "1200"
+account = "current-account"
 source = "WorkSpace Ltd"
 code = "CR"
 direction = "out"
@@ -5024,7 +5024,7 @@ reference = "BNK-CR-007"
 
 [[bank.oct]]
 date = 2025-10-01
-account = "1200"
+account = "current-account"
 source = "Director"
 code = "DL"
 direction = "out"
@@ -5034,7 +5034,7 @@ reference = "BNK-DL-007"
 
 [[bank.oct]]
 date = 2025-10-01
-account = "1200"
+account = "current-account"
 source = "HMRC"
 code = "RT"
 direction = "out"
@@ -5044,7 +5044,7 @@ reference = "BNK-RT-CT-001"
 
 [[bank.oct]]
 date = 2025-10-05
-account = "1200"
+account = "current-account"
 source = "Various suppliers"
 code = "CR"
 direction = "out"
@@ -5054,7 +5054,7 @@ reference = "BNK-CR-MISC-007"
 
 [[bank.oct]]
 date = 2025-10-15
-account = "1200"
+account = "current-account"
 source = "Private buyer"
 code = "DR"
 direction = "in"
@@ -5064,7 +5064,7 @@ reference = "BNK-DR-040"
 
 [[bank.oct]]
 date = 2025-10-15
-account = "1200"
+account = "current-account"
 source = "Dividend"
 code = "DV"
 direction = "out"
@@ -5074,7 +5074,7 @@ reference = "BNK-DV-002"
 
 [[bank.oct]]
 date = 2025-10-19
-account = "1200"
+account = "current-account"
 source = "HMRC"
 code = "RP"
 direction = "out"
@@ -5084,7 +5084,7 @@ reference = "BNK-RP-007"
 
 [[bank.oct]]
 date = 2025-10-20
-account = "1200"
+account = "current-account"
 source = "Acme Corp"
 code = "DR"
 direction = "in"
@@ -5094,7 +5094,7 @@ reference = "BNK-DR-007"
 
 [[bank.oct]]
 date = 2025-10-25
-account = "1200"
+account = "current-account"
 source = "Ford"
 code = "CR"
 direction = "out"
@@ -5104,7 +5104,7 @@ reference = "BNK-CR-FA-001"
 
 [[bank.oct]]
 date = 2025-10-25
-account = "1200"
+account = "current-account"
 source = "TechStart Ltd"
 code = "DR"
 direction = "in"
@@ -5114,7 +5114,7 @@ reference = "BNK-DR-019"
 
 [[bank.oct]]
 date = 2025-10-28
-account = "1200"
+account = "current-account"
 source = "Various customers"
 code = "DR"
 direction = "in"
@@ -5124,7 +5124,7 @@ reference = "BNK-DR-031"
 
 [[bank.oct]]
 date = 2025-10-28
-account = "1200"
+account = "current-account"
 source = "Payroll"
 code = "W"
 direction = "out"
@@ -5134,7 +5134,7 @@ reference = "BNK-W-007"
 
 [[bank.oct]]
 date = 2025-10-31
-account = "1200"
+account = "current-account"
 source = "Smith & Co"
 code = "CR"
 direction = "out"
@@ -5144,7 +5144,7 @@ reference = "BNK-CR-019"
 
 [[bank.oct]]
 date = 2025-10-31
-account = "1200"
+account = "current-account"
 source = "Credit card payment"
 code = "X"
 direction = "out"
@@ -5154,7 +5154,7 @@ reference = "BNK-X-CC-003"
 
 [[bank.nov]]
 date = 2025-11-07
-account = "1200"
+account = "current-account"
 source = "HMRC"
 code = "RV"
 direction = "out"
@@ -5164,7 +5164,7 @@ reference = "BNK-RV-VAT-002"
 
 [[bank.nov]]
 date = 2025-11-01
-account = "1200"
+account = "current-account"
 source = "WorkSpace Ltd"
 code = "CR"
 direction = "out"
@@ -5174,7 +5174,7 @@ reference = "BNK-CR-008"
 
 [[bank.nov]]
 date = 2025-11-01
-account = "1200"
+account = "current-account"
 source = "Director"
 code = "DL"
 direction = "out"
@@ -5184,7 +5184,7 @@ reference = "BNK-DL-008"
 
 [[bank.nov]]
 date = 2025-11-05
-account = "1200"
+account = "current-account"
 source = "Various suppliers"
 code = "CR"
 direction = "out"
@@ -5194,7 +5194,7 @@ reference = "BNK-CR-MISC-008"
 
 [[bank.nov]]
 date = 2025-11-19
-account = "1200"
+account = "current-account"
 source = "HMRC"
 code = "RP"
 direction = "out"
@@ -5204,7 +5204,7 @@ reference = "BNK-RP-008"
 
 [[bank.nov]]
 date = 2025-11-20
-account = "1200"
+account = "current-account"
 source = "Acme Corp"
 code = "DR"
 direction = "in"
@@ -5214,7 +5214,7 @@ reference = "BNK-DR-008"
 
 [[bank.nov]]
 date = 2025-11-25
-account = "1200"
+account = "current-account"
 source = "HSBC"
 code = "B"
 direction = "out"
@@ -5224,7 +5224,7 @@ reference = "BNK-B-002"
 
 [[bank.nov]]
 date = 2025-11-25
-account = "1200"
+account = "current-account"
 source = "TechStart Ltd"
 code = "DR"
 direction = "in"
@@ -5234,7 +5234,7 @@ reference = "BNK-DR-020"
 
 [[bank.nov]]
 date = 2025-11-28
-account = "1200"
+account = "current-account"
 source = "Various customers"
 code = "DR"
 direction = "in"
@@ -5244,7 +5244,7 @@ reference = "BNK-DR-032"
 
 [[bank.nov]]
 date = 2025-11-28
-account = "1200"
+account = "current-account"
 source = "Payroll"
 code = "W"
 direction = "out"
@@ -5254,7 +5254,7 @@ reference = "BNK-W-008"
 
 [[bank.nov]]
 date = 2025-11-30
-account = "1200"
+account = "current-account"
 source = "Smith & Co"
 code = "CR"
 direction = "out"
@@ -5264,7 +5264,7 @@ reference = "BNK-CR-020"
 
 [[bank.dec]]
 date = 2025-12-01
-account = "1200"
+account = "current-account"
 source = "WorkSpace Ltd"
 code = "CR"
 direction = "out"
@@ -5274,7 +5274,7 @@ reference = "BNK-CR-009"
 
 [[bank.dec]]
 date = 2025-12-01
-account = "1200"
+account = "current-account"
 source = "Director"
 code = "DL"
 direction = "out"
@@ -5284,7 +5284,7 @@ reference = "BNK-DL-009"
 
 [[bank.dec]]
 date = 2025-12-05
-account = "1200"
+account = "current-account"
 source = "Various suppliers"
 code = "CR"
 direction = "out"
@@ -5294,7 +5294,7 @@ reference = "BNK-CR-MISC-009"
 
 [[bank.dec]]
 date = 2025-12-19
-account = "1200"
+account = "current-account"
 source = "HMRC"
 code = "RP"
 direction = "out"
@@ -5304,7 +5304,7 @@ reference = "BNK-RP-009"
 
 [[bank.dec]]
 date = 2025-12-19
-account = "1200"
+account = "current-account"
 source = "HMRC"
 code = "RC"
 direction = "out"
@@ -5314,7 +5314,7 @@ reference = "BNK-RC-CIS-002"
 
 [[bank.dec]]
 date = 2025-12-20
-account = "1200"
+account = "current-account"
 source = "Acme Corp"
 code = "DR"
 direction = "in"
@@ -5324,7 +5324,7 @@ reference = "BNK-DR-009"
 
 [[bank.dec]]
 date = 2025-12-25
-account = "1200"
+account = "current-account"
 source = "TechStart Ltd"
 code = "DR"
 direction = "in"
@@ -5334,7 +5334,7 @@ reference = "BNK-DR-021"
 
 [[bank.dec]]
 date = 2025-12-28
-account = "1200"
+account = "current-account"
 source = "Various customers"
 code = "DR"
 direction = "in"
@@ -5344,7 +5344,7 @@ reference = "BNK-DR-033"
 
 [[bank.dec]]
 date = 2025-12-28
-account = "1200"
+account = "current-account"
 source = "Payroll"
 code = "W"
 direction = "out"
@@ -5354,7 +5354,7 @@ reference = "BNK-W-009"
 
 [[bank.dec]]
 date = 2025-12-31
-account = "1200"
+account = "current-account"
 source = "Directors loan interest"
 code = "B"
 direction = "out"
@@ -5364,7 +5364,7 @@ reference = "BNK-B-INT-003"
 
 [[bank.dec]]
 date = 2025-12-31
-account = "1200"
+account = "current-account"
 source = "Smith & Co"
 code = "CR"
 direction = "out"
@@ -5374,7 +5374,7 @@ reference = "BNK-CR-021"
 
 [[bank.jan]]
 date = 2026-01-01
-account = "1200"
+account = "current-account"
 source = "WorkSpace Ltd"
 code = "CR"
 direction = "out"
@@ -5384,7 +5384,7 @@ reference = "BNK-CR-010"
 
 [[bank.jan]]
 date = 2026-01-01
-account = "1200"
+account = "current-account"
 source = "Director"
 code = "DL"
 direction = "out"
@@ -5394,7 +5394,7 @@ reference = "BNK-DL-010"
 
 [[bank.jan]]
 date = 2026-01-05
-account = "1200"
+account = "current-account"
 source = "Various suppliers"
 code = "CR"
 direction = "out"
@@ -5404,7 +5404,7 @@ reference = "BNK-CR-MISC-010"
 
 [[bank.jan]]
 date = 2026-01-15
-account = "1200"
+account = "current-account"
 source = "Director loan"
 code = "DL"
 direction = "in"
@@ -5414,7 +5414,7 @@ reference = "BNK-DL-IN-001"
 
 [[bank.jan]]
 date = 2026-01-15
-account = "1200"
+account = "current-account"
 source = "Dividend"
 code = "DV"
 direction = "out"
@@ -5424,7 +5424,7 @@ reference = "BNK-DV-003"
 
 [[bank.jan]]
 date = 2026-01-19
-account = "1200"
+account = "current-account"
 source = "HMRC"
 code = "RP"
 direction = "out"
@@ -5434,7 +5434,7 @@ reference = "BNK-RP-010"
 
 [[bank.jan]]
 date = 2026-01-20
-account = "1200"
+account = "current-account"
 source = "Acme Corp"
 code = "DR"
 direction = "in"
@@ -5444,7 +5444,7 @@ reference = "BNK-DR-010"
 
 [[bank.jan]]
 date = 2026-01-25
-account = "1200"
+account = "current-account"
 source = "TechStart Ltd"
 code = "DR"
 direction = "in"
@@ -5454,7 +5454,7 @@ reference = "BNK-DR-022"
 
 [[bank.jan]]
 date = 2026-01-28
-account = "1200"
+account = "current-account"
 source = "Various customers"
 code = "DR"
 direction = "in"
@@ -5464,7 +5464,7 @@ reference = "BNK-DR-034"
 
 [[bank.jan]]
 date = 2026-01-28
-account = "1200"
+account = "current-account"
 source = "Payroll"
 code = "W"
 direction = "out"
@@ -5474,7 +5474,7 @@ reference = "BNK-W-010"
 
 [[bank.jan]]
 date = 2026-01-31
-account = "1200"
+account = "current-account"
 source = "Smith & Co"
 code = "CR"
 direction = "out"
@@ -5484,7 +5484,7 @@ reference = "BNK-CR-022"
 
 [[bank.jan]]
 date = 2026-01-31
-account = "1200"
+account = "current-account"
 source = "Credit card payment"
 code = "X"
 direction = "out"
@@ -5494,7 +5494,7 @@ reference = "BNK-X-CC-004"
 
 [[bank.feb]]
 date = 2026-02-07
-account = "1200"
+account = "current-account"
 source = "HMRC"
 code = "RV"
 direction = "out"
@@ -5504,7 +5504,7 @@ reference = "BNK-RV-VAT-003"
 
 [[bank.feb]]
 date = 2026-02-01
-account = "1200"
+account = "current-account"
 source = "WorkSpace Ltd"
 code = "CR"
 direction = "out"
@@ -5514,7 +5514,7 @@ reference = "BNK-CR-011"
 
 [[bank.feb]]
 date = 2026-02-01
-account = "1200"
+account = "current-account"
 source = "Director"
 code = "DL"
 direction = "out"
@@ -5524,7 +5524,7 @@ reference = "BNK-DL-011"
 
 [[bank.feb]]
 date = 2026-02-05
-account = "1200"
+account = "current-account"
 source = "Various suppliers"
 code = "CR"
 direction = "out"
@@ -5534,7 +5534,7 @@ reference = "BNK-CR-MISC-011"
 
 [[bank.feb]]
 date = 2026-02-19
-account = "1200"
+account = "current-account"
 source = "HMRC"
 code = "RP"
 direction = "out"
@@ -5544,7 +5544,7 @@ reference = "BNK-RP-011"
 
 [[bank.feb]]
 date = 2026-02-20
-account = "1200"
+account = "current-account"
 source = "Acme Corp"
 code = "DR"
 direction = "in"
@@ -5554,7 +5554,7 @@ reference = "BNK-DR-011"
 
 [[bank.feb]]
 date = 2026-02-25
-account = "1200"
+account = "current-account"
 source = "TechStart Ltd"
 code = "DR"
 direction = "in"
@@ -5564,7 +5564,7 @@ reference = "BNK-DR-023"
 
 [[bank.feb]]
 date = 2026-02-28
-account = "1200"
+account = "current-account"
 source = "Smith & Co"
 code = "CR"
 direction = "out"
@@ -5574,7 +5574,7 @@ reference = "BNK-CR-023"
 
 [[bank.feb]]
 date = 2026-02-28
-account = "1200"
+account = "current-account"
 source = "Various customers"
 code = "DR"
 direction = "in"
@@ -5584,7 +5584,7 @@ reference = "BNK-DR-035"
 
 [[bank.feb]]
 date = 2026-02-28
-account = "1200"
+account = "current-account"
 source = "Payroll"
 code = "W"
 direction = "out"
@@ -5594,7 +5594,7 @@ reference = "BNK-W-011"
 
 [[bank.mar]]
 date = 2026-03-01
-account = "1200"
+account = "current-account"
 source = "WorkSpace Ltd"
 code = "CR"
 direction = "out"
@@ -5604,7 +5604,7 @@ reference = "BNK-CR-012"
 
 [[bank.mar]]
 date = 2026-03-01
-account = "1200"
+account = "current-account"
 source = "Director"
 code = "DL"
 direction = "out"
@@ -5614,7 +5614,7 @@ reference = "BNK-DL-012"
 
 [[bank.mar]]
 date = 2026-03-05
-account = "1200"
+account = "current-account"
 source = "Various suppliers"
 code = "CR"
 direction = "out"
@@ -5624,7 +5624,7 @@ reference = "BNK-CR-MISC-012"
 
 [[bank.mar]]
 date = 2026-03-15
-account = "1200"
+account = "current-account"
 source = "Internal transfer"
 code = "X"
 direction = "out"
@@ -5634,7 +5634,7 @@ reference = "BNK-X-001"
 
 [[bank.mar]]
 date = 2026-03-19
-account = "1200"
+account = "current-account"
 source = "HMRC"
 code = "RP"
 direction = "out"
@@ -5644,7 +5644,7 @@ reference = "BNK-RP-012"
 
 [[bank.mar]]
 date = 2026-03-20
-account = "1200"
+account = "current-account"
 source = "Acme Corp"
 code = "DR"
 direction = "in"
@@ -5654,7 +5654,7 @@ reference = "BNK-DR-012"
 
 [[bank.mar]]
 date = 2026-03-25
-account = "1200"
+account = "current-account"
 source = "TechStart Ltd"
 code = "DR"
 direction = "in"
@@ -5664,7 +5664,7 @@ reference = "BNK-DR-024"
 
 [[bank.mar]]
 date = 2026-03-28
-account = "1200"
+account = "current-account"
 source = "Various customers"
 code = "DR"
 direction = "in"
@@ -5674,7 +5674,7 @@ reference = "BNK-DR-036"
 
 [[bank.mar]]
 date = 2026-03-28
-account = "1200"
+account = "current-account"
 source = "Payroll"
 code = "W"
 direction = "out"
@@ -5684,7 +5684,7 @@ reference = "BNK-W-012"
 
 [[bank.mar]]
 date = 2026-03-31
-account = "1200"
+account = "current-account"
 source = "Directors loan interest"
 code = "B"
 direction = "out"
@@ -5694,7 +5694,7 @@ reference = "BNK-B-INT-004"
 
 [[bank.mar]]
 date = 2026-03-31
-account = "1200"
+account = "current-account"
 source = "Smith & Co"
 code = "CR"
 direction = "out"
@@ -5704,7 +5704,7 @@ reference = "BNK-CR-024"
 
 [[bank.mar]]
 date = 2026-03-31
-account = "1200"
+account = "current-account"
 source = "Dividend"
 code = "DV"
 direction = "out"
@@ -5714,7 +5714,7 @@ reference = "BNK-DV-004"
 
 [[bank.apr]]
 date = 2025-04-01
-account = "1210"
+account = "savings-account"
 source = "Opening balance"
 code = "BC"
 direction = "in"
@@ -5724,7 +5724,7 @@ reference = "BNK-SAV-001"
 
 [[bank.sep]]
 date = 2025-09-30
-account = "1210"
+account = "savings-account"
 source = "HSBC Savings"
 code = "K"
 direction = "in"
@@ -5734,7 +5734,7 @@ reference = "BNK-SAV-003"
 
 [[bank.mar]]
 date = 2026-03-15
-account = "1210"
+account = "savings-account"
 source = "Internal transfer"
 code = "X"
 direction = "in"
@@ -5744,7 +5744,7 @@ reference = "BNK-SAV-002"
 
 [[bank.mar]]
 date = 2026-03-31
-account = "1210"
+account = "savings-account"
 source = "HSBC Savings"
 code = "K"
 direction = "in"
@@ -5754,7 +5754,7 @@ reference = "BNK-SAV-004"
 
 [[bank.apr]]
 date = 2025-04-01
-account = "1220"
+account = "cash-account"
 source = "Opening balance"
 code = "BC"
 direction = "in"
@@ -5764,7 +5764,7 @@ reference = "BNK-CASH-001"
 
 [[bank.apr]]
 date = 2025-04-10
-account = "1220"
+account = "cash-account"
 source = "Corner shop"
 code = "CR"
 direction = "out"
@@ -5774,7 +5774,7 @@ reference = "BNK-CASH-003"
 
 [[bank.jun]]
 date = 2025-06-10
-account = "1220"
+account = "cash-account"
 source = "Cash top-up"
 code = "BB"
 direction = "in"
@@ -5784,7 +5784,7 @@ reference = "BNK-CASH-002"
 
 [[bank.jun]]
 date = 2025-06-10
-account = "1220"
+account = "cash-account"
 source = "WH Smith"
 code = "CR"
 direction = "out"
@@ -5794,7 +5794,7 @@ reference = "BNK-CASH-004"
 
 [[bank.sep]]
 date = 2025-09-05
-account = "1220"
+account = "cash-account"
 source = "Corner shop"
 code = "CR"
 direction = "out"
@@ -5804,7 +5804,7 @@ reference = "BNK-CASH-005"
 
 [[bank.dec]]
 date = 2025-12-10
-account = "1220"
+account = "cash-account"
 source = "Various"
 code = "CR"
 direction = "out"
@@ -5814,7 +5814,7 @@ reference = "BNK-CASH-006"
 
 [[bank.mar]]
 date = 2026-03-20
-account = "1220"
+account = "cash-account"
 source = "Newsagent"
 code = "CR"
 direction = "out"
@@ -5824,7 +5824,7 @@ reference = "BNK-CASH-007"
 
 [[bank.apr]]
 date = 2025-04-30
-account = "1230"
+account = "credit-card-account"
 source = "Payment from current"
 code = "X"
 direction = "in"
@@ -5834,7 +5834,7 @@ reference = "BNK-CC-005"
 
 [[bank.may]]
 date = 2025-05-20
-account = "1230"
+account = "credit-card-account"
 source = "HSBC"
 code = "B"
 direction = "out"
@@ -5844,7 +5844,7 @@ reference = "BNK-CC-004"
 
 [[bank.jun]]
 date = 2025-06-18
-account = "1230"
+account = "credit-card-account"
 source = "Premier Inn"
 code = "CR"
 direction = "out"
@@ -5854,7 +5854,7 @@ reference = "BNK-CC-001"
 
 [[bank.jul]]
 date = 2025-07-31
-account = "1230"
+account = "credit-card-account"
 source = "Payment from current"
 code = "X"
 direction = "in"
@@ -5864,7 +5864,7 @@ reference = "BNK-CC-006"
 
 [[bank.oct]]
 date = 2025-10-18
-account = "1230"
+account = "credit-card-account"
 source = "Premier Inn"
 code = "CR"
 direction = "out"
@@ -5874,7 +5874,7 @@ reference = "BNK-CC-002"
 
 [[bank.oct]]
 date = 2025-10-31
-account = "1230"
+account = "credit-card-account"
 source = "Payment from current"
 code = "X"
 direction = "in"
@@ -5884,7 +5884,7 @@ reference = "BNK-CC-007"
 
 [[bank.jan]]
 date = 2026-01-31
-account = "1230"
+account = "credit-card-account"
 source = "Payment from current"
 code = "X"
 direction = "in"
@@ -5894,7 +5894,7 @@ reference = "BNK-CC-008"
 
 [[bank.feb]]
 date = 2026-02-18
-account = "1230"
+account = "credit-card-account"
 source = "Premier Inn"
 code = "CR"
 direction = "out"
@@ -5911,7 +5911,7 @@ employeeNI = 200
 employerNI = 382.5
 netPay = 2770
 reference = "PAY-EMP001-2025-04"
-accountMainID = "5101"
+accountMainID = "casual-wages"
 taxCode = "1257L"
 
 [[payroll.apr]]
@@ -5923,7 +5923,7 @@ employeeNI = 96
 employerNI = 187.5
 netPay = 1834
 reference = "PAY-EMP002-2025-04"
-accountMainID = "5101"
+accountMainID = "casual-wages"
 taxCode = "1257L"
 
 [[payroll.apr]]
@@ -5935,7 +5935,7 @@ employeeNI = 0
 employerNI = 7.2
 netPay = 1048
 reference = "PAY-EMP003-2025-04"
-accountMainID = "5100"
+accountMainID = "directors-wages"
 taxCode = "1257L"
 
 [[payroll.may]]
@@ -5947,7 +5947,7 @@ employeeNI = 200
 employerNI = 382.5
 netPay = 2770
 reference = "PAY-EMP001-2025-05"
-accountMainID = "5101"
+accountMainID = "casual-wages"
 taxCode = "1257L"
 
 [[payroll.may]]
@@ -5959,7 +5959,7 @@ employeeNI = 96
 employerNI = 187.5
 netPay = 1834
 reference = "PAY-EMP002-2025-05"
-accountMainID = "5101"
+accountMainID = "casual-wages"
 taxCode = "1257L"
 
 [[payroll.may]]
@@ -5971,7 +5971,7 @@ employeeNI = 0
 employerNI = 7.2
 netPay = 1048
 reference = "PAY-EMP003-2025-05"
-accountMainID = "5100"
+accountMainID = "directors-wages"
 taxCode = "1257L"
 
 [[payroll.jun]]
@@ -5983,7 +5983,7 @@ employeeNI = 200
 employerNI = 382.5
 netPay = 2770
 reference = "PAY-EMP001-2025-06"
-accountMainID = "5101"
+accountMainID = "casual-wages"
 taxCode = "1257L"
 
 [[payroll.jun]]
@@ -5995,7 +5995,7 @@ employeeNI = 96
 employerNI = 187.5
 netPay = 1834
 reference = "PAY-EMP002-2025-06"
-accountMainID = "5101"
+accountMainID = "casual-wages"
 taxCode = "1257L"
 
 [[payroll.jun]]
@@ -6007,7 +6007,7 @@ employeeNI = 0
 employerNI = 7.2
 netPay = 1048
 reference = "PAY-EMP003-2025-06"
-accountMainID = "5100"
+accountMainID = "directors-wages"
 taxCode = "1257L"
 
 [[payroll.jul]]
@@ -6019,7 +6019,7 @@ employeeNI = 200
 employerNI = 382.5
 netPay = 2770
 reference = "PAY-EMP001-2025-07"
-accountMainID = "5101"
+accountMainID = "casual-wages"
 taxCode = "1257L"
 
 [[payroll.jul]]
@@ -6031,7 +6031,7 @@ employeeNI = 96
 employerNI = 187.5
 netPay = 1834
 reference = "PAY-EMP002-2025-07"
-accountMainID = "5101"
+accountMainID = "casual-wages"
 taxCode = "1257L"
 
 [[payroll.jul]]
@@ -6043,7 +6043,7 @@ employeeNI = 0
 employerNI = 7.2
 netPay = 1048
 reference = "PAY-EMP003-2025-07"
-accountMainID = "5100"
+accountMainID = "directors-wages"
 taxCode = "1257L"
 
 [[payroll.aug]]
@@ -6055,7 +6055,7 @@ employeeNI = 200
 employerNI = 382.5
 netPay = 2770
 reference = "PAY-EMP001-2025-08"
-accountMainID = "5101"
+accountMainID = "casual-wages"
 taxCode = "1257L"
 
 [[payroll.aug]]
@@ -6067,7 +6067,7 @@ employeeNI = 96
 employerNI = 187.5
 netPay = 1834
 reference = "PAY-EMP002-2025-08"
-accountMainID = "5101"
+accountMainID = "casual-wages"
 taxCode = "1257L"
 
 [[payroll.aug]]
@@ -6079,7 +6079,7 @@ employeeNI = 0
 employerNI = 7.2
 netPay = 1048
 reference = "PAY-EMP003-2025-08"
-accountMainID = "5100"
+accountMainID = "directors-wages"
 taxCode = "1257L"
 
 [[payroll.sep]]
@@ -6091,7 +6091,7 @@ employeeNI = 200
 employerNI = 382.5
 netPay = 2770
 reference = "PAY-EMP001-2025-09"
-accountMainID = "5101"
+accountMainID = "casual-wages"
 taxCode = "1257L"
 
 [[payroll.sep]]
@@ -6103,7 +6103,7 @@ employeeNI = 96
 employerNI = 187.5
 netPay = 1834
 reference = "PAY-EMP002-2025-09"
-accountMainID = "5101"
+accountMainID = "casual-wages"
 taxCode = "1257L"
 
 [[payroll.sep]]
@@ -6115,7 +6115,7 @@ employeeNI = 0
 employerNI = 7.2
 netPay = 1048
 reference = "PAY-EMP003-2025-09"
-accountMainID = "5100"
+accountMainID = "directors-wages"
 taxCode = "1257L"
 
 [[payroll.oct]]
@@ -6127,7 +6127,7 @@ employeeNI = 200
 employerNI = 382.5
 netPay = 2770
 reference = "PAY-EMP001-2025-10"
-accountMainID = "5101"
+accountMainID = "casual-wages"
 taxCode = "1257L"
 
 [[payroll.oct]]
@@ -6139,7 +6139,7 @@ employeeNI = 96
 employerNI = 187.5
 netPay = 1834
 reference = "PAY-EMP002-2025-10"
-accountMainID = "5101"
+accountMainID = "casual-wages"
 taxCode = "1257L"
 
 [[payroll.oct]]
@@ -6151,7 +6151,7 @@ employeeNI = 0
 employerNI = 7.2
 netPay = 1048
 reference = "PAY-EMP003-2025-10"
-accountMainID = "5100"
+accountMainID = "directors-wages"
 taxCode = "1257L"
 
 [[payroll.nov]]
@@ -6163,7 +6163,7 @@ employeeNI = 200
 employerNI = 382.5
 netPay = 2770
 reference = "PAY-EMP001-2025-11"
-accountMainID = "5101"
+accountMainID = "casual-wages"
 taxCode = "1257L"
 
 [[payroll.nov]]
@@ -6175,7 +6175,7 @@ employeeNI = 96
 employerNI = 187.5
 netPay = 1834
 reference = "PAY-EMP002-2025-11"
-accountMainID = "5101"
+accountMainID = "casual-wages"
 taxCode = "1257L"
 
 [[payroll.nov]]
@@ -6187,7 +6187,7 @@ employeeNI = 0
 employerNI = 7.2
 netPay = 1048
 reference = "PAY-EMP003-2025-11"
-accountMainID = "5100"
+accountMainID = "directors-wages"
 taxCode = "1257L"
 
 [[payroll.dec]]
@@ -6199,7 +6199,7 @@ employeeNI = 200
 employerNI = 382.5
 netPay = 2770
 reference = "PAY-EMP001-2025-12"
-accountMainID = "5101"
+accountMainID = "casual-wages"
 taxCode = "1257L"
 
 [[payroll.dec]]
@@ -6211,7 +6211,7 @@ employeeNI = 96
 employerNI = 187.5
 netPay = 1834
 reference = "PAY-EMP002-2025-12"
-accountMainID = "5101"
+accountMainID = "casual-wages"
 taxCode = "1257L"
 
 [[payroll.dec]]
@@ -6223,7 +6223,7 @@ employeeNI = 0
 employerNI = 7.2
 netPay = 1048
 reference = "PAY-EMP003-2025-12"
-accountMainID = "5100"
+accountMainID = "directors-wages"
 taxCode = "1257L"
 
 [[payroll.jan]]
@@ -6235,7 +6235,7 @@ employeeNI = 200
 employerNI = 382.5
 netPay = 2770
 reference = "PAY-EMP001-2026-01"
-accountMainID = "5101"
+accountMainID = "casual-wages"
 taxCode = "1257L"
 
 [[payroll.jan]]
@@ -6247,7 +6247,7 @@ employeeNI = 96
 employerNI = 187.5
 netPay = 1834
 reference = "PAY-EMP002-2026-01"
-accountMainID = "5101"
+accountMainID = "casual-wages"
 taxCode = "1257L"
 
 [[payroll.jan]]
@@ -6259,7 +6259,7 @@ employeeNI = 0
 employerNI = 7.2
 netPay = 1048
 reference = "PAY-EMP003-2026-01"
-accountMainID = "5100"
+accountMainID = "directors-wages"
 taxCode = "1257L"
 
 [[payroll.feb]]
@@ -6271,7 +6271,7 @@ employeeNI = 200
 employerNI = 382.5
 netPay = 2770
 reference = "PAY-EMP001-2026-02"
-accountMainID = "5101"
+accountMainID = "casual-wages"
 taxCode = "1257L"
 
 [[payroll.feb]]
@@ -6283,7 +6283,7 @@ employeeNI = 96
 employerNI = 187.5
 netPay = 1834
 reference = "PAY-EMP002-2026-02"
-accountMainID = "5101"
+accountMainID = "casual-wages"
 taxCode = "1257L"
 
 [[payroll.feb]]
@@ -6295,7 +6295,7 @@ employeeNI = 0
 employerNI = 7.2
 netPay = 1048
 reference = "PAY-EMP003-2026-02"
-accountMainID = "5100"
+accountMainID = "directors-wages"
 taxCode = "1257L"
 
 [[payroll.mar]]
@@ -6307,7 +6307,7 @@ employeeNI = 200
 employerNI = 382.5
 netPay = 2770
 reference = "PAY-EMP001-2026-03"
-accountMainID = "5101"
+accountMainID = "casual-wages"
 taxCode = "1257L"
 
 [[payroll.mar]]
@@ -6319,7 +6319,7 @@ employeeNI = 96
 employerNI = 187.5
 netPay = 1834
 reference = "PAY-EMP002-2026-03"
-accountMainID = "5101"
+accountMainID = "casual-wages"
 taxCode = "1257L"
 
 [[payroll.mar]]
@@ -6331,7 +6331,7 @@ employeeNI = 0
 employerNI = 7.2
 netPay = 1048
 reference = "PAY-EMP003-2026-03"
-accountMainID = "5100"
+accountMainID = "directors-wages"
 taxCode = "1257L"
 
 [stock]

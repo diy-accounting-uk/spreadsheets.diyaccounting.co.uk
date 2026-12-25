@@ -9,13 +9,14 @@
 // Pure functions only, so the page, the CLI and the MCP server run the same
 // rules. A warning never blocks a save.
 
+import { accountOfLongCode } from "../account-codes.js";
 import { filingsOf, describeFiling, isoDay, VAT_BOXES } from "../diya-gl-filings.js";
 import { vatReturnFromResults } from "../derivations/vat-return.js";
 import { trialBalance } from "../book-queries.js";
 import { isOpeningBalanceLine } from "../scenario-extractor.js";
 
 const HALF_PENNY = 0.005;
-const VAT_CONTROL_ACCOUNT = "2200";
+const VAT_CONTROL_ACCOUNT = accountOfLongCode("ltd", "vat-liability");
 const VAT_BANK_CODE = "RV";
 
 function formatMoney(value) {

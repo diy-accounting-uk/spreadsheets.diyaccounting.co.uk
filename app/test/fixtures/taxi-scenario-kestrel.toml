@@ -72,13 +72,13 @@ amount = 5150
 date = 2025-06-13
 customer = "Rental due"
 amount = 150
-account = "4000"
+account = "fares"
 
 [[sales.jun]]
 date = 2025-06-20
 customer = "Rental due"
 amount = 150
-account = "4000"
+account = "fares"
 
 [[sales.jul]]
 date = 2025-07-04
@@ -172,7 +172,7 @@ amount = 5000
 date = 2025-11-14
 customer = "Any other income"
 amount = 80
-account = "4001"
+account = "other-business-income"
 
 [[sales.dec]]
 date = 2025-12-05
@@ -248,7 +248,7 @@ supplier = "Fleetcard Fuels"
 description = "Monthly fuel card settlement"
 code = "d"
 amount = 2620
-account = "5100"
+account = "fuel"
 
 [[purchases.apr]]
 date = 2025-04-06
@@ -256,7 +256,7 @@ supplier = "Executive Fleet Insure"
 description = "Fleet insurance instalment"
 code = "t"
 amount = 1050
-account = "5400"
+account = "road-tax-and-insurance"
 
 [[purchases.apr]]
 date = 2025-04-10
@@ -264,7 +264,7 @@ supplier = "Marsh Motor Works"
 description = "Servicing, tyres and valeting"
 code = "r"
 amount = 680
-account = "5300"
+account = "repairs-and-maintenance"
 
 [[purchases.apr]]
 date = 2025-04-14
@@ -272,7 +272,7 @@ supplier = "Kestrel Yard Ltd"
 description = "Yard and office rent"
 code = "p"
 amount = 450
-account = "5600"
+account = "premises-costs"
 
 [[purchases.apr]]
 date = 2025-04-16
@@ -280,7 +280,7 @@ supplier = "City Council Licensing"
 description = "Operator licence renewal"
 code = "l"
 amount = 1200
-account = "5900"
+account = "legal-and-professional"
 
 [[purchases.apr]]
 date = 2025-04-18
@@ -288,7 +288,7 @@ supplier = "Autocab Dispatch"
 description = "Dispatch software and mobile plans"
 code = "g"
 amount = 300
-account = "5700"
+account = "general-admin"
 
 [[purchases.apr]]
 date = 2025-04-22
@@ -296,7 +296,7 @@ supplier = "Close Brothers Finance"
 description = "Hire purchase interest"
 code = "i"
 amount = 260
-account = "6000"
+account = "interest-payable"
 
 [[purchases.apr]]
 date = 2025-04-24
@@ -304,7 +304,7 @@ supplier = "NatWest"
 description = "Business account charges"
 code = "b"
 amount = 45
-account = "6100"
+account = "bank-charges"
 
 [[purchases.apr]]
 date = 2025-04-28
@@ -312,7 +312,7 @@ supplier = "Payroll - drivers"
 description = "Employed drivers wages"
 code = "e"
 amount = 4600
-account = "5500"
+account = "employee-costs"
 
 [[purchases.may]]
 date = 2025-05-03
@@ -320,7 +320,7 @@ supplier = "Fleetcard Fuels"
 description = "Monthly fuel card settlement"
 code = "d"
 amount = 2540
-account = "5100"
+account = "fuel"
 
 [[purchases.may]]
 date = 2025-05-06
@@ -328,7 +328,7 @@ supplier = "Executive Fleet Insure"
 description = "Fleet insurance instalment"
 code = "t"
 amount = 1050
-account = "5400"
+account = "road-tax-and-insurance"
 
 [[purchases.may]]
 date = 2025-05-10
@@ -336,7 +336,7 @@ supplier = "Marsh Motor Works"
 description = "Servicing, tyres and valeting"
 code = "r"
 amount = 720
-account = "5300"
+account = "repairs-and-maintenance"
 
 [[purchases.may]]
 date = 2025-05-12
@@ -345,7 +345,7 @@ reference = "NBF-0512"
 description = "In-car camera system"
 code = "f"
 amount = 900
-account = "7000"
+account = "fixed-asset-purchases"
 
 [[purchases.may]]
 date = 2025-05-14
@@ -353,7 +353,7 @@ supplier = "Kestrel Yard Ltd"
 description = "Yard and office rent"
 code = "p"
 amount = 450
-account = "5600"
+account = "premises-costs"
 
 [[purchases.may]]
 date = 2025-05-18
@@ -361,7 +361,7 @@ supplier = "Autocab Dispatch"
 description = "Dispatch software and mobile plans"
 code = "g"
 amount = 300
-account = "5700"
+account = "general-admin"
 
 [[purchases.may]]
 date = 2025-05-22
@@ -369,7 +369,7 @@ supplier = "Close Brothers Finance"
 description = "Hire purchase interest"
 code = "i"
 amount = 260
-account = "6000"
+account = "interest-payable"
 
 [[purchases.may]]
 date = 2025-05-24
@@ -377,7 +377,7 @@ supplier = "NatWest"
 description = "Business account charges"
 code = "b"
 amount = 45
-account = "6100"
+account = "bank-charges"
 
 [[purchases.may]]
 date = 2025-05-28
@@ -385,7 +385,7 @@ supplier = "Payroll - drivers"
 description = "Employed drivers wages"
 code = "e"
 amount = 4600
-account = "5500"
+account = "employee-costs"
 
 [[purchases.jun]]
 date = 2025-06-03
@@ -393,7 +393,7 @@ supplier = "Fleetcard Fuels"
 description = "Monthly fuel card settlement"
 code = "d"
 amount = 2680
-account = "5100"
+account = "fuel"
 
 [[purchases.jun]]
 date = 2025-06-06
@@ -401,7 +401,7 @@ supplier = "Executive Fleet Insure"
 description = "Fleet insurance instalment"
 code = "t"
 amount = 1050
-account = "5400"
+account = "road-tax-and-insurance"
 
 [[purchases.jun]]
 date = 2025-06-10
@@ -409,7 +409,7 @@ supplier = "Marsh Motor Works"
 description = "Servicing, tyres and valeting"
 code = "r"
 amount = 650
-account = "5300"
+account = "repairs-and-maintenance"
 
 [[purchases.jun]]
 date = 2025-06-11
@@ -417,7 +417,7 @@ supplier = "SignWorks"
 description = "Vehicle livery and door signage"
 code = "a"
 amount = 600
-account = "5800"
+account = "advertising"
 
 [[purchases.jun]]
 date = 2025-06-14
@@ -425,7 +425,7 @@ supplier = "Kestrel Yard Ltd"
 description = "Yard and office rent"
 code = "p"
 amount = 450
-account = "5600"
+account = "premises-costs"
 
 [[purchases.jun]]
 date = 2025-06-18
@@ -433,7 +433,7 @@ supplier = "Autocab Dispatch"
 description = "Dispatch software and mobile plans"
 code = "g"
 amount = 300
-account = "5700"
+account = "general-admin"
 
 [[purchases.jun]]
 date = 2025-06-22
@@ -441,7 +441,7 @@ supplier = "Close Brothers Finance"
 description = "Hire purchase interest"
 code = "i"
 amount = 260
-account = "6000"
+account = "interest-payable"
 
 [[purchases.jun]]
 date = 2025-06-24
@@ -449,7 +449,7 @@ supplier = "NatWest"
 description = "Business account charges"
 code = "b"
 amount = 45
-account = "6100"
+account = "bank-charges"
 
 [[purchases.jun]]
 date = 2025-06-28
@@ -457,7 +457,7 @@ supplier = "Payroll - drivers"
 description = "Employed drivers wages"
 code = "e"
 amount = 4600
-account = "5500"
+account = "employee-costs"
 
 [[purchases.jul]]
 date = 2025-07-03
@@ -465,7 +465,7 @@ supplier = "Fleetcard Fuels"
 description = "Monthly fuel card settlement"
 code = "d"
 amount = 2700
-account = "5100"
+account = "fuel"
 
 [[purchases.jul]]
 date = 2025-07-06
@@ -473,7 +473,7 @@ supplier = "Executive Fleet Insure"
 description = "Fleet insurance instalment"
 code = "t"
 amount = 1050
-account = "5400"
+account = "road-tax-and-insurance"
 
 [[purchases.jul]]
 date = 2025-07-10
@@ -481,7 +481,7 @@ supplier = "Marsh Motor Works"
 description = "Servicing, tyres and valeting"
 code = "r"
 amount = 700
-account = "5300"
+account = "repairs-and-maintenance"
 
 [[purchases.jul]]
 date = 2025-07-14
@@ -489,7 +489,7 @@ supplier = "Kestrel Yard Ltd"
 description = "Yard and office rent"
 code = "p"
 amount = 450
-account = "5600"
+account = "premises-costs"
 
 [[purchases.jul]]
 date = 2025-07-18
@@ -497,7 +497,7 @@ supplier = "Autocab Dispatch"
 description = "Dispatch software and mobile plans"
 code = "g"
 amount = 300
-account = "5700"
+account = "general-admin"
 
 [[purchases.jul]]
 date = 2025-07-22
@@ -505,7 +505,7 @@ supplier = "Close Brothers Finance"
 description = "Hire purchase interest"
 code = "i"
 amount = 260
-account = "6000"
+account = "interest-payable"
 
 [[purchases.jul]]
 date = 2025-07-24
@@ -513,7 +513,7 @@ supplier = "NatWest"
 description = "Business account charges"
 code = "b"
 amount = 45
-account = "6100"
+account = "bank-charges"
 
 [[purchases.jul]]
 date = 2025-07-28
@@ -521,7 +521,7 @@ supplier = "Payroll - drivers"
 description = "Employed drivers wages"
 code = "e"
 amount = 4600
-account = "5500"
+account = "employee-costs"
 
 [[purchases.aug]]
 date = 2025-08-03
@@ -529,7 +529,7 @@ supplier = "Fleetcard Fuels"
 description = "Monthly fuel card settlement"
 code = "d"
 amount = 2660
-account = "5100"
+account = "fuel"
 
 [[purchases.aug]]
 date = 2025-08-06
@@ -537,7 +537,7 @@ supplier = "Executive Fleet Insure"
 description = "Fleet insurance instalment"
 code = "t"
 amount = 1050
-account = "5400"
+account = "road-tax-and-insurance"
 
 [[purchases.aug]]
 date = 2025-08-10
@@ -545,7 +545,7 @@ supplier = "Marsh Motor Works"
 description = "Servicing, tyres and valeting"
 code = "r"
 amount = 660
-account = "5300"
+account = "repairs-and-maintenance"
 
 [[purchases.aug]]
 date = 2025-08-14
@@ -553,7 +553,7 @@ supplier = "Kestrel Yard Ltd"
 description = "Yard and office rent"
 code = "p"
 amount = 450
-account = "5600"
+account = "premises-costs"
 
 [[purchases.aug]]
 date = 2025-08-18
@@ -561,7 +561,7 @@ supplier = "Autocab Dispatch"
 description = "Dispatch software and mobile plans"
 code = "g"
 amount = 300
-account = "5700"
+account = "general-admin"
 
 [[purchases.aug]]
 date = 2025-08-22
@@ -569,7 +569,7 @@ supplier = "Close Brothers Finance"
 description = "Hire purchase interest"
 code = "i"
 amount = 260
-account = "6000"
+account = "interest-payable"
 
 [[purchases.aug]]
 date = 2025-08-24
@@ -577,7 +577,7 @@ supplier = "NatWest"
 description = "Business account charges"
 code = "b"
 amount = 45
-account = "6100"
+account = "bank-charges"
 
 [[purchases.aug]]
 date = 2025-08-28
@@ -585,7 +585,7 @@ supplier = "Payroll - drivers"
 description = "Employed drivers wages"
 code = "e"
 amount = 4600
-account = "5500"
+account = "employee-costs"
 
 [[purchases.sep]]
 date = 2025-09-03
@@ -593,7 +593,7 @@ supplier = "Fleetcard Fuels"
 description = "Monthly fuel card settlement"
 code = "d"
 amount = 2580
-account = "5100"
+account = "fuel"
 
 [[purchases.sep]]
 date = 2025-09-06
@@ -601,7 +601,7 @@ supplier = "Executive Fleet Insure"
 description = "Fleet insurance instalment"
 code = "t"
 amount = 1050
-account = "5400"
+account = "road-tax-and-insurance"
 
 [[purchases.sep]]
 date = 2025-09-10
@@ -609,7 +609,7 @@ supplier = "Marsh Motor Works"
 description = "Servicing, tyres and valeting"
 code = "r"
 amount = 740
-account = "5300"
+account = "repairs-and-maintenance"
 
 [[purchases.sep]]
 date = 2025-09-14
@@ -617,7 +617,7 @@ supplier = "Kestrel Yard Ltd"
 description = "Yard and office rent"
 code = "p"
 amount = 450
-account = "5600"
+account = "premises-costs"
 
 [[purchases.sep]]
 date = 2025-09-15
@@ -625,7 +625,7 @@ supplier = "Kestrel Yard Ltd"
 description = "Yard security gate contribution"
 code = "o"
 amount = 500
-account = "6200"
+account = "other-expenses"
 
 [[purchases.sep]]
 date = 2025-09-18
@@ -633,7 +633,7 @@ supplier = "Autocab Dispatch"
 description = "Dispatch software and mobile plans"
 code = "g"
 amount = 300
-account = "5700"
+account = "general-admin"
 
 [[purchases.sep]]
 date = 2025-09-22
@@ -641,7 +641,7 @@ supplier = "Close Brothers Finance"
 description = "Hire purchase interest"
 code = "i"
 amount = 260
-account = "6000"
+account = "interest-payable"
 
 [[purchases.sep]]
 date = 2025-09-24
@@ -649,7 +649,7 @@ supplier = "NatWest"
 description = "Business account charges"
 code = "b"
 amount = 45
-account = "6100"
+account = "bank-charges"
 
 [[purchases.sep]]
 date = 2025-09-28
@@ -657,7 +657,7 @@ supplier = "Payroll - drivers"
 description = "Employed drivers wages"
 code = "e"
 amount = 4600
-account = "5500"
+account = "employee-costs"
 
 [[purchases.oct]]
 date = 2025-10-03
@@ -665,7 +665,7 @@ supplier = "Fleetcard Fuels"
 description = "Monthly fuel card settlement"
 code = "d"
 amount = 2640
-account = "5100"
+account = "fuel"
 
 [[purchases.oct]]
 date = 2025-10-06
@@ -673,7 +673,7 @@ supplier = "Executive Fleet Insure"
 description = "Fleet insurance instalment"
 code = "t"
 amount = 1050
-account = "5400"
+account = "road-tax-and-insurance"
 
 [[purchases.oct]]
 date = 2025-10-10
@@ -681,7 +681,7 @@ supplier = "Marsh Motor Works"
 description = "Servicing, tyres and valeting"
 code = "r"
 amount = 690
-account = "5300"
+account = "repairs-and-maintenance"
 
 [[purchases.oct]]
 date = 2025-10-14
@@ -689,7 +689,7 @@ supplier = "Kestrel Yard Ltd"
 description = "Yard and office rent"
 code = "p"
 amount = 450
-account = "5600"
+account = "premises-costs"
 
 [[purchases.oct]]
 date = 2025-10-18
@@ -697,7 +697,7 @@ supplier = "Autocab Dispatch"
 description = "Dispatch software and mobile plans"
 code = "g"
 amount = 300
-account = "5700"
+account = "general-admin"
 
 [[purchases.oct]]
 date = 2025-10-22
@@ -705,7 +705,7 @@ supplier = "Close Brothers Finance"
 description = "Hire purchase interest"
 code = "i"
 amount = 260
-account = "6000"
+account = "interest-payable"
 
 [[purchases.oct]]
 date = 2025-10-24
@@ -713,7 +713,7 @@ supplier = "NatWest"
 description = "Business account charges"
 code = "b"
 amount = 45
-account = "6100"
+account = "bank-charges"
 
 [[purchases.oct]]
 date = 2025-10-28
@@ -721,7 +721,7 @@ supplier = "Payroll - drivers"
 description = "Employed drivers wages"
 code = "e"
 amount = 4600
-account = "5500"
+account = "employee-costs"
 
 [[purchases.nov]]
 date = 2025-11-03
@@ -729,7 +729,7 @@ supplier = "Fleetcard Fuels"
 description = "Monthly fuel card settlement"
 code = "d"
 amount = 2600
-account = "5100"
+account = "fuel"
 
 [[purchases.nov]]
 date = 2025-11-06
@@ -737,7 +737,7 @@ supplier = "Executive Fleet Insure"
 description = "Fleet insurance instalment"
 code = "t"
 amount = 1050
-account = "5400"
+account = "road-tax-and-insurance"
 
 [[purchases.nov]]
 date = 2025-11-10
@@ -745,7 +745,7 @@ supplier = "Marsh Motor Works"
 description = "Servicing, tyres and valeting"
 code = "r"
 amount = 710
-account = "5300"
+account = "repairs-and-maintenance"
 
 [[purchases.nov]]
 date = 2025-11-13
@@ -753,7 +753,7 @@ supplier = "Airport Media"
 description = "Airport terminal advertising"
 code = "a"
 amount = 400
-account = "5800"
+account = "advertising"
 
 [[purchases.nov]]
 date = 2025-11-14
@@ -761,7 +761,7 @@ supplier = "Kestrel Yard Ltd"
 description = "Yard and office rent"
 code = "p"
 amount = 450
-account = "5600"
+account = "premises-costs"
 
 [[purchases.nov]]
 date = 2025-11-18
@@ -769,7 +769,7 @@ supplier = "Autocab Dispatch"
 description = "Dispatch software and mobile plans"
 code = "g"
 amount = 300
-account = "5700"
+account = "general-admin"
 
 [[purchases.nov]]
 date = 2025-11-22
@@ -777,7 +777,7 @@ supplier = "Close Brothers Finance"
 description = "Hire purchase interest"
 code = "i"
 amount = 260
-account = "6000"
+account = "interest-payable"
 
 [[purchases.nov]]
 date = 2025-11-24
@@ -785,7 +785,7 @@ supplier = "NatWest"
 description = "Business account charges"
 code = "b"
 amount = 45
-account = "6100"
+account = "bank-charges"
 
 [[purchases.nov]]
 date = 2025-11-28
@@ -793,7 +793,7 @@ supplier = "Payroll - drivers"
 description = "Employed drivers wages"
 code = "e"
 amount = 4600
-account = "5500"
+account = "employee-costs"
 
 [[purchases.dec]]
 date = 2025-12-03
@@ -801,7 +801,7 @@ supplier = "Fleetcard Fuels"
 description = "Monthly fuel card settlement"
 code = "d"
 amount = 2720
-account = "5100"
+account = "fuel"
 
 [[purchases.dec]]
 date = 2025-12-06
@@ -809,7 +809,7 @@ supplier = "Executive Fleet Insure"
 description = "Fleet insurance instalment"
 code = "t"
 amount = 1050
-account = "5400"
+account = "road-tax-and-insurance"
 
 [[purchases.dec]]
 date = 2025-12-10
@@ -817,7 +817,7 @@ supplier = "Marsh Motor Works"
 description = "Servicing, tyres and valeting"
 code = "r"
 amount = 670
-account = "5300"
+account = "repairs-and-maintenance"
 
 [[purchases.dec]]
 date = 2025-12-14
@@ -825,7 +825,7 @@ supplier = "Kestrel Yard Ltd"
 description = "Yard and office rent"
 code = "p"
 amount = 450
-account = "5600"
+account = "premises-costs"
 
 [[purchases.dec]]
 date = 2025-12-18
@@ -833,7 +833,7 @@ supplier = "Autocab Dispatch"
 description = "Dispatch software and mobile plans"
 code = "g"
 amount = 300
-account = "5700"
+account = "general-admin"
 
 [[purchases.dec]]
 date = 2025-12-22
@@ -841,7 +841,7 @@ supplier = "Close Brothers Finance"
 description = "Hire purchase interest"
 code = "i"
 amount = 260
-account = "6000"
+account = "interest-payable"
 
 [[purchases.dec]]
 date = 2025-12-24
@@ -849,7 +849,7 @@ supplier = "NatWest"
 description = "Business account charges"
 code = "b"
 amount = 45
-account = "6100"
+account = "bank-charges"
 
 [[purchases.dec]]
 date = 2025-12-28
@@ -857,7 +857,7 @@ supplier = "Payroll - drivers"
 description = "Employed drivers wages"
 code = "e"
 amount = 4600
-account = "5500"
+account = "employee-costs"
 
 [[purchases.jan]]
 date = 2026-01-03
@@ -865,7 +865,7 @@ supplier = "Fleetcard Fuels"
 description = "Monthly fuel card settlement"
 code = "d"
 amount = 2560
-account = "5100"
+account = "fuel"
 
 [[purchases.jan]]
 date = 2026-01-06
@@ -873,7 +873,7 @@ supplier = "Executive Fleet Insure"
 description = "Fleet insurance instalment"
 code = "t"
 amount = 1050
-account = "5400"
+account = "road-tax-and-insurance"
 
 [[purchases.jan]]
 date = 2026-01-10
@@ -881,7 +881,7 @@ supplier = "Marsh Motor Works"
 description = "Servicing, tyres and valeting"
 code = "r"
 amount = 730
-account = "5300"
+account = "repairs-and-maintenance"
 
 [[purchases.jan]]
 date = 2026-01-14
@@ -889,7 +889,7 @@ supplier = "Kestrel Yard Ltd"
 description = "Yard and office rent"
 code = "p"
 amount = 450
-account = "5600"
+account = "premises-costs"
 
 [[purchases.jan]]
 date = 2026-01-18
@@ -897,7 +897,7 @@ supplier = "Autocab Dispatch"
 description = "Dispatch software and mobile plans"
 code = "g"
 amount = 300
-account = "5700"
+account = "general-admin"
 
 [[purchases.jan]]
 date = 2026-01-20
@@ -905,7 +905,7 @@ supplier = "TaxAssist Accountants"
 description = "Annual accounts preparation"
 code = "l"
 amount = 900
-account = "5900"
+account = "legal-and-professional"
 
 [[purchases.jan]]
 date = 2026-01-22
@@ -913,7 +913,7 @@ supplier = "Close Brothers Finance"
 description = "Hire purchase interest"
 code = "i"
 amount = 260
-account = "6000"
+account = "interest-payable"
 
 [[purchases.jan]]
 date = 2026-01-24
@@ -921,7 +921,7 @@ supplier = "NatWest"
 description = "Business account charges"
 code = "b"
 amount = 45
-account = "6100"
+account = "bank-charges"
 
 [[purchases.jan]]
 date = 2026-01-28
@@ -929,7 +929,7 @@ supplier = "Payroll - drivers"
 description = "Employed drivers wages"
 code = "e"
 amount = 4600
-account = "5500"
+account = "employee-costs"
 
 [[purchases.feb]]
 date = 2026-02-03
@@ -937,7 +937,7 @@ supplier = "Fleetcard Fuels"
 description = "Monthly fuel card settlement"
 code = "d"
 amount = 2500
-account = "5100"
+account = "fuel"
 
 [[purchases.feb]]
 date = 2026-02-06
@@ -945,7 +945,7 @@ supplier = "Executive Fleet Insure"
 description = "Fleet insurance instalment"
 code = "t"
 amount = 1050
-account = "5400"
+account = "road-tax-and-insurance"
 
 [[purchases.feb]]
 date = 2026-02-10
@@ -953,7 +953,7 @@ supplier = "Marsh Motor Works"
 description = "Servicing, tyres and valeting"
 code = "r"
 amount = 700
-account = "5300"
+account = "repairs-and-maintenance"
 
 [[purchases.feb]]
 date = 2026-02-14
@@ -961,7 +961,7 @@ supplier = "Kestrel Yard Ltd"
 description = "Yard and office rent"
 code = "p"
 amount = 450
-account = "5600"
+account = "premises-costs"
 
 [[purchases.feb]]
 date = 2026-02-17
@@ -969,7 +969,7 @@ supplier = "Kestrel Yard Ltd"
 description = "Waste and recycling contract"
 code = "o"
 amount = 400
-account = "6200"
+account = "other-expenses"
 
 [[purchases.feb]]
 date = 2026-02-18
@@ -977,7 +977,7 @@ supplier = "Autocab Dispatch"
 description = "Dispatch software and mobile plans"
 code = "g"
 amount = 300
-account = "5700"
+account = "general-admin"
 
 [[purchases.feb]]
 date = 2026-02-22
@@ -985,7 +985,7 @@ supplier = "Close Brothers Finance"
 description = "Hire purchase interest"
 code = "i"
 amount = 260
-account = "6000"
+account = "interest-payable"
 
 [[purchases.feb]]
 date = 2026-02-24
@@ -993,7 +993,7 @@ supplier = "NatWest"
 description = "Business account charges"
 code = "b"
 amount = 45
-account = "6100"
+account = "bank-charges"
 
 [[purchases.feb]]
 date = 2026-02-28
@@ -1001,7 +1001,7 @@ supplier = "Payroll - drivers"
 description = "Employed drivers wages"
 code = "e"
 amount = 4600
-account = "5500"
+account = "employee-costs"
 
 [[purchases.mar]]
 date = 2026-03-03
@@ -1009,7 +1009,7 @@ supplier = "Fleetcard Fuels"
 description = "Monthly fuel card settlement"
 code = "d"
 amount = 2600
-account = "5100"
+account = "fuel"
 
 [[purchases.mar]]
 date = 2026-03-06
@@ -1017,7 +1017,7 @@ supplier = "Executive Fleet Insure"
 description = "Fleet insurance instalment"
 code = "t"
 amount = 1050
-account = "5400"
+account = "road-tax-and-insurance"
 
 [[purchases.mar]]
 date = 2026-03-10
@@ -1025,7 +1025,7 @@ supplier = "Marsh Motor Works"
 description = "Servicing, tyres and valeting"
 code = "r"
 amount = 650
-account = "5300"
+account = "repairs-and-maintenance"
 
 [[purchases.mar]]
 date = 2026-03-14
@@ -1033,7 +1033,7 @@ supplier = "Kestrel Yard Ltd"
 description = "Yard and office rent"
 code = "p"
 amount = 450
-account = "5600"
+account = "premises-costs"
 
 [[purchases.mar]]
 date = 2026-03-18
@@ -1041,7 +1041,7 @@ supplier = "Autocab Dispatch"
 description = "Dispatch software and mobile plans"
 code = "g"
 amount = 300
-account = "5700"
+account = "general-admin"
 
 [[purchases.mar]]
 date = 2026-03-22
@@ -1049,7 +1049,7 @@ supplier = "Close Brothers Finance"
 description = "Hire purchase interest"
 code = "i"
 amount = 260
-account = "6000"
+account = "interest-payable"
 
 [[purchases.mar]]
 date = 2026-03-24
@@ -1057,7 +1057,7 @@ supplier = "NatWest"
 description = "Business account charges"
 code = "b"
 amount = 45
-account = "6100"
+account = "bank-charges"
 
 [[purchases.mar]]
 date = 2026-03-28
@@ -1065,7 +1065,7 @@ supplier = "Payroll - drivers"
 description = "Employed drivers wages"
 code = "e"
 amount = 4600
-account = "5500"
+account = "employee-costs"
 
 [[fixed_asset_additions]]
 date = 2025-05-12

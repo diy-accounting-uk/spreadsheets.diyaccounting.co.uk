@@ -125,7 +125,7 @@ describe("canonicalBookToml", () => {
     const address = { lines: ["4 Abbeydale Road", "Sheffield"], postcode: "S7 1FB" };
     const withAddress = {
       ...fullBook,
-      documentInfo: { ...fullBook.documentInfo, "diya-gl:formatVersion": "diya-gl/4" },
+      documentInfo: { ...fullBook.documentInfo, "diya-gl:formatVersion": "diya-gl/5" },
       employees: fullBook.employees.map((employee, index) => (index === 0 ? { ...employee, address } : employee)),
     };
     const text = canonicalBookToml(withAddress);

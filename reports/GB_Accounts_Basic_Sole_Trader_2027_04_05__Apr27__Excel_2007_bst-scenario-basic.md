@@ -113,12 +113,12 @@ Trade: IT consultancy and software development
 |------|------|-------:|
 | Net profit per the profit and loss account | Profit & Loss Acc!C24 | 264,651 |
 | Add other business income (box 10) | SE Short!O38 | 0 |
-| Less net loss for the year (box 22) | SE Short!O71 | 0 |
 | Less annual investment allowance (box 23) | SE Short!D80 | -39,000 |
 | Less small-balance allowance (box 24) | SE Short!D85 | 0 |
 | Less other capital allowances (box 25) | SE Short!O80 | 0 |
 | Add balancing charges (box 26) | SE Short!O85 | 0 |
 | Add goods and services for own use (box 27) | SE Short!D94 | 0 |
+| Add back the year's loss, carried forward (box 32) | SE Short!O106 | 0 |
 | Add other business income (box 30) | SE Short!O99 | 0 |
 | Less loss brought forward (box 29) | SE Short!O94 | 0 |
 | **Tax profit the bridge computes** | | **225,651** |
@@ -222,6 +222,7 @@ Trade: IT consultancy and software development
 | &nbsp;&nbsp;&nbsp;&nbsp;Loss brought forward (box 29) | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Other business income (box 30) | 0 |
 | **Net profit for tax calc (box 31)** | 225,651 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Net business loss for tax purposes (box 32) | 0 |
 
 ## Stock
 
@@ -351,16 +352,16 @@ Trade: IT consultancy and software development
 | C6 | Cost of Sales (stock + direct) | 10540 | gl-cor:amount (costOfSales) |
 | C7 | Direct Costs | 8000 | gl-cor:amount (directCosts) |
 | C9 | **Gross Profit** | 390640 | gl-cor:amount (grossProfit) |
-| C11 | Employee Costs | 69200 | accounts.purchases.5101 |
-| C12 | Premises Costs | 15840 | accounts.purchases.5200 |
-| C13 | Repairs & Maintenance | 1140 | accounts.purchases.5400 |
-| C14 | General Admin | 1962 | accounts.purchases.5501 |
-| C15 | Motor Expenses | 7735 | accounts.purchases.5601 |
-| C16 | Travel & Subsistence | 1860 | accounts.purchases.5600 |
-| C17 | Advertising | 4560 | accounts.purchases.5500 |
-| C18 | Legal & Professional | 4560 | accounts.purchases.5800 |
-| C19 | Bad Debts | 500 | accounts.purchases.5801 (badDebts) |
-| C20 | Interest & Finance | 750 | accounts.purchases.5803 |
+| C11 | Employee Costs | 69200 | accounts.purchases.employee-costs |
+| C12 | Premises Costs | 15840 | accounts.purchases.premises-costs |
+| C13 | Repairs & Maintenance | 1140 | accounts.purchases.repairs-and-maintenance |
+| C14 | General Admin | 1962 | accounts.purchases.general-admin |
+| C15 | Motor Expenses | 7735 | accounts.purchases.motor-expenses |
+| C16 | Travel & Subsistence | 1860 | accounts.purchases.travel-and-hotels |
+| C17 | Advertising | 4560 | accounts.purchases.advertising |
+| C18 | Legal & Professional | 4560 | accounts.purchases.legal-and-professional |
+| C19 | Bad Debts | 500 | accounts.purchases.bad-debts-expense (badDebts) |
+| C20 | Interest & Finance | 750 | accounts.purchases.interest-payable |
 | C21 | Other Expenses | 17882 | accounts.purchases (other) |
 | C22 | Total Expenses | 125989 | gl-cor:amount (totalExpenses) |
 | C24 | **Net Profit** | 264651 | gl-cor:amount (netProfit) |
@@ -425,6 +426,7 @@ Trade: IT consultancy and software development
 | O94 | Loss brought forward (box 29) | 0 | gl-cor:amount (sa103s.lossBroughtForward) |
 | O99 | Other business income (box 30) | 0 | gl-cor:amount (sa103s.otherBusinessIncome) |
 | D106 | **Net profit for tax calc (box 31)** | 225651 | gl-cor:amount (sa103s.profitForTax) |
+| O106 | Net business loss for tax purposes (box 32) | 0 | gl-cor:amount (sa103s.lossForTax) |
 
 ### PurchasesStock
 

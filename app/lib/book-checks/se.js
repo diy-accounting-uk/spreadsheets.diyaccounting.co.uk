@@ -16,6 +16,8 @@
 // and the MCP server run the same rules. book-checks.js picks this module
 // up from the book's own entityInformation["diya-gl:product"].
 
+import { accountOfLongCode } from "../account-codes.js";
+import { accountNameOf } from "./account-names.js";
 import { changeLineBankAccount } from "../diya-gl-edits.js";
 import { SE_PURCHASE_CODE_MAP, LTD_SALES_CODE_MAP } from "../scenario-extractor.js";
 import {
@@ -28,13 +30,14 @@ import {
 } from "../calculators/partnership.js";
 import { isLtdBookOpeningBankLine } from "../ltd-layout.js";
 
+const CURRENT_ACCOUNT = accountOfLongCode("se", "current-account");
+const CASH_ACCOUNT = accountOfLongCode("se", "cash-account");
+
 // The workbook each bank account is kept in. A Self Employed package
 // carries two of them where a Company package carries four, so an account
 // outside this pair reaches no workbook at all (app/products/se.js
 // BANK_ACCOUNT_FILES).
-const BANK_ACCOUNT_FILES = { 1200: "Bank.xlsx", 1220: "Cash.xlsx" };
-const CURRENT_ACCOUNT = "1200";
-const CASH_ACCOUNT = "1220";
+const BANK_ACCOUNT_FILES = { [CURRENT_ACCOUNT]: "Bank.xlsx", [CASH_ACCOUNT]: "Cash.xlsx" };
 
 // The code letters each workbook's month tabs carry an analysis column
 // for, receipts and payments apart -- the lists BANK_LAYOUTS lays the
@@ -196,7 +199,7 @@ function payrollLines(lines) {
  * transfer to or from the Cash account, a receipt or a payment like any
  * other line.
  * @param {Array} lines - the book's lines.jsonl entries
- * @param {string} accountID - the bank account to follow, "1200" or "1220"
+ * @param {string} accountID - the bank account to follow, the current account or the cash account
  * @param {{start: string, end: string}} period - the book's accounting period
  * @param {{product?: string}} [options] - product "ltd" for a Company book
  * @returns {Array<{month: string, opening: number, receipts: number, payments: number, closing: number}>}
@@ -250,7 +253,7 @@ function bankLinesOffTheTwoWorkbooks(ctx) {
 function currentAccount(book) {
   const declared = ((book && book.accounts && book.accounts.bank) || {})[CURRENT_ACCOUNT];
   if (!declared) return null;
-  return { code: CURRENT_ACCOUNT, description: declared.accountMainDescription || "Account " + CURRENT_ACCOUNT };
+  return { code: CURRENT_ACCOUNT, description: accountNameOf(book, CURRENT_ACCOUNT) };
 }
 
 function unanalysedBankLines(ctx) {
@@ -344,9 +347,7 @@ export const SE_CHECK_SPECS = [
       return (
         "A Self Employed package carries two bank workbooks, " +
         Object.values(BANK_ACCOUNT_FILES).join(" and ") +
-        ", for accounts " +
-        Object.keys(BANK_ACCOUNT_FILES).join(" and ") +
-        ". An entry on any other account reaches neither of them, so its amount leaves the bank book and the year's closing balance altogether."
+        ", for the current account and the cash account. An entry on any other account reaches neither of them, so its amount leaves the bank book and the year's closing balance altogether."
       );
     },
     buildHelper: function (ctx, offenders) {
@@ -358,8 +359,8 @@ export const SE_CHECK_SPECS = [
         changes: offenders.map(function (line) {
           return {
             entryNumber: line.entryNumber,
-            was: line["diya-gl:bankAccountID"],
-            becomes: account.code + " — " + account.description,
+            was: accountNameOf(ctx.book, line["diya-gl:bankAccountID"]),
+            becomes: account.description,
             amount: line.amount,
             what: "account",
           };

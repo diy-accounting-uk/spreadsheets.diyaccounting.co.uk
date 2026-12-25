@@ -3,7 +3,7 @@
 //
 // diya-gl-budget.test.js — the budget a book holds: one row for an account
 // in a month, as a budget or a forecast. Precision Code Ltd's book, as
-// diya-gl/4.
+// diya-gl/5.
 
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "fs";
@@ -11,7 +11,7 @@ import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { parse as parseTOML } from "smol-toml";
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
-import { migrateToV4 } from "../lib/diya-gl-v4.js";
+import { migrateToV5 } from "../lib/diya-gl-v5.js";
 import { validateBook } from "../lib/diya-gl-schema.js";
 import { setBudget } from "../lib/diya-gl-edits.js";
 import { canonicalBookToml } from "../lib/diya-gl-canonical.js";
@@ -20,9 +20,9 @@ import { TOOLS, createSession } from "../lib/mcp/diya-gl-tools.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const example = loadDiyaGlData(resolve(ROOT, "examples", "precision-code-ltd", "full"));
-const { book, lines } = migrateToV4(example.book, example.lines);
+const { book, lines } = migrateToV5(example.book, example.lines);
 
-const ROW = { accountMainID: "4000", month: "2025-04", amount: 28000 };
+const ROW = { accountMainID: "sales-product-a", month: "2025-04", amount: 28000 };
 
 describe("the budget a book holds", () => {
   it("holds rows the book validates, as a budget unless a row says forecast", () => {
@@ -55,12 +55,17 @@ describe("the budget a book holds", () => {
 
   it("refuses a row declared twice, in the book's own check", () => {
     expect(validateBook({ ...book, budget: [ROW, ROW] }).errors).toEqual([
-      "budget: account 4000 in 2025-04 is declared more than once as a budget",
+      "budget: account sales-product-a in 2025-04 is declared more than once as a budget",
     ]);
   });
 
   it("goes through the TOML a book is saved as", () => {
-    const held = setBudget(setBudget(book, lines, ROW), lines, { accountMainID: "5200", month: "2025-04", amount: 1000, kind: "forecast" });
+    const held = setBudget(setBudget(book, lines, ROW), lines, {
+      accountMainID: "rent-and-rates",
+      month: "2025-04",
+      amount: 1000,
+      kind: "forecast",
+    });
     expect(parseTOML(canonicalBookToml(held)).budget).toEqual(held.budget);
   });
 

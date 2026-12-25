@@ -131,6 +131,17 @@ test("a search finds a line of a closed month by name, reference, account and am
   await expect(search).toHaveValue("");
 });
 
+test("a search by an account's old number finds the lines its name finds", async ({ page }) => {
+  await openEntries(page, "se", "se-scenario-advanced", "purchases");
+  const search = page.getByLabel("Find a line");
+  await search.fill("Advertising and promotion");
+  await expect(page.locator("#line-found-said")).toHaveText(/^\d+ lines? found\./);
+  const byName = await found(page).evaluateAll((all) => all.map((one) => one.dataset.foundLine));
+  expect(byName.length).toBeGreaterThan(0);
+  await search.fill("5500");
+  await expect.poll(() => found(page).evaluateAll((all) => all.map((one) => one.dataset.foundLine))).toEqual(byName);
+});
+
 test("leaving the view straight after typing a search raises no error", async ({ page }) => {
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));

@@ -14,6 +14,7 @@
 // to the unmapped list, marked with whether the suite the file declares
 // defines its name, when the caller passes the lists (frc-suite-concepts-node.js).
 
+import { accountOfLongCode } from "./account-codes.js";
 import { readIxbrl, IxbrlError } from "./ixbrl-reader.js";
 
 export { IxbrlError };
@@ -52,12 +53,14 @@ const PPE_MEMBER = {
 
 // The diya-gl account each fixed asset class posts to.
 export const FIXED_ASSET_ACCOUNTS = {
-  landBuildings: "0000",
-  plantMachinery: "0010",
-  furnitureFittings: "0020",
-  computerEquipment: "0030",
-  motorVehicles: "0040",
+  landBuildings: accountOfLongCode("ltd", "land-and-buildings"),
+  plantMachinery: accountOfLongCode("ltd", "plant-and-machinery"),
+  furnitureFittings: accountOfLongCode("ltd", "fixtures-and-fittings"),
+  computerEquipment: accountOfLongCode("ltd", "computer-equipment"),
+  motorVehicles: accountOfLongCode("ltd", "motor-vehicles"),
 };
+
+const FIXED_ASSET_ACCOUNT_RANGE = `${FIXED_ASSET_ACCOUNTS.landBuildings}-${FIXED_ASSET_ACCOUNTS.motorVehicles}`;
 
 const NATURE_NOTE = "micro-entity and Format 2 profit and loss";
 
@@ -67,26 +70,36 @@ const NATURE_NOTE = "micro-entity and Format 2 profit and loss";
  * posts it ("-" where the figure is a check or is not posted).
  */
 export const MAPPING_TABLE = [
-  { concept: "FixedAssets", figure: "fixedAssets", account: "0000-0040", note: "by class from the note; 0010 when the file has no note" },
+  {
+    concept: "FixedAssets",
+    figure: "fixedAssets",
+    account: FIXED_ASSET_ACCOUNT_RANGE,
+    note: `by class from the note; ${FIXED_ASSET_ACCOUNTS.plantMachinery} when the file has no note`,
+  },
   ...FIXED_ASSET_HEADINGS.map((concept) => ({
     concept,
     figure: "fixedAssets",
-    account: "0000-0040",
+    account: FIXED_ASSET_ACCOUNT_RANGE,
     note: "added with the other fixed asset headings when the file states no fixed assets total",
   })),
-  { concept: "PropertyPlantEquipmentGrossCost", dimension: PPE_CLASS, figure: "fixedAssetNote.costAtStart", account: "0000-0040" },
+  {
+    concept: "PropertyPlantEquipmentGrossCost",
+    dimension: PPE_CLASS,
+    figure: "fixedAssetNote.costAtStart",
+    account: FIXED_ASSET_ACCOUNT_RANGE,
+  },
   {
     concept: "AdditionsOtherThanThroughBusinessCombinationsPropertyPlantEquipment",
     dimension: PPE_CLASS,
     figure: "fixedAssetNote.additions",
-    account: "5900",
+    account: accountOfLongCode("ltd", "fixed-asset-purchases"),
   },
   { concept: "DisposalsPropertyPlantEquipment", dimension: PPE_CLASS, figure: "fixedAssetNote.disposals", account: "-" },
   {
     concept: "AccumulatedDepreciationImpairmentPropertyPlantEquipment",
     dimension: PPE_CLASS,
     figure: "fixedAssetNote.depreciationAtStart",
-    account: "0000-0040",
+    account: FIXED_ASSET_ACCOUNT_RANGE,
   },
   {
     concept: "IncreaseFromDepreciationChargeForYearPropertyPlantEquipment",
@@ -100,46 +113,56 @@ export const MAPPING_TABLE = [
     figure: "fixedAssetNote.depreciationOnDisposals",
     account: "-",
   },
-  { concept: "TotalInventories", figure: "stocks", account: "1100" },
-  { concept: "Debtors", figure: "debtors", account: "1300", note: "within one year, or on no maturity" },
+  { concept: "TotalInventories", figure: "stocks", account: accountOfLongCode("ltd", "stock") },
+  { concept: "Debtors", figure: "debtors", account: accountOfLongCode("ltd", "trade-debtors"), note: "within one year, or on no maturity" },
   {
     concept: "PrepaymentsAccruedIncomeNotExpressedWithinCurrentAssetSubtotal",
     figure: "prepaymentsAccruedIncome",
-    account: "1300",
+    account: accountOfLongCode("ltd", "trade-debtors"),
     note: "a heading outside current assets, which net current assets take in",
   },
   {
     concept: "CalledUpShareCapitalNotPaidNotExpressedAsCurrentAsset",
     figure: "calledUpShareCapitalNotPaid",
-    account: "1300",
+    account: accountOfLongCode("ltd", "trade-debtors"),
     note: "a heading outside current assets, which total assets less current liabilities take in",
   },
-  { concept: "CashBankOnHand", figure: "cashAtBank", account: "1200" },
-  { concept: "CurrentAssets", figure: "currentAssets", account: "-", note: "a check; the part no line explains posts to 1200" },
-  { concept: "TradeCreditorsTradePayables", figure: "tradeCreditors", account: "2100", note: "within one year" },
-  { concept: "CorporationTaxPayable", figure: "corporationTax", account: "2300" },
+  { concept: "CashBankOnHand", figure: "cashAtBank", account: accountOfLongCode("ltd", "current-account") },
+  {
+    concept: "CurrentAssets",
+    figure: "currentAssets",
+    account: "-",
+    note: `a check; the part no line explains posts to ${accountOfLongCode("ltd", "current-account")}`,
+  },
+  {
+    concept: "TradeCreditorsTradePayables",
+    figure: "tradeCreditors",
+    account: accountOfLongCode("ltd", "trade-creditors"),
+    note: "within one year",
+  },
+  { concept: "CorporationTaxPayable", figure: "corporationTax", account: accountOfLongCode("ltd", "corporation-tax-liability") },
   {
     concept: "OtherCreditors",
     figure: "otherCreditors",
-    account: "2100",
+    account: accountOfLongCode("ltd", "trade-creditors"),
     note: "within one year; posts as a trade creditor, which the balance sheet shows within one year",
   },
   {
     concept: "AccruedLiabilitiesNotExpressedWithinCreditorsSubtotal",
     figure: "accrualsDeferredIncome",
-    account: "2100",
+    account: accountOfLongCode("ltd", "trade-creditors"),
     note: "a heading outside the creditors, which net assets take off; posts as a trade creditor",
   },
   {
     concept: "TaxationSocialSecurityPayable",
     figure: "taxationSocialSecurity",
-    account: "2100",
+    account: accountOfLongCode("ltd", "trade-creditors"),
     note: "within one year; less the corporation tax when the creditors within one year count it as the total that includes the corporation tax",
   },
   {
     concept: "OtherTaxationSocialSecurityPayable",
     figure: "taxationSocialSecurity",
-    account: "2100",
+    account: accountOfLongCode("ltd", "trade-creditors"),
     note: "within one year; read when TaxationSocialSecurityPayable is absent",
   },
   {
@@ -147,7 +170,7 @@ export const MAPPING_TABLE = [
     dimension: CURRENT_INSTRUMENT,
     member: "CurrentFinancialInstruments",
     figure: "accruals",
-    account: "2100",
+    account: accountOfLongCode("ltd", "trade-creditors"),
     note: "within one year: CurrentFinancialInstruments, WithinOneYear (a UK GAAP file's accruals within one year), or both",
   },
   {
@@ -155,7 +178,7 @@ export const MAPPING_TABLE = [
     dimension: MATURITY,
     member: "WithinOneYear",
     figure: "accruals",
-    account: "2100",
+    account: accountOfLongCode("ltd", "trade-creditors"),
     note: "within one year; read when AccruedLiabilities is absent",
   },
   {
@@ -163,13 +186,13 @@ export const MAPPING_TABLE = [
     dimension: MATURITY,
     member: "AfterOneYear",
     figure: "creditorsAfterOneYear",
-    account: "2600",
+    account: accountOfLongCode("ltd", "long-term-creditors"),
     note: "added with the bank loans after one year when the file states no creditors after one year",
   },
   {
     concept: "AccruedLiabilitiesDeferredIncome",
     figure: "accrualsDeferredIncome",
-    account: "2100",
+    account: accountOfLongCode("ltd", "trade-creditors"),
     note: "on no maturity, the heading outside the creditors when the stated net assets take it off; otherwise unmapped",
   },
   {
@@ -177,7 +200,7 @@ export const MAPPING_TABLE = [
     dimension: MATURITY,
     member: "WithinOneYear",
     figure: "bankLoansOverdrafts",
-    account: "2100",
+    account: accountOfLongCode("ltd", "trade-creditors"),
     note: "within one year, or on no maturity",
   },
   {
@@ -185,7 +208,7 @@ export const MAPPING_TABLE = [
     dimension: MATURITY,
     member: "AfterOneYear",
     figure: "bankLoansAfterOneYear",
-    account: "2600",
+    account: accountOfLongCode("ltd", "long-term-creditors"),
     note: "a part of creditorsAfterOneYear, which states it",
   },
   {
@@ -194,67 +217,77 @@ export const MAPPING_TABLE = [
     member: "WithinOneYear",
     figure: "creditorsWithinOneYear",
     account: "-",
-    note: "a check; within one year: WithinOneYear, CurrentFinancialInstruments or both, or no maturity when the stated net current assets (or total assets less current liabilities) agree; the part no line explains posts to 2100",
+    note: `a check; within one year: WithinOneYear, CurrentFinancialInstruments or both, or no maturity when the stated net current assets (or total assets less current liabilities) agree; the part no line explains posts to ${accountOfLongCode("ltd", "trade-creditors")}`,
   },
   {
     concept: "Creditors",
     dimension: MATURITY,
     member: "AfterOneYear",
     figure: "creditorsAfterOneYear",
-    account: "2600",
+    account: accountOfLongCode("ltd", "long-term-creditors"),
     note: "after one year: AfterOneYear, Non-currentFinancialInstruments or both",
   },
   {
     concept: "ProvisionsForLiabilitiesBalanceSheetSubtotal",
     figure: "provisionsForLiabilities",
-    account: "2600",
+    account: accountOfLongCode("ltd", "long-term-creditors"),
     note: "a line of its own, which net assets take off; posts with the creditors after one year",
   },
-  { concept: "Equity", dimension: EQUITY_CLASS, member: "ShareCapital", figure: "calledUpShareCapital", account: "3000" },
+  {
+    concept: "Equity",
+    dimension: EQUITY_CLASS,
+    member: "ShareCapital",
+    figure: "calledUpShareCapital",
+    account: accountOfLongCode("ltd", "share-capital"),
+  },
   {
     concept: "Equity",
     dimension: EQUITY_CLASS,
     member: "RetainedEarningsAccumulatedLosses",
     figure: "profitAndLossAccount",
-    account: "3100",
+    account: accountOfLongCode("ltd", "retained-earnings"),
   },
   {
     concept: "Equity",
     dimension: EQUITY_CLASS,
     member: "*",
     figure: "profitAndLossAccount",
-    account: "3300",
+    account: accountOfLongCode("ltd", "capital-reserves"),
     note: "other reserves, added and named",
   },
   { concept: "Equity", figure: "capitalAndReserves", account: "-", note: "a check" },
   { concept: "NetAssetsLiabilities", figure: "netAssets", account: "-", note: "a check" },
   { concept: "NetCurrentAssetsLiabilities", figure: "netCurrentAssets", account: "-", note: "a check" },
   { concept: "TotalAssetsLessCurrentLiabilities", figure: "totalAssetsLessCurrentLiabilities", account: "-", note: "a check" },
-  { concept: "TurnoverRevenue", figure: "turnover", account: "4000" },
-  { concept: "CostSales", figure: "costOfSales", account: "5000" },
-  { concept: "AdministrativeExpenses", figure: "administrativeExpenses", account: "5501" },
+  { concept: "TurnoverRevenue", figure: "turnover", account: accountOfLongCode("ltd", "sales-product-a") },
+  { concept: "CostSales", figure: "costOfSales", account: accountOfLongCode("ltd", "stock-and-materials") },
+  {
+    concept: "AdministrativeExpenses",
+    figure: "administrativeExpenses",
+    account: accountOfLongCode("ltd", "telephone-postage-and-stationery"),
+  },
   {
     concept: "DistributionCosts",
     figure: "distributionCosts",
-    account: "5501",
+    account: accountOfLongCode("ltd", "telephone-postage-and-stationery"),
     note: "Format 1 profit and loss; the ltd chart has no distribution heading, so it posts with the administrative expenses",
   },
   {
     concept: "OtherOperatingIncomeFormat1",
     figure: "otherOperatingIncomeFormat1",
-    account: "4003",
+    account: accountOfLongCode("ltd", "other-income"),
     note: "Format 1 profit and loss, below the gross profit",
   },
   {
     concept: "OtherInterestReceivableSimilarIncomeFinanceIncome",
     figure: "interestReceivable",
-    account: "1200",
+    account: accountOfLongCode("ltd", "current-account"),
     note: "a receipt coded K",
   },
   {
     concept: "InterestPayableSimilarChargesFinanceCosts",
     figure: "interestPayable",
-    account: "5803",
+    account: accountOfLongCode("ltd", "interest-payable"),
     note: "the ltd book's loan interest account",
   },
   { concept: "TaxTaxCreditOnProfitOrLossOnOrdinaryActivities", figure: "tax", account: "-", note: "not posted; diya-gl works the tax" },
@@ -262,39 +295,59 @@ export const MAPPING_TABLE = [
   { concept: "OperatingProfitLoss", figure: "operatingProfit", account: "-", note: "a check" },
   { concept: "ProfitLossOnOrdinaryActivitiesBeforeTax", figure: "profitBeforeTax", account: "-", note: "a check" },
   { concept: "ProfitLoss", figure: "profit", account: "-", note: "a check" },
-  { concept: "OtherOperatingIncomeFormat2", figure: "otherOperatingIncome", account: "4003", note: NATURE_NOTE },
+  {
+    concept: "OtherOperatingIncomeFormat2",
+    figure: "otherOperatingIncome",
+    account: accountOfLongCode("ltd", "other-income"),
+    note: NATURE_NOTE,
+  },
   {
     concept: "OtherOperatingIncome",
     figure: "otherOperatingIncome",
-    account: "4003",
+    account: accountOfLongCode("ltd", "other-income"),
     note: `${NATURE_NOTE}; read when the Format 2 name is absent`,
   },
   {
     concept: "IncreaseDecreaseInStocksInventoriesFinishedGoodsWorkInProgress",
     figure: "changeInStocks",
     account: "-",
-    note: "Format 2 profit and loss; not posted, the stock movement of the balance sheets already moves 1100 and 5000, and a difference is listed",
+    note: `Format 2 profit and loss; not posted, the stock movement of the balance sheets already moves ${accountOfLongCode("ltd", "stock")} and ${accountOfLongCode("ltd", "stock-and-materials")}, and a difference is listed`,
   },
-  { concept: "OwnWorkCapitalised", figure: "ownWorkCapitalised", account: "4003", note: "Format 2 profit and loss" },
-  { concept: "RawMaterialsConsumablesUsed", figure: "rawMaterialsConsumables", account: "5000", note: NATURE_NOTE },
+  {
+    concept: "OwnWorkCapitalised",
+    figure: "ownWorkCapitalised",
+    account: accountOfLongCode("ltd", "other-income"),
+    note: "Format 2 profit and loss",
+  },
+  {
+    concept: "RawMaterialsConsumablesUsed",
+    figure: "rawMaterialsConsumables",
+    account: accountOfLongCode("ltd", "stock-and-materials"),
+    note: NATURE_NOTE,
+  },
   {
     concept: "OtherExternalCharges",
     figure: "otherExternalCharges",
-    account: "5001",
+    account: accountOfLongCode("ltd", "subcontractors"),
     note: "Format 2 profit and loss; the sub-contractors account",
   },
   {
     concept: "StaffCostsEmployeeBenefitsExpense",
     figure: "staffCosts",
-    account: "5101",
+    account: accountOfLongCode("ltd", "casual-wages"),
     note: `${NATURE_NOTE}; the sum of the three lines below when absent`,
   },
-  { concept: "WagesSalaries", figure: "wagesSalaries", account: "5101", note: "part of staffCosts" },
-  { concept: "SocialSecurityCosts", figure: "socialSecurityCosts", account: "5101", note: "part of staffCosts" },
+  { concept: "WagesSalaries", figure: "wagesSalaries", account: accountOfLongCode("ltd", "casual-wages"), note: "part of staffCosts" },
+  {
+    concept: "SocialSecurityCosts",
+    figure: "socialSecurityCosts",
+    account: accountOfLongCode("ltd", "casual-wages"),
+    note: "part of staffCosts",
+  },
   {
     concept: "PensionOtherPost-employmentBenefitCostsOtherPensionCosts",
     figure: "pensionCosts",
-    account: "5101",
+    account: accountOfLongCode("ltd", "casual-wages"),
     note: "part of staffCosts",
   },
   {
@@ -309,11 +362,16 @@ export const MAPPING_TABLE = [
     account: "depreciationRate",
     note: `${NATURE_NOTE}; read when the impairment name is absent`,
   },
-  { concept: "OtherOperatingExpensesFormat2", figure: "otherOperatingExpenses", account: "5501", note: NATURE_NOTE },
+  {
+    concept: "OtherOperatingExpensesFormat2",
+    figure: "otherOperatingExpenses",
+    account: accountOfLongCode("ltd", "telephone-postage-and-stationery"),
+    note: NATURE_NOTE,
+  },
   {
     concept: "OtherOperatingExpensesByNature",
     figure: "otherOperatingExpenses",
-    account: "5501",
+    account: accountOfLongCode("ltd", "telephone-postage-and-stationery"),
     note: `${NATURE_NOTE}; read when the Format 2 name is absent`,
   },
   {
@@ -325,7 +383,7 @@ export const MAPPING_TABLE = [
   {
     concept: "GainLossOnDisposalsPropertyPlantEquipment",
     figure: "gainOnDisposal",
-    account: "4006",
+    account: accountOfLongCode("ltd", "fixed-asset-sales"),
     note: "the gain (loss when negative) on the disposals in the fixed asset note",
   },
   { concept: "ProfitLossOnOrdinaryActivitiesAfterTax", figure: "profit", account: "-", note: "a check; read when ProfitLoss is absent" },
@@ -333,7 +391,7 @@ export const MAPPING_TABLE = [
     concept: "TotalAdditionsIncludingFromBusinessCombinationsPropertyPlantEquipment",
     dimension: PPE_CLASS,
     figure: "fixedAssetNote.additions",
-    account: "5900",
+    account: accountOfLongCode("ltd", "fixed-asset-purchases"),
     note: "read when the other additions concept is absent",
   },
   { concept: "StartDateForPriorPeriod", figure: "priorPeriod.start", account: "-" },

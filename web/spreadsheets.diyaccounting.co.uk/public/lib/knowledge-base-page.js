@@ -24,25 +24,10 @@ class KnowledgeBasePage {
   }
 
   async init() {
-    try {
-      const response = await fetch("search-index.json");
-      if (!response.ok) {
-        throw new Error("Failed to load knowledge base: " + response.status);
-      }
-      this.kbSearch = new window.KBSearch(await response.json());
+    const asked = new URLSearchParams(window.location.search).get("find");
+    if (asked && !this.searchInput.value) this.searchInput.value = asked;
 
-      // Populate category filter
-      this.populateCategories();
-
-      const asked = new URLSearchParams(window.location.search).get("find");
-      if (asked && !this.searchInput.value) this.searchInput.value = asked;
-      this.showResults();
-    } catch (error) {
-      console.error("Error loading knowledge base:", error);
-      this.articleList.innerHTML = '<div class="no-results"><p>Unable to load knowledge base. Please refresh the page.</p></div>';
-      return;
-    }
-
+    // A person can type before the index arrives, so the listener does not wait for it.
     this.searchInput.addEventListener(
       "input",
       window.debounce(
@@ -54,10 +39,28 @@ class KnowledgeBasePage {
       ),
     );
 
+    try {
+      const response = await fetch("search-index.json");
+      if (!response.ok) {
+        throw new Error("Failed to load knowledge base: " + response.status);
+      }
+      this.kbSearch = new window.KBSearch(await response.json());
+
+      // Populate category filter
+      this.populateCategories();
+
+      this.showResults();
+    } catch (error) {
+      console.error("Error loading knowledge base:", error);
+      this.articleList.innerHTML = '<div class="no-results"><p>Unable to load knowledge base. Please refresh the page.</p></div>';
+      return;
+    }
+
     if (this.categoryFilter) this.categoryFilter.addEventListener("change", this.showResults.bind(this));
   }
 
   showResults() {
+    if (!this.kbSearch) return;
     const query = this.searchInput.value;
     const category = this.categoryFilter ? this.categoryFilter.value : "";
     const results = this.kbSearch.search(query, category || undefined);

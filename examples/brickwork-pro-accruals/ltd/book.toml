@@ -8,7 +8,7 @@ periodCoveredStart = 2025-04-01
 periodCoveredEnd = 2026-03-31
 defaultCurrency = "GBP"
 entriesComment = "BrickWork Pro Ltd's year with a year-end accrual and a prepayment"
-"diya-gl:formatVersion" = "diya-gl/4"
+"diya-gl:formatVersion" = "diya-gl/5"
 
 [entityInformation]
 organizationIdentifier = "BrickWork Pro Ltd"
@@ -54,136 +54,136 @@ niCategory = "A"
 startDate = 2023-03-15
 isDirector = false
 
-[accounts.sales."4000"]
+[accounts.sales.sales-product-a]
 accountMainDescription = "Building work"
 "diya-gl:column" = "O"
 "diya-gl:accountClass" = "income"
 "diya-gl:summaryConcept" = "TurnoverRevenue"
 
-[accounts.sales."4003"]
+[accounts.sales.other-income]
 accountMainDescription = "Other income"
 "diya-gl:column" = "R"
 "diya-gl:accountClass" = "income"
 "diya-gl:summaryConcept" = "TurnoverRevenue"
 
-[accounts.purchases."5000"]
+[accounts.purchases.stock-and-materials]
 accountMainDescription = "Building materials"
 "diya-gl:column" = "O"
 "diya-gl:accountClass" = "expense"
 "diya-gl:summaryConcept" = "CostSales"
 
-[accounts.purchases."5001"]
+[accounts.purchases.subcontractors]
 accountMainDescription = "Sub-contractor services"
 "diya-gl:column" = "P"
 "diya-gl:accountClass" = "expense"
 "diya-gl:summaryConcept" = "CostSales"
 
-[accounts.purchases."5101"]
+[accounts.purchases.casual-wages]
 accountMainDescription = "Employee wages (non-PAYE)"
 "diya-gl:column" = "S"
 "diya-gl:accountClass" = "expense"
 "diya-gl:summaryConcept" = "AdministrativeExpenses"
 
-[accounts.purchases."5200"]
+[accounts.purchases.rent-and-rates]
 accountMainDescription = "Premises - site costs"
 "diya-gl:column" = "T"
 "diya-gl:accountClass" = "expense"
 "diya-gl:summaryConcept" = "AdministrativeExpenses"
 
-[accounts.purchases."5400"]
+[accounts.purchases.repairs-and-maintenance]
 accountMainDescription = "Repairs and maintenance"
 "diya-gl:column" = "X"
 "diya-gl:accountClass" = "expense"
 "diya-gl:summaryConcept" = "AdministrativeExpenses"
 
-[accounts.purchases."5500"]
+[accounts.purchases.advertising]
 accountMainDescription = "Advertising"
 "diya-gl:column" = "Z"
 "diya-gl:accountClass" = "expense"
 "diya-gl:summaryConcept" = "AdministrativeExpenses"
 
-[accounts.purchases."5501"]
+[accounts.purchases.telephone-postage-and-stationery]
 accountMainDescription = "General admin"
 "diya-gl:column" = "AA"
 "diya-gl:accountClass" = "expense"
 "diya-gl:summaryConcept" = "AdministrativeExpenses"
 
-[accounts.purchases."5601"]
+[accounts.purchases.motor-expenses]
 accountMainDescription = "Motor vehicle expenses"
 "diya-gl:column" = "AC"
 "diya-gl:accountClass" = "expense"
 "diya-gl:summaryConcept" = "AdministrativeExpenses"
 
-[accounts.purchases."5700"]
+[accounts.purchases.insurance]
 accountMainDescription = "Insurance"
 "diya-gl:column" = "AD"
 "diya-gl:accountClass" = "expense"
 "diya-gl:summaryConcept" = "AdministrativeExpenses"
 
-[accounts.purchases."5800"]
+[accounts.purchases.legal-and-professional]
 accountMainDescription = "Legal and professional fees"
 "diya-gl:column" = "AF"
 "diya-gl:accountClass" = "expense"
 "diya-gl:summaryConcept" = "AdministrativeExpenses"
 
-[accounts.purchases."5900"]
+[accounts.purchases.fixed-asset-purchases]
 accountMainDescription = "Fixed asset purchases"
 "diya-gl:column" = "AI"
 "diya-gl:accountClass" = "asset"
 "diya-gl:summaryConcept" = "AdditionsOtherThanThroughBusinessCombinationsPropertyPlantEquipment"
 
-[accounts.bank."1200"]
+[accounts.bank.current-account]
 accountMainDescription = "Current account"
 accountType = "bank"
 "diya-gl:accountClass" = "asset"
 "diya-gl:summaryConcept" = "CashBankOnHand"
 
-[accounts.capital."3000"]
+[accounts.capital.share-capital]
 accountMainDescription = "Share capital"
 "diya-gl:accountClass" = "equity"
 "diya-gl:summaryConcept" = "Equity"
 
-[accounts.capital."3100"]
+[accounts.capital.retained-earnings]
 accountMainDescription = "Retained earnings"
 "diya-gl:accountClass" = "equity"
 "diya-gl:summaryConcept" = "Equity"
 
-[accounts.assets."1100"]
+[accounts.assets.stock]
 accountMainDescription = "Stock"
 "diya-gl:accountClass" = "asset"
 "diya-gl:summaryConcept" = "TotalInventories"
 
-[accounts.assets."1300"]
+[accounts.assets.trade-debtors]
 accountMainDescription = "Trade debtors"
 "diya-gl:accountClass" = "asset"
 "diya-gl:summaryConcept" = "Debtors"
 
-[accounts.assets."1350"]
+[accounts.assets.prepayments-and-accrued-income]
 accountMainDescription = "Prepayments and accrued income"
 "diya-gl:accountClass" = "asset"
 "diya-gl:summaryConcept" = "PrepaymentsAccruedIncome"
 
-[accounts.liabilities."2100"]
+[accounts.liabilities.trade-creditors]
 accountMainDescription = "Trade creditors"
 "diya-gl:accountClass" = "liability"
 "diya-gl:summaryConcept" = "TradeCreditorsTradePayables"
 
-[accounts.liabilities."2200"]
+[accounts.liabilities.vat-liability]
 accountMainDescription = "VAT liability"
 "diya-gl:accountClass" = "liability"
 "diya-gl:summaryConcept" = "TaxationSocialSecurityPayable"
 
-[accounts.liabilities."2300"]
+[accounts.liabilities.corporation-tax-liability]
 accountMainDescription = "Corporation Tax liability"
 "diya-gl:accountClass" = "liability"
 "diya-gl:summaryConcept" = "CorporationTaxPayable"
 
-[accounts.liabilities."2350"]
+[accounts.liabilities.accruals-and-deferred-income]
 accountMainDescription = "Accruals and deferred income"
 "diya-gl:accountClass" = "liability"
 "diya-gl:summaryConcept" = "AccruedLiabilities"
 
-[accounts.liabilities."2410"]
+[accounts.liabilities.cis-liability]
 accountMainDescription = "CIS liability"
 "diya-gl:accountClass" = "liability"
 "diya-gl:summaryConcept" = "TaxationSocialSecurityPayable"
@@ -198,7 +198,7 @@ shareCapital = 100.00
 retainedEarnings = 30162.00
 
 [openingBalances.bankAccounts]
-"1200" = 20000.00
+current-account = 20000.00
 
 [stock]
 openingValue = 3000.00

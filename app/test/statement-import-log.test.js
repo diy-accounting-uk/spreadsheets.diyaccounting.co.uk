@@ -15,7 +15,7 @@ import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { parse as parseTOML } from "smol-toml";
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
-import { migrateToV4 } from "../lib/diya-gl-v4.js";
+import { migrateToV5 } from "../lib/diya-gl-v5.js";
 import { validateBook } from "../lib/diya-gl-schema.js";
 import { rollForward } from "../lib/diya-gl-roll-forward.js";
 import { IMPORT_LOG_FIELD } from "../lib/diya-gl-import-log.js";
@@ -23,8 +23,8 @@ import { importStatement } from "../lib/statement-import.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const example = loadDiyaGlData(resolve(ROOT, "examples", "precision-code-ltd", "full"));
-const { book, lines } = migrateToV4(example.book, example.lines);
-const ACCOUNT = "1200";
+const { book, lines } = migrateToV5(example.book, example.lines);
+const ACCOUNT = "current-account";
 const AT = "2026-04-02T09:15:00.000Z";
 const sha256 = (data) => createHash("sha256").update(data).digest("hex");
 
@@ -146,7 +146,7 @@ describe("a file read a second time", () => {
   });
 
   it("is not a repeat on another bank account, or when one byte differs", () => {
-    const other = run(first.book, lines, { text: LLOYDS_CSV }, { bankAccountID: "1210" });
+    const other = run(first.book, lines, { text: LLOYDS_CSV }, { bankAccountID: "savings-account" });
     expect(other.importLogEntry.repeatOf).toBeUndefined();
     const edited = run(first.book, lines, { text: `${LLOYDS_CSV}\r\n` });
     expect(edited.importLogEntry.repeatOf).toBeUndefined();

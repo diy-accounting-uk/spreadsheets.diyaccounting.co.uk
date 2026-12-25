@@ -23,7 +23,7 @@ const call = (session, tool, params) => TOOLS[tool].handler(session, params);
 const sale = {
   sourceJournalID: "sales",
   postingDate: "2026-06-17",
-  accountMainID: "4000",
+  accountMainID: "sales-product-a",
   amount: 432.1,
   documentType: "invoice",
   documentReference: "PATH-TEST-1",
@@ -50,7 +50,7 @@ describe("save_workbook with a path", () => {
     const read = await call(reader, "extract_book", { path: target });
     const found = (read.lines ?? reader.lines).filter((line) => line.postingDate === "2026-06-17" && Number(line.amount) === 432.1);
     expect(found).toHaveLength(1);
-    expect(found[0]).toMatchObject({ sourceJournalID: "sales", accountMainID: "4000" });
+    expect(found[0]).toMatchObject({ sourceJournalID: "sales", accountMainID: "sales-product-a" });
 
     const before = readFileSync(target);
     await expect(call(session, "save_workbook", { path: target })).rejects.toThrow(`save_workbook: ${target} exists`);

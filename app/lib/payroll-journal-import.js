@@ -17,10 +17,12 @@
 // file.
 
 import presetData from "../data/payroll-journal-presets.json" with { type: "json" };
+import { accountOfLongCode, chartOfBook, isOnChart } from "./account-codes.js";
 import { csvRows, parseStatementAmount, parseStatementDate } from "./statement-import.js";
 import { addPayrollLine } from "./diya-gl-edits.js";
 import { refuseLockedLine } from "./diya-gl-filings.js";
 import { taxMonthOf } from "./paye-report.js";
+import { UnknownAccountError } from "./unknown-account.js";
 
 export const PAYROLL_JOURNAL_FIELD = "diya-gl:payrollJournal";
 
@@ -235,11 +237,20 @@ function declaredAccounts(book) {
   return new Set(Object.values(book?.accounts || {}).flatMap((group) => Object.keys(group || {})));
 }
 
-// The wage account a line goes to: a director's wages (5100) or wages and
-// salaries (5101), whichever the chart declares.
+// Employees' wages on each chart.
+const WAGES = { ltd: "casual-wages", se: "wages-and-salaries", bst: "employee-costs", taxi: "employee-costs" };
+const DIRECTORS_WAGES = "directors-wages";
+
+// The wage account a line goes to: directors' wages for a director and the
+// chart's employees' wages for anyone else, or the one of the two the book
+// declares. The Taxi Driver chart has no directors' wages.
 function wageAccountOf(book, employee) {
+  const chart = chartOfBook(book);
+  if (chart === undefined) return undefined;
   const declared = declaredAccounts(book);
-  const order = employee.isDirector === true ? ["5100", "5101"] : ["5101", "5100"];
+  const wages = accountOfLongCode(chart, WAGES[chart]);
+  const directorsWages = isOnChart(chart, DIRECTORS_WAGES) ? [DIRECTORS_WAGES] : [];
+  const order = employee.isDirector === true ? [...directorsWages, wages] : [wages, ...directorsWages];
   return order.find((code) => declared.has(code));
 }
 
@@ -286,7 +297,9 @@ export function importPayrollJournal(book, lines, input, options = {}) {
     throw new Error("importPayrollJournal expects the journal's reference, or the file's name");
   }
   if (accountMainID !== undefined && !declaredAccounts(book).has(String(accountMainID))) {
-    throw new Error(`importPayrollJournal expects an accountMainID declared in the book's own chart, got "${accountMainID}"`);
+    throw new UnknownAccountError(book, [accountMainID], {
+      lead: `importPayrollJournal expects an accountMainID declared in the book's own chart, got "${accountMainID}".`,
+    });
   }
   if (payDate !== undefined && parseStatementDate(payDate, { dateOrder: "ymd" }) === null) {
     throw new Error(`importPayrollJournal expects payDate as a date, got "${payDate}"`);
@@ -332,7 +345,7 @@ export function importPayrollJournal(book, lines, input, options = {}) {
     const figure = (role) => pounds(row.figures[role] ?? 0);
     const account = accountMainID !== undefined ? String(accountMainID) : wageAccountOf(book, employee);
     if (account === undefined) {
-      throw new Error("importPayrollJournal: the book's chart declares neither 5100 nor 5101; name the wage account as accountMainID");
+      throw new Error("importPayrollJournal: the book's chart declares no wage account; name the wage account as accountMainID");
     }
     const line = {
       "entryNumber": numbers[index],

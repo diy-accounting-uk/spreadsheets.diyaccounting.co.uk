@@ -8,6 +8,7 @@
 // newest Company package with that year end, and opens on the closing
 // figures of the step before it: L5 on the sole trader's L4.
 
+import { accountOfLongCode } from "./account-codes.js";
 import { buildNewBook } from "./diya-gl-new-book.js";
 import { CLEARED_FIELD, bankLedgerBalance, bankReconciliation } from "./diya-gl-reconcile.js";
 import {
@@ -63,47 +64,54 @@ export const DIRECTOR = {
 // Currentaccount.
 const COMPANY_TRANSFER_CODES = { cashOut: "BB", bankIn: "BC" };
 
-// The purchase accounts the Company chart posts the shop's rent and insurance to.
-const COMPANY_ACCOUNTS = { rent: "5200", insurance: "5700" };
+const CURRENT_ACCOUNT = accountOfLongCode("ltd", "current-account");
+const CASH_ACCOUNT = accountOfLongCode("ltd", "cash-account");
+
+// The purchase accounts the Company chart posts the shop's rent, insurance and telephone to.
+const COMPANY_ACCOUNTS = {
+  rent: accountOfLongCode("ltd", "rent-and-rates"),
+  insurance: accountOfLongCode("ltd", "insurance"),
+  telephone: accountOfLongCode("ltd", "telephone-postage-and-stationery"),
+};
 
 // The accounts the shop's lines and its opening position post to that the
 // Company starting chart does not carry.
 const EXTRA_ACCOUNTS = {
   purchases: {
-    5001: { accountMainDescription: "Delivery" },
-    5101: { accountMainDescription: "Wages and salaries" },
-    5501: { accountMainDescription: "Telephone and card terminal" },
-    5601: { accountMainDescription: "Motor expenses" },
+    [accountOfLongCode("ltd", "subcontractors")]: { accountMainDescription: "Delivery" },
+    [accountOfLongCode("ltd", "casual-wages")]: { accountMainDescription: "Wages and salaries" },
+    [accountOfLongCode("ltd", "telephone-postage-and-stationery")]: { accountMainDescription: "Telephone and card terminal" },
+    [accountOfLongCode("ltd", "motor-expenses")]: { accountMainDescription: "Motor expenses" },
   },
   assets: {
-    "0010": { accountMainDescription: "Plant and machinery" },
-    "0020": { accountMainDescription: "Fixtures and fittings" },
-    "0030": { accountMainDescription: "Computer equipment" },
-    "0040": { accountMainDescription: "Motor vehicles" },
-    "1100": { accountMainDescription: "Stock" },
-    "1300": { accountMainDescription: "Trade debtors" },
-    "1350": { accountMainDescription: "Prepayments" },
+    [accountOfLongCode("ltd", "plant-and-machinery")]: { accountMainDescription: "Plant and machinery" },
+    [accountOfLongCode("ltd", "fixtures-and-fittings")]: { accountMainDescription: "Fixtures and fittings" },
+    [accountOfLongCode("ltd", "computer-equipment")]: { accountMainDescription: "Computer equipment" },
+    [accountOfLongCode("ltd", "motor-vehicles")]: { accountMainDescription: "Motor vehicles" },
+    [accountOfLongCode("ltd", "stock")]: { accountMainDescription: "Stock" },
+    [accountOfLongCode("ltd", "trade-debtors")]: { accountMainDescription: "Trade debtors" },
+    [accountOfLongCode("ltd", "prepayments-and-accrued-income")]: { accountMainDescription: "Prepayments" },
   },
   liabilities: {
-    2100: { accountMainDescription: "Trade creditors" },
-    2350: { accountMainDescription: "Accruals" },
-    2200: { accountMainDescription: "VAT liability" },
-    2300: { accountMainDescription: "Corporation Tax liability" },
-    2400: { accountMainDescription: "PAYE/NI liability" },
-    2500: { accountMainDescription: "Directors loan account" },
+    [accountOfLongCode("ltd", "trade-creditors")]: { accountMainDescription: "Trade creditors" },
+    [accountOfLongCode("ltd", "accruals-and-deferred-income")]: { accountMainDescription: "Accruals" },
+    [accountOfLongCode("ltd", "vat-liability")]: { accountMainDescription: "VAT liability" },
+    [accountOfLongCode("ltd", "corporation-tax-liability")]: { accountMainDescription: "Corporation Tax liability" },
+    [accountOfLongCode("ltd", "paye-and-ni-liability")]: { accountMainDescription: "PAYE/NI liability" },
+    [accountOfLongCode("ltd", "directors-loan-account")]: { accountMainDescription: "Directors loan account" },
   },
   capital: {
-    3000: { accountMainDescription: "Share capital" },
-    3100: { accountMainDescription: "Retained earnings" },
-    3200: { accountMainDescription: "Dividends" },
+    [accountOfLongCode("ltd", "share-capital")]: { accountMainDescription: "Share capital" },
+    [accountOfLongCode("ltd", "retained-earnings")]: { accountMainDescription: "Retained earnings" },
+    [accountOfLongCode("ltd", "dividends")]: { accountMainDescription: "Dividends" },
   },
 };
 
 const ASSET_ACCOUNT_OF_CLASS = {
-  plantMachinery: "0010",
-  fixturesFittings: "0020",
-  computerTechnology: "0030",
-  motorVehicles: "0040",
+  plantMachinery: accountOfLongCode("ltd", "plant-and-machinery"),
+  fixturesFittings: accountOfLongCode("ltd", "fixtures-and-fittings"),
+  computerTechnology: accountOfLongCode("ltd", "computer-equipment"),
+  motorVehicles: accountOfLongCode("ltd", "motor-vehicles"),
 };
 
 const pence = (value) => Math.round(value * 100) / 100;
@@ -181,14 +189,14 @@ function openingJournal(openingBalances, step) {
       "Opening depreciation",
     );
   }
-  entry("1100", "D", openingBalances.stock, "Stock on hand at the year start");
+  entry(accountOfLongCode("ltd", "stock"), "D", openingBalances.stock, "Stock on hand at the year start");
   for (const [account, amount] of Object.entries(openingBalances.bankAccounts)) {
-    entry(account, "D", amount, account === "1220" ? "Cash in the till" : "Current account opening balance");
+    entry(account, "D", amount, account === CASH_ACCOUNT ? "Cash in the till" : "Current account opening balance");
   }
-  entry("1300", "D", openingBalances.tradeDebtors, "Invoices outstanding at the year start");
-  entry("2100", "C", openingBalances.tradeCreditors, "Invoices unpaid at the year start");
-  entry("2500", "C", openingBalances.directorsLoan, "The business transferred by the director");
-  entry("3000", "C", openingBalances.shareCapital, "100 ordinary shares of 1 pound");
+  entry(accountOfLongCode("ltd", "trade-debtors"), "D", openingBalances.tradeDebtors, "Invoices outstanding at the year start");
+  entry(accountOfLongCode("ltd", "trade-creditors"), "C", openingBalances.tradeCreditors, "Invoices unpaid at the year start");
+  entry(accountOfLongCode("ltd", "directors-loan-account"), "C", openingBalances.directorsLoan, "The business transferred by the director");
+  entry(accountOfLongCode("ltd", "share-capital"), "C", openingBalances.shareCapital, "100 ordinary shares of 1 pound");
   return lines;
 }
 
@@ -242,7 +250,7 @@ function payrollLines(employee, payslips) {
     lines.push({
       "sourceJournalID": "payroll",
       "postingDate": day,
-      "accountMainID": employee.isDirector ? "5100" : "5101",
+      "accountMainID": employee.isDirector ? accountOfLongCode("ltd", "directors-wages") : accountOfLongCode("ltd", "casual-wages"),
       "amount": slip.gross,
       "documentType": "payslip",
       "documentReference": `PAY-${employee.employeeID}-${month}`,
@@ -258,14 +266,14 @@ function payrollLines(employee, payslips) {
     lines.push(
       bankLine({
         "postingDate": day,
-        "accountMainID": "1200",
+        "accountMainID": CURRENT_ACCOUNT,
         "debitCreditCode": "C",
         "amount": slip.netPay,
         "documentReference": `W-${employee.employeeID}-${month}`,
         "detailComment": employee.name,
         "lineItemComment": "Net wages",
         "diya-gl:bankCode": "W",
-        "diya-gl:bankAccountID": "1200",
+        "diya-gl:bankAccountID": CURRENT_ACCOUNT,
       }),
     );
   }
@@ -282,14 +290,14 @@ function payeLines(slipsByMonth) {
     lines.push(
       bankLine({
         "postingDate": day,
-        "accountMainID": "1200",
+        "accountMainID": CURRENT_ACCOUNT,
         "debitCreditCode": "C",
         "amount": pence(due),
         "documentReference": `PAYE-${month}`,
         "detailComment": "HMRC",
         "lineItemComment": `PAYE and NI for ${month}`,
         "diya-gl:bankCode": "RP",
-        "diya-gl:bankAccountID": "1200",
+        "diya-gl:bankAccountID": CURRENT_ACCOUNT,
       }),
     );
   }
@@ -305,14 +313,14 @@ function directorLoanRepayments(total, step) {
   return monthDays(26).map((day, index) =>
     bankLine({
       "postingDate": day,
-      "accountMainID": "1200",
+      "accountMainID": CURRENT_ACCOUNT,
       "debitCreditCode": "C",
       "amount": index === 11 ? pence(total - monthly * 11) : monthly,
       "documentReference": `${step}-DL-${String(index + 1).padStart(2, "0")}`,
       "detailComment": SHOP.owner,
       "lineItemComment": "Director's loan account repaid to the director",
       "diya-gl:bankCode": "DL",
-      "diya-gl:bankAccountID": "1200",
+      "diya-gl:bankAccountID": CURRENT_ACCOUNT,
     }),
   );
 }
@@ -322,14 +330,14 @@ function dividend(declaredDate, amount, step) {
     register: { declaredDate, boardMeetingDate: declaredDate, amount },
     line: bankLine({
       "postingDate": declaredDate,
-      "accountMainID": "1200",
+      "accountMainID": CURRENT_ACCOUNT,
       "debitCreditCode": "C",
       amount,
       "documentReference": `${step}-DIV-1`,
       "detailComment": SHOP.owner,
       "lineItemComment": `Final dividend, ${amount / 100} pounds a share`,
       "diya-gl:bankCode": "DV",
-      "diya-gl:bankAccountID": "1200",
+      "diya-gl:bankAccountID": CURRENT_ACCOUNT,
       "diya-gl:memberID": "MEM-1",
     }),
   };
@@ -357,7 +365,7 @@ export async function l5({ seRates, seNextRates, ltdRates, deriveVatReturn, payr
   lines.push(
     ...openingJournal(book.openingBalances, "L5"),
     ...openingBankLines(book.openingBalances.bankAccounts, book.debtors, book.creditors, "L5"),
-    ...settlementLines(lines, book.openingBalances.bankAccounts[1220] || 0, COMPANY_TRANSFER_CODES),
+    ...settlementLines(lines, book.openingBalances.bankAccounts[CASH_ACCOUNT] || 0, COMPANY_TRANSFER_CODES),
     ...payrollLines(
       DIRECTOR,
       payDays.map((day) => ({ day, ...slip })),
@@ -379,14 +387,14 @@ function companyVatLines(returns) {
     out.push(
       bankLine({
         "postingDate": dueDate,
-        "accountMainID": "1200",
+        "accountMainID": CURRENT_ACCOUNT,
         "debitCreditCode": repayment ? "D" : "C",
         "amount": Math.abs(boxes.box5),
         "documentReference": `VAT-${periodEnd}`,
         "detailComment": "HMRC",
         "lineItemComment": repayment ? `VAT repaid for the quarter to ${periodEnd}` : `VAT for the quarter to ${periodEnd}`,
         "diya-gl:bankCode": "RV",
-        "diya-gl:bankAccountID": "1200",
+        "diya-gl:bankAccountID": CURRENT_ACCOUNT,
       }),
     );
   }
@@ -403,14 +411,14 @@ function settledFromLastYear(openingBalances) {
     out.push(
       bankLine({
         "postingDate": "2026-04-22",
-        "accountMainID": "1200",
+        "accountMainID": CURRENT_ACCOUNT,
         "debitCreditCode": "C",
         "amount": openingBalances.payeDue,
         "documentReference": "PAYE-BF",
         "detailComment": "HMRC",
         "lineItemComment": "PAYE and NI for the last month of the year before",
         "diya-gl:bankCode": "RP",
-        "diya-gl:bankAccountID": "1200",
+        "diya-gl:bankAccountID": CURRENT_ACCOUNT,
       }),
     );
   }
@@ -419,14 +427,14 @@ function settledFromLastYear(openingBalances) {
     out.push(
       bankLine({
         "postingDate": "2026-05-07",
-        "accountMainID": "1200",
+        "accountMainID": CURRENT_ACCOUNT,
         "debitCreditCode": repayment ? "D" : "C",
         "amount": Math.abs(openingBalances.vatDue),
         "documentReference": "VAT-BF",
         "detailComment": "HMRC",
         "lineItemComment": repayment ? "VAT repaid for the last quarter of the year before" : "VAT for the last quarter of the year before",
         "diya-gl:bankCode": "RV",
-        "diya-gl:bankAccountID": "1200",
+        "diya-gl:bankAccountID": CURRENT_ACCOUNT,
       }),
     );
   }
@@ -434,14 +442,14 @@ function settledFromLastYear(openingBalances) {
     out.push(
       bankLine({
         "postingDate": "2027-01-01",
-        "accountMainID": "1200",
+        "accountMainID": CURRENT_ACCOUNT,
         "debitCreditCode": "C",
         "amount": openingBalances.corporationTaxDue,
         "documentReference": "CT-BF",
         "detailComment": "HMRC",
         "lineItemComment": "Corporation Tax on the year before's profit",
         "diya-gl:bankCode": "RT",
-        "diya-gl:bankAccountID": "1200",
+        "diya-gl:bankAccountID": CURRENT_ACCOUNT,
       }),
     );
   }
@@ -474,7 +482,7 @@ export async function l6(deps) {
   lines.push(
     ...carried.lines,
     ...openingBankLines({}, book.debtors, book.creditors, "L6"),
-    ...settlementLines(lines, book.openingBalances.bankAccounts[1220] || 0, COMPANY_TRANSFER_CODES),
+    ...settlementLines(lines, book.openingBalances.bankAccounts[CASH_ACCOUNT] || 0, COMPANY_TRANSFER_CODES),
     ...payrollLines(
       DIRECTOR,
       payDays.map((day) => ({ day, ...slip })),
@@ -622,7 +630,7 @@ function assetPurchaseLine({ asset, supplier, reference, taxCode }) {
   return {
     "sourceJournalID": "purchases",
     "postingDate": asset.acquiredDate,
-    "accountMainID": "5900",
+    "accountMainID": accountOfLongCode("ltd", "fixed-asset-purchases"),
     "amount": gross,
     "documentType": "invoice",
     "documentReference": reference,
@@ -640,7 +648,7 @@ function oldVanSaleLine() {
   return {
     "sourceJournalID": "sales",
     "postingDate": OLD_VAN.disposedDate,
-    "accountMainID": "4006",
+    "accountMainID": accountOfLongCode("ltd", "fixed-asset-sales"),
     "amount": pence(OLD_VAN.disposalProceeds * 1.2),
     "documentType": "invoice",
     "documentReference": "CS-VAN-1-SALE",
@@ -708,22 +716,22 @@ function yearEndJournals(class1A) {
   journal(
     "JNL-ACC-001",
     "Accounts and Company Tax Return for the year, invoiced after the year end",
-    ["5800", "D", "Accountancy fee accrued"],
-    ["2350", "C", "Accountancy fee owed at the year end"],
+    [accountOfLongCode("ltd", "legal-and-professional"), "D", "Accountancy fee accrued"],
+    [accountOfLongCode("ltd", "accruals-and-deferred-income"), "C", "Accountancy fee owed at the year end"],
     1500,
   );
   journal(
     "JNL-ACC-002",
     "Class 1A NI on the directors' car and van benefits",
-    ["5100", "D", "Class 1A NI accrued"],
-    ["2350", "C", "Class 1A NI owed at the year end"],
+    [accountOfLongCode("ltd", "directors-wages"), "D", "Class 1A NI accrued"],
+    [accountOfLongCode("ltd", "accruals-and-deferred-income"), "C", "Class 1A NI owed at the year end"],
     class1A,
   );
   journal(
     "JNL-PRE-001",
     "Van insurance paid for October 2026 to September 2027",
-    ["1350", "D", "Six months of the van insurance paid ahead"],
-    ["5700", "C", "Van insurance for the next year taken out of this year's cost"],
+    [accountOfLongCode("ltd", "prepayments-and-accrued-income"), "D", "Six months of the van insurance paid ahead"],
+    [accountOfLongCode("ltd", "insurance"), "C", "Van insurance for the next year taken out of this year's cost"],
     540,
   );
   return lines;
@@ -733,7 +741,7 @@ function vanInsuranceLine() {
   return {
     sourceJournalID: "purchases",
     postingDate: "2026-10-01",
-    accountMainID: "5700",
+    accountMainID: accountOfLongCode("ltd", "insurance"),
     amount: 1080,
     documentType: "invoice",
     documentReference: "MTM-26-1001",
@@ -757,14 +765,14 @@ function directorDrawings() {
   return monthDays(26).map((day, index) =>
     bankLine({
       "postingDate": day,
-      "accountMainID": "1200",
+      "accountMainID": CURRENT_ACCOUNT,
       "debitCreditCode": "C",
       "amount": DIRECTOR_DRAWINGS,
       "documentReference": `L7-DL-${String(index + 1).padStart(2, "0")}`,
       "detailComment": SHOP.owner,
       "lineItemComment": "Drawn by the director on her loan account",
       "diya-gl:bankCode": "DL",
-      "diya-gl:bankAccountID": "1200",
+      "diya-gl:bankAccountID": CURRENT_ACCOUNT,
     }),
   );
 }
@@ -820,7 +828,10 @@ export async function l7(deps) {
     // Allowance, on its first Employer Payment Summary of the tax year.
     employerPaymentSummaries: [{ taxYear: "2026-27", taxMonth: 1, employmentAllowance: true }],
   };
-  book.accounts = { ...book.accounts, sales: { ...book.accounts.sales, 4006: { accountMainDescription: "Fixed asset sales" } } };
+  book.accounts = {
+    ...book.accounts,
+    sales: { ...book.accounts.sales, [accountOfLongCode("ltd", "fixed-asset-sales")]: { accountMainDescription: "Fixed asset sales" } },
+  };
   const tax = buildNewBook(
     { product: "ltd", businessName: COMPANY.name, yearEnd: COMPANY_YEAR_END, vatRegistered: true },
     deps.ltdRates,
@@ -849,7 +860,7 @@ export async function l7(deps) {
   lines.push(
     ...carried.lines,
     ...openingBankLines({}, book.debtors, book.creditors, "L7"),
-    ...settlementLines(lines, book.openingBalances.bankAccounts[1220] || 0, COMPANY_TRANSFER_CODES),
+    ...settlementLines(lines, book.openingBalances.bankAccounts[CASH_ACCOUNT] || 0, COMPANY_TRANSFER_CODES),
     ...payrollLines(DIRECTOR, rosa),
     ...payrollLines(SECOND_DIRECTOR, owen),
     ...payrollLines(COMPANY_ASSISTANT, megan),
@@ -873,12 +884,12 @@ export async function l7(deps) {
 export const APRIL_STATEMENT_DAY = "2026-04-30";
 
 function withAprilStatement(book, lines) {
-  const balance = bankLedgerBalance(book, lines, "1200", APRIL_STATEMENT_DAY);
-  return { ...book, "diya-gl:statementBalances": { 1200: [{ date: APRIL_STATEMENT_DAY, balance }] } };
+  const balance = bankLedgerBalance(book, lines, CURRENT_ACCOUNT, APRIL_STATEMENT_DAY);
+  return { ...book, "diya-gl:statementBalances": { [CURRENT_ACCOUNT]: [{ date: APRIL_STATEMENT_DAY, balance }] } };
 }
 
 function clearedToAprilStatement(book, lines) {
-  const { openItems } = bankReconciliation(book, lines, { account: "1200", date: APRIL_STATEMENT_DAY });
+  const { openItems } = bankReconciliation(book, lines, { account: CURRENT_ACCOUNT, date: APRIL_STATEMENT_DAY });
   const cleared = new Set(openItems.map((item) => item.entryNumber));
   return lines.map((line) => (cleared.has(line.entryNumber) ? { ...line, [CLEARED_FIELD]: line.postingDate.slice(0, 10) } : line));
 }

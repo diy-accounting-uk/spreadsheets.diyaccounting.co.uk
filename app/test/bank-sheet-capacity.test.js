@@ -23,13 +23,13 @@ function writesWith(product, count, side) {
     "entryNumber": `B-${index}`,
     "sourceJournalID": "bank",
     "postingDate": `2025-06-${String((index % 28) + 1).padStart(2, "0")}`,
-    "accountMainID": "1200",
+    "accountMainID": "current-account",
     "debitCreditCode": side,
     "amount": 10,
     "documentType": "bank-statement",
     "detailComment": `Line ${index}`,
     "diya-gl:bankCode": side === "D" ? "DR" : "CR",
-    "diya-gl:bankAccountID": "1200",
+    "diya-gl:bankAccountID": "current-account",
   }));
   return module.cellWrites(diyaGlToScenario(book, lines, product), 2025);
 }

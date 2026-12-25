@@ -8,6 +8,7 @@ periodCoveredStart = 2025-04-01
 periodCoveredEnd = 2026-03-31
 defaultCurrency = "GBP"
 entriesComment = "A partnership of three: two all year at 60/40 with a salary, one leaving at the half year and one joining"
+"diya-gl:formatVersion" = "diya-gl/5"
 
 [entityInformation]
 organizationIdentifier = "BrickWork Pro Partners"
@@ -70,65 +71,80 @@ niCategory = "A"
 startDate = 2023-03-15
 isDirector = false
 
-[accounts.sales."4000"]
+[accounts.sales.sales-product-a]
 accountMainDescription = "Building work"
 "diya-gl:column" = "O"
+"diya-gl:accountClass" = "income"
 
-[accounts.sales."4004"]
+[accounts.sales.investment-grants-received]
 accountMainDescription = "Grants received"
 "diya-gl:column" = "S"
+"diya-gl:accountClass" = "income"
 
-[accounts.sales."4003"]
+[accounts.sales.other-income]
 accountMainDescription = "Other income"
 "diya-gl:column" = "R"
+"diya-gl:accountClass" = "income"
 
-[accounts.purchases."5000"]
+[accounts.purchases.stock-and-materials]
 accountMainDescription = "Building materials"
 "diya-gl:column" = "O"
+"diya-gl:accountClass" = "expense"
 
-[accounts.purchases."5001"]
+[accounts.purchases.subcontractors]
 accountMainDescription = "Sub-contractor services"
 "diya-gl:column" = "P"
+"diya-gl:accountClass" = "expense"
 
-[accounts.purchases."5101"]
+[accounts.purchases.wages-and-salaries]
 accountMainDescription = "Employee wages (non-PAYE)"
 "diya-gl:column" = "S"
+"diya-gl:accountClass" = "expense"
 
-[accounts.purchases."5200"]
+[accounts.purchases.rent-and-rates]
 accountMainDescription = "Premises - site costs"
 "diya-gl:column" = "T"
+"diya-gl:accountClass" = "expense"
 
-[accounts.purchases."5400"]
+[accounts.purchases.repairs-and-maintenance]
 accountMainDescription = "Repairs and maintenance"
 "diya-gl:column" = "X"
+"diya-gl:accountClass" = "expense"
 
-[accounts.purchases."5500"]
+[accounts.purchases.advertising]
 accountMainDescription = "Advertising"
 "diya-gl:column" = "Z"
+"diya-gl:accountClass" = "expense"
 
-[accounts.purchases."5501"]
+[accounts.purchases.general-admin]
 accountMainDescription = "General admin"
 "diya-gl:column" = "AA"
+"diya-gl:accountClass" = "expense"
 
-[accounts.purchases."5601"]
+[accounts.purchases.motor-expenses]
 accountMainDescription = "Motor vehicle expenses"
 "diya-gl:column" = "AC"
+"diya-gl:accountClass" = "expense"
 
-[accounts.purchases."5700"]
+[accounts.purchases.insurance]
 accountMainDescription = "Insurance"
 "diya-gl:column" = "AD"
+"diya-gl:accountClass" = "expense"
 
-[accounts.purchases."5800"]
+[accounts.purchases.legal-and-professional]
 accountMainDescription = "Legal and professional fees"
 "diya-gl:column" = "AF"
+"diya-gl:accountClass" = "expense"
 
-[accounts.purchases."5900"]
+[accounts.purchases.fixed-asset-purchases]
 accountMainDescription = "Fixed asset purchases"
 "diya-gl:column" = "AI"
+"diya-gl:accountClass" = "asset"
 
-[accounts.bank."1200"]
+[accounts.bank.current-account]
 accountMainDescription = "Current account"
 accountType = "bank"
+"diya-gl:accountClass" = "asset"
 
 [stock]
 openingValue = 3000.00

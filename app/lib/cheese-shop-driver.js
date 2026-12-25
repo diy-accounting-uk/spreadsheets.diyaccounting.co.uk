@@ -9,6 +9,7 @@
 // package, 6 April 2026 to 5 April 2027, and opens on his own figures: the
 // workbook carries no balance sheet, and he bought his van in the year.
 
+import { accountOfLongCode } from "./account-codes.js";
 import { buildNewBook } from "./diya-gl-new-book.js";
 import { COUNTERPARTIES, addDays, monthDays, numbered } from "./cheese-shop.js";
 import { COMPANY } from "./cheese-shop-company.js";
@@ -80,7 +81,7 @@ function driverLines() {
     push({
       sourceJournalID: "sales",
       postingDate: day,
-      accountMainID: "4000",
+      accountMainID: accountOfLongCode("taxi", "fares"),
       amount: DELIVERY_FEE,
       documentType: "invoice",
       documentReference: deliveryFeeReference(day),
@@ -92,7 +93,7 @@ function driverLines() {
     push({
       sourceJournalID: "purchases",
       postingDate: day,
-      accountMainID: "6200",
+      accountMainID: accountOfLongCode("taxi", "other-expenses"),
       amount: 6,
       documentType: "receipt",
       documentReference: `PARK-${day.replaceAll("-", "")}`,
@@ -105,7 +106,7 @@ function driverLines() {
     push({
       sourceJournalID: "sales",
       postingDate: day,
-      accountMainID: "4000",
+      accountMainID: accountOfLongCode("taxi", "fares"),
       amount: DAIRY_ROUND,
       documentType: "invoice",
       documentReference: `OC-${String(101 + index)}`,
@@ -119,7 +120,7 @@ function driverLines() {
     push({
       sourceJournalID: "purchases",
       postingDate: day,
-      accountMainID: "5100",
+      accountMainID: accountOfLongCode("taxi", "fuel"),
       amount: 55,
       documentType: "receipt",
       documentReference: `FUEL-${String(index + 1).padStart(2, "0")}`,
@@ -131,7 +132,7 @@ function driverLines() {
   push({
     "sourceJournalID": "purchases",
     "postingDate": VAN.acquiredDate,
-    "accountMainID": "7000",
+    "accountMainID": accountOfLongCode("taxi", "fixed-asset-purchases"),
     "amount": VAN.cost,
     "documentType": "invoice",
     "documentReference": "RVM-7712",
@@ -143,7 +144,7 @@ function driverLines() {
   push({
     sourceJournalID: "purchases",
     postingDate: VAN.acquiredDate,
-    accountMainID: "5400",
+    accountMainID: accountOfLongCode("taxi", "road-tax-and-insurance"),
     amount: 1150,
     documentType: "invoice",
     documentReference: "KVI-26-0420",
@@ -154,7 +155,7 @@ function driverLines() {
   push({
     sourceJournalID: "purchases",
     postingDate: VAN.acquiredDate,
-    accountMainID: "5400",
+    accountMainID: accountOfLongCode("taxi", "road-tax-and-insurance"),
     amount: 345,
     documentType: "receipt",
     documentReference: "VED-26-0420",
@@ -165,7 +166,7 @@ function driverLines() {
   push({
     sourceJournalID: "purchases",
     postingDate: "2026-10-14",
-    accountMainID: "5300",
+    accountMainID: accountOfLongCode("taxi", "repairs-and-maintenance"),
     amount: 380,
     documentType: "invoice",
     documentReference: "SG-4471",
@@ -177,7 +178,7 @@ function driverLines() {
     push({
       sourceJournalID: "purchases",
       postingDate: day,
-      accountMainID: "5700",
+      accountMainID: accountOfLongCode("taxi", "general-admin"),
       amount: 25,
       documentType: "invoice",
       documentReference: `MOB-${String(index + 1).padStart(2, "0")}`,
@@ -188,7 +189,7 @@ function driverLines() {
     push({
       sourceJournalID: "purchases",
       postingDate: day,
-      accountMainID: "6100",
+      accountMainID: accountOfLongCode("taxi", "bank-charges"),
       amount: 8,
       documentType: "receipt",
       documentReference: `BANK-${String(index + 1).padStart(2, "0")}`,
@@ -200,7 +201,7 @@ function driverLines() {
   push({
     sourceJournalID: "purchases",
     postingDate: "2027-01-20",
-    accountMainID: "5900",
+    accountMainID: accountOfLongCode("taxi", "legal-and-professional"),
     amount: 300,
     documentType: "invoice",
     documentReference: "PA-2701",

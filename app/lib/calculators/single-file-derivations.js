@@ -13,10 +13,11 @@
 // SE Short (SA103S) cells the mapping names.
 
 import singleFileMapping from "../../data/hmrc/sa103-single-file-mapping.json" with { type: "json" };
+import { accountOfLongCode, chartOfBook } from "../account-codes.js";
 import { calculateFromDiyaGl } from "../diya-gl-calculator.js";
 import { diyaGlToScenario } from "../diya-gl-loader.js";
 import { propertyAccount } from "../property-accounts.js";
-import { TAXI_PURCHASE_CODE_MAP, resolveBstPurchaseCodeMap, signedAmount } from "../scenario-extractor.js";
+import { TAXI_PURCHASE_CODE_MAP, bstPurchaseCodeMapOf, signedAmount } from "../scenario-extractor.js";
 import { taxiSpecialRateAllowance } from "./taxi.js";
 import {
   CONSOLIDATED_EXPENSES_FIELD,
@@ -47,9 +48,12 @@ const ADVERTISING_FIELD = "periodExpenses.advertisingCosts";
 const EXPENSE = "periodExpenses.";
 const notAllowableFieldOf = (field) => `${field.replace(EXPENSE, "periodDisallowableExpenses.")}Disallowable`;
 
+const ONE_COLUMN_FOR_BOTH =
+  "the workbook has one column for bank interest and bank charges, as box 17 of the SA103S has, and HMRC's update has a field for each";
+
 // Income beside the takings, on the account each chart keeps for it. The
 // Basic Sole Trader package counts every sales account as turnover.
-const OTHER_INCOME_ACCOUNTS = { taxi: "4001" };
+const OTHER_INCOME_ACCOUNTS = { taxi: accountOfLongCode("taxi", "other-business-income") };
 
 export const SINGLE_FILE_PRODUCTS = Object.keys(singleFileMapping.products);
 
@@ -64,9 +68,10 @@ export function singleFileMappingOf(product) {
   return mapping;
 }
 
-function purchaseCodeMapOf(book, product) {
-  return product === "taxi" ? TAXI_PURCHASE_CODE_MAP : resolveBstPurchaseCodeMap(book);
-}
+const salesAccountsOf = (entry) => entry.sales || [];
+
+// The fields of one book: an entry with a chart is for a book kept on it.
+const quarterlyEntriesOf = (book, mapping) => mapping.quarterly.filter(({ chart }) => !chart || chart === chartOfBook(book));
 
 // Miles in a mileage log are claimed. The miles a day's fares carry are
 // claimed too, by the Taxi Driver alone, whose sheet weighs the year's claim
@@ -98,6 +103,7 @@ function yearOf(book, counted, taxData, product) {
  */
 export function buildSingleFileQuarterlyUpdates(book, lines, taxData, product, options = {}) {
   const mapping = singleFileMappingOf(product);
+  const entries = quarterlyEntriesOf(book, mapping);
   const startYear = new Date(taxData.tax_year.start).getUTCFullYear();
   const quarterlyPeriodType = options.quarterlyPeriodType || "standard";
   const nominal = quarterlyPeriodType === "calendar" ? calendarQuarterBoundaries(startYear) : standardQuarterBoundaries(startYear);
@@ -109,21 +115,23 @@ export function buildSingleFileQuarterlyUpdates(book, lines, taxData, product, o
   // (tax.selfEmployment). The workbook has no column for it.
   const shareOf = (field) => scenario.disallowable?.[field.replace(EXPENSE, "")];
   const expenseFieldOfCode = Object.fromEntries(
-    mapping.quarterly.flatMap(({ field, codes }) => (field.startsWith(EXPENSE) ? (codes || []).map((code) => [code, field]) : [])),
+    entries.flatMap(({ field, codes }) => (field.startsWith(EXPENSE) ? (codes || []).map((code) => [code, field]) : [])),
   );
   const quarterOf = quarterFinder(year, year.yearsMoved * 12, nominal);
 
-  const codeMap = purchaseCodeMapOf(book, product);
+  const codeMap = product === "taxi" ? TAXI_PURCHASE_CODE_MAP : bstPurchaseCodeMapOf(book);
+  const entryOfAccount = new Map(entries.flatMap((entry) => (entry.accounts || []).map((account) => [account, entry])));
   const byCode = {};
+  const byAccount = {};
   const bySalesAccount = {};
   const milesByQuarter = [0, 0, 0, 0];
   const entertainment = [0, 0, 0, 0];
   const causes = [];
   // Each line of an expense, for the ones whose share the workbook leaves out.
   const spent = [];
-  const mileageField = mapping.quarterly.find((entry) => entry.mileage)?.field;
+  const mileageField = entries.find((entry) => entry.mileage)?.field;
   const leftOut = outsideTheYear(outside, year);
-  const salesAccounts = new Set(mapping.quarterly.flatMap((entry) => entry.sales || []));
+  const salesAccounts = new Set(entries.flatMap((entry) => salesAccountsOf(entry)));
   const otherIncome = mapping.annual.find((entry) => entry.field === "adjustments.outstandingBusinessIncome");
   for (const line of counted) {
     if (line.sourceJournalID !== "purchases" && line.sourceJournalID !== "sales") continue;
@@ -140,7 +148,14 @@ export function buildSingleFileQuarterlyUpdates(book, lines, taxData, product, o
     const amount = signedAmount(line);
     const code = line.sourceJournalID === "purchases" ? codeMap[account] : undefined;
     if (quarter === null) continue;
-    if (code) {
+    const ownField = code && entryOfAccount.get(account);
+    if (ownField) {
+      (byAccount[account] ??= [0, 0, 0, 0])[quarter] += amount;
+      const { field, printedIn } = ownField;
+      spent.push({ entry: line.entryNumber ?? null, field, quarter, isMiles: false });
+      for (const parted of [field, printedIn])
+        causes.push({ entry: line.entryNumber ?? null, field: parted, quarter, reason: ONE_COLUMN_FOR_BOTH });
+    } else if (code) {
       (byCode[code] ??= [0, 0, 0, 0])[quarter] += amount;
       spent.push({ entry: line.entryNumber ?? null, field: expenseFieldOfCode[code], quarter, isMiles: false });
     } else if (line.sourceJournalID === "purchases" && account === ENTERTAINMENT_ACCOUNT) {
@@ -168,7 +183,7 @@ export function buildSingleFileQuarterlyUpdates(book, lines, taxData, product, o
   const quarters = {};
   const asPrinted = {};
   let turnover = 0;
-  for (const entry of mapping.quarterly) {
+  for (const entry of entries) {
     const values = [0, 0, 0, 0];
     const mileageRoute = entry.mileage === "instead" && sumCells(pl, [entry.mileageCell]) > 0;
     const codesCount = entry.mileage !== "instead" || !mileageRoute;
@@ -186,19 +201,28 @@ export function buildSingleFileQuarterlyUpdates(book, lines, taxData, product, o
       }
     }
     for (let quarter = 0; quarter < 4; quarter++) {
-      for (const account of entry.sales || []) values[quarter] += bySalesAccount[account]?.[quarter] || 0;
+      for (const account of salesAccountsOf(entry)) values[quarter] += bySalesAccount[account]?.[quarter] || 0;
       if (codesCount) for (const code of entry.codes || []) values[quarter] += byCode[code]?.[quarter] || 0;
       if (mileageCounts) values[quarter] += mileageByQuarter[quarter];
+      for (const account of entry.accounts || []) values[quarter] += byAccount[account]?.[quarter] || 0;
     }
     if (entry.field === "periodIncome.turnover") turnover = values.reduce((sum, value) => sum + value, 0);
+    if (entry.printedIn) {
+      quarters[entry.field] = settledQuarters(values, year.isTaxYear ? values.reduce((sum, value) => sum + value, 0) : null);
+      asPrinted[entry.field] = settledQuarters([0, 0, 0, 0], null);
+      continue;
+    }
+    const inTheColumn = entries.filter(({ printedIn }) => printedIn === entry.field).flatMap(({ accounts }) => accounts);
+    const beside = [0, 1, 2, 3].map((quarter) => inTheColumn.reduce((sum, account) => sum + (byAccount[account]?.[quarter] || 0), 0));
+    const columnValues = values.map((value, quarter) => value + beside[quarter]);
     // A year that crosses two tax years prints no figure of this one.
-    asPrinted[entry.field] = year.isTaxYear ? settledQuarters(values, sumCells(pl, entry.cells)) : null;
+    asPrinted[entry.field] = year.isTaxYear ? settledQuarters(columnValues, sumCells(pl, entry.cells)) : null;
     const closing = entry.field === "periodExpenses.costOfGoods" ? quarterOf(year.bookEnd) : null;
     if (closing !== null) values[closing] += stockUsed;
     const total = values.reduce((sum, value) => sum + value, 0);
     quarters[entry.field] = settledQuarters(values, year.isTaxYear ? total : null);
-    asPrinted[entry.field] ??= quarters[entry.field];
-    if (round2(quarters[entry.field].pennies[3] - asPrinted[entry.field].pennies[3]) !== 0) {
+    asPrinted[entry.field] ??= settledQuarters(columnValues, null);
+    if (round2(quarters[entry.field].pennies[3] + round2(beside[3]) - asPrinted[entry.field].pennies[3]) !== 0) {
       causes.push({ field: entry.field, quarter: 3, reason: "the workbook prints the year in whole pounds" });
     }
   }
@@ -218,7 +242,7 @@ export function buildSingleFileQuarterlyUpdates(book, lines, taxData, product, o
       if (notCovered) return { ...period, notCovered };
       const settled = (value) => (kind === "pennies" ? round2(value) : value);
       let allowable = 0;
-      for (const { field } of mapping.quarterly) {
+      for (const { field } of entries) {
         const figure = (asTheWorkbook ? asPrinted : quarters)[field][kind][index];
         if (!field.startsWith(EXPENSE)) {
           setPath(period, field, figure);

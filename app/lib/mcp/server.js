@@ -48,7 +48,7 @@ const INSTRUCTIONS = [
   "book check with the entryNumbers behind it.",
   "",
   `This server is licensed under Apache-2.0. Copyright (C) 2006-2026 DIY Accounting Limited. Source: ${SOURCE_URL}`,
-  "The workbook templates save_workbook writes onto are fetched from spreadsheets.diyaccounting.co.uk",
+  "The workbook templates save_workbook writes onto are fetched from diya-gl.co.uk",
   "under the PolyForm Internal Use License 1.0.0 with an additional grant.",
 ].join("\n");
 

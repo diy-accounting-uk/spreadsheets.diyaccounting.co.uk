@@ -6,6 +6,7 @@
 // Calls shared tools from app/lib/.
 
 import { toExcelSerial } from "../lib/spreadsheet-runner.js";
+import { accountOfLongCode } from "../lib/account-codes.js";
 import { generateTaxYearWeeks, groupWeeksIntoMonths, toExcelSerial as dateToSerial } from "../lib/generator.js";
 import { parseDate, MONTH_SHEETS, extractTaxYearStart, fixedAssetAdditions, isLand, onCommercialBlock } from "../lib/scenario-loader.js";
 import { buildProfitBridge, PROFIT_BRIDGE_CHECK } from "../lib/report-generator.js";
@@ -38,6 +39,8 @@ export class TaxiDateOffGridError extends Error {
 }
 
 const round2 = (v) => Math.round(v * 100) / 100;
+
+const OTHER_INCOME_ACCOUNT = accountOfLongCode("taxi", "other-business-income");
 
 // The Fixed Assets sheet's rows for an asset bought in the year: the vehicles
 // block, and the block above it that claims the annual investment allowance.
@@ -143,7 +146,7 @@ export function cellWrites(scenario, targetStartYear = null) {
         }
 
         const caption = String(tx.customer || "").trim();
-        const isOther = tx.account === "4001";
+        const isOther = tx.account === OTHER_INCOME_ACCOUNT;
         const amount = tx.amount || 0;
 
         if (!isOther && caption === "Rental due") {
@@ -310,22 +313,22 @@ export const CELL_MAP = [
   ["Business Details", "O29", "Goods and services for own use (box 27)", "gl-cor:amount (sa103s.ownUseInput)", "Business Details", 0, "money"],
   // ── Profit & Loss Account (column B) ──
   ["Profit & Loss Acc", "B5",  "Turnover (Total Fares)",           "gl-cor:amount (salesTurnover)",     "Profit & Loss Account", 0, "money"],
-  ["Profit & Loss Acc", "B6",  "Fuel",                             "accounts.purchases.5100 (fuel)",    "Profit & Loss Account", 1, "money"],
-  ["Profit & Loss Acc", "B7",  "Car Hire / Rental",                "accounts.purchases.5200 (carHire)", "Profit & Loss Account", 1, "money"],
-  ["Profit & Loss Acc", "B8",  "Repairs & Servicing",              "accounts.purchases.5300 (repairs)", "Profit & Loss Account", 1, "money"],
-  ["Profit & Loss Acc", "B9",  "Road Tax & Insurance",             "accounts.purchases.5400 (taxIns)",  "Profit & Loss Account", 1, "money"],
+  ["Profit & Loss Acc", "B6",  "Fuel",                             `accounts.purchases.${accountOfLongCode("taxi", "fuel")} (fuel)`, "Profit & Loss Account", 1, "money"],
+  ["Profit & Loss Acc", "B7",  "Car Hire / Rental",                `accounts.purchases.${accountOfLongCode("taxi", "car-hire")} (carHire)`, "Profit & Loss Account", 1, "money"],
+  ["Profit & Loss Acc", "B8",  "Repairs & Servicing",              `accounts.purchases.${accountOfLongCode("taxi", "repairs-and-maintenance")} (repairs)`, "Profit & Loss Account", 1, "money"],
+  ["Profit & Loss Acc", "B9",  "Road Tax & Insurance",             `accounts.purchases.${accountOfLongCode("taxi", "road-tax-and-insurance")} (taxIns)`, "Profit & Loss Account", 1, "money"],
   ["Profit & Loss Acc", "B10", "Capital Allowances",               "tax.capitalAllowances",             "Profit & Loss Account", 1, "money"],
   ["Profit & Loss Acc", "B11", "Mileage Allowance",                "tax.mileage (allowance)",           "Profit & Loss Account", 1, "money"],
   ["Profit & Loss Acc", "B12", "Cost of Sales (vehicle costs)",    "gl-cor:amount (costOfSales)",       "Profit & Loss Account", 0, "money"],
   ["Profit & Loss Acc", "B13", "**Gross Profit**",                 "gl-cor:amount (grossProfit)",       "Profit & Loss Account", 0, "money"],
-  ["Profit & Loss Acc", "B14", "Employee Costs",                   "accounts.purchases.5500",           "Profit & Loss Account", 1, "money"],
-  ["Profit & Loss Acc", "B15", "Premises Costs",                   "accounts.purchases.5600",           "Profit & Loss Account", 1, "money"],
-  ["Profit & Loss Acc", "B16", "General Admin",                    "accounts.purchases.5700",           "Profit & Loss Account", 1, "money"],
-  ["Profit & Loss Acc", "B17", "Advertising",                      "accounts.purchases.5800",           "Profit & Loss Account", 1, "money"],
-  ["Profit & Loss Acc", "B18", "Legal & Professional",             "accounts.purchases.5900",           "Profit & Loss Account", 1, "money"],
-  ["Profit & Loss Acc", "B19", "Interest & Bank Charges",          "accounts.purchases.6000",           "Profit & Loss Account", 1, "money"],
-  ["Profit & Loss Acc", "B20", "Bank Charges",                     "accounts.purchases.6100",           "Profit & Loss Account", 1, "money"],
-  ["Profit & Loss Acc", "B21", "Other Expenses",                   "accounts.purchases.6200",           "Profit & Loss Account", 1, "money"],
+  ["Profit & Loss Acc", "B14", "Employee Costs",                   `accounts.purchases.${accountOfLongCode("taxi", "employee-costs")}`, "Profit & Loss Account", 1, "money"],
+  ["Profit & Loss Acc", "B15", "Premises Costs",                   `accounts.purchases.${accountOfLongCode("taxi", "premises-costs")}`, "Profit & Loss Account", 1, "money"],
+  ["Profit & Loss Acc", "B16", "General Admin",                    `accounts.purchases.${accountOfLongCode("taxi", "general-admin")}`, "Profit & Loss Account", 1, "money"],
+  ["Profit & Loss Acc", "B17", "Advertising",                      `accounts.purchases.${accountOfLongCode("taxi", "advertising")}`, "Profit & Loss Account", 1, "money"],
+  ["Profit & Loss Acc", "B18", "Legal & Professional",             `accounts.purchases.${accountOfLongCode("taxi", "legal-and-professional")}`, "Profit & Loss Account", 1, "money"],
+  ["Profit & Loss Acc", "B19", "Interest & Bank Charges",          `accounts.purchases.${accountOfLongCode("taxi", "interest-payable")}`, "Profit & Loss Account", 1, "money"],
+  ["Profit & Loss Acc", "B20", "Bank Charges",                     `accounts.purchases.${accountOfLongCode("taxi", "bank-charges")}`, "Profit & Loss Account", 1, "money"],
+  ["Profit & Loss Acc", "B21", "Other Expenses",                   `accounts.purchases.${accountOfLongCode("taxi", "other-expenses")}`, "Profit & Loss Account", 1, "money"],
   ["Profit & Loss Acc", "B22", "Total General Expenses",           "gl-cor:amount (totalGeneral)",      "Profit & Loss Account", 0, "money"],
   ["Profit & Loss Acc", "B23", "**Net Profit**",                   "gl-cor:amount (netProfit)",         "Profit & Loss Account", 0, "money"],
   ["Profit & Loss Acc", "B24", "Any Other Business Income",        "gl-cor:amount (otherIncome)",       "Profit & Loss Account", 1, "money"],

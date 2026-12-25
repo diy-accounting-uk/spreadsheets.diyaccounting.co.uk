@@ -15,7 +15,7 @@ import { describe, it, expect, beforeAll } from "vitest";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
-import { migrateToV4 } from "../lib/diya-gl-v4.js";
+import { migrateToV5 } from "../lib/diya-gl-v5.js";
 import { validateLines } from "../lib/diya-gl-schema.js";
 import { trialBalance, trialBalanceReport } from "../lib/book-queries.js";
 import { calculatedResultsFor, buildFileReportDocument } from "../bin/export.js";
@@ -27,9 +27,9 @@ import { importStatement } from "../lib/statement-import.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const example = loadDiyaGlData(resolve(ROOT, "examples", "precision-code-ltd", "full"));
-const migrated = migrateToV4(example.book, example.lines);
+const migrated = migrateToV5(example.book, example.lines);
 const { book } = migrated;
-const ACCOUNT = "1200";
+const ACCOUNT = "current-account";
 const lines = migrated.lines.filter((line) => !(line.sourceJournalID === "bank" && String(line.postingDate) > "2026-01-31"));
 const summary = (line) => [line.postingDate, line.detailComment, line.debitCreditCode, line.amount, line["diya-gl:bankCode"]];
 
@@ -182,7 +182,7 @@ describe("tax payments due", () => {
 
 describe("a sole trader's Self Assessment payments on account", () => {
   const soleTrader = loadDiyaGlData(resolve(ROOT, "examples", "brickwork-pro", "se-vat"));
-  const sole = migrateToV4(soleTrader.book, soleTrader.lines);
+  const sole = migrateToV5(soleTrader.book, soleTrader.lines);
   let soleTax;
   let soleResults;
   beforeAll(async () => {

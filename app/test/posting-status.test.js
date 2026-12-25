@@ -19,7 +19,7 @@ const { book, lines } = loadDiyaGlData(resolve(ROOT, "examples", "precision-code
 const sale = lines.find(
   (line) =>
     line.sourceJournalID === "sales" &&
-    line.accountMainID === "4000" &&
+    line.accountMainID === "sales-product-a" &&
     line.documentType === "invoice" &&
     line["diya-gl:vatPeriodEnd"] === undefined,
 );

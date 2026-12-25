@@ -20,7 +20,7 @@ import {
   quarterlyFieldSlots,
 } from "../lib/derivations/itsa.js";
 import { singleFileMappingOf, SINGLE_FILE_PRODUCTS } from "../lib/calculators/single-file-derivations.js";
-import { TAXI_PURCHASE_CODE_MAP, resolveBstPurchaseCodeMap } from "../lib/scenario-extractor.js";
+import { BST_PURCHASE_CODE_MAP, TAXI_PURCHASE_CODE_MAP } from "../lib/scenario-extractor.js";
 
 const EXAMPLES_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "examples");
 const BST = resolve(EXAMPLES_DIR, "precision-code-ltd", "bst");
@@ -85,17 +85,17 @@ describe("a book that asks for one total of expenses", () => {
   });
 
   test.each([
-    ["Self Employed", resolve(EXAMPLES_DIR, "brickwork-pro", "se-nonvat")],
-    ["Basic Sole Trader", resolve(EXAMPLES_DIR, "brickwork-pro", "bst-nonvat")],
-    ["Taxi Driver", TAXI_MILEAGE],
-  ])("a %s book is answered with turnover of £89,999.99, and refused at £90,000 and £90,000.01", async (_, dir) => {
+    ["Self Employed", resolve(EXAMPLES_DIR, "brickwork-pro", "se-nonvat"), "sales-product-a"],
+    ["Basic Sole Trader", resolve(EXAMPLES_DIR, "brickwork-pro", "bst-nonvat"), "sales-product-a"],
+    ["Taxi Driver", TAXI_MILEAGE, "fares"],
+  ])("a %s book is answered with turnover of £89,999.99, and refused at £90,000 and £90,000.01", async (_, dir, accountMainID) => {
     const { book, lines } = loadDiyaGlData(dir);
     const before = (await deriveItsaQuarterlyUpdate(book, lines)).periods[3].periodIncome.turnover;
     const withTurnover = (pence) => {
       const amount = (pence - Math.round(before * 100)) / 100;
       return deriveItsaQuarterlyUpdate(
         asking(book),
-        withLines(lines, [{ sourceJournalID: "sales", postingDate: "2025-08-12", accountMainID: "4000", amount }]),
+        withLines(lines, [{ sourceJournalID: "sales", postingDate: "2025-08-12", accountMainID, amount }]),
       );
     };
     const under = await withTurnover(8999999);
@@ -131,8 +131,7 @@ describe("the single-file mapping", () => {
   });
 
   test("every purchase code it names is a code of the product's chart", () => {
-    const { book } = loadDiyaGlData(BST);
-    const charts = { bst: new Set(Object.values(resolveBstPurchaseCodeMap(book))), taxi: new Set(Object.values(TAXI_PURCHASE_CODE_MAP)) };
+    const charts = { bst: new Set(Object.values(BST_PURCHASE_CODE_MAP)), taxi: new Set(Object.values(TAXI_PURCHASE_CODE_MAP)) };
     for (const product of SINGLE_FILE_PRODUCTS) {
       for (const entry of singleFileMappingOf(product).quarterly) {
         for (const code of entry.codes || []) expect(charts[product], `${product} ${entry.field}`).toContain(code);
@@ -169,9 +168,9 @@ describe("a Basic Sole Trader book", () => {
   test("a sale and two costs dated in the second quarter reach turnover and the expense fields from that quarter on", async () => {
     const before = await runningTotals(book, lines, fields);
     const changed = withLines(lines, [
-      { sourceJournalID: "sales", postingDate: "2025-08-12", accountMainID: "4000", amount: 2500 },
-      { sourceJournalID: "purchases", postingDate: "2025-08-14", accountMainID: "5101", amount: 1000 },
-      { sourceJournalID: "purchases", postingDate: "2025-09-20", accountMainID: "5200", amount: 300 },
+      { sourceJournalID: "sales", postingDate: "2025-08-12", accountMainID: "sales-product-a", amount: 2500 },
+      { sourceJournalID: "purchases", postingDate: "2025-08-14", accountMainID: "employee-costs", amount: 1000 },
+      { sourceJournalID: "purchases", postingDate: "2025-09-20", accountMainID: "premises-costs", amount: 300 },
     ]);
     const after = await runningTotals(book, changed, fields);
     expect(differences(after, before)).toEqual([
@@ -182,7 +181,9 @@ describe("a Basic Sole Trader book", () => {
   });
 
   test("a dated year answers each period's own figures", async () => {
-    const changed = withLines(lines, [{ sourceJournalID: "purchases", postingDate: "2025-11-02", accountMainID: "5400", amount: 450 }]);
+    const changed = withLines(lines, [
+      { sourceJournalID: "purchases", postingDate: "2025-11-02", accountMainID: "repairs-and-maintenance", amount: 450 },
+    ]);
     const field = "periodExpenses.maintenanceCosts";
     const own = async (rows) =>
       (await deriveItsaQuarterlyUpdate(book, rows, { taxYear: "2024-25" })).periods.map((p) => readPath(p, field));
@@ -217,9 +218,9 @@ describe("a Taxi Driver book", () => {
 
     const before = await runningTotals(book, lines, fields);
     const changed = withLines(lines, [
-      { sourceJournalID: "sales", postingDate: "2025-12-01", accountMainID: "4000", amount: 640 },
-      { sourceJournalID: "purchases", postingDate: "2025-12-03", accountMainID: "5100", amount: 120 },
-      { sourceJournalID: "purchases", postingDate: "2025-04-20", accountMainID: "6100", amount: 15 },
+      { sourceJournalID: "sales", postingDate: "2025-12-01", accountMainID: "fares", amount: 640 },
+      { sourceJournalID: "purchases", postingDate: "2025-12-03", accountMainID: "fuel", amount: 120 },
+      { sourceJournalID: "purchases", postingDate: "2025-04-20", accountMainID: "bank-charges", amount: 15 },
     ]);
     const after = await runningTotals(book, changed, fields);
     expect(differences(after, before)).toEqual([
@@ -236,7 +237,7 @@ describe("a Taxi Driver book", () => {
     expect(answer.warnings.some((warning) => warning.reason.includes("mileage allowance (B11)"))).toBe(true);
 
     const before = await runningTotals(book, lines, fields);
-    const changed = withLines(lines, [{ sourceJournalID: "purchases", postingDate: "2025-06-01", accountMainID: "5100", amount: 200 }]);
+    const changed = withLines(lines, [{ sourceJournalID: "purchases", postingDate: "2025-06-01", accountMainID: "fuel", amount: 200 }]);
     const after = await runningTotals(book, changed, fields);
     expect(differences(after, before)).toEqual([
       [0, 0, 0, 0],

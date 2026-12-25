@@ -15,8 +15,6 @@
   "use strict";
 
   var S = global.DiyaGlLtdShared;
-  var STOCK_PURCHASES_ACCOUNT = "5000";
-  var ASSET_PURCHASES_ACCOUNT = "5900";
 
   function num(value) {
     return S.num(value);
@@ -66,8 +64,8 @@
 
   // ============================== the bank book ==============================
 
-  function bankViewState(helpers) {
-    return helpers.viewState("bank", { account: S.BANK_ACCOUNTS[0].id, settlement: null });
+  function bankViewState(snap, helpers) {
+    return helpers.viewState("bank", { account: snap.bank.accounts[0].id, settlement: null });
   }
 
   function accountById(snap, id) {
@@ -84,7 +82,7 @@
   }
 
   function renderBank(snap, state, helpers) {
-    var view = bankViewState(helpers);
+    var view = bankViewState(snap, helpers);
     var account = accountById(snap, view.account) || snap.bank.accounts[0];
     var switchHtml =
       '<div class="account-switch" role="group" aria-label="Bank account">' +
@@ -96,7 +94,7 @@
             '" aria-pressed="' +
             (candidate.id === account.id ? "true" : "false") +
             '">' +
-            helpers.esc(candidate.label + " — " + candidate.id) +
+            helpers.esc(candidate.label) +
             "</button>"
           );
         })
@@ -256,7 +254,7 @@
   }
 
   function bindBank(root, state, helpers) {
-    var view = bankViewState(helpers);
+    var view = bankViewState(S.liveSnapshot(), helpers);
     Array.prototype.forEach.call(root.querySelectorAll("[data-account]"), function (button) {
       button.addEventListener("click", function () {
         view.account = button.getAttribute("data-account");
@@ -373,10 +371,18 @@
     return amount ? helpers.fmtMoney(amount) : "";
   }
 
+  // Where a line comes from, in the page's words: "fixedAssets register" reads "Fixed assets register".
+  function sourceWords(source) {
+    var words = source.replace(/([a-z])([A-Z])(?=[a-z])/g, function (_, before, capital) {
+      return before + " " + capital.toLowerCase();
+    });
+    return words.charAt(0).toUpperCase() + words.slice(1);
+  }
+
   // An account's lines, in a row of their own directly under the account.
   // They end with their own total and the account's balance, on the side
   // the trial balance shows it.
-  function trialBalanceAccountLinesRow(report, helpers) {
+  function trialBalanceAccountLinesRow(report, helpers, names) {
     var detail = report.accountLines;
     var rows = detail.rows.length
       ? detail.rows
@@ -385,7 +391,7 @@
               "<tr><td>" +
               helpers.esc(helpers.fmtDate(row.postingDate)) +
               "</td><td>" +
-              helpers.esc(row.source) +
+              helpers.esc(sourceWords(row.source)) +
               "</td><td>" +
               helpers.esc(row.description) +
               '</td><td class="num">' +
@@ -399,10 +405,10 @@
       : '<tr><td colspan="5">Nothing posts to this account in this period.</td></tr>';
     var net = detail.totals.debit - detail.totals.credit;
     return (
-      '<tr class="lines-panel-row"><td colspan="3">' +
+      '<tr class="lines-panel-row" role="row"><td colspan="3" role="cell">' +
       global.DiyaGlFigureLines.panelHtml(helpers, {
         id: "trial-balance-lines",
-        heading: "Lines for " + [accountCode(detail.account), detail.name || detail.account].join(" ").trim() + ", " + report.label,
+        heading: "Lines for " + (names[detail.account] || detail.name || detail.account) + ", " + report.label,
         columns: [
           { label: "Date" },
           { label: "Source" },
@@ -422,40 +428,44 @@
           (net < 0 ? helpers.fmtMoney(-net) : "") +
           "</td></tr>",
         closeAttr: "data-trial-balance-close",
-        closeLabel: "Close the lines for " + (accountCode(detail.account) || detail.name),
+        closeLabel: "Close the lines for " + (names[detail.account] || detail.name || detail.account),
       }) +
       "</td></tr>"
     );
   }
 
-  // An account outside the chart, such as the tax charge, is known by its name alone. One that
-  // depreciates another shows the other's code.
-  function accountCode(account) {
-    return (/^\d+/.exec(String(account)) || [""])[0];
+  // An account's name, with its code under it. An account with no name shows its code alone.
+  function accountWords(row, helpers) {
+    return (
+      '<span class="trial-balance-words"><span class="trial-balance-name">' +
+      helpers.esc(row.name || row.account) +
+      "</span>" +
+      (row.name ? '<span class="trial-balance-code">' + helpers.esc(row.account) + "</span>" : "") +
+      "</span>"
+    );
   }
 
   function renderTrialBalance(snap, state, helpers) {
     var view = trialBalanceViewState(helpers);
     var report = snap.context.engine.trialBalanceReport(snap.book, snap.lines, snap.context.taxData, trialBalanceSelection(view));
+    var names = global.DiyaGlWords.accountNames(snap.book.accounts);
     var rows = report.accounts
       .map(function (row) {
         var open = view.account === row.account;
         return (
-          '<tr class="trial-balance-account"><th scope="row"><button type="button" class="trial-balance-account-btn" data-trial-balance-account="' +
+          '<tr class="trial-balance-account" role="row"><th scope="row" role="rowheader"><button type="button" class="trial-balance-account-btn" data-trial-balance-account="' +
           helpers.esc(row.account) +
           '" aria-expanded="' +
           (open ? "true" : "false") +
           (open ? '" aria-controls="trial-balance-lines' : "") +
-          '"><span class="trial-balance-code">' +
-          helpers.esc(accountCode(row.account)) +
-          '</span> <span class="trial-balance-name">' +
-          helpers.esc(row.name || row.account) +
-          '</span><span class="trial-balance-chevron" aria-hidden="true"></span></button></th><td class="num">' +
+          '">' +
+          accountWords(row, helpers) +
+          '<span class="trial-balance-chevron" aria-hidden="true"></span></button></th><td class="num" role="cell">' +
           trialBalanceSide(helpers, row.debit) +
-          '</td><td class="num">' +
+          '</td><td class="num" role="cell">' +
           trialBalanceSide(helpers, row.credit) +
           "</td></tr>" +
-          (open && report.accountLines ? trialBalanceAccountLinesRow(report, helpers) : "")
+          (open && report.accountLines ? trialBalanceAccountLinesRow(report, helpers, names) : "")
         );
       })
       .join("");
@@ -476,15 +486,15 @@
       : "";
     return (
       "<h2>Trial balance</h2>" +
-      "<p class=\"view-lede\">Every account's balance from the book's lines and its registers, " +
+      '<p class="view-lede">Every account\'s balance from the lines and registers in your records, ' +
       helpers.esc(report.label) +
       ".</p>" +
       trialBalancePicker(report, view, helpers, snap.book) +
-      '<div class="panel-card"><div class="trial-balance-scroll"><table class="register-table" id="trial-balance-table"><thead><tr><th>Account</th><th>Debit</th><th>Credit</th></tr></thead><tbody>' +
+      '<div class="panel-card"><div class="trial-balance-scroll"><table class="register-table" id="trial-balance-table" role="table"><thead role="rowgroup"><tr role="row"><th role="columnheader">Account</th><th role="columnheader">Debit</th><th role="columnheader">Credit</th></tr></thead><tbody role="rowgroup">' +
       rows +
-      '</tbody><tfoot><tr class="total"><th>Total</th><td class="num" id="trial-balance-total-debit">' +
+      '</tbody><tfoot role="rowgroup"><tr class="total" role="row"><th role="rowheader">Total</th><td class="num" role="cell" id="trial-balance-total-debit">' +
       helpers.fmtMoney(report.totals.debit) +
-      '</td><td class="num" id="trial-balance-total-credit">' +
+      '</td><td class="num" role="cell" id="trial-balance-total-credit">' +
       helpers.fmtMoney(report.totals.credit) +
       "</td></tr></tfoot></table></div>" +
       '<p class="entries-note" id="trial-balance-status">' +
@@ -816,7 +826,13 @@
       "</div>" +
       global.DiyaGlEntryForms.wayIn(
         "Stock you buy goes in Purchases, under Materials / Stock. The opening stock comes from the opening balance sheet, under Business details.",
-        [{ label: "Add a stock purchase", journal: "purchases", account: STOCK_PURCHASES_ACCOUNT }],
+        [
+          {
+            label: "Add a stock purchase",
+            journal: "purchases",
+            account: snap.context.engine.accountOfLongCode("ltd", "stock-and-materials"),
+          },
+        ],
       )
     );
   }
@@ -1042,7 +1058,11 @@
       additions +
       "</tbody></table>" +
       global.DiyaGlEntryForms.wayIn("An asset you buy goes in Purchases, and shows here.", [
-        { label: "Add an asset you bought", journal: "purchases", account: ASSET_PURCHASES_ACCOUNT },
+        {
+          label: "Add an asset you bought",
+          journal: "purchases",
+          account: snap.context.engine.accountOfLongCode("ltd", "fixed-asset-purchases"),
+        },
       ]) +
       "</div>" +
       '<div class="panel-card"><h3>The schedule\'s own totals</h3>' +

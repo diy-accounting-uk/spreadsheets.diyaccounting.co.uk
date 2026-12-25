@@ -52,6 +52,17 @@ describe("parseReport", () => {
     expect(report.sections[0].name).toBe("Compliance Checks");
   });
 
+  it("leaves the licence comments of the report out of the front matter", () => {
+    workDir = mkdtempSync(join(tmpdir(), "recon-report-"));
+    const path = join(workDir, "report.md");
+    writeFileSync(path, `<!-- SPDX-License-Identifier: x -->\n<!-- Copyright (C) x -->\n${FIXTURE_REPORT}`);
+
+    expect(parseReport(path).frontMatter).toEqual([
+      "Full Ltd-scoped extract from Precision Code Ltd master data. All journals, all accounts.",
+      "Trade: IT consultancy and software development",
+    ]);
+  });
+
   it("leaves front matter empty when the report has none", () => {
     workDir = mkdtempSync(join(tmpdir(), "recon-report-"));
     const path = join(workDir, "report.md");
@@ -143,6 +154,37 @@ describe("recordRelease", () => {
     const data = recordRelease(path, "diya-gl-v1.0.0", provenanceData);
 
     expect(data.releases[0].date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+});
+
+describe("published product pages", () => {
+  const products = ["taxi", "bst", "se", "ltd"];
+  const page = (name) => readFileSync(join(RECONCILIATION_DIR, `${name}.html`), "utf8");
+  const metadataOf = (product) => JSON.parse(readFileSync(join(RECONCILIATION_DIR, `${product}.json`), "utf8"));
+
+  it.each(products)("%s states the day it was built and its version, as the index does", (product) => {
+    const { updated, version } = metadataOf(product);
+    expect(updated).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(version).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(page(product)).toContain(`<li><strong>Built:</strong> ${updated}</li>`);
+    expect(page(product)).toContain(`<li><strong>Version:</strong> diya-gl ${version}</li>`);
+    const row = page("index")
+      .split("<tr>")
+      .find((candidate) => candidate.includes(`href="${product}.html"`));
+    expect(row).toContain(`<td>${updated}</td><td>diya-gl ${version}</td>`);
+  });
+
+  it.each(products)("%s prints no comment as text, and maps no cell to an account's number", (product) => {
+    expect(page(product)).not.toContain("&lt;!--");
+    expect(page(product)).not.toMatch(/accounts\.[a-z]+\.\d/);
+  });
+
+  it("ltd names every cell it lists from the Journals sheet", () => {
+    const list = page("ltd").split("<h5>Journals</h5>")[1].split("</table>")[0];
+    const rows = [...list.matchAll(/<tr><td>([A-Z]+\d+)<\/td><td>([^<]*)<\/td>/g)];
+    expect(rows).toHaveLength(99);
+    expect(rows.filter(([, , label]) => label === "")).toEqual([]);
+    expect(rows.map(([, cell, label]) => [cell, label])).toContainEqual(["L15", "Trade debtors (DR), year total"]);
   });
 });
 

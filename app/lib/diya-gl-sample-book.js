@@ -9,10 +9,12 @@
 // The cheese shop's ladder books are whole DIYA-GL books with their own tax
 // tables, read from diya-gl-sample-ladder.js.
 
+import { accountOfLongCode } from "./account-codes.js";
 import { buildNewBook } from "./diya-gl-new-book.js";
 import { LADDER_BOOKS } from "./diya-gl-sample-ladder.js";
 
 export const SAMPLE_FIELD = "diya-gl:sample";
+const BANK_ACCOUNT_FIELD = "diya-gl:bankAccountID";
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -41,7 +43,7 @@ function dayOf(month, day) {
 }
 
 // A scenario's lines before entry numbers are given: each a sale, purchase or
-// bank line, with its own VAT code and rate.
+// bank line, with its own VAT code and rate, and its account by its long code.
 function sale({ day, account, amount, customer, item, reference, vatRate }) {
   return {
     sourceJournalID: "sales",
@@ -89,11 +91,17 @@ function bank({ day, account, side, code, amount, who, item, reference }) {
     "taxCode": "OS",
     "taxRate": 0,
     "diya-gl:bankCode": code,
-    "diya-gl:bankAccountID": account,
+    [BANK_ACCOUNT_FIELD]: account,
   };
 }
 
 const gross = (line) => round2(line.amount * (1 + (line.taxRate || 0)));
+
+// The line with its chart's account for each long code.
+function withAccountsOf(chart, line) {
+  const accountMainID = accountOfLongCode(chart, line.accountMainID);
+  return { ...line, accountMainID, ...(line[BANK_ACCOUNT_FIELD] ? { [BANK_ACCOUNT_FIELD]: accountMainID } : {}) };
+}
 
 // ── Marlow Joinery Ltd ────────────────────────────────────────────────────
 // A joinery company registered for VAT, its year 1 April 2026 to 31 March
@@ -121,7 +129,7 @@ function marlowLines(start, end) {
   const lines = [
     bank({
       day: start,
-      account: "1200",
+      account: "current-account",
       side: "D",
       code: "BC",
       amount: 8000.0,
@@ -135,10 +143,10 @@ function marlowLines(start, end) {
     const number = String(index + 1).padStart(2, "0");
     const [customer, item, amount] = MARLOW_JOBS[index % MARLOW_JOBS.length];
     const [furnitureCustomer, furnitureItem, furnitureAmount] = MARLOW_FURNITURE[index % MARLOW_FURNITURE.length];
-    const job = sale({ day: dayOf(month, 6), account: "4000", amount, customer, item, reference: `MJ-${number}06`, vatRate });
+    const job = sale({ day: dayOf(month, 6), account: "sales-product-a", amount, customer, item, reference: `MJ-${number}06`, vatRate });
     const fitted = sale({
       day: dayOf(month, 20),
-      account: "4001",
+      account: "sales-product-b",
       amount: furnitureAmount,
       customer: furnitureCustomer,
       item: furnitureItem,
@@ -147,7 +155,7 @@ function marlowLines(start, end) {
     });
     const rent = purchase({
       day: dayOf(month, 1),
-      account: "5200",
+      account: "rent-and-rates",
       amount: 950.0,
       supplier: "Riverside Workshops",
       item: "Workshop rent",
@@ -158,7 +166,7 @@ function marlowLines(start, end) {
     });
     const timber = purchase({
       day: dayOf(month, 9),
-      account: "5000",
+      account: "stock-and-materials",
       amount: MARLOW_TIMBER[index],
       supplier: "Chiltern Timber",
       item: "Hardwood and sheet materials",
@@ -168,7 +176,7 @@ function marlowLines(start, end) {
     });
     const fuel = purchase({
       day: dayOf(month, 15),
-      account: "5600",
+      account: "travel-and-hotels",
       amount: 165.0,
       supplier: "Shell",
       item: "Van fuel",
@@ -181,7 +189,7 @@ function marlowLines(start, end) {
     if (index === 0) {
       const service = purchase({
         day: dayOf(month, 3),
-        account: "5400",
+        account: "repairs-and-maintenance",
         amount: 285.0,
         supplier: "Wycombe Tool Services",
         item: "Saw and planer service",
@@ -200,7 +208,7 @@ function marlowLines(start, end) {
     lines.push(
       bank({
         day,
-        account: "1200",
+        account: "current-account",
         side: code === "DR" ? "D" : "C",
         code,
         amount: gross(line),
@@ -237,7 +245,7 @@ function priyaLines(start, end) {
   const lines = [
     bank({
       day: start,
-      account: "1200",
+      account: "current-account",
       side: "D",
       code: "BC",
       amount: 3250.0,
@@ -254,7 +262,7 @@ function priyaLines(start, end) {
       settled.push(
         sale({
           day: dayOf(month, 13 + wedding * 7),
-          account: "4000",
+          account: "sales-product-a",
           amount,
           customer: couple,
           item: "Wedding photography",
@@ -265,7 +273,7 @@ function priyaLines(start, end) {
     settled.push(
       sale({
         day: dayOf(month, 18),
-        account: "4001",
+        account: "sales-product-b",
         amount: PRIYA_PORTRAITS[index],
         customer: "Portrait sessions",
         item: "Family and headshot sessions",
@@ -276,7 +284,7 @@ function priyaLines(start, end) {
       settled.push(
         sale({
           day: dayOf(month, 27),
-          account: "4002",
+          account: "sales-product-c",
           amount: 135.0,
           customer: "Print orders",
           item: "Prints and albums",
@@ -287,16 +295,23 @@ function priyaLines(start, end) {
     settled.push(
       purchase({
         day: dayOf(month, 8),
-        account: "5501",
+        account: "general-admin",
         amount: 19.97,
         supplier: "Adobe",
         item: "Photography software",
         paymentMethod: "debit-card",
       }),
-      purchase({ day: dayOf(month, 12), account: "5601", amount: 68.0, supplier: "BP", item: "Car fuel", paymentMethod: "debit-card" }),
+      purchase({
+        day: dayOf(month, 12),
+        account: "motor-expenses",
+        amount: 68.0,
+        supplier: "BP",
+        item: "Car fuel",
+        paymentMethod: "debit-card",
+      }),
       purchase({
         day: dayOf(month, 22),
-        account: "5500",
+        account: "advertising",
         amount: 40.0,
         supplier: "Meta",
         item: "Instagram adverts",
@@ -313,7 +328,7 @@ function priyaLines(start, end) {
     lines.push(
       bank({
         day: line.postingDate,
-        account: "1200",
+        account: "current-account",
         side: receipt ? "D" : "C",
         code: receipt ? "DR" : "CR",
         amount: line.amount,
@@ -344,7 +359,7 @@ export const SAMPLE_SCENARIOS = {
     newBook: { product: "ltd", businessName: "Marlow Joinery Ltd", yearEnd: "2027-03-31", vatRegistered: true },
     rates: "ltd-2026",
     description: "Joinery, staircases and fitted furniture",
-    accounts: { sales: { 4000: "Joinery work", 4001: "Fitted furniture" } },
+    accounts: { sales: { "sales-product-a": "Joinery work", "sales-product-b": "Fitted furniture" } },
     lines: marlowLines,
   },
   "priya-shah-photography": {
@@ -352,7 +367,7 @@ export const SAMPLE_SCENARIOS = {
     newBook: { product: "se", businessName: "Priya Shah Photography", yearEnd: "2027-04-05" },
     rates: "se-2026-2027",
     description: "Wedding and portrait photography",
-    accounts: { sales: { 4000: "Weddings", 4001: "Portraits", 4002: "Prints and albums" } },
+    accounts: { sales: { "sales-product-a": "Weddings", "sales-product-b": "Portraits", "sales-product-c": "Prints and albums" } },
     lines: priyaLines,
   },
   ...Object.fromEntries(Object.entries(LADDER_BOOKS).map(([name, ladder]) => [name, ladderScenario(name, ladder)])),
@@ -389,11 +404,14 @@ export function sampleBook(scenario, asOf, rateData) {
     return { book, lines: definition.lines.filter((line) => line.postingDate <= asOf).map((line) => ({ ...line })) };
   }
   book.entityInformation.organizationDescription = definition.description;
+  const chart = definition.newBook.product;
   for (const [table, names] of Object.entries(definition.accounts)) {
-    for (const [id, name] of Object.entries(names)) book.accounts[table][id].accountMainDescription = name;
+    for (const [longCode, name] of Object.entries(names))
+      book.accounts[table][accountOfLongCode(chart, longCode)].accountMainDescription = name;
   }
   const lines = definition
     .lines(start, end)
+    .map((line) => withAccountsOf(chart, line))
     .filter((line) => line.postingDate <= asOf)
     .map((line, index) => ({ ...line, order: index }))
     .sort((a, b) => (a.postingDate === b.postingDate ? a.order - b.order : a.postingDate < b.postingDate ? -1 : 1))

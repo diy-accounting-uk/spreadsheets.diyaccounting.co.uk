@@ -261,7 +261,7 @@ describe("a book the person already has", () => {
       form.type("expenses", 0, "700");
       const kept = form.save();
       expect(kept.errors).toEqual([]);
-      expect(Object.keys(kept.book.accounts.sales)).toContain("4100");
+      expect(Object.keys(kept.book.accounts.sales)).toContain("uk-property-total-rent");
       expect(kept.lines).toHaveLength(lines.length + 2);
       expect((await engine.deriveItsaQuarterlyUpdate(kept.book, kept.lines)).periods, product).toEqual(trade.periods);
     }
@@ -286,7 +286,7 @@ describe("a book the person already has", () => {
     const repair = {
       entryNumber: "OWN-1",
       sourceJournalID: "purchases",
-      accountMainID: "6501",
+      accountMainID: "uk-property-repairs-and-maintenance",
       amount: 80,
       postingDate: "2026-05-01",
       documentType: "invoice",
@@ -315,7 +315,7 @@ describe("a book the person already has", () => {
     const line = {
       entryNumber: "OWN-1",
       sourceJournalID: "purchases",
-      accountMainID: "6501",
+      accountMainID: "uk-property-repairs-and-maintenance",
       amount: 120,
       postingDate: "2026-05-01",
       taxCode: "S",

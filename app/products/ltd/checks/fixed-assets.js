@@ -26,32 +26,36 @@ export function checkFixedAssets(ctx) {
   }
   // Row 50's opening tax value (O50) and disposal proceeds (V50, read via
   // Y50's own inputs) are values this module wrote from the fixture, not
-  // sheet arithmetic, so recomputing the WDA and balancing allowance from
-  // them independently pins the split. The year of sale is the asset pool's
-  // final chargeable period (CAA 2001 s.55, s.56): the proceeds come off the
-  // opening tax value before any WDA, so that year claims no WDA, the
-  // shortfall is a balancing allowance, and the pool ends. A year with no
-  // sale claims the WDA in full and carries the rest forward.
+  // sheet arithmetic, so recomputing the WDA and what a sale leaves from
+  // them independently pins the split. The proceeds of a sale come off the
+  // opening tax value before any WDA (CAA 2001 s.55, s.56), and what is left
+  // stays in the pool and writes down there while the trade goes on. A sale
+  // above its asset's tax value takes from every asset of the pool, so the row
+  // stands on its own figures only in a year without one (Z1).
   if (schedule && taxData && num(schedule.O50) > 0) {
     const openingTaxValue = num(schedule.O50);
-    const proceeds = num(schedule.V50) || 0;
-    const sold = proceeds > 0;
-    const wdaRate = SCHEDULE_EXISTING_WRITING_DOWN_PERCENT(taxData, excelSerialToUtcDate(num(results.Admin.F21)));
-    const expectedWda = sold ? 0 : openingTaxValue * wdaRate;
-    const expectedPool = sold ? 0 : openingTaxValue - expectedWda;
-    const expectedBalancingAllowance = sold ? Math.max(openingTaxValue - proceeds, 0) : 0;
-    check("Schedule: motor vehicle WDA = opening tax value x the year's WDA rate, nil in the year of sale", num(schedule.R50), expectedWda);
-    check("Schedule: motor vehicle pool carried forward = opening tax value less WDA, nil once sold", num(schedule.S50), expectedPool);
+    const sold = num(schedule.V50) > 0;
+    const van = (expected.opening_fixed_assets || []).find((asset) => asset.category === "motor" && !asset.car);
+    const wdaRate =
+      van?.pool === "special"
+        ? taxData.capital_allowances.writing_down_allowance_special
+        : SCHEDULE_EXISTING_WRITING_DOWN_PERCENT(taxData, excelSerialToUtcDate(num(results.Admin.F21)));
+    const inPool = Math.max(openingTaxValue - num(schedule.V50), 0);
     check(
-      "Schedule: motor vehicle balancing allowance = opening tax value less disposal proceeds",
+      "Schedule: motor vehicle sale leaves the opening tax value less disposal proceeds in the pool",
       num(schedule.Y50),
-      expectedBalancingAllowance,
+      sold ? inPool : 0,
     );
-    if (sold) {
+    if (num(schedule.Z1) === 0) {
       check(
-        "Schedule: motor vehicle WDA + balancing allowance = opening tax value less disposal proceeds",
-        num(schedule.R50) + num(schedule.Y50),
-        openingTaxValue - proceeds,
+        "Schedule: motor vehicle WDA = opening tax value less disposal proceeds, x the year's WDA rate",
+        num(schedule.R50),
+        inPool * wdaRate,
+      );
+      check(
+        "Schedule: motor vehicle pool carried forward = opening tax value less disposal proceeds and WDA",
+        num(schedule.S50),
+        inPool * (1 - wdaRate),
       );
     }
   }

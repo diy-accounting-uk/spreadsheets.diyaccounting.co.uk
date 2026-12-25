@@ -33,12 +33,14 @@ import { LINK_ORDER, refreshWorkbookLinkCaches, resultsReader, withoutAbsolutePa
 import { withoutStaleCalcChainEntries } from "./calc-chain.js";
 import { calculateLinkCells } from "./diya-gl-calculator.js";
 import { diyaGlToScenario } from "./diya-gl-loader.js";
+import { linesWithoutAPlace } from "./lines-without-a-place.js";
 import { linesOutsideYear } from "./year-lines.js";
-import { LTD_SALES_CODE_MAP } from "./scenario-extractor.js";
+import { SALES_CODE_MAP } from "./scenario-extractor.js";
 import { nodeResourceLoader } from "./app-resources.js";
 import { loadPayrollYear } from "./payroll-year.js";
 import { SCHEMA_PRODUCT_NAMES } from "./xlsx-exporter.js";
 import { SAMPLE_PROPERTY, withSampleMarker } from "./workbook-sample-marker.js";
+import { withChartNamed } from "./workbook-chart.js";
 import * as bst from "../products/bst.js";
 import * as taxi from "../products/taxi.js";
 import { TaxiDateOffGridError } from "../products/taxi.js";
@@ -224,7 +226,7 @@ export async function resolveInputs(book, lines, options = {}) {
   // The takings sheet has a row for each day of its year. A fare of another
   // year is refused by its date, so that no workbook is written without it.
   const { leftOut } = linesOutsideYear(book, lines);
-  const fares = leftOut.filter((line) => product === "taxi" && LTD_SALES_CODE_MAP[line.account]);
+  const fares = leftOut.filter((line) => product === "taxi" && SALES_CODE_MAP[line.account]);
   if (fares.length > 0) throw new TaxiDateOffGridError([...new Set(fares.map((line) => line.date))].sort());
 
   const scenario = diyaGlToScenario(book, lines, product);
@@ -258,12 +260,13 @@ export async function resolveInputs(book, lines, options = {}) {
     scenario,
     writes,
     today,
-    leftOut,
+    leftOut: [...leftOut, ...linesWithoutAPlace(book, lines, product)],
   };
 }
 
 // The lines that the written workbook does not hold, because their dates are
-// outside the book's year (linesOutsideYear), for the caller to name.
+// outside the book's year (linesOutsideYear) or the workbook has no place for
+// them (linesWithoutAPlace), for the caller to name.
 function notWritten({ leftOut }) {
   return leftOut.length > 0 ? { leftOut } : {};
 }
@@ -312,7 +315,7 @@ async function composeFiles(inputs, book, lines) {
   }
 
   const linkOrder = LINK_ORDER[inputs.product];
-  if (!linkOrder) return markedAsSample(files, book);
+  if (!linkOrder) return withBookProperties(files, book);
 
   const reader = resultsReader(calculateLinkCells(book, lines, inputs.product, inputs.taxData, inputs.scenario));
   for (const name of linkOrder) {
@@ -320,16 +323,17 @@ async function composeFiles(inputs, book, lines) {
     if (!file) throw new Error(`${name} is in LINK_ORDER.${inputs.product} but not among the ${inputs.product} template files`);
     file.bytes = (await refreshWorkbookLinkCaches(file.bytes, reader)).bytes;
   }
-  return markedAsSample(files, book);
+  return withBookProperties(files, book);
 }
 
-// A sample book's workbooks carry its marker, so the book read back from them
-// is still a sample.
-async function markedAsSample(files, book) {
+// What the book says that no sheet has a cell for: that it is a sample, and
+// the chart a Basic Sole Trader keeps it on. The book read back says it too.
+async function withBookProperties(files, book) {
   const marker = book[SAMPLE_PROPERTY];
-  if (!marker) return files;
   for (const file of files) {
-    if (file.name.endsWith(".xlsx")) file.bytes = await withSampleMarker(file.bytes, marker);
+    if (!file.name.endsWith(".xlsx")) continue;
+    file.bytes = await withChartNamed(file.bytes, book);
+    if (marker) file.bytes = await withSampleMarker(file.bytes, marker);
   }
   return files;
 }
@@ -366,7 +370,7 @@ export async function saveWorkbook(book, lines, options = {}) {
   const inputs = await resolveInputs(book, lines, options);
   if (inputs.multiFile) throw new SingleFileOnlyError(inputs.productMeta.product.name);
 
-  const [{ bytes: workbook }] = await markedAsSample(
+  const [{ bytes: workbook }] = await withBookProperties(
     [{ name: inputs.templateFiles[0], bytes: await composeFile(inputs, inputs.templateFiles[0]) }],
     book,
   );

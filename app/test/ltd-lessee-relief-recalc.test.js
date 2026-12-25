@@ -53,7 +53,7 @@ const PRINTER = {
 const ASSET_COST = 1618.03;
 const ADD_BACK = [
   "CT: depreciation add-back = P&L depreciation less that of leased assets without allowances",
-  "CT: add-backs = depreciation + goodwill + entertainment",
+  "CT: add-backs = result of disposals + depreciation + goodwill + entertainment",
   "Accounting profit to tax profit bridge closes to zero",
 ];
 const NO_LEASED_ASSET = "Fixed assets: no leased asset without allowances, so the Schedule's AF1 and AG1 are nil";
@@ -78,7 +78,9 @@ async function corruptedCachedValue(dir, fileName, sheetName, cellRef, value) {
 async function recalculated(lease) {
   const example = loadDiyaGlData(BOOK_DIR);
   const book = { ...example.book, leases: [lease] };
-  const lines = example.lines.map((line) => (String(line.accountMainID) === "5701" ? { ...line, "diya-gl:leaseID": lease.leaseID } : line));
+  const lines = example.lines.map((line) =>
+    String(line.accountMainID) === "leasing-charges" ? { ...line, "diya-gl:leaseID": lease.leaseID } : line,
+  );
   const inputs = await resolveInputs(book, lines, {});
   const fileBuffers = {};
   for (const templateFile of inputs.templateFiles) {

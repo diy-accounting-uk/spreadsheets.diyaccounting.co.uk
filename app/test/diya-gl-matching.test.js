@@ -12,7 +12,7 @@ import { describe, it, expect } from "vitest";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
-import { migrateToV4 } from "../lib/diya-gl-v4.js";
+import { migrateToV5 } from "../lib/diya-gl-v5.js";
 import { MATCH_FIELD, MATCH_RULES_FIELD, matchFaults } from "../lib/diya-gl-match.js";
 import { validateBook } from "../lib/diya-gl-schema.js";
 import { matchLines, suggestLabels, learnRules, transferCodeOf, STORE_CONFIDENCE } from "../lib/diya-gl-matching.js";
@@ -20,7 +20,7 @@ import { TOOLS, createSession, loadIntoSession } from "../lib/mcp/diya-gl-tools.
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const example = loadDiyaGlData(resolve(ROOT, "examples", "precision-code-ltd", "full"));
-const migrated = migrateToV4(example.book, example.lines);
+const migrated = migrateToV5(example.book, example.lines);
 const book = {
   ...migrated.book,
   accounts: {
@@ -54,7 +54,7 @@ const bank = (entryNumber, postingDate, account, code, amount, detailComment, ex
   ...extra,
 });
 const proposed = (...args) => bank(...args.slice(0, 6), { postingStatus: "proposed", ...(args[6] || {}) });
-const purchase = (entryNumber, postingDate, amount, detailComment, documentReference, accountMainID = "5002") => ({
+const purchase = (entryNumber, postingDate, amount, detailComment, documentReference, accountMainID = "other-direct-costs") => ({
   entryNumber,
   sourceJournalID: "purchases",
   postingDate,
@@ -70,18 +70,18 @@ const purchase = (entryNumber, postingDate, amount, detailComment, documentRefer
 
 const ADDED = [
   purchase("M-P1", "2026-02-01", 123.45, "Zephyr Hosting", "ZH-0201"),
-  proposed("M-B1", "2026-02-10", "1200", "C", 123.45, "ZEPHYR HOSTING ZH-0201"),
+  proposed("M-B1", "2026-02-10", "current-account", "C", 123.45, "ZEPHYR HOSTING ZH-0201"),
   proposed("M-S1", "2026-02-12", "1250", "C", 777.77, "STRIPE PAYOUT"),
-  proposed("M-S2", "2026-02-14", "1200", "D", 777.77, "STRIPE PAYMENTS UK"),
-  proposed("M-T1", "2026-02-15", "1200", "C", 2500, "TO SAVINGS"),
-  proposed("M-T2", "2026-02-15", "1210", "D", 2500, "FROM CURRENT"),
-  bank("M-D1", "2026-02-16", "1200", "C", 64.2, "WIDGET SUPPLIES"),
-  proposed("M-D2", "2026-02-17", "1200", "C", 64.2, "WIDGET SUPPLIES"),
-  bank("M-E1", "2025-11-03", "1200", "C", 81.1, "Octopus Energy", { lineItemComment: "Direct debit" }),
-  bank("M-E2", "2025-12-03", "1200", "C", 82.4, "Octopus Energy", { lineItemComment: "Direct debit" }),
-  bank("M-E3", "2026-01-03", "1200", "C", 79.95, "Octopus Energy", { lineItemComment: "Direct debit" }),
-  proposed("M-E4", "2026-02-03", "1200", "C", 80.5, "OCTOPUS ENERGY"),
-  proposed("M-N1", "2026-02-20", "1200", "C", 9.99, "QQXV NOWHERE"),
+  proposed("M-S2", "2026-02-14", "current-account", "D", 777.77, "STRIPE PAYMENTS UK"),
+  proposed("M-T1", "2026-02-15", "current-account", "C", 2500, "TO SAVINGS"),
+  proposed("M-T2", "2026-02-15", "savings-account", "D", 2500, "FROM CURRENT"),
+  bank("M-D1", "2026-02-16", "current-account", "C", 64.2, "WIDGET SUPPLIES"),
+  proposed("M-D2", "2026-02-17", "current-account", "C", 64.2, "WIDGET SUPPLIES"),
+  bank("M-E1", "2025-11-03", "current-account", "C", 81.1, "Octopus Energy", { lineItemComment: "Direct debit" }),
+  bank("M-E2", "2025-12-03", "current-account", "C", 82.4, "Octopus Energy", { lineItemComment: "Direct debit" }),
+  bank("M-E3", "2026-01-03", "current-account", "C", 79.95, "Octopus Energy", { lineItemComment: "Direct debit" }),
+  proposed("M-E4", "2026-02-03", "current-account", "C", 80.5, "OCTOPUS ENERGY"),
+  proposed("M-N1", "2026-02-20", "current-account", "C", 9.99, "QQXV NOWHERE"),
 ];
 const lines = [...migrated.lines, ...ADDED];
 const signedPence = (line) => Math.round(line.amount * 100) * (line.debitCreditCode === "C" ? -1 : 1);
@@ -112,7 +112,7 @@ describe("matchLines", () => {
         entryNumbers: ["M-D1", "M-D2"],
         confidence: 0.85,
         reasons: [
-          "Both are £64.20 in the bank journal on account 1200, 1 day apart.",
+          "Both are £64.20 in the bank journal on account current-account, 1 day apart.",
           "They name the same thing.",
           "M-D2 came from an import and M-D1 was already in the book.",
         ],
@@ -121,7 +121,7 @@ describe("matchLines", () => {
   });
 
   it("gives one bill to the payment that fits it best when two payments could settle it", () => {
-    const second = proposed("M-B2", "2026-03-20", "1200", "C", 123.45, "HOSTING");
+    const second = proposed("M-B2", "2026-03-20", "current-account", "C", 123.45, "HOSTING");
     const both = matchLines(book, [...lines, second]);
     const settling = both.payments.filter((one) => one.entries.some((entry) => entry.entryNumber === "M-P1"));
     expect(settling.map((one) => one.entryNumber)).toEqual(["M-B1"]);
@@ -129,9 +129,9 @@ describe("matchLines", () => {
 
   it("leaves a bill to the payment of it when a transfer out of the account reads like the bill too", () => {
     const bill = purchase("M-P9", "2026-03-02", 300, "Acme Transfer", "AT-0302");
-    const out = proposed("M-X1", "2026-03-03", "1200", "C", 300, "ACME TRANSFER AT-0302");
-    const arrival = proposed("M-X2", "2026-03-04", "1210", "D", 300, "FROM CURRENT");
-    const payment = proposed("M-X3", "2026-03-09", "1200", "C", 300, "BACS 0309");
+    const out = proposed("M-X1", "2026-03-03", "current-account", "C", 300, "ACME TRANSFER AT-0302");
+    const arrival = proposed("M-X2", "2026-03-04", "savings-account", "D", 300, "FROM CURRENT");
+    const payment = proposed("M-X3", "2026-03-09", "current-account", "C", 300, "BACS 0309");
     const found = matchLines(book, [...lines, bill, out, arrival, payment]);
     expect(found.transfers.map((one) => [one.out, one.in])).toContainEqual(["M-X1", "M-X2"]);
     const settling = found.payments.filter((one) => one.entries.some((entry) => entry.entryNumber === "M-P9"));
@@ -171,7 +171,13 @@ describe("matchLines", () => {
 
 describe("transferCodeOf", () => {
   it("gives each workbook's letter, and X for an account no workbook has a column for", () => {
-    expect(["1200", "1210", "1220", "1230", "1250"].map(transferCodeOf)).toEqual(["BB", "BS", "BC", "BD", "X"]);
+    expect(["current-account", "savings-account", "cash-account", "credit-card-account", "1250"].map(transferCodeOf)).toEqual([
+      "BB",
+      "BS",
+      "BC",
+      "BD",
+      "X",
+    ]);
   });
 });
 
@@ -199,14 +205,14 @@ describe("suggestLabels", () => {
           contains: "octopus",
           direction: "out",
           costKind: "Premises",
-          accountMainID: "5002",
+          accountMainID: "other-direct-costs",
           detailComment: "Octopus Energy Ltd",
         },
       ],
     };
     const [energy] = suggestLabels(ruled, lines, { entryNumbers: ["M-E4"] }).labels;
     expect(energy).toMatchObject({
-      label: { bankCode: "CR", detailComment: "Octopus Energy Ltd", accountMainID: "5002", costKind: "Premises" },
+      label: { bankCode: "CR", detailComment: "Octopus Energy Ltd", accountMainID: "other-direct-costs", costKind: "Premises" },
       confidence: 1,
       from: "rule",
       ruleID: "R1",
@@ -223,14 +229,14 @@ describe("suggestLabels", () => {
 });
 
 describe("learnRules", () => {
-  // Two confirmed payments to Zephyr Hosting, both settling bills on 5002.
+  // Two confirmed payments to Zephyr Hosting, both settling bills on one account.
   const confirmed = [
     purchase("L-P1", "2025-10-01", 40, "Zephyr Hosting", "ZH-1001"),
     purchase("L-P2", "2025-11-01", 41, "Zephyr Hosting", "ZH-1101"),
-    bank("L-B1", "2025-10-05", "1200", "C", 40, "ZEPHYR HOSTING ZH-1001", {
+    bank("L-B1", "2025-10-05", "current-account", "C", 40, "ZEPHYR HOSTING ZH-1001", {
       [MATCH_FIELD]: { state: "confirmed", entries: [{ entryNumber: "L-P1", amount: 40 }] },
     }),
-    bank("L-B2", "2025-11-05", "1200", "C", 41, "ZEPHYR HOSTING ZH-1101", {
+    bank("L-B2", "2025-11-05", "current-account", "C", 41, "ZEPHYR HOSTING ZH-1101", {
       [MATCH_FIELD]: { state: "confirmed", entries: [{ entryNumber: "L-P2", amount: 41 }] },
     }),
   ];
@@ -244,7 +250,7 @@ describe("learnRules", () => {
         contains: "ZEPHYR",
         direction: "out",
         costKind: "Something else",
-        accountMainID: "5002",
+        accountMainID: "other-direct-costs",
         detailComment: "Zephyr Hosting",
         evidence: ["L-B1", "L-B2"],
       },
@@ -255,12 +261,12 @@ describe("learnRules", () => {
     const { book: saved } = learnRules(book, withHistory, { save: true });
     expect(validateBook(saved).valid).toBe(true);
     expect(saved[MATCH_RULES_FIELD].map((rule) => rule.ruleID)).toEqual(["learned-zephyr"]);
-    const next = [...withHistory, proposed("L-B3", "2026-03-05", "1200", "C", 42, "ZEPHYR HOSTING ZH-0301")];
+    const next = [...withHistory, proposed("L-B3", "2026-03-05", "current-account", "C", 42, "ZEPHYR HOSTING ZH-0301")];
     const [label] = suggestLabels(saved, next, { entryNumbers: ["L-B3"] }).labels;
     expect(label).toMatchObject({
       from: "rule",
       ruleID: "learned-zephyr",
-      label: { accountMainID: "5002", detailComment: "Zephyr Hosting" },
+      label: { accountMainID: "other-direct-costs", detailComment: "Zephyr Hosting" },
     });
   });
 
@@ -268,7 +274,7 @@ describe("learnRules", () => {
     expect(learnRules(book, [...lines, ...confirmed.filter((line) => line.entryNumber !== "L-B2")]).rules).toEqual([]);
     const ruled = { ...book, [MATCH_RULES_FIELD]: [{ ruleID: "R1", contains: "Zephyr", costKind: "Premises" }] };
     expect(learnRules(ruled, withHistory).rules.map((rule) => rule.contains)).toEqual(["HOSTING"]);
-    const split = withHistory.map((line) => (line.entryNumber === "L-P2" ? { ...line, accountMainID: "5001" } : line));
+    const split = withHistory.map((line) => (line.entryNumber === "L-P2" ? { ...line, accountMainID: "subcontractors" } : line));
     expect(learnRules(book, split).rules).toEqual([]);
   });
 });
@@ -291,10 +297,10 @@ describe("the match_lines and suggest_labels tools", () => {
       ...lines,
       purchase("L-P1", "2025-10-01", 40, "Zephyr Hosting", "ZH-1001"),
       purchase("L-P2", "2025-11-01", 41, "Zephyr Hosting", "ZH-1101"),
-      bank("L-B1", "2025-10-05", "1200", "C", 40, "ZEPHYR HOSTING", {
+      bank("L-B1", "2025-10-05", "current-account", "C", 40, "ZEPHYR HOSTING", {
         [MATCH_FIELD]: { state: "confirmed", entries: [{ entryNumber: "L-P1", amount: 40 }] },
       }),
-      bank("L-B2", "2025-11-05", "1200", "C", 41, "ZEPHYR HOSTING", {
+      bank("L-B2", "2025-11-05", "current-account", "C", 41, "ZEPHYR HOSTING", {
         [MATCH_FIELD]: { state: "confirmed", entries: [{ entryNumber: "L-P2", amount: 41 }] },
       }),
     ]);

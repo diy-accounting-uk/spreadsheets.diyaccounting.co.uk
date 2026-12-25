@@ -63,17 +63,17 @@ describe("roll_forward on BrickWork Pro Ltd", async () => {
   it("splits the 726.70 of tax and social security into the CIS and the PAYE owed", () => {
     const published = rolled.rollChecks.find((check) => check.key === "section/opening-balance-sheet/taxation-and-social-security");
     expect(published).toEqual({ key: published.key, expected: 726.7, actual: 726.7, result: "pass" });
-    expect(lineOn(rolled.lines, "2410")).toEqual([expect.objectContaining({ debitCreditCode: "C", amount: 600 })]);
-    expect(lineOn(rolled.lines, "2400")).toEqual([expect.objectContaining({ debitCreditCode: "C", amount: 126.7 })]);
+    expect(lineOn(rolled.lines, "cis-liability")).toEqual([expect.objectContaining({ debitCreditCode: "C", amount: 600 })]);
+    expect(lineOn(rolled.lines, "paye-and-ni-liability")).toEqual([expect.objectContaining({ debitCreditCode: "C", amount: 126.7 })]);
   });
 
   it("opens each bank account on its own balance, the unmatched sweep landing on the savings account", () => {
     const banks = rolled.lines.filter((line) => line.sourceJournalID === "bank");
     expect(banks.map((line) => [line["diya-gl:bankAccountID"], line.debitCreditCode, line.amount])).toEqual([
-      ["1200", "C", 3819.3],
-      ["1210", "D", 15000],
+      ["current-account", "C", 3819.3],
+      ["savings-account", "D", 15000],
     ]);
-    expect(rolled.book.accounts.bank["1210"]).toEqual({ accountMainDescription: "Savings account", accountType: "bank" });
+    expect(rolled.book.accounts.bank["savings-account"]).toEqual({ accountMainDescription: "Savings account", accountType: "bank" });
   });
 
   it("carries the van at cost less a year's depreciation, and the debtors and creditors listings", () => {
@@ -107,7 +107,7 @@ describe("roll_forward on BrickWork Pro Ltd", async () => {
       "section/opening-balance-sheet/called-up-share-capital",
       "section/opening-balance-sheet/retained-profit-and-loss-account",
       "section/opening-balance-sheet/accuracy-check",
-      "openingJournal.3100",
+      "openingJournal.retained-earnings",
       "cell/Financialaccounts.xlsx!PubP&L!B9",
       "cell/Financialaccounts.xlsx!PubP&L!B16",
       "cell/Financialaccounts.xlsx!PubP&L!B18",
@@ -126,7 +126,7 @@ describe("roll_forward on BrickWork Pro Ltd", async () => {
   });
 
   it("fails exactly the checks a dropped opening line moves", async () => {
-    const withoutCis = rolled.lines.filter((line) => !(line.sourceJournalID === "journal" && line.accountMainID === "2410"));
+    const withoutCis = rolled.lines.filter((line) => !(line.sourceJournalID === "journal" && line.accountMainID === "cis-liability"));
     expect(withoutCis.length).toBe(rolled.lines.length - 1);
     const { report } = await callTool("report", { book: rolled.book, lines: withoutCis });
     const priorReport = (await callTool("report", prior)).report;
@@ -143,10 +143,10 @@ describe("roll_forward on BrickWork Pro Ltd", async () => {
     ]);
   });
 
-  it("fails only the retained earnings pair when the opening journal brings forward a different reserve on 3100", async () => {
+  it("fails only the retained earnings pair when the opening journal brings forward a different reserve on retained-earnings", async () => {
     const priorReport = (await callTool("report", prior)).report;
     const moved = rolled.lines.map((line) =>
-      line.sourceJournalID === "journal" && line.accountMainID === "3100" ? { ...line, amount: line.amount + 100 } : line,
+      line.sourceJournalID === "journal" && line.accountMainID === "retained-earnings" ? { ...line, amount: line.amount + 100 } : line,
     );
     const checks = rollForwardChecks({
       priorBook: prior.book,
@@ -156,7 +156,7 @@ describe("roll_forward on BrickWork Pro Ltd", async () => {
       rolledReport: rolled.report,
       rolledLines: moved,
     });
-    const pair = checks.find((check) => check.key === "openingJournal.3100");
+    const pair = checks.find((check) => check.key === "openingJournal.retained-earnings");
     expect(failing(checks)).toEqual([{ ...pair, actual: pair.expected + 100, result: "fail" }]);
   });
 
@@ -186,7 +186,7 @@ describe("roll_forward on Precision Code Ltd", async () => {
     expect(prior.book.dividends.length).toBeGreaterThan(0);
     expect(rolled.book.dividends).toBeUndefined();
     expect(rolled.book.hpAgreements.map((agreement) => agreement.agreementID)).toEqual(["HP-2025-01", "HP-2025-02"]);
-    expect(lineOn(rolled.lines, "2600")).toEqual([expect.objectContaining({ debitCreditCode: "C", amount: 45000 })]);
+    expect(lineOn(rolled.lines, "long-term-creditors")).toEqual([expect.objectContaining({ debitCreditCode: "C", amount: 45000 })]);
     expect(failing(rolled.rollChecks)).toEqual([]);
     expect(rolled.bookChecks.summary.fail).toBe(0);
   });
@@ -203,14 +203,14 @@ describe("roll_forward on the Company example with a pay run", async () => {
   const prior = example("brickwork-pro-payroll/ltd");
   const rolled = await callTool("roll_forward", prior);
 
-  it("opens the pension contributions still owed on 2170, not on the deductions from wages, and passes every check", () => {
+  it("opens the pension contributions still owed on pension-contributions-due, not on the deductions from wages, and passes every check", () => {
     const march = prior.lines
       .filter((line) => line.sourceJournalID === "payroll" && line["diya-gl:taxMonth"] === 12)
       .reduce((sum, line) => sum + (line["diya-gl:pensionEmployee"] || 0) + (line["diya-gl:pensionEmployer"] || 0), 0);
     expect(march).toBeGreaterThan(0);
-    expect(lineOn(rolled.lines, "2170")).toEqual([expect.objectContaining({ debitCreditCode: "C", amount: march })]);
-    expect(lineOn(rolled.lines, "2160")).toEqual([]);
-    expect(rolled.book.accounts.liabilities["2170"]).toEqual({ accountMainDescription: "Pension contributions due" });
+    expect(lineOn(rolled.lines, "pension-contributions-due")).toEqual([expect.objectContaining({ debitCreditCode: "C", amount: march })]);
+    expect(lineOn(rolled.lines, "wage-deductions-due")).toEqual([]);
+    expect(rolled.book.accounts.liabilities["pension-contributions-due"]).toEqual({ accountMainDescription: "Pension contributions due" });
     expect(failing(rolled.rollChecks)).toEqual([]);
     expect(rolled.bookChecks.summary.fail).toBe(0);
   });
@@ -246,22 +246,24 @@ describe("roll_forward on a Company book holding every register account", () => 
     book.entityInformation["diya-gl:accountsFramework"] = "frs102-section-1a";
     book.members[0].amountUnpaid = 40;
     declare(book, [
-      ["assets", "0050", "Intangible assets"],
-      ["assets", "1400", "Long term debtors"],
-      ["assets", "1500", "Called up share capital not paid"],
-      ["liabilities", "2700", "Provisions for liabilities"],
+      ["assets", "intangible-assets", "Intangible assets"],
+      ["assets", "long-term-debtors", "Long term debtors"],
+      ["assets", "share-capital-not-paid", "Called up share capital not paid"],
+      ["liabilities", "provisions-for-liabilities", "Provisions for liabilities"],
     ]);
     extra(book);
     const lines = prior.lines
-      .map((line) => (line.accountMainID === "3100" && line.documentReference === "OB-001" ? { ...line, amount: line.amount + net } : line))
+      .map((line) =>
+        line.accountMainID === "retained-earnings" && line.documentReference === "OB-001" ? { ...line, amount: line.amount + net } : line,
+      )
       .concat(openingLines);
     return { book, lines };
   };
-  const longTermDebtors = openingLine(1, "1400", "D", 5000);
-  const notPaid = openingLine(2, "1500", "D", 40);
-  const provisions = openingLine(3, "2700", "C", 3000);
-  const cost = openingLine(5, "0050", "D", 10000);
-  const amortisation = openingLine(6, "0050", "C", 2000);
+  const longTermDebtors = openingLine(1, "long-term-debtors", "D", 5000);
+  const notPaid = openingLine(2, "share-capital-not-paid", "D", 40);
+  const provisions = openingLine(3, "provisions-for-liabilities", "C", 3000);
+  const cost = openingLine(5, "intangible-assets", "D", 10000);
+  const amortisation = openingLine(6, "intangible-assets", "C", 2000);
   const balance = (lines, account) =>
     lineOn(lines, account).reduce((total, line) => total + (line.debitCreditCode === "D" ? line.amount : -line.amount), 0);
 
@@ -280,11 +282,11 @@ describe("roll_forward on a Company book holding every register account", () => 
       ];
     });
     const rolled = await callTool("roll_forward", held);
-    expect(balance(rolled.lines, "1400")).toBe(5000);
-    expect(balance(rolled.lines, "1500")).toBe(40);
-    expect(balance(rolled.lines, "2700")).toBe(-3000);
-    expect(balance(rolled.lines, "2710")).toBeLessThan(0);
-    expect(balance(rolled.lines, "0050")).toBe(10000 - 4000);
+    expect(balance(rolled.lines, "long-term-debtors")).toBe(5000);
+    expect(balance(rolled.lines, "share-capital-not-paid")).toBe(40);
+    expect(balance(rolled.lines, "provisions-for-liabilities")).toBe(-3000);
+    expect(balance(rolled.lines, "deferred-tax")).toBeLessThan(0);
+    expect(balance(rolled.lines, "intangible-assets")).toBe(10000 - 4000);
     expect(rolled.book.openingBalances).toMatchObject({
       longTermDebtors: 5000,
       shareCapitalNotPaid: 40,
@@ -297,11 +299,11 @@ describe("roll_forward on a Company book holding every register account", () => 
     expect(rolled.bookChecks.summary.fail).toBe(0);
   });
 
-  it("carries an intangible asset that opens on 0050 with no register entry, at the closing cost and amortisation", async () => {
+  it("carries an intangible asset that opens on intangible-assets with no register entry, at the closing cost and amortisation", async () => {
     const held = bookHolding([cost, amortisation], 10000 - 2000);
     const rolled = await callTool("roll_forward", held);
     expect(rolled.book.intangibleAssets).toBeUndefined();
-    expect(balance(rolled.lines, "0050")).toBe(8000);
+    expect(balance(rolled.lines, "intangible-assets")).toBe(8000);
     expect(rolled.book.openingBalances).toMatchObject({ intangibleAssetCost: 10000, intangibleAssetAmortisation: 2000 });
     expect(failing(rolled.rollChecks)).toEqual([]);
     expect(rolled.bookChecks.summary.fail).toBe(0);
@@ -317,7 +319,7 @@ describe("roll_forward on the sole trader products", () => {
       expect.objectContaining({
         sourceJournalID: "bank",
         postingDate: "2026-04-01",
-        accountMainID: "1200",
+        accountMainID: "current-account",
         debitCreditCode: "D",
         amount: 5256.7,
       }),

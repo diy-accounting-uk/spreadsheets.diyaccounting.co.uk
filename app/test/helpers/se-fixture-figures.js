@@ -70,7 +70,7 @@ export function bankReceiptsByCode(scenario, code) {
   let total = 0;
   for (const transactions of Object.values(scenario.bank || {})) {
     for (const tx of transactions) {
-      const file = (tx.account || "1200") === "1220" ? "Cash.xlsx" : "Bank.xlsx";
+      const file = (tx.account || "current-account") === "cash-account" ? "Cash.xlsx" : "Bank.xlsx";
       if (file === "Bank.xlsx" && tx.code === code && tx.direction === "in") total += tx.amount;
     }
   }

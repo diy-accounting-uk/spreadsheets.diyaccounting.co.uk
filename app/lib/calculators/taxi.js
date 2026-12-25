@@ -210,7 +210,7 @@ export function taxiAssetsWrittenDown(scenario, taxData) {
 
 export function calculateTaxiResults(book, lines, taxData, scenario, attribution) {
   const salesLines = lines.filter((l) => l.sourceJournalID === "sales" && String(l.accountMainID) === TAXI_SALES_ACCOUNT);
-  // A 4001 line is other business income, never a fare: the P&L keeps it off
+  // An other-business-income line is never a fare: the P&L keeps it off
   // turnover (B5) and on its own row (B24), so it is gathered separately
   // rather than folded into salesLines the way a second fare account would
   // be on a package with more than one turnover account.

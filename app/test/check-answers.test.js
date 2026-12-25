@@ -13,7 +13,7 @@ import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { parse as parseTOML } from "smol-toml";
 import { loadDiyaGlData, extractTaxDataFromBook } from "../lib/diya-gl-loader.js";
-import { migrateToV4 } from "../lib/diya-gl-v4.js";
+import { migrateToV5 } from "../lib/diya-gl-v5.js";
 import { validateBook } from "../lib/diya-gl-schema.js";
 import { canonicalBookToml } from "../lib/diya-gl-canonical.js";
 import { runBookChecks, answerCheck } from "../lib/book-checks.js";
@@ -22,7 +22,7 @@ import { rollForward } from "../lib/diya-gl-roll-forward.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const example = loadDiyaGlData(resolve(ROOT, "examples", "precision-code-ltd", "full"));
-const { book, lines } = migrateToV4(example.book, example.lines);
+const { book, lines } = migrateToV5(example.book, example.lines);
 const taxData = extractTaxDataFromBook(book, "ltd");
 
 const ID = "book-ltd-goodwill-expensed";

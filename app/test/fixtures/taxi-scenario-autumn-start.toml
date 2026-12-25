@@ -52,7 +52,7 @@ amount = 170
 date = 2025-10-15
 customer = "Start-up grant"
 amount = 500
-account = "4001"
+account = "other-business-income"
 
 [[sales.oct]]
 date = 2025-10-16
@@ -528,7 +528,7 @@ supplier = "Zenith Insurance"
 description = "Hire and reward insurance"
 code = "t"
 amount = 1200
-account = "5400"
+account = "road-tax-and-insurance"
 
 [[purchases.oct]]
 date = 2025-10-06
@@ -536,7 +536,7 @@ supplier = "Council"
 description = "Private hire licence"
 code = "l"
 amount = 400
-account = "5900"
+account = "legal-and-professional"
 
 [[purchases.oct]]
 date = 2025-10-15
@@ -544,7 +544,7 @@ supplier = "Shell"
 description = "Fuel"
 code = "d"
 amount = 260
-account = "5100"
+account = "fuel"
 
 [[purchases.nov]]
 date = 2025-11-15
@@ -552,7 +552,7 @@ supplier = "Shell"
 description = "Fuel"
 code = "d"
 amount = 260
-account = "5100"
+account = "fuel"
 
 [[purchases.dec]]
 date = 2025-12-15
@@ -560,7 +560,7 @@ supplier = "Shell"
 description = "Fuel"
 code = "d"
 amount = 260
-account = "5100"
+account = "fuel"
 
 [[purchases.jan]]
 date = 2026-01-15
@@ -568,7 +568,7 @@ supplier = "Shell"
 description = "Fuel"
 code = "d"
 amount = 260
-account = "5100"
+account = "fuel"
 
 [[purchases.feb]]
 date = 2026-02-15
@@ -576,7 +576,7 @@ supplier = "Shell"
 description = "Fuel"
 code = "d"
 amount = 260
-account = "5100"
+account = "fuel"
 
 [[purchases.mar]]
 date = 2026-03-15
@@ -584,7 +584,7 @@ supplier = "Shell"
 description = "Fuel"
 code = "d"
 amount = 260
-account = "5100"
+account = "fuel"
 
 [expected]
 total_sales = 22000

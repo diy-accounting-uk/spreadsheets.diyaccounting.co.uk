@@ -10,8 +10,9 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "fs";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
+import { ACCOUNT_CODES } from "../lib/account-codes.js";
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
-import { migrateToV4 } from "../lib/diya-gl-v4.js";
+import { migrateToV5 } from "../lib/diya-gl-v5.js";
 import { trialBalance } from "../lib/book-queries.js";
 import { setBudget } from "../lib/diya-gl-edits.js";
 import { cashFlow, keyFigures, budgetAgainstActual, nominalLedger, agedBalances, ledgerReport } from "../lib/ledger-reports.js";
@@ -19,6 +20,12 @@ import { TOOLS, createSession, loadIntoSession } from "../lib/mcp/diya-gl-tools.
 import { createMethods } from "../lib/mcp/server.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const TRADE_TABLES = new Set(["sales", "purchases"]);
+const TRADE_ACCOUNTS = new Set(
+  ACCOUNT_CODES.ltd
+    .filter(({ chartTable, longCode }) => TRADE_TABLES.has(chartTable) && longCode !== "fixed-asset-purchases")
+    .map(({ longCode }) => longCode),
+);
 const near = (a, b, tolerance = 0.0051) => Math.abs(a - b) < tolerance;
 const raw = (example) =>
   readFileSync(resolve(ROOT, "examples", example, "lines.jsonl"), "utf8")
@@ -34,19 +41,19 @@ const bankLine = (entryNumber, postingDate, code, amount, bankCode, extra = {}) 
   entryNumber,
   "sourceJournalID": "bank",
   postingDate,
-  "accountMainID": "1200",
+  "accountMainID": "current-account",
   "debitCreditCode": code,
   amount,
   "documentType": "bank-statement",
   "detailComment": "Someone",
   "diya-gl:bankCode": bankCode,
-  "diya-gl:bankAccountID": "1200",
+  "diya-gl:bankAccountID": "current-account",
   ...extra,
 });
 const SMALL_BOOK = {
   documentInfo: { periodCoveredStart: "2026-01-01", periodCoveredEnd: "2026-03-31" },
   entityInformation: { "diya-gl:product": "Company" },
-  accounts: { bank: { 1200: "Current account" } },
+  accounts: { bank: { "current-account": "Current account" } },
 };
 const SMALL_LINES = [
   bankLine("B0", "2025-12-31", "D", 10000, "DR"),
@@ -151,7 +158,7 @@ describe.each([
 
 describe("cash flow of a sole trader's book", () => {
   const soleTrader = loadDiyaGlData(resolve(ROOT, "examples", "brickwork-pro", "se-vat"));
-  const data = migrateToV4(soleTrader.book, soleTrader.lines);
+  const data = migrateToV5(soleTrader.book, soleTrader.lines);
   const flow = cashFlow(data.book, data.lines);
 
   it("opens on the balance brought forward and leaves it out of the first month's receipts", () => {
@@ -221,12 +228,11 @@ describe("key figures read off the trial balance's accounts", () => {
 
   it("leaves nothing out: gross profit less overheads less the rest is the trial balance's profit", () => {
     const tb = trialBalance(precision.book, precision.lines).accounts;
-    const classes = (id) => /^[45]\d{3}$/.test(id) && id !== "5900";
     const profit = tb
       .filter(
         (row) =>
           row.account === "interest-received" ||
-          classes(row.account) ||
+          TRADE_ACCOUNTS.has(row.account) ||
           /^(bank-|directors-paye|employers-ni|paye-wages)/.test(row.account),
       )
       .reduce((sum, row) => sum + row.credit - row.debit, 0);
@@ -249,7 +255,7 @@ describe.each([
   });
 
   it("works debtor days as the trade debtors ledger over gross sales, times the days", () => {
-    const debtors = nominalLedger(data.book, data.lines, "1300").closingBalance;
+    const debtors = nominalLedger(data.book, data.lines, "trade-debtors").closingBalance;
     expect(figures.debtors.balance).toBe(debtors);
     expect(figures.debtors.balance).toBe(agedBalances(data.book, data.lines, "customer").total);
     expect(figures.debtors.invoiced).toBe(salesGross);
@@ -257,7 +263,7 @@ describe.each([
   });
 
   it("works creditor days as the trade creditors ledger over gross purchases, times the days", () => {
-    const creditors = -nominalLedger(data.book, data.lines, "2100").closingBalance;
+    const creditors = -nominalLedger(data.book, data.lines, "trade-creditors").closingBalance;
     const aged = agedBalances(data.book, data.lines, "supplier").total;
     expect(figures.creditors.balance).toBe(aged);
     expect(figures.creditors.invoiced).toBe(purchasesGross);
@@ -272,9 +278,12 @@ describe("a range for the key figures", () => {
     expect(april.days).toBe(30);
     const month = trialBalance(precision.book, precision.lines, { from: "2025-04-01", to: "2025-04-30" }).accounts;
     const sum = (ids, side) => ids.reduce((total, id) => total + (month.find((row) => row.account === id)?.[side] ?? 0), 0);
-    expect(april.turnover).toBeCloseTo(sum(["4000", "4001", "4002", "4003", "4004"], "credit"), 2);
+    expect(april.turnover).toBeCloseTo(
+      sum(["sales-product-a", "sales-product-b", "sales-product-c", "other-income", "investment-grants-received"], "credit"),
+      2,
+    );
     expect(april.turnover).toBe(27833.33);
-    expect(april.costOfSales).toBeCloseTo(sum(["5000", "5001", "5002"], "debit"), 2);
+    expect(april.costOfSales).toBeCloseTo(sum(["stock-and-materials", "subcontractors", "other-direct-costs"], "debit"), 2);
     expect(april.costOfSales).toBe(737.5);
   });
 });
@@ -282,43 +291,43 @@ describe("a range for the key figures", () => {
 // ── Budget against actual ────────────────────────────────────────────────
 
 describe("budget against actual", () => {
-  const v4 = migrateToV4(precision.book, precision.lines);
+  const v5 = migrateToV5(precision.book, precision.lines);
   const rows = [
-    { accountMainID: "4000", month: "2025-04", amount: 28000 },
-    { accountMainID: "4000", month: "2025-05", amount: 25000 },
-    { accountMainID: "5200", month: "2025-04", amount: 1000 },
-    { accountMainID: "5200", month: "2025-05", amount: 1100 },
-    { accountMainID: "5000", month: "2025-04", amount: 400 },
-    { accountMainID: "4000", month: "2025-04", amount: 30000, kind: "forecast" },
-    { accountMainID: "4000", month: "2026-09", amount: 99999 },
-    { accountMainID: "1200", month: "2025-04", amount: 5 },
+    { accountMainID: "sales-product-a", month: "2025-04", amount: 28000 },
+    { accountMainID: "sales-product-a", month: "2025-05", amount: 25000 },
+    { accountMainID: "rent-and-rates", month: "2025-04", amount: 1000 },
+    { accountMainID: "rent-and-rates", month: "2025-05", amount: 1100 },
+    { accountMainID: "stock-and-materials", month: "2025-04", amount: 400 },
+    { accountMainID: "sales-product-a", month: "2025-04", amount: 30000, kind: "forecast" },
+    { accountMainID: "sales-product-a", month: "2026-09", amount: 99999 },
+    { accountMainID: "current-account", month: "2025-04", amount: 5 },
   ];
-  const book = rows.reduce((current, row) => setBudget(current, v4.lines, row), v4.book);
+  const book = rows.reduce((current, row) => setBudget(current, v5.lines, row), v5.book);
   const range = { from: "2025-04-01", to: "2025-05-31" };
-  const report = budgetAgainstActual(book, v4.lines, range);
+  const report = budgetAgainstActual(book, v5.lines, range);
   const account = (id) => report.accounts.find((row) => row.accountMainID === id);
   const actualOf = (id, from, to) => {
-    const row = trialBalance(book, v4.lines, { from, to }).accounts.find((entry) => entry.account === id);
+    const row = trialBalance(book, v5.lines, { from, to }).accounts.find((entry) => entry.account === id);
     return row ? row.credit - row.debit : 0;
   };
 
   it("sets each budgeted account's budget over the months against what the lines posted", () => {
-    expect(account("4000")).toMatchObject({ kind: "income", budget: 53000 });
-    expect(near(account("4000").actual, actualOf("4000", "2025-04-01", "2025-05-31"))).toBe(true);
-    expect(account("5200")).toMatchObject({ kind: "expense", budget: 2100, actual: 2000, variance: -100, favourable: true });
-    expect(account("5000")).toMatchObject({ kind: "expense", budget: 400, favourable: false });
-    expect(near(account("5000").actual, -actualOf("5000", "2025-04-01", "2025-05-31"))).toBe(true);
+    expect(account("sales-product-a")).toMatchObject({ kind: "income", budget: 53000 });
+    expect(near(account("sales-product-a").actual, actualOf("sales-product-a", "2025-04-01", "2025-05-31"))).toBe(true);
+    expect(account("rent-and-rates")).toMatchObject({ kind: "expense", budget: 2100, actual: 2000, variance: -100, favourable: true });
+    expect(account("stock-and-materials")).toMatchObject({ kind: "expense", budget: 400, favourable: false });
+    expect(near(account("stock-and-materials").actual, -actualOf("stock-and-materials", "2025-04-01", "2025-05-31"))).toBe(true);
   });
 
   it("anchors April's rent and sales to the lines", () => {
     const april = report.months.find((month) => month.month === "2025-04");
-    expect(april.accounts.find((row) => row.accountMainID === "5200")).toMatchObject({
+    expect(april.accounts.find((row) => row.accountMainID === "rent-and-rates")).toMatchObject({
       budget: 1000,
       actual: 1000,
       variance: 0,
       favourable: true,
     });
-    expect(april.accounts.find((row) => row.accountMainID === "4000")).toMatchObject({
+    expect(april.accounts.find((row) => row.accountMainID === "sales-product-a")).toMatchObject({
       budget: 28000,
       actual: 25333.33,
       variance: -2666.67,
@@ -328,17 +337,17 @@ describe("budget against actual", () => {
 
   it("totals income, expense and profit for the budget and for the actual", () => {
     expect(report.totals.budget).toEqual({ income: 53000, expense: 2500, profit: 50500 });
-    const incomeActual = account("4000").actual;
-    const expenseActual = account("5200").actual + account("5000").actual;
+    const incomeActual = account("sales-product-a").actual;
+    const expenseActual = account("rent-and-rates").actual + account("stock-and-materials").actual;
     expect(near(report.totals.actual.income, incomeActual)).toBe(true);
     expect(near(report.totals.actual.expense, expenseActual)).toBe(true);
     expect(near(report.totals.actual.profit, incomeActual - expenseActual)).toBe(true);
   });
 
   it("holds the rest of the books' profit and loss in unbudgeted, so the two add up to the trial balance", () => {
-    const tb = trialBalance(book, v4.lines, range).accounts;
+    const tb = trialBalance(book, v5.lines, range).accounts;
     const pl = tb
-      .filter((row) => /^[45]\d{3}$/.test(row.account) && row.account !== "5900" && row.account !== "1200")
+      .filter((row) => TRADE_ACCOUNTS.has(row.account))
       .concat(tb.filter((row) => /^(bank-|directors-paye|employers-ni|paye-wages|interest-received)/.test(row.account)));
     const income = pl.filter((row) => row.credit > row.debit).reduce((sum, row) => sum + row.credit - row.debit, 0);
     const expense = pl.filter((row) => row.debit >= row.credit).reduce((sum, row) => sum + row.debit - row.credit, 0);
@@ -346,16 +355,16 @@ describe("budget against actual", () => {
   });
 
   it("reads forecast rows when asked, and a month outside the range or a non-profit-and-loss account is set apart", () => {
-    const forecast = budgetAgainstActual(book, v4.lines, { ...range, kind: "forecast" });
+    const forecast = budgetAgainstActual(book, v5.lines, { ...range, kind: "forecast" });
     expect(forecast.kind).toBe("forecast");
-    expect(forecast.accounts.map((row) => [row.accountMainID, row.budget])).toEqual([["4000", 30000]]);
+    expect(forecast.accounts.map((row) => [row.accountMainID, row.budget])).toEqual([["sales-product-a", 30000]]);
     expect(report.apart.map((entry) => [entry.accountMainID, entry.month, entry.reason])).toEqual([
-      ["1200", "2025-04", "Not a profit and loss account"],
+      ["current-account", "2025-04", "Not a profit and loss account"],
     ]);
   });
 
   it("answers an empty budget with no accounts", () => {
-    const none = budgetAgainstActual(v4.book, v4.lines, range);
+    const none = budgetAgainstActual(v5.book, v5.lines, range);
     expect(none.accounts).toEqual([]);
     expect(none.totals.budget).toEqual({ income: 0, expense: 0, profit: 0 });
   });

@@ -28,11 +28,13 @@
 set -uo pipefail
 
 # The secret scan reads the pushed refs from stdin like the test gate below,
-# so stdin is read once here and fed to each.
+# so stdin is read once here and fed to each. A pipe would fail the push when
+# the scan ends before it has read the refs, as it does without gitleaks:
+# pipefail takes the writer's broken pipe for the scan's refusal.
 ref_lines="$(cat)"
 secret_scan="$(dirname "$0")/secret-scan.sh"
 if [ -f "$secret_scan" ]; then
-  printf '%s\n' "$ref_lines" | bash "$secret_scan" push || exit 1
+  bash "$secret_scan" push <<< "$ref_lines" || exit 1
 else
   echo "pre-push: $secret_scan not found, secret scan skipped" >&2
 fi

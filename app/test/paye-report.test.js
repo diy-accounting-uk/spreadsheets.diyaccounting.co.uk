@@ -163,7 +163,7 @@ describe("a sole trader's payroll with an Employer Payment Summary claiming the 
     entryNumber,
     "sourceJournalID": "payroll",
     postingDate,
-    "accountMainID": "5101",
+    "accountMainID": "wages-and-salaries",
     "amount": 1450,
     "diya-gl:employeeID": "E1",
     "diya-gl:grossPay": 1450,

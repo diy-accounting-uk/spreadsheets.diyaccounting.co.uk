@@ -19,7 +19,10 @@ import {
   quarterlyUpdateTaxYears,
   validateBook,
   validateLines,
+  withAccountsInKeyOrder,
 } from "../../app/lib/diya-gl-engine.js";
+import { ACCOUNT_CODES, chartOfBook } from "../../app/lib/account-codes.js";
+import { propertyAccount } from "../../app/lib/property-accounts.js";
 import singleFileMapping from "../../app/data/hmrc/sa103-single-file-mapping.json" with { type: "json" };
 
 let entry;
@@ -107,7 +110,10 @@ describe("a quarter the page cannot work out", () => {
 describe("the rows", () => {
   it("are the expense and income figures that each single-file product files, once each", () => {
     for (const product of ["bst", "taxi"]) {
-      const filed = singleFileMapping.products[product].quarterly.map((one) => one.field).sort();
+      const filed = singleFileMapping.products[product].quarterly
+        .filter(({ chart }) => !chart)
+        .map((one) => one.field)
+        .sort();
       expect(plain(entry.ROWS[product].map((row) => row.field)).sort(), product).toEqual(filed);
     }
   });
@@ -143,7 +149,7 @@ describe("the rows", () => {
       const invoice = {
         entryNumber: "S-1",
         sourceJournalID: "sales",
-        accountMainID: "4000",
+        accountMainID: product === "taxi" ? "fares" : "sales-product-a",
         amount: 50,
         postingDate: "2026-07-05",
         taxCode: "NA",
@@ -238,11 +244,80 @@ describe("the two forms", () => {
   });
 });
 
+describe("a Basic Sole Trader book on the taxi chart", () => {
+  const onTaxiChart = () => {
+    const taxi = newBook("taxi");
+    return { ...taxi, entityInformation: { ...taxi.entityInformation, "diya-gl:product": "BasicSoleTrader" } };
+  };
+
+  it("is told by the accounts that one chart has and the other has not", () => {
+    const { chartProductOf } = summary.parts;
+    const codes = (chart) => ACCOUNT_CODES[chart].map(({ longCode }) => longCode);
+    const others = { bst: codes("taxi"), taxi: codes("bst") };
+    for (const chart of ["bst", "taxi"]) {
+      for (const account of codes(chart)) {
+        const book = { entityInformation: { "diya-gl:product": "BasicSoleTrader" }, accounts: { purchases: { [account]: {} } } };
+        expect(chartProductOf("bst", book), account).toBe(chartOfBook(book));
+        if (!others[chart].includes(account)) expect(chartProductOf("bst", book), account).toBe(chart);
+      }
+    }
+  });
+
+  it("takes each row on an account that it declares, and each row reaches its own figure", async () => {
+    const book = onTaxiChart();
+    const form = entry.formOf("bst", book);
+    const columns = entry.columnsOf(PERIOD);
+    for (const row of plain(entry.ROWS[form])) {
+      expect(Object.keys(book.accounts[row.journal]), row.id).toContain(row.account);
+      const entries = entry.blankEntries(form);
+      entries[row.id] = { 0: "100.00" };
+      const { lines, errors } = plain(entry.linesFromRows([row], entries, columns, book, []));
+      expect(errors).toEqual([]);
+      expect(validateLines(lines, book).valid, row.id).toBe(true);
+      const update = await deriveItsaQuarterlyUpdate(book, lines);
+      expect(at(update.periods[0], row.field), row.id).toBe(100);
+      expect(plain(entry.totalsFromLines(lines, columns, form, book)).entries[row.id]).toEqual({ 0: "100.00" });
+    }
+  });
+});
+
+it("a line on an account that the book does not declare brings the account of a new book with it", () => {
+  for (const product of ["se", "bst", "taxi"]) {
+    const book = newBook(product);
+    const bare = { ...book, accounts: { sales: {}, purchases: {}, ...(book.accounts.bank && { bank: {} }) } };
+    const rows = entry.ROWS[product];
+    const entries = distinctEntries(product);
+    const { lines } = plain(entry.linesFromRows(rows, entries, entry.columnsOf(PERIOD), book, []));
+    expect(validateLines(lines, bare).valid).toBe(false);
+    const engine = { buildNewBook, withAccountsInKeyOrder };
+    const declared = plain(summary.parts.withAccountsDeclared(engine, product, bare, lines));
+    expect(validateLines(lines, declared), product).toEqual(validateLines(lines, book));
+    for (const line of lines.filter(({ sourceJournalID }) => sourceJournalID !== "bank")) {
+      const { sourceJournalID: table, accountMainID: id } = line;
+      expect(declared.accounts[table][id]).toEqual(plain(book.accounts[table][id]));
+    }
+  }
+});
+
+it("a rent or a property cost on any chart feeds no quarter of the trade, and each trade account does", () => {
+  const feeds = (accountMainID) => entry.KIND.feeds({ sourceJournalID: "sales", accountMainID });
+  const accounts = [...new Set(["bst", "se", "taxi"].flatMap((chart) => ACCOUNT_CODES[chart].map(({ longCode }) => longCode)))];
+  expect(accounts.filter((account) => !feeds(account))).toEqual(accounts.filter((account) => propertyAccount(account)));
+  expect(accounts.filter((account) => !feeds(account)).length).toBeGreaterThan(30);
+});
+
 it("what the book holds comes from the engine's periods: a quarter with no figures is empty", async () => {
   const book = newBook("bst");
   const lines = [
-    { entryNumber: "1", sourceJournalID: "sales", accountMainID: "4000", amount: 300, postingDate: "2026-05-01", taxCode: "NA" },
-    { entryNumber: "2", sourceJournalID: "purchases", accountMainID: "5200", amount: 120, postingDate: "2026-06-01", taxCode: "NA" },
+    { entryNumber: "1", sourceJournalID: "sales", accountMainID: "sales-product-a", amount: 300, postingDate: "2026-05-01", taxCode: "NA" },
+    {
+      entryNumber: "2",
+      sourceJournalID: "purchases",
+      accountMainID: "premises-costs",
+      amount: 120,
+      postingDate: "2026-06-01",
+      taxCode: "NA",
+    },
   ];
   const held = plain(entry.heldFigures(await deriveItsaQuarterlyUpdate(book, lines), entry.columnsOf(PERIOD)));
   expect(held[0]["periodIncome.turnover"]).toBe(300);

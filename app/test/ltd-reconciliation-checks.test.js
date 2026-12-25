@@ -283,9 +283,10 @@ describeCalc(
           name,
           "Fixed asset note: total disposals at cost = Schedule",
           "P&L: loss on disposal = Schedule cost less depreciation less proceeds",
+          "CT: result of disposals taken out of the profit = Schedule cost less depreciation less proceeds",
         ]),
       );
-      expect(failureNames(corrupted)).toHaveLength(3);
+      expect(failureNames(corrupted)).toHaveLength(4);
     });
 
     it("reads both ledgers' fixed asset totals into the reconciliation and prints the reconcile verdict", () => {
@@ -553,7 +554,11 @@ describeCalc(
       const name = "CT: depreciation add-back = P&L depreciation less that of leased assets without allowances";
       const corrupted = checksWithCorruptedCell("CorporationTax", "I8", value);
       expect(corrupted.find((c) => c.name === name).pass).toBe(false);
-      expect(failureNames(corrupted)).toEqual([name, "CT: add-backs = depreciation + goodwill + entertainment", PROFIT_BRIDGE_CHECK]);
+      expect(failureNames(corrupted)).toEqual([
+        name,
+        "CT: add-backs = result of disposals + depreciation + goodwill + entertainment",
+        PROFIT_BRIDGE_CHECK,
+      ]);
     });
 
     it("fails the entertainment add-back when CorporationTax I9 is corrupted via JSZip", async () => {
@@ -564,7 +569,11 @@ describeCalc(
       const name = 'CT: entertainment add-back = Purchases.xlsx "e" net';
       const corrupted = checksWithCorruptedCell("CorporationTax", "I9", value);
       expect(corrupted.find((c) => c.name === name).pass).toBe(false);
-      expect(failureNames(corrupted)).toEqual([name, "CT: add-backs = depreciation + goodwill + entertainment", PROFIT_BRIDGE_CHECK]);
+      expect(failureNames(corrupted)).toEqual([
+        name,
+        "CT: add-backs = result of disposals + depreciation + goodwill + entertainment",
+        PROFIT_BRIDGE_CHECK,
+      ]);
     });
 
     it("fails the trial balance's entertainment row when TrialBalance EJ90 is corrupted via JSZip", async () => {
@@ -593,16 +602,16 @@ describeCalc(
       const schedule = results["Fixedassets.xlsx!Schedule"];
       const corporationTax = results.CorporationTax;
       // The five purchases claim the annual investment allowance in full;
-      // the van brought forward is sold in the year, so it claims no writing
-      // down allowance and its pool of 24,000 less the 12,500 proceeds is a
-      // balancing allowance of 11,500.
+      // the van brought forward is sold in the year, so its pool of 24,000
+      // less the 12,500 proceeds leaves 11,500, which writes down at 18%.
       expect(schedule.Q1).toBe(52500);
-      expect(schedule.R1).toBe(0);
+      expect(schedule.R1).toBe(2070);
+      expect(schedule.S1).toBe(9430);
       expect(schedule.Y1).toBe(11500);
       expect(corporationTax.I15).toBe(52500);
-      expect(corporationTax.I17).toBe(0);
-      expect(corporationTax.I18).toBe(11500);
-      expect(corporationTax.K20).toBe(64000);
+      expect(corporationTax.I17).toBe(2070);
+      expect(corporationTax.I18).toBe(0);
+      expect(corporationTax.K20).toBe(54570);
     });
 
     it("fails the investment allowance tie when the Schedule total is corrupted via JSZip", async () => {
@@ -643,8 +652,8 @@ describeCalc(
       expect(failureNames(corrupted)).toEqual([name]);
     });
 
-    // The van is sold in the year, so the schedule claims no writing down
-    // allowance; 4,320 is what a claim in the year of sale would put there.
+    // What the sale leaves of the van's pool writes down by 2,070; 4,320 is
+    // what a claim before the sale came off would put there.
     it("fails the writing down allowance tie when the Schedule total is corrupted via JSZip", async () => {
       const value = await readCorruptedCell(savedDir, "Fixedassets.xlsx", "Schedule", "R1", 4320);
       expect(value).toBe(4320);
@@ -663,13 +672,13 @@ describeCalc(
       expect(failureNames(corrupted)).toEqual([name]);
     });
 
-    it("fails the balancing allowance tie when the Schedule disposal total is corrupted via JSZip", async () => {
-      const value = await readCorruptedCell(savedDir, "Fixedassets.xlsx", "Schedule", "Y1", 0);
-      expect(value).toBe(0);
-      const name = "CT: balancing allowance on disposals = Schedule balancing allowance less balancing charge";
-      const corrupted = checksWithCorruptedCell("Fixedassets.xlsx!Schedule", "Y1", value);
+    it("fails the balancing charge tie when the tax computation's charge is corrupted via JSZip", async () => {
+      const value = await readCorruptedCell(savedDir, "Financialaccounts.xlsx", "CorporationTax", "I18", -500);
+      expect(value).toBe(-500);
+      const name = "CT: balancing charge is within what the sales take above their assets' tax value";
+      const corrupted = checksWithCorruptedCell("CorporationTax", "I18", value);
       expect(corrupted.find((c) => c.name === name).pass).toBe(false);
-      expect(failureNames(corrupted)).toEqual([name]);
+      expect(failureNames(corrupted)).toEqual([name, "CT: capital allowances = the allowance lines"]);
     });
 
     it("fails the PAYE/NI creditor tie when TrialBalance L34 is corrupted via JSZip", async () => {
@@ -703,39 +712,35 @@ describeCalc(
     });
 
     // The van's opening tax value is 24,000 and it is sold in the year for
-    // 12,500 net: the proceeds come off the pool before any WDA, so the year
-    // claims no WDA, an 11,500 balancing allowance, and the pool ends.
-    // Corrupting a cell back to the figure a WDA claimed in the year of sale
-    // would give (4,320 WDA, a 19,680 pool, a 7,180 balancing allowance)
-    // proves these checks catch that double claim. The pool and
-    // balancing-allowance checks read S50/Y50 directly rather than deriving
-    // them from R50, so each corruption flips only the checks on its own cell
-    // and the WDA-plus-balancing identity.
+    // 12,500 net: the proceeds come off the pool before any WDA, so the
+    // 11,500 left writes down by 2,070 and 9,430 goes on. Corrupting a cell
+    // back to the figure a WDA claimed before the sale would give (4,320 WDA,
+    // a 19,680 pool, 7,180 left) proves these checks catch that claim. Each
+    // check reads its own cell, so each corruption flips only that check.
     it("fails the motor vehicle WDA checks when Schedule!R50 is corrupted via JSZip", async () => {
       const intactWda = checks.find(
-        (c) => c.name === "Schedule: motor vehicle WDA = opening tax value x the year's WDA rate, nil in the year of sale",
+        (c) => c.name === "Schedule: motor vehicle WDA = opening tax value less disposal proceeds, x the year's WDA rate",
       );
       expect(intactWda.pass).toBe(true);
-      expect(intactWda.expected).toBe(0);
+      expect(intactWda.expected).toBe(2070);
 
       const value = await readCorruptedCell(savedDir, "Fixedassets.xlsx", "Schedule", "R50", 4320);
       expect(value).toBe(4320);
       const corrupted = checksWithCorruptedCell("Fixedassets.xlsx!Schedule", "R50", value);
       expect(failureNames(corrupted)).toEqual([
-        "Schedule: motor vehicle WDA = opening tax value x the year's WDA rate, nil in the year of sale",
-        "Schedule: motor vehicle WDA + balancing allowance = opening tax value less disposal proceeds",
+        "Schedule: motor vehicle WDA = opening tax value less disposal proceeds, x the year's WDA rate",
       ]);
     });
 
-    it("fails the motor vehicle pool and balancing allowance checks when Schedule!S50/Y50 are corrupted via JSZip", async () => {
+    it("fails the motor vehicle pool and sale checks when Schedule!S50/Y50 are corrupted via JSZip", async () => {
       const intactPool = checks.find(
-        (c) => c.name === "Schedule: motor vehicle pool carried forward = opening tax value less WDA, nil once sold",
+        (c) => c.name === "Schedule: motor vehicle pool carried forward = opening tax value less disposal proceeds and WDA",
       );
       const intactBalancing = checks.find(
-        (c) => c.name === "Schedule: motor vehicle balancing allowance = opening tax value less disposal proceeds",
+        (c) => c.name === "Schedule: motor vehicle sale leaves the opening tax value less disposal proceeds in the pool",
       );
       expect(intactPool.pass).toBe(true);
-      expect(intactPool.expected).toBe(0);
+      expect(intactPool.expected).toBe(9430);
       expect(intactBalancing.pass).toBe(true);
       expect(intactBalancing.expected).toBe(11500);
 
@@ -743,15 +748,14 @@ describeCalc(
       expect(sValue).toBe(19680);
       const corruptedS = checksWithCorruptedCell("Fixedassets.xlsx!Schedule", "S50", sValue);
       expect(failureNames(corruptedS)).toEqual([
-        "Schedule: motor vehicle pool carried forward = opening tax value less WDA, nil once sold",
+        "Schedule: motor vehicle pool carried forward = opening tax value less disposal proceeds and WDA",
       ]);
 
       const yValue = await readCorruptedCell(savedDir, "Fixedassets.xlsx", "Schedule", "Y50", 7180);
       expect(yValue).toBe(7180);
       const corruptedY = checksWithCorruptedCell("Fixedassets.xlsx!Schedule", "Y50", yValue);
       expect(failureNames(corruptedY)).toEqual([
-        "Schedule: motor vehicle balancing allowance = opening tax value less disposal proceeds",
-        "Schedule: motor vehicle WDA + balancing allowance = opening tax value less disposal proceeds",
+        "Schedule: motor vehicle sale leaves the opening tax value less disposal proceeds in the pool",
       ]);
     });
 
@@ -884,7 +888,7 @@ describeCalc(
       expect(ct.L33).toBeCloseTo((250000 - augmented) * (ct.K28 / augmented) * 0.015, 6);
       expect(ct.K35).toBe(Math.round(statutory * 100) / 100);
       expect(statutory).toBeCloseTo(ct.K28 * 0.25 - (250000 - augmented) * (ct.K28 / augmented) * 0.015, 6);
-      expect(ct.K35).toBe(29263.56);
+      expect(ct.K35).toBe(31774.9);
     });
 
     it("files the gross tax in box 63, the relief in box 64 and the charge in box 65", () => {
@@ -893,8 +897,8 @@ describeCalc(
       expect(ct.I34).toBe(0);
       expect(ct600.AJ126).toBeCloseTo(ct.J33, 6);
       expect(ct600.AJ128).toBeCloseTo(0, 6);
-      expect(ct600.AJ131).toBeCloseTo(30648.670833333, 4);
-      expect(ct600.Y133).toBeCloseTo(1385.113435922, 4);
+      expect(ct600.AJ131).toBeCloseTo(33049.170833333, 4);
+      expect(ct600.Y133).toBeCloseTo(1274.266344, 4);
       expect(ct600.Y135).toBeCloseTo(ct.K35, 6);
       expect(ct600.AJ145).toBeCloseTo(ct.K35, 6);
       // The period lies in one financial year, so the second row is blank
@@ -1046,6 +1050,7 @@ describeCalc(
         "CT: the two tax rows span the accounting period",
         "CT: the two tax rows together span the days the charge is spread over",
         "CT: first tax row profit = chargeable profit by its share of those days",
+        "CT: first tax row marginal relief = its share of the augmented profits against its share of the limits",
         "CT: charge for the year = the statutory computation with marginal relief",
       ]);
     });
@@ -1433,7 +1438,7 @@ describeCalc(
       expect(tb.EJ34).toBeCloseTo(0, 2);
       // Corporation tax: 4,500 brought forward and paid off under RT, leaving
       // this year's charge.
-      expect(tb.EJ35).toBeCloseTo(-29263.56, 2);
+      expect(tb.EJ35).toBeCloseTo(-31774.9, 2);
     });
 
     it("writes each CIS certificate into the purchase journal's own column", () => {

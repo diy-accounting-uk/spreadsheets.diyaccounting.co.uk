@@ -418,10 +418,10 @@ describe("the packed diya-gl package imported by name", () => {
         "diya-gl:properties": [{ propertyRef: "gite", name: "Gite", location: "foreign", countryCode: "FRA" }],
       };
       const lines = [
-        entry("E-1", "sales", "4100", 900),
-        entry("E-2", "purchases", "6510", 80),
-        entry("E-3", "sales", "4150", 700, abroad),
-        entry("E-4", "purchases", "6560", 60, abroad),
+        entry("E-1", "sales", "uk-property-total-rent", 900),
+        entry("E-2", "purchases", "uk-property-replacing-domestic-items", 80),
+        entry("E-3", "sales", "foreign-property-rents-and-other-receipts", 700, abroad),
+        entry("E-4", "purchases", "foreign-property-replacing-domestic-items", 60, abroad),
       ];
       const quarter = { periodStartDate: "2025-04-06", periodEndDate: "2025-07-05" };
       console.log(JSON.stringify({

@@ -264,11 +264,11 @@ describe("flattenBook", () => {
     const flat = flattenBook({
       documentInfo: { periodCoveredEnd: new Date(Date.UTC(2026, 2, 31)) },
       members: [{ memberID: "M1", shares: 100 }],
-      accounts: { sales: { 4000: { accountMainDescription: "Sales" } } },
+      accounts: { sales: { "sales-product-a": { accountMainDescription: "Sales" } } },
     });
     expect(flat.get("documentInfo.periodCoveredEnd")).toBe("2026-03-31");
     expect(flat.get("members[0].memberID")).toBe("M1");
-    expect(flat.get("accounts.sales.4000.accountMainDescription")).toBe("Sales");
+    expect(flat.get("accounts.sales.sales-product-a.accountMainDescription")).toBe("Sales");
   });
 });
 
@@ -323,7 +323,7 @@ describe("scoreDataHalves", () => {
   const LINE = {
     sourceJournalID: "purchases",
     postingDate: "2025-04-01",
-    accountMainID: "5501",
+    accountMainID: "general-admin",
     amount: 120,
     detailComment: "Acme",
     documentReference: "INV-1",
@@ -336,7 +336,7 @@ describe("scoreDataHalves", () => {
     const MILEAGE_LINE = {
       sourceJournalID: "purchases",
       postingDate: "2026-04-25",
-      accountMainID: "5601",
+      accountMainID: "motor-expenses",
       documentType: "mileage-log",
       measurableQuantity: 85,
       measurableUnitOfMeasure: "miles",
@@ -361,7 +361,7 @@ describe("scoreDataHalves", () => {
       const salesDay = {
         sourceJournalID: "sales",
         postingDate: "2026-04-10",
-        accountMainID: "4000",
+        accountMainID: "sales-product-a",
         amount: 100,
         measurableQuantity: 9900,
         measurableUnitOfMeasure: "miles",
@@ -388,7 +388,7 @@ describe("scoreDataHalves", () => {
   });
 
   it("separates a surviving transaction from a surviving account identity", () => {
-    const { fixture, exported } = writePair([LINE], [{ ...LINE, accountMainID: "5300" }]);
+    const { fixture, exported } = writePair([LINE], [{ ...LINE, accountMainID: "distribution-and-transport" }]);
     const score = scoreDataHalves(fixture, exported);
     expect(score.coarseMatches).toBe(1);
     expect(score.accountMatches).toBe(0);
@@ -508,7 +508,7 @@ describe("scoreDataHalves", () => {
       'entriesType = "journal"',
       'defaultCurrency = "GBP"',
       "",
-      "[accounts.sales.4000]",
+      "[accounts.sales.sales-product-a]",
       'accountMainDescription = "Sales"',
     ].join("\n");
     const exportBook = ["[documentInfo]", 'entriesType = "journal"', 'defaultCurrency = "EUR"'].join("\n");
@@ -516,7 +516,7 @@ describe("scoreDataHalves", () => {
     const score = scoreDataHalves(fixture, exported);
     expect(score.book).toMatchObject({ equal: 1, differing: 1, missing: 1 });
     expect(score.book.differingPaths).toEqual(["documentInfo.defaultCurrency"]);
-    expect(score.book.missingPaths).toEqual(["accounts.sales.4000.accountMainDescription"]);
+    expect(score.book.missingPaths).toEqual(["accounts.sales.sales-product-a.accountMainDescription"]);
   });
 });
 
@@ -530,21 +530,27 @@ describe("scoreDataHalves", () => {
 // lost line is only counted when the day's own combined total goes missing.
 
 describe("collapseDaySummedLines", () => {
-  const FARE = { sourceJournalID: "sales", postingDate: "2025-04-07", accountMainID: "4000", amount: 200, entryNumber: "TXN-0002" };
+  const FARE = { sourceJournalID: "sales", postingDate: "2025-04-07", accountMainID: "fares", amount: 200, entryNumber: "TXN-0002" };
   const SECOND_FARE = { ...FARE, amount: 45, entryNumber: "TXN-0202" };
-  const GRANT = { sourceJournalID: "sales", postingDate: "2025-09-15", accountMainID: "4001", amount: 500, entryNumber: "TXN-0203" };
+  const GRANT = {
+    sourceJournalID: "sales",
+    postingDate: "2025-09-15",
+    accountMainID: "other-business-income",
+    amount: 500,
+    entryNumber: "TXN-0203",
+  };
 
   it("sums same-day, same-account lines on a journal the product day-sums", () => {
     const collapsed = collapseDaySummedLines([FARE, SECOND_FARE, GRANT], "taxi");
     expect(collapsed).toHaveLength(2);
-    const fareGroup = collapsed.find((line) => line.accountMainID === "4000");
+    const fareGroup = collapsed.find((line) => line.accountMainID === "fares");
     expect(fareGroup.amount).toBe(245);
-    const grantGroup = collapsed.find((line) => line.accountMainID === "4001");
+    const grantGroup = collapsed.find((line) => line.accountMainID === "other-business-income");
     expect(grantGroup.amount).toBe(500);
   });
 
   it("leaves a journal the product does not list untouched", () => {
-    const purchase = { sourceJournalID: "purchases", postingDate: "2025-04-07", accountMainID: "5100", amount: 10 };
+    const purchase = { sourceJournalID: "purchases", postingDate: "2025-04-07", accountMainID: "fuel", amount: 10 };
     const collapsed = collapseDaySummedLines([purchase, { ...purchase, amount: 20 }], "taxi");
     expect(collapsed).toHaveLength(2);
   });
@@ -580,9 +586,9 @@ describe("scoreDataHalves against a day-summed journal", () => {
     return { fixture, exported };
   }
 
-  const FARE = { sourceJournalID: "sales", postingDate: "2025-04-07", accountMainID: "4000", amount: 200, entryNumber: "TXN-0002" };
+  const FARE = { sourceJournalID: "sales", postingDate: "2025-04-07", accountMainID: "fares", amount: 200, entryNumber: "TXN-0002" };
   const SECOND_FARE = { ...FARE, amount: 45, entryNumber: "TXN-0202" };
-  const SUMMED_ROW = { sourceJournalID: "sales", postingDate: "2025-04-07", accountMainID: "4000", amount: 245 };
+  const SUMMED_ROW = { sourceJournalID: "sales", postingDate: "2025-04-07", accountMainID: "fares", amount: 245 };
 
   it("does not count the day's own combined total as a lost or coarse-unmatched line", () => {
     const { fixture, exported } = writePair([FARE, SECOND_FARE], [SUMMED_ROW]);
@@ -685,7 +691,7 @@ describe("scoreDataHalves with a block-scoped declaration", () => {
   const SALES_LINE = {
     sourceJournalID: "sales",
     postingDate: "2025-04-01",
-    accountMainID: "4000",
+    accountMainID: "sales-product-a",
     amount: 500,
     detailComment: "Acme",
     lineItemComment: "Widgets",
@@ -693,7 +699,7 @@ describe("scoreDataHalves with a block-scoped declaration", () => {
   const PAYROLL_LINE = {
     sourceJournalID: "payroll",
     postingDate: "2025-04-28",
-    accountMainID: "5101",
+    accountMainID: "wages-and-salaries",
     amount: 1500,
     detailComment: "Tom Davies",
     lineItemComment: "Apr salary",
@@ -776,7 +782,7 @@ describe("scoreDataHalves with the bank-opening-balance scope", () => {
   const ORDINARY_BANK_LINE = {
     sourceJournalID: "bank",
     postingDate: "2025-06-12",
-    accountMainID: "1200",
+    accountMainID: "current-account",
     amount: 1200,
     detailComment: "WorkSpace Ltd",
     lineItemComment: "Office rent payment",
@@ -785,7 +791,7 @@ describe("scoreDataHalves with the bank-opening-balance scope", () => {
   const OPENING_BALANCE_LINE = {
     sourceJournalID: "bank",
     postingDate: "2025-04-01",
-    accountMainID: "1200",
+    accountMainID: "current-account",
     amount: 25000,
     detailComment: "Opening balance",
     lineItemComment: "Current account opening balance",
@@ -938,7 +944,7 @@ describe("the book-field declaration floor", () => {
     dir = undefined;
   });
 
-  const LINE = { sourceJournalID: "sales", postingDate: "2025-04-01", accountMainID: "4000", amount: 100 };
+  const LINE = { sourceJournalID: "sales", postingDate: "2025-04-01", accountMainID: "sales-product-a", amount: 100 };
 
   function writeBooks(fixtureBook, exportBook) {
     dir = mkdtempSync(join(tmpdir(), "verify-roundtrip-bookfields-"));
@@ -965,11 +971,11 @@ describe("the book-field declaration floor", () => {
     'counterparty = "Beta Systems"',
     'invoice = "INV-2"',
     "",
-    '[accounts.sales."4000"]',
+    '[accounts.sales."sales-product-a"]',
     'accountMainDescription = "Consultancy"',
     '"diya-gl:column" = "O"',
     "",
-    '[accounts.sales."4001"]',
+    '[accounts.sales."sales-product-b"]',
     'accountMainDescription = "Licences"',
     '"diya-gl:column" = "P"',
     "",
@@ -985,10 +991,10 @@ describe("the book-field declaration floor", () => {
     "[[debtors]]",
     'counterparty = "Beta Systems"',
     "",
-    '[accounts.sales."4000"]',
+    '[accounts.sales."sales-product-a"]',
     'accountMainDescription = "Consultancy"',
     "",
-    '[accounts.sales."4001"]',
+    '[accounts.sales."sales-product-b"]',
     'accountMainDescription = "Licences"',
     "",
   ].join("\n");
@@ -1008,8 +1014,8 @@ describe("the book-field declaration floor", () => {
     // One creationDate, one invoice per debtor, one column per sales account.
     expect(score.book.declared).toBe(5);
     expect(score.book.declaredPaths).toEqual([
-      "accounts.sales.4000.diya-gl:column",
-      "accounts.sales.4001.diya-gl:column",
+      "accounts.sales.sales-product-a.diya-gl:column",
+      "accounts.sales.sales-product-b.diya-gl:column",
       "debtors[0].invoice",
       "debtors[1].invoice",
       "documentInfo.creationDate",
@@ -1147,7 +1153,7 @@ describe("a declaration the book states no path for", () => {
     const exported = join(dir, "export");
     mkdirSync(fixture);
     mkdirSync(exported);
-    const line = { sourceJournalID: "sales", postingDate: "2025-04-01", accountMainID: "4000", amount: 100 };
+    const line = { sourceJournalID: "sales", postingDate: "2025-04-01", accountMainID: "sales-product-a", amount: 100 };
     for (const target of [fixture, exported]) {
       writeFileSync(join(target, "lines.jsonl"), JSON.stringify(line) + "\n");
       writeFileSync(join(target, "book.toml"), '[documentInfo]\nlanguage = "en"\n');

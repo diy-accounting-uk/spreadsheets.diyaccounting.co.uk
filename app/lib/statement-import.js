@@ -25,6 +25,7 @@ import { addBankLine } from "./diya-gl-edits.js";
 import { MATCH_FIELD, suggestMatches, entryKey } from "./diya-gl-match.js";
 import { IMPORT_LOG_FIELD, sha256Hex } from "./diya-gl-import-log.js";
 import { matchProvisional } from "./provisional-lines.js";
+import { UnknownAccountError } from "./unknown-account.js";
 
 export const STATEMENT_FORMATS = ["csv", "xlsx", "ofx", "qif", "camt053", "mt940", "pdf", "image"];
 // Records a source connector reads (source-connectors.js), handed over as a
@@ -1328,7 +1329,9 @@ function nextEntryNumbers(lines, count) {
 export function importStatement(book, lines, input, options) {
   const { bankAccountID, preset, dateOrder, suggest = true } = options || {};
   if (!Object.keys(book?.accounts?.bank || {}).includes(bankAccountID)) {
-    throw new Error(`importStatement expects a bankAccountID declared in the book's own chart, got "${bankAccountID}"`);
+    throw new UnknownAccountError(book, [bankAccountID], {
+      lead: `importStatement expects a bankAccountID declared in the book's own chart, got "${bankAccountID}".`,
+    });
   }
   const format =
     input.format || (input.rows ? "xlsx" : input.pages ? "pdf" : detectStatementFormat(input.text, { fileName: input.fileName }));

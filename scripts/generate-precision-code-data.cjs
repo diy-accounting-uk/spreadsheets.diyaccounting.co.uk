@@ -5,6 +5,7 @@
 
 const fs = require("fs");
 const path = require("path");
+const { accountOfLongCode } = require("../app/lib/account-codes.js");
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -70,7 +71,7 @@ function addSale(opts) {
   entries.push({
     sourceJournalID: "sales",
     postingDate: opts.date,
-    accountMainID: opts.account,
+    accountMainID: accountOfLongCode("ltd", opts.account),
     amount: opts.amount,
     detailComment: opts.customer,
     lineItemComment: opts.comment,
@@ -86,7 +87,7 @@ function addSale(opts) {
 for (let i = 0; i < 12; i++) {
   addSale({
     date: fyDate(i, 15),
-    account: "4000",
+    account: "sales-product-a",
     amount: 25000,
     customer: "Acme Corp",
     comment: "IT consultancy services",
@@ -98,7 +99,7 @@ for (let i = 0; i < 12; i++) {
 for (let i = 0; i < 12; i++) {
   addSale({
     date: fyDate(i, 18),
-    account: "4000",
+    account: "sales-product-a",
     amount: 2400,
     customer: "TechStart Ltd",
     comment: "IT consultancy retainer",
@@ -111,7 +112,7 @@ const dataflowMonths = [0, 2, 4, 6, 8, 10]; // Apr, Jun, Aug, Oct, Dec, Feb
 for (let j = 0; j < dataflowMonths.length; j++) {
   addSale({
     date: fyDate(dataflowMonths[j], 20),
-    account: "4000",
+    account: "sales-product-a",
     amount: 1800,
     customer: "DataFlow Inc",
     comment: "Ad-hoc consultancy project",
@@ -124,7 +125,7 @@ const betaMonths = [0, 3, 6, 9];
 for (let j = 0; j < betaMonths.length; j++) {
   addSale({
     date: fyDate(betaMonths[j], 1),
-    account: "4001",
+    account: "sales-product-b",
     amount: 1200,
     customer: "Beta Systems",
     comment: "Software licence renewal",
@@ -136,7 +137,7 @@ for (let j = 0; j < betaMonths.length; j++) {
 for (let i = 0; i < 12; i++) {
   addSale({
     date: fyDate(i, 5),
-    account: "4001",
+    account: "sales-product-b",
     amount: 600,
     customer: "CloudNine Ltd",
     comment: "SaaS licence fee",
@@ -147,7 +148,7 @@ for (let i = 0; i < 12; i++) {
 // Product C training
 addSale({
   date: "2025-06-20",
-  account: "4002",
+  account: "sales-product-c",
   amount: 2400,
   customer: "Gamma Ltd",
   comment: "Advanced DevOps training course",
@@ -155,7 +156,7 @@ addSale({
 });
 addSale({
   date: "2025-11-20",
-  account: "4002",
+  account: "sales-product-c",
   amount: 3600,
   customer: "Delta PLC",
   comment: "Cloud architecture workshop",
@@ -163,7 +164,7 @@ addSale({
 });
 addSale({
   date: "2026-02-20",
-  account: "4002",
+  account: "sales-product-c",
   amount: 1800,
   customer: "MegaCorp",
   comment: "Security awareness training",
@@ -171,7 +172,7 @@ addSale({
 });
 addSale({
   date: "2025-09-20",
-  account: "4002",
+  account: "sales-product-c",
   amount: 960,
   customer: "StartupHub",
   comment: "Agile methodology workshop",
@@ -181,7 +182,7 @@ addSale({
 // Other direct income (4003)
 addSale({
   date: "2025-09-25",
-  account: "4003",
+  account: "other-income",
   amount: 600,
   customer: "Epsilon Partners",
   comment: "Client referral commission",
@@ -189,7 +190,7 @@ addSale({
 });
 addSale({
   date: "2026-01-25",
-  account: "4003",
+  account: "other-income",
   amount: 480,
   customer: "Lambda Corp",
   comment: "Client referral commission",
@@ -199,7 +200,7 @@ addSale({
 // Grants (4004, OS, 0)
 addSale({
   date: "2025-08-01",
-  account: "4004",
+  account: "investment-grants-received",
   amount: 2500,
   customer: "Innovate UK",
   comment: "Small business innovation grant",
@@ -211,7 +212,7 @@ addSale({
 // Bad debts (4005) - credit note
 addSale({
   date: "2026-03-31",
-  account: "4005",
+  account: "bad-debts-written-off",
   amount: 360,
   customer: "Zeta Corp",
   comment: "Bad debt written off",
@@ -222,7 +223,7 @@ addSale({
 // Fixed asset sales (4006)
 addSale({
   date: "2025-10-10",
-  account: "4006",
+  account: "fixed-asset-sales",
   amount: 15000,
   customer: "Private buyer",
   comment: "Disposal of company van",
@@ -235,7 +236,7 @@ const quickfixMonths = [1, 4, 7];
 for (let j = 0; j < quickfixMonths.length; j++) {
   addSale({
     date: fyDate(quickfixMonths[j], 12),
-    account: "4000",
+    account: "sales-product-a",
     amount: 960,
     customer: "QuickFix IT",
     comment: "IT support consultancy",
@@ -248,7 +249,7 @@ const widgetMonths = [2, 5, 8, 11];
 for (let j = 0; j < widgetMonths.length; j++) {
   addSale({
     date: fyDate(widgetMonths[j], 22),
-    account: "4000",
+    account: "sales-product-a",
     amount: 1440,
     customer: "WidgetWorks",
     comment: "Project consultancy",
@@ -260,7 +261,7 @@ for (let j = 0; j < widgetMonths.length; j++) {
 for (let i = 0; i < 12; i++) {
   addSale({
     date: fyDate(i, 10),
-    account: "4000",
+    account: "sales-product-a",
     amount: 720,
     customer: "Pinnacle Group",
     comment: "Monthly support contract",
@@ -273,7 +274,7 @@ const northstarMonths = [3, 6, 9];
 for (let j = 0; j < northstarMonths.length; j++) {
   addSale({
     date: fyDate(northstarMonths[j], 14),
-    account: "4000",
+    account: "sales-product-a",
     amount: 2160,
     customer: "NorthStar Digital",
     comment: "Project delivery",
@@ -285,7 +286,7 @@ for (let j = 0; j < northstarMonths.length; j++) {
 for (let i = 0; i < 12; i++) {
   addSale({
     date: fyDate(i, 8),
-    account: "4000",
+    account: "sales-product-a",
     amount: 480,
     customer: "Cedar Systems",
     comment: "Managed services",
@@ -298,7 +299,7 @@ const oakridgeMonths = [1, 4, 7, 10];
 for (let j = 0; j < oakridgeMonths.length; j++) {
   addSale({
     date: fyDate(oakridgeMonths[j], 25),
-    account: "4000",
+    account: "sales-product-a",
     amount: 1200,
     customer: "Oakridge Partners",
     comment: "Quarterly consulting engagement",
@@ -310,7 +311,7 @@ for (let j = 0; j < oakridgeMonths.length; j++) {
 for (let i = 0; i < 12; i++) {
   addSale({
     date: fyDate(i, 3),
-    account: "4001",
+    account: "sales-product-b",
     amount: 360,
     customer: "FreshField Ltd",
     comment: "Software monitoring licence",
@@ -323,7 +324,7 @@ const horizonMonths = [0, 3, 6, 9];
 for (let j = 0; j < horizonMonths.length; j++) {
   addSale({
     date: fyDate(horizonMonths[j], 28),
-    account: "4003",
+    account: "other-income",
     amount: 840,
     customer: "Horizon Analytics",
     comment: "Data analytics commission",
@@ -336,7 +337,7 @@ const summitMonths = [1, 5, 9];
 for (let j = 0; j < summitMonths.length; j++) {
   addSale({
     date: fyDate(summitMonths[j], 16),
-    account: "4002",
+    account: "sales-product-c",
     amount: 1200,
     customer: "Summit Training",
     comment: "Technical training delivery",
@@ -352,7 +353,7 @@ function addPurchase(opts) {
   const entry = {
     sourceJournalID: "purchases",
     postingDate: opts.date,
-    accountMainID: opts.account,
+    accountMainID: accountOfLongCode("ltd", opts.account),
     amount: opts.amount,
     detailComment: opts.supplier,
     lineItemComment: opts.comment,
@@ -381,77 +382,113 @@ function addPurchase(opts) {
 
 // 5200 WorkSpace Ltd rent: 1,200 gross, 1st of month
 for (let i = 0; i < 12; i++) {
-  addPurchase({ date: fyDate(i, 1), account: "5200", amount: 1200, supplier: "WorkSpace Ltd", comment: "Monthly office rent" });
+  addPurchase({ date: fyDate(i, 1), account: "rent-and-rates", amount: 1200, supplier: "WorkSpace Ltd", comment: "Monthly office rent" });
 }
 
 // 5501 BT Business phone: 60 gross, 20th of month
 for (let i = 0; i < 12; i++) {
-  addPurchase({ date: fyDate(i, 20), account: "5501", amount: 60, supplier: "BT Business", comment: "Telephone line rental" });
+  addPurchase({
+    date: fyDate(i, 20),
+    account: "telephone-postage-and-stationery",
+    amount: 60,
+    supplier: "BT Business",
+    comment: "Telephone line rental",
+  });
 }
 
 // 5800 Smith & Co accountancy: 300 gross, last day of month
 for (let i = 0; i < 12; i++) {
-  addPurchase({ date: fyLastDay(i), account: "5800", amount: 300, supplier: "Smith & Co", comment: "Monthly accountancy retainer" });
+  addPurchase({
+    date: fyLastDay(i),
+    account: "legal-and-professional",
+    amount: 300,
+    supplier: "Smith & Co",
+    comment: "Monthly accountancy retainer",
+  });
 }
 
 // 5601 Shell fuel: 150 gross, 15th of month
 for (let i = 0; i < 12; i++) {
-  addPurchase({ date: fyDate(i, 15), account: "5601", amount: 150, supplier: "Shell", comment: "Fuel for company vehicle" });
+  addPurchase({ date: fyDate(i, 15), account: "motor-expenses", amount: 150, supplier: "Shell", comment: "Fuel for company vehicle" });
 }
 
 // 5601 Shell fuel 2nd: 120 gross, 28th of month
 for (let i = 0; i < 12; i++) {
-  addPurchase({ date: fyDate(i, 28), account: "5601", amount: 120, supplier: "Shell", comment: "Additional fuel purchase" });
+  addPurchase({ date: fyDate(i, 28), account: "motor-expenses", amount: 120, supplier: "Shell", comment: "Additional fuel purchase" });
 }
 
 // 5401 Amazon supplies: 36 gross, 10th of month
 for (let i = 0; i < 12; i++) {
-  addPurchase({ date: fyDate(i, 10), account: "5401", amount: 36, supplier: "Amazon", comment: "Office supplies" });
+  addPurchase({ date: fyDate(i, 10), account: "consumable-materials", amount: 36, supplier: "Amazon", comment: "Office supplies" });
 }
 
 // 5401 Ryman stationery: 24 gross, 5th of month
 for (let i = 0; i < 12; i++) {
-  addPurchase({ date: fyDate(i, 5), account: "5401", amount: 24, supplier: "Ryman", comment: "Stationery supplies" });
+  addPurchase({ date: fyDate(i, 5), account: "consumable-materials", amount: 24, supplier: "Ryman", comment: "Stationery supplies" });
 }
 
 // 5601 NCP parking: 18 gross, 12th of month
 for (let i = 0; i < 12; i++) {
-  addPurchase({ date: fyDate(i, 12), account: "5601", amount: 18, supplier: "NCP", comment: "Parking charges" });
+  addPurchase({ date: fyDate(i, 12), account: "motor-expenses", amount: 18, supplier: "NCP", comment: "Parking charges" });
 }
 
 // 5501 Microsoft 365: 30 gross, 1st of month
 for (let i = 0; i < 12; i++) {
-  addPurchase({ date: fyDate(i, 1), account: "5501", amount: 30, supplier: "Microsoft", comment: "Microsoft 365 subscription" });
+  addPurchase({
+    date: fyDate(i, 1),
+    account: "telephone-postage-and-stationery",
+    amount: 30,
+    supplier: "Microsoft",
+    comment: "Microsoft 365 subscription",
+  });
 }
 
 // 5501 Slack subscription: 15 gross, 1st of month
 for (let i = 0; i < 12; i++) {
-  addPurchase({ date: fyDate(i, 1), account: "5501", amount: 15, supplier: "Slack", comment: "Slack team subscription" });
+  addPurchase({
+    date: fyDate(i, 1),
+    account: "telephone-postage-and-stationery",
+    amount: 15,
+    supplier: "Slack",
+    comment: "Slack team subscription",
+  });
 }
 
 // 5002 AWS hosting: 180 gross, 3rd of month
 for (let i = 0; i < 12; i++) {
-  addPurchase({ date: fyDate(i, 3), account: "5002", amount: 180, supplier: "AWS", comment: "Cloud hosting charges" });
+  addPurchase({ date: fyDate(i, 3), account: "other-direct-costs", amount: 180, supplier: "AWS", comment: "Cloud hosting charges" });
 }
 
 // 5002 GitHub: 45 gross, 1st of month
 for (let i = 0; i < 12; i++) {
-  addPurchase({ date: fyDate(i, 1), account: "5002", amount: 45, supplier: "GitHub", comment: "GitHub Team subscription" });
+  addPurchase({ date: fyDate(i, 1), account: "other-direct-costs", amount: 45, supplier: "GitHub", comment: "GitHub Team subscription" });
 }
 
 // 5401 Screwfix misc: 18 gross, 22nd of month
 for (let i = 0; i < 12; i++) {
-  addPurchase({ date: fyDate(i, 22), account: "5401", amount: 18, supplier: "Screwfix", comment: "Miscellaneous supplies" });
+  addPurchase({
+    date: fyDate(i, 22),
+    account: "consumable-materials",
+    amount: 18,
+    supplier: "Screwfix",
+    comment: "Miscellaneous supplies",
+  });
 }
 
 // 5600 train tickets: 48 gross, 8th of month
 for (let i = 0; i < 12; i++) {
-  addPurchase({ date: fyDate(i, 8), account: "5600", amount: 48, supplier: "National Rail", comment: "Train ticket client meeting" });
+  addPurchase({
+    date: fyDate(i, 8),
+    account: "travel-and-hotels",
+    amount: 48,
+    supplier: "National Rail",
+    comment: "Train ticket client meeting",
+  });
 }
 
 // 5501 Royal Mail postage: 12 gross, 15th of month
 for (let i = 0; i < 12; i++) {
-  addPurchase({ date: fyDate(i, 15), account: "5501", amount: 12, supplier: "Royal Mail", comment: "Postage" });
+  addPurchase({ date: fyDate(i, 15), account: "telephone-postage-and-stationery", amount: 12, supplier: "Royal Mail", comment: "Postage" });
 }
 
 // --- Quarterly recurring (4 each) ---
@@ -462,7 +499,7 @@ const utilityMonths = [2, 5, 8, 11]; // Jun, Sep, Dec, Mar
 for (let j = 0; j < 4; j++) {
   addPurchase({
     date: fyDate(utilityMonths[j], 25),
-    account: "5201",
+    account: "light-and-heat",
     amount: utilityAmounts[j],
     supplier: "EnergySupply",
     comment: "Quarterly utility bill",
@@ -472,7 +509,13 @@ for (let j = 0; j < 4; j++) {
 // 5701 Xerox printer lease: Apr, Jul, Oct, Jan — 180 each
 const xeroxMonths = [0, 3, 6, 9];
 for (let j = 0; j < 4; j++) {
-  addPurchase({ date: fyDate(xeroxMonths[j], 10), account: "5701", amount: 180, supplier: "Xerox", comment: "Printer lease payment" });
+  addPurchase({
+    date: fyDate(xeroxMonths[j], 10),
+    account: "leasing-charges",
+    amount: 180,
+    supplier: "Xerox",
+    comment: "Printer lease payment",
+  });
 }
 
 // 5000 TechParts materials: Apr 600, Jul 720, Oct 480, Jan 600
@@ -481,7 +524,7 @@ const techpartsMonths = [0, 3, 6, 9];
 for (let j = 0; j < 4; j++) {
   addPurchase({
     date: fyDate(techpartsMonths[j], 10),
-    account: "5000",
+    account: "stock-and-materials",
     amount: techpartsAmounts[j],
     supplier: "TechParts",
     comment: "Hardware components for resale",
@@ -494,7 +537,7 @@ const compMonths = [1, 4, 7, 10];
 for (let j = 0; j < 4; j++) {
   addPurchase({
     date: fyDate(compMonths[j], 15),
-    account: "5000",
+    account: "stock-and-materials",
     amount: compAmounts[j],
     supplier: "ComponentsDirect",
     comment: "Electronic components",
@@ -506,7 +549,7 @@ for (let j = 0; j < 4; j++) {
 // 5700 Hiscox insurance: Apr 1,440 — exempt
 addPurchase({
   date: "2025-04-01",
-  account: "5700",
+  account: "insurance",
   amount: 1440,
   supplier: "Hiscox",
   comment: "Professional indemnity insurance",
@@ -515,40 +558,88 @@ addPurchase({
 });
 
 // 5500 Google Ads: May 600, Oct 1,800
-addPurchase({ date: "2025-05-10", account: "5500", amount: 600, supplier: "Google Ads", comment: "PPC advertising campaign" });
-addPurchase({ date: "2025-10-10", account: "5500", amount: 1800, supplier: "Google Ads", comment: "PPC advertising campaign Q3" });
+addPurchase({ date: "2025-05-10", account: "advertising", amount: 600, supplier: "Google Ads", comment: "PPC advertising campaign" });
+addPurchase({ date: "2025-10-10", account: "advertising", amount: 1800, supplier: "Google Ads", comment: "PPC advertising campaign Q3" });
 
 // 5500 TechExpo: Oct 1,200
-addPurchase({ date: "2025-10-15", account: "5500", amount: 1200, supplier: "TechExpo", comment: "Exhibition stand and materials" });
+addPurchase({ date: "2025-10-15", account: "advertising", amount: 1200, supplier: "TechExpo", comment: "Exhibition stand and materials" });
 
 // 5500 LinkedIn Ads: Jul 480, Jan 480
-addPurchase({ date: "2025-07-05", account: "5500", amount: 480, supplier: "LinkedIn", comment: "Sponsored content campaign" });
-addPurchase({ date: "2026-01-05", account: "5500", amount: 480, supplier: "LinkedIn", comment: "Sponsored content campaign" });
+addPurchase({ date: "2025-07-05", account: "advertising", amount: 480, supplier: "LinkedIn", comment: "Sponsored content campaign" });
+addPurchase({ date: "2026-01-05", account: "advertising", amount: 480, supplier: "LinkedIn", comment: "Sponsored content campaign" });
 
 // 5301 ToolHire: Jul 480, Feb 360
-addPurchase({ date: "2025-07-12", account: "5301", amount: 480, supplier: "ToolHire", comment: "Equipment hire for installation" });
-addPurchase({ date: "2026-02-12", account: "5301", amount: 360, supplier: "ToolHire", comment: "Equipment hire for installation" });
+addPurchase({
+  date: "2025-07-12",
+  account: "equipment-hire",
+  amount: 480,
+  supplier: "ToolHire",
+  comment: "Equipment hire for installation",
+});
+addPurchase({
+  date: "2026-02-12",
+  account: "equipment-hire",
+  amount: 360,
+  supplier: "ToolHire",
+  comment: "Equipment hire for installation",
+});
 
 // 5400 PC Repair Shop: Aug 240, Feb 360
-addPurchase({ date: "2025-08-18", account: "5400", amount: 240, supplier: "PC Repair Shop", comment: "Laptop screen repair" });
-addPurchase({ date: "2026-02-18", account: "5400", amount: 360, supplier: "PC Repair Shop", comment: "Desktop motherboard replacement" });
+addPurchase({
+  date: "2025-08-18",
+  account: "repairs-and-maintenance",
+  amount: 240,
+  supplier: "PC Repair Shop",
+  comment: "Laptop screen repair",
+});
+addPurchase({
+  date: "2026-02-18",
+  account: "repairs-and-maintenance",
+  amount: 360,
+  supplier: "PC Repair Shop",
+  comment: "Desktop motherboard replacement",
+});
 
 // 5300 ParcelForce: May 180, Nov 240
-addPurchase({ date: "2025-05-20", account: "5300", amount: 180, supplier: "ParcelForce", comment: "Equipment delivery" });
-addPurchase({ date: "2025-11-20", account: "5300", amount: 240, supplier: "ParcelForce", comment: "Equipment delivery" });
+addPurchase({
+  date: "2025-05-20",
+  account: "distribution-and-transport",
+  amount: 180,
+  supplier: "ParcelForce",
+  comment: "Equipment delivery",
+});
+addPurchase({
+  date: "2025-11-20",
+  account: "distribution-and-transport",
+  amount: 240,
+  supplier: "ParcelForce",
+  comment: "Equipment delivery",
+});
 
 // 5300 DHL: Jul 120, Jan 180
-addPurchase({ date: "2025-07-20", account: "5300", amount: 120, supplier: "DHL", comment: "International courier" });
-addPurchase({ date: "2026-01-20", account: "5300", amount: 180, supplier: "DHL", comment: "International courier" });
+addPurchase({ date: "2025-07-20", account: "distribution-and-transport", amount: 120, supplier: "DHL", comment: "International courier" });
+addPurchase({ date: "2026-01-20", account: "distribution-and-transport", amount: 180, supplier: "DHL", comment: "International courier" });
 
 // 5300 Royal Mail courier: Sep 96, Mar 144
-addPurchase({ date: "2025-09-10", account: "5300", amount: 96, supplier: "Royal Mail", comment: "Special delivery courier" });
-addPurchase({ date: "2026-03-10", account: "5300", amount: 144, supplier: "Royal Mail", comment: "Special delivery courier" });
+addPurchase({
+  date: "2025-09-10",
+  account: "distribution-and-transport",
+  amount: 96,
+  supplier: "Royal Mail",
+  comment: "Special delivery courier",
+});
+addPurchase({
+  date: "2026-03-10",
+  account: "distribution-and-transport",
+  amount: 144,
+  supplier: "Royal Mail",
+  comment: "Special delivery courier",
+});
 
 // 5800 Jones Solicitors: Sep 960
 addPurchase({
   date: "2025-09-15",
-  account: "5800",
+  account: "legal-and-professional",
   amount: 960,
   supplier: "Jones Solicitors",
   comment: "Contract review and legal advice",
@@ -557,7 +648,7 @@ addPurchase({
 // 5801 Code Club UK donation: Dec 500 — OS
 addPurchase({
   date: "2025-12-15",
-  account: "5801",
+  account: "charitable-donations",
   amount: 500,
   supplier: "Code Club UK",
   comment: "Charitable donation",
@@ -568,7 +659,7 @@ addPurchase({
 // 5802 J. Smith Consulting goodwill: Jul 3,000 — OS
 addPurchase({
   date: "2025-07-01",
-  account: "5802",
+  account: "goodwill-written-off",
   amount: 3000,
   supplier: "J. Smith Consulting",
   comment: "Goodwill amortisation",
@@ -579,7 +670,7 @@ addPurchase({
 // 5100 Director fees non-PAYE: Dec 5,000 — OS
 addPurchase({
   date: "2025-12-31",
-  account: "5100",
+  account: "directors-wages",
   amount: 5000,
   supplier: "Director",
   comment: "Director fees (non-PAYE)",
@@ -590,7 +681,7 @@ addPurchase({
 // 5101 Casual worker: Aug 800 — OS
 addPurchase({
   date: "2025-08-20",
-  account: "5101",
+  account: "casual-wages",
   amount: 800,
   supplier: "Casual worker",
   comment: "Temporary labour",
@@ -602,19 +693,37 @@ addPurchase({
 
 // 5601 BP fuel: 180 gross, 5th of month
 for (let i = 0; i < 12; i++) {
-  addPurchase({ date: fyDate(i, 5), account: "5601", amount: 180, supplier: "BP", comment: "Fuel for company vehicle" });
+  addPurchase({ date: fyDate(i, 5), account: "motor-expenses", amount: 180, supplier: "BP", comment: "Fuel for company vehicle" });
 }
 
 // 5600 Premier Inn hotel: Jun 180, Oct 120, Feb 240
-addPurchase({ date: "2025-06-18", account: "5600", amount: 180, supplier: "Premier Inn", comment: "Hotel for London client meeting" });
-addPurchase({ date: "2025-10-18", account: "5600", amount: 120, supplier: "Premier Inn", comment: "Hotel for Birmingham meeting" });
-addPurchase({ date: "2026-02-18", account: "5600", amount: 240, supplier: "Premier Inn", comment: "Hotel for two-day workshop" });
+addPurchase({
+  date: "2025-06-18",
+  account: "travel-and-hotels",
+  amount: 180,
+  supplier: "Premier Inn",
+  comment: "Hotel for London client meeting",
+});
+addPurchase({
+  date: "2025-10-18",
+  account: "travel-and-hotels",
+  amount: 120,
+  supplier: "Premier Inn",
+  comment: "Hotel for Birmingham meeting",
+});
+addPurchase({
+  date: "2026-02-18",
+  account: "travel-and-hotels",
+  amount: 240,
+  supplier: "Premier Inn",
+  comment: "Hotel for two-day workshop",
+});
 
 // 5600 Trainline: May 60, Aug 48, Nov 72, Feb 36
-addPurchase({ date: "2025-05-06", account: "5600", amount: 60, supplier: "Trainline", comment: "Advance train ticket" });
-addPurchase({ date: "2025-08-06", account: "5600", amount: 48, supplier: "Trainline", comment: "Advance train ticket" });
-addPurchase({ date: "2025-11-06", account: "5600", amount: 72, supplier: "Trainline", comment: "Advance train ticket" });
-addPurchase({ date: "2026-02-06", account: "5600", amount: 36, supplier: "Trainline", comment: "Advance train ticket" });
+addPurchase({ date: "2025-05-06", account: "travel-and-hotels", amount: 60, supplier: "Trainline", comment: "Advance train ticket" });
+addPurchase({ date: "2025-08-06", account: "travel-and-hotels", amount: 48, supplier: "Trainline", comment: "Advance train ticket" });
+addPurchase({ date: "2025-11-06", account: "travel-and-hotels", amount: 72, supplier: "Trainline", comment: "Advance train ticket" });
+addPurchase({ date: "2026-02-06", account: "travel-and-hotels", amount: 36, supplier: "Trainline", comment: "Advance train ticket" });
 
 // 5401 Toolstation: Apr 42, Jun 30, Aug 48, Oct 36, Dec 24, Feb 18
 const toolstationData = [
@@ -626,7 +735,13 @@ const toolstationData = [
   [10, 18],
 ];
 for (const [mi, amt] of toolstationData) {
-  addPurchase({ date: fyDate(mi, 14), account: "5401", amount: amt, supplier: "Toolstation", comment: "Assorted fixings and parts" });
+  addPurchase({
+    date: fyDate(mi, 14),
+    account: "consumable-materials",
+    amount: amt,
+    supplier: "Toolstation",
+    comment: "Assorted fixings and parts",
+  });
 }
 
 // 5501 WHSmith: May 18, Jul 24, Sep 12, Nov 30, Jan 18, Mar 24
@@ -639,7 +754,13 @@ const whsmithData = [
   [11, 24],
 ];
 for (const [mi, amt] of whsmithData) {
-  addPurchase({ date: fyDate(mi, 16), account: "5501", amount: amt, supplier: "WHSmith", comment: "Magazines and stationery" });
+  addPurchase({
+    date: fyDate(mi, 16),
+    account: "telephone-postage-and-stationery",
+    amount: amt,
+    supplier: "WHSmith",
+    comment: "Magazines and stationery",
+  });
 }
 
 // 5000 ElectroParts: Jun 360, Sep 240, Dec 480, Mar 300
@@ -652,7 +773,7 @@ const electroData = [
 for (const [mi, amt] of electroData) {
   addPurchase({
     date: fyDate(mi, 18),
-    account: "5000",
+    account: "stock-and-materials",
     amount: amt,
     supplier: "ElectroParts",
     comment: "Specialist electronic components",
@@ -667,19 +788,25 @@ const cableData = [
   [10, 240],
 ];
 for (const [mi, amt] of cableData) {
-  addPurchase({ date: fyDate(mi, 20), account: "5000", amount: amt, supplier: "CableCo", comment: "Cabling and connectors" });
+  addPurchase({
+    date: fyDate(mi, 20),
+    account: "stock-and-materials",
+    amount: amt,
+    supplier: "CableCo",
+    comment: "Cabling and connectors",
+  });
 }
 
 // 5002 DigitalOcean: Apr, Jun, Aug, Oct, Dec, Feb — 36 each
 const doMonths = [0, 2, 4, 6, 8, 10];
 for (const mi of doMonths) {
-  addPurchase({ date: fyDate(mi, 5), account: "5002", amount: 36, supplier: "DigitalOcean", comment: "Cloud VPS hosting" });
+  addPurchase({ date: fyDate(mi, 5), account: "other-direct-costs", amount: 36, supplier: "DigitalOcean", comment: "Cloud VPS hosting" });
 }
 
 // 5301 Hilti hire: May 240, Sep 360, Jan 180
-addPurchase({ date: "2025-05-08", account: "5301", amount: 240, supplier: "Hilti", comment: "Power tool hire" });
-addPurchase({ date: "2025-09-08", account: "5301", amount: 360, supplier: "Hilti", comment: "Power tool hire" });
-addPurchase({ date: "2026-01-08", account: "5301", amount: 180, supplier: "Hilti", comment: "Power tool hire" });
+addPurchase({ date: "2025-05-08", account: "equipment-hire", amount: 240, supplier: "Hilti", comment: "Power tool hire" });
+addPurchase({ date: "2025-09-08", account: "equipment-hire", amount: 360, supplier: "Hilti", comment: "Power tool hire" });
+addPurchase({ date: "2026-01-08", account: "equipment-hire", amount: 180, supplier: "Hilti", comment: "Power tool hire" });
 
 // 5400 Office Maintenance: Apr 120, Jul 180, Oct 96, Jan 144
 const offMaintData = [
@@ -691,7 +818,7 @@ const offMaintData = [
 for (const [mi, amt] of offMaintData) {
   addPurchase({
     date: fyDate(mi, 20),
-    account: "5400",
+    account: "repairs-and-maintenance",
     amount: amt,
     supplier: "Office Maintenance Ltd",
     comment: "Premises maintenance and repairs",
@@ -700,7 +827,7 @@ for (const [mi, amt] of offMaintData) {
 
 // 5600 Uber: 24 gross each month, 14th
 for (let i = 0; i < 12; i++) {
-  addPurchase({ date: fyDate(i, 14), account: "5600", amount: 24, supplier: "Uber", comment: "Taxi to client site" });
+  addPurchase({ date: fyDate(i, 14), account: "travel-and-hotels", amount: 24, supplier: "Uber", comment: "Taxi to client site" });
 }
 
 // 5601 Halfords: May 48, Sep 72, Jan 36, Mar 60
@@ -711,17 +838,35 @@ const halfordsData = [
   [11, 60],
 ];
 for (const [mi, amt] of halfordsData) {
-  addPurchase({ date: fyDate(mi, 22), account: "5601", amount: amt, supplier: "Halfords", comment: "Vehicle maintenance supplies" });
+  addPurchase({
+    date: fyDate(mi, 22),
+    account: "motor-expenses",
+    amount: amt,
+    supplier: "Halfords",
+    comment: "Vehicle maintenance supplies",
+  });
 }
 
 // 5501 Vistaprint: Jun 96, Dec 120
-addPurchase({ date: "2025-06-10", account: "5501", amount: 96, supplier: "Vistaprint", comment: "Business cards and flyers" });
-addPurchase({ date: "2025-12-10", account: "5501", amount: 120, supplier: "Vistaprint", comment: "Business cards and flyers" });
+addPurchase({
+  date: "2025-06-10",
+  account: "telephone-postage-and-stationery",
+  amount: 96,
+  supplier: "Vistaprint",
+  comment: "Business cards and flyers",
+});
+addPurchase({
+  date: "2025-12-10",
+  account: "telephone-postage-and-stationery",
+  amount: 120,
+  supplier: "Vistaprint",
+  comment: "Business cards and flyers",
+});
 
 // 5700 Simply Business contents: Oct 360 — exempt
 addPurchase({
   date: "2025-10-01",
-  account: "5700",
+  account: "insurance",
   amount: 360,
   supplier: "Simply Business",
   comment: "Contents insurance renewal",
@@ -732,7 +877,7 @@ addPurchase({
 // --- Fixed asset purchases (5900) ---
 addPurchase({
   date: "2025-05-15",
-  account: "5900",
+  account: "fixed-asset-purchases",
   amount: 1800,
   supplier: "Dell",
   comment: "New laptop for development",
@@ -740,18 +885,25 @@ addPurchase({
 });
 addPurchase({
   date: "2025-10-25",
-  account: "5900",
+  account: "fixed-asset-purchases",
   amount: 36000,
   supplier: "Ford",
   comment: "Ford Transit Custom van",
   docRef: "PUR-FA-002",
 });
-addPurchase({ date: "2025-07-15", account: "5900", amount: 1200, supplier: "IKEA", comment: "Office furniture", docRef: "PUR-FA-003" });
+addPurchase({
+  date: "2025-07-15",
+  account: "fixed-asset-purchases",
+  amount: 1200,
+  supplier: "IKEA",
+  comment: "Office furniture",
+  docRef: "PUR-FA-003",
+});
 
 // --- CIS sub-contractor (5001) ---
 addPurchase({
   date: "2025-06-15",
-  account: "5001",
+  account: "subcontractors",
   amount: 5000,
   supplier: "BuildTech Solutions",
   comment: "Sub-contractor network installation",
@@ -761,7 +913,7 @@ addPurchase({
 });
 addPurchase({
   date: "2025-11-15",
-  account: "5001",
+  account: "subcontractors",
   amount: 3000,
   supplier: "BuildTech Solutions",
   comment: "Sub-contractor cabling works",
@@ -781,7 +933,7 @@ for (let j = 0; j < loanIntData.length; j++) {
   const [mi, amt] = loanIntData[j];
   addPurchase({
     date: fyLastDay(mi),
-    account: "5803",
+    account: "interest-payable",
     amount: amt,
     supplier: "Directors loan",
     comment: "Directors loan interest",
@@ -795,37 +947,61 @@ for (let j = 0; j < loanIntData.length; j++) {
 
 // 5601 Jet garage: 96 gross, 18th of each month
 for (let i = 0; i < 12; i++) {
-  addPurchase({ date: fyDate(i, 18), account: "5601", amount: 96, supplier: "Jet", comment: "Fuel for company vehicle" });
+  addPurchase({ date: fyDate(i, 18), account: "motor-expenses", amount: 96, supplier: "Jet", comment: "Fuel for company vehicle" });
 }
 
 // 5401 Wilko supplies: 15 gross, 25th of each month
 for (let i = 0; i < 12; i++) {
-  addPurchase({ date: fyDate(i, 25), account: "5401", amount: 15, supplier: "Wilko", comment: "Cleaning and kitchen supplies" });
+  addPurchase({
+    date: fyDate(i, 25),
+    account: "consumable-materials",
+    amount: 15,
+    supplier: "Wilko",
+    comment: "Cleaning and kitchen supplies",
+  });
 }
 
 // 5002 Cloudflare: 24 gross, 1st of each month
 for (let i = 0; i < 12; i++) {
-  addPurchase({ date: fyDate(i, 1), account: "5002", amount: 24, supplier: "Cloudflare", comment: "CDN and DNS services" });
+  addPurchase({ date: fyDate(i, 1), account: "other-direct-costs", amount: 24, supplier: "Cloudflare", comment: "CDN and DNS services" });
 }
 
 // 5501 Zoom subscription: 18 gross, 1st of each month
 for (let i = 0; i < 12; i++) {
-  addPurchase({ date: fyDate(i, 1), account: "5501", amount: 18, supplier: "Zoom", comment: "Video conferencing subscription" });
+  addPurchase({
+    date: fyDate(i, 1),
+    account: "telephone-postage-and-stationery",
+    amount: 18,
+    supplier: "Zoom",
+    comment: "Video conferencing subscription",
+  });
 }
 
 // 5600 Costa Coffee (client meetings): 12 gross, 14th of each month
 for (let i = 0; i < 12; i++) {
-  addPurchase({ date: fyDate(i, 14), account: "5600", amount: 12, supplier: "Costa Coffee", comment: "Client meeting refreshments" });
+  addPurchase({
+    date: fyDate(i, 14),
+    account: "travel-and-hotels",
+    amount: 12,
+    supplier: "Costa Coffee",
+    comment: "Client meeting refreshments",
+  });
 }
 
 // 5401 Argos misc: 22 gross, 3rd of each month
 for (let i = 0; i < 12; i++) {
-  addPurchase({ date: fyDate(i, 3), account: "5401", amount: 22, supplier: "Argos", comment: "Miscellaneous office items" });
+  addPurchase({
+    date: fyDate(i, 3),
+    account: "consumable-materials",
+    amount: 22,
+    supplier: "Argos",
+    comment: "Miscellaneous office items",
+  });
 }
 
 // 5600 Greggs (working lunch): 8 gross, 21st of each month
 for (let i = 0; i < 12; i++) {
-  addPurchase({ date: fyDate(i, 21), account: "5600", amount: 8, supplier: "Greggs", comment: "Working lunch" });
+  addPurchase({ date: fyDate(i, 21), account: "travel-and-hotels", amount: 8, supplier: "Greggs", comment: "Working lunch" });
 }
 
 // ---------------------------------------------------------------------------
@@ -850,7 +1026,7 @@ const mileageData = [
 for (const m of mileageData) {
   addPurchase({
     date: fyDate(m.mi, 25),
-    account: "5601",
+    account: "motor-expenses",
     amount: m.amount,
     supplier: "Mileage claim",
     comment: `Business mileage to ${m.dest}`,
@@ -871,7 +1047,7 @@ function addBank(opts) {
   const entry = {
     "sourceJournalID": "bank",
     "postingDate": opts.date,
-    "accountMainID": opts.bankAccountID,
+    "accountMainID": accountOfLongCode("ltd", opts.bankAccountID),
     "amount": opts.amount,
     "detailComment": opts.detail,
     "lineItemComment": opts.comment,
@@ -880,7 +1056,7 @@ function addBank(opts) {
     "taxCode": opts.taxCode || "OS",
     "taxRate": opts.taxRate != null ? opts.taxRate : 0,
     "diya-gl:bankCode": opts.bankCode,
-    "diya-gl:bankAccountID": opts.bankAccountID,
+    "diya-gl:bankAccountID": accountOfLongCode("ltd", opts.bankAccountID),
   };
   if (opts.docRef === undefined) delete entry.documentReference;
   entries.push(entry);
@@ -891,7 +1067,7 @@ function addBank(opts) {
 // Opening balance
 addBank({
   date: "2025-04-01",
-  bankAccountID: "1200",
+  bankAccountID: "current-account",
   amount: 25000,
   detail: "Opening balance",
   comment: "Current account opening balance",
@@ -903,7 +1079,7 @@ addBank({
 for (let i = 0; i < 12; i++) {
   addBank({
     date: fyDate(i, 20),
-    bankAccountID: "1200",
+    bankAccountID: "current-account",
     amount: 8000,
     detail: "Acme Corp",
     comment: "Customer receipt",
@@ -916,7 +1092,7 @@ for (let i = 0; i < 12; i++) {
 for (let i = 0; i < 12; i++) {
   addBank({
     date: fyDate(i, 25),
-    bankAccountID: "1200",
+    bankAccountID: "current-account",
     amount: 2400,
     detail: "TechStart Ltd",
     comment: "Customer receipt",
@@ -930,7 +1106,7 @@ const otherDRAmounts = [3200, 3800, 4500, 3600, 4200, 3000, 5000, 4100, 3500, 48
 for (let i = 0; i < 12; i++) {
   addBank({
     date: fyDate(i, 28),
-    bankAccountID: "1200",
+    bankAccountID: "current-account",
     amount: otherDRAmounts[i],
     detail: "Various customers",
     comment: "Aggregate customer receipts",
@@ -942,7 +1118,7 @@ for (let i = 0; i < 12; i++) {
 // Opening debtors collected
 addBank({
   date: "2025-04-10",
-  bankAccountID: "1200",
+  bankAccountID: "current-account",
   amount: 7200,
   detail: "Acme Corp",
   comment: "Opening debtor receipt",
@@ -951,7 +1127,7 @@ addBank({
 });
 addBank({
   date: "2025-04-15",
-  bankAccountID: "1200",
+  bankAccountID: "current-account",
   amount: 1200,
   detail: "Beta Systems",
   comment: "Opening debtor receipt",
@@ -960,7 +1136,7 @@ addBank({
 });
 addBank({
   date: "2025-04-25",
-  bankAccountID: "1200",
+  bankAccountID: "current-account",
   amount: 2400,
   detail: "Gamma Ltd",
   comment: "Opening debtor receipt",
@@ -971,7 +1147,7 @@ addBank({
 // Van sale proceeds
 addBank({
   date: "2025-10-15",
-  bankAccountID: "1200",
+  bankAccountID: "current-account",
   amount: 15000,
   detail: "Private buyer",
   comment: "Van sale proceeds",
@@ -982,7 +1158,7 @@ addBank({
 // Grant received
 addBank({
   date: "2025-08-05",
-  bankAccountID: "1200",
+  bankAccountID: "current-account",
   amount: 2500,
   detail: "Innovate UK",
   comment: "Grant received",
@@ -993,7 +1169,7 @@ addBank({
 // Directors loan in
 addBank({
   date: "2026-01-15",
-  bankAccountID: "1200",
+  bankAccountID: "current-account",
   amount: 5000,
   detail: "Director loan",
   comment: "Directors loan advance",
@@ -1005,7 +1181,7 @@ addBank({
 for (let i = 0; i < 12; i++) {
   addBank({
     date: fyDate(i, 1),
-    bankAccountID: "1200",
+    bankAccountID: "current-account",
     amount: 1200,
     detail: "WorkSpace Ltd",
     comment: "Office rent payment",
@@ -1018,7 +1194,7 @@ for (let i = 0; i < 12; i++) {
 for (let i = 0; i < 12; i++) {
   addBank({
     date: fyLastDay(i),
-    bankAccountID: "1200",
+    bankAccountID: "current-account",
     amount: 300,
     detail: "Smith & Co",
     comment: "Accountancy fee payment",
@@ -1032,7 +1208,7 @@ for (let i = 0; i < 12; i++) {
   // Use 28th as approximate last working day (before month end)
   addBank({
     date: fyDate(i, 28),
-    bankAccountID: "1200",
+    bankAccountID: "current-account",
     amount: 5652,
     detail: "Payroll",
     comment: "Monthly net wages (all staff)",
@@ -1045,7 +1221,7 @@ for (let i = 0; i < 12; i++) {
 for (let i = 0; i < 12; i++) {
   addBank({
     date: fyDate(i, 19),
-    bankAccountID: "1200",
+    bankAccountID: "current-account",
     amount: 1501,
     detail: "HMRC",
     comment: "Monthly PAYE/NI payment",
@@ -1057,7 +1233,7 @@ for (let i = 0; i < 12; i++) {
 // VAT payments
 addBank({
   date: "2025-07-07",
-  bankAccountID: "1200",
+  bankAccountID: "current-account",
   amount: 3800,
   detail: "HMRC",
   comment: "VAT payment Q1 Apr-Jun",
@@ -1066,7 +1242,7 @@ addBank({
 });
 addBank({
   date: "2025-10-07",
-  bankAccountID: "1200",
+  bankAccountID: "current-account",
   amount: 3200,
   detail: "HMRC",
   comment: "VAT payment Q2 Jul-Sep",
@@ -1076,7 +1252,7 @@ addBank({
 // Q3 refund (big vehicle purchase)
 addBank({
   date: "2026-01-07",
-  bankAccountID: "1200",
+  bankAccountID: "current-account",
   amount: 1500,
   detail: "HMRC",
   comment: "VAT refund Q3 Oct-Dec",
@@ -1085,7 +1261,7 @@ addBank({
 });
 addBank({
   date: "2026-04-01",
-  bankAccountID: "1200",
+  bankAccountID: "current-account",
   amount: 2800,
   detail: "HMRC",
   comment: "VAT payment Q4 Jan-Mar",
@@ -1096,7 +1272,7 @@ addBank({
 // CT payment: Oct 1, RP, 4,500
 addBank({
   date: "2025-10-01",
-  bankAccountID: "1200",
+  bankAccountID: "current-account",
   amount: 4500,
   detail: "HMRC",
   comment: "Corporation Tax prior year",
@@ -1108,7 +1284,7 @@ addBank({
 for (let i = 0; i < 12; i++) {
   addBank({
     date: fyDate(i, 1),
-    bankAccountID: "1200",
+    bankAccountID: "current-account",
     amount: 1000,
     detail: "Director",
     comment: "Directors loan repayment",
@@ -1127,7 +1303,7 @@ const bankIntData = [
 for (let j = 0; j < bankIntData.length; j++) {
   addBank({
     date: bankIntData[j][0],
-    bankAccountID: "1200",
+    bankAccountID: "current-account",
     amount: bankIntData[j][1],
     detail: "Directors loan interest",
     comment: "Quarterly loan interest payment",
@@ -1139,7 +1315,7 @@ for (let j = 0; j < bankIntData.length; j++) {
 // Bank charges
 addBank({
   date: "2025-05-25",
-  bankAccountID: "1200",
+  bankAccountID: "current-account",
   amount: 25,
   detail: "HSBC",
   comment: "Bank charges",
@@ -1148,7 +1324,7 @@ addBank({
 });
 addBank({
   date: "2025-11-25",
-  bankAccountID: "1200",
+  bankAccountID: "current-account",
   amount: 25,
   detail: "HSBC",
   comment: "Bank charges",
@@ -1159,7 +1335,7 @@ addBank({
 // Dividends: Jul 15, Oct 15, Jan 15, Mar 31
 addBank({
   date: "2025-07-15",
-  bankAccountID: "1200",
+  bankAccountID: "current-account",
   amount: 3000,
   detail: "Dividend",
   comment: "Quarterly dividend payment",
@@ -1168,7 +1344,7 @@ addBank({
 });
 addBank({
   date: "2025-10-15",
-  bankAccountID: "1200",
+  bankAccountID: "current-account",
   amount: 3000,
   detail: "Dividend",
   comment: "Quarterly dividend payment",
@@ -1177,7 +1353,7 @@ addBank({
 });
 addBank({
   date: "2026-01-15",
-  bankAccountID: "1200",
+  bankAccountID: "current-account",
   amount: 3000,
   detail: "Dividend",
   comment: "Quarterly dividend payment",
@@ -1186,7 +1362,7 @@ addBank({
 });
 addBank({
   date: "2026-03-31",
-  bankAccountID: "1200",
+  bankAccountID: "current-account",
   amount: 6000,
   detail: "Dividend",
   comment: "Final dividend payment",
@@ -1197,7 +1373,7 @@ addBank({
 // Vehicle purchase: Oct 25, CR, 36,000
 addBank({
   date: "2025-10-25",
-  bankAccountID: "1200",
+  bankAccountID: "current-account",
   amount: 36000,
   detail: "Ford",
   comment: "Ford Transit Custom purchase",
@@ -1208,7 +1384,7 @@ addBank({
 // Transfer to savings: Mar 15, X, 5,000
 addBank({
   date: "2026-03-15",
-  bankAccountID: "1200",
+  bankAccountID: "current-account",
   amount: 5000,
   detail: "Internal transfer",
   comment: "Transfer to savings account",
@@ -1226,7 +1402,7 @@ const ccPayData = [
 for (let j = 0; j < ccPayData.length; j++) {
   addBank({
     date: ccPayData[j][0],
-    bankAccountID: "1200",
+    bankAccountID: "current-account",
     amount: ccPayData[j][1],
     detail: "Credit card payment",
     comment: "Pay credit card balance",
@@ -1240,7 +1416,7 @@ const miscCRAmounts = [2200, 2800, 2500, 2300, 2600, 2100, 3000, 2400, 2700, 250
 for (let i = 0; i < 12; i++) {
   addBank({
     date: fyDate(i, 5),
-    bankAccountID: "1200",
+    bankAccountID: "current-account",
     amount: miscCRAmounts[i],
     detail: "Various suppliers",
     comment: "Aggregate supplier payments",
@@ -1252,7 +1428,7 @@ for (let i = 0; i < 12; i++) {
 // CIS to HMRC
 addBank({
   date: "2025-07-19",
-  bankAccountID: "1200",
+  bankAccountID: "current-account",
   amount: 1000,
   detail: "HMRC",
   comment: "CIS deduction remittance",
@@ -1261,7 +1437,7 @@ addBank({
 });
 addBank({
   date: "2025-12-19",
-  bankAccountID: "1200",
+  bankAccountID: "current-account",
   amount: 600,
   detail: "HMRC",
   comment: "CIS deduction remittance",
@@ -1272,7 +1448,7 @@ addBank({
 // --- Savings account (1210) ---
 addBank({
   date: "2025-04-01",
-  bankAccountID: "1210",
+  bankAccountID: "savings-account",
   amount: 5000,
   detail: "Opening balance",
   comment: "Savings account opening balance",
@@ -1281,7 +1457,7 @@ addBank({
 });
 addBank({
   date: "2026-03-15",
-  bankAccountID: "1210",
+  bankAccountID: "savings-account",
   amount: 5000,
   detail: "Internal transfer",
   comment: "Transfer from current account",
@@ -1290,7 +1466,7 @@ addBank({
 });
 addBank({
   date: "2025-09-30",
-  bankAccountID: "1210",
+  bankAccountID: "savings-account",
   amount: 125,
   detail: "HSBC Savings",
   comment: "Savings interest",
@@ -1299,7 +1475,7 @@ addBank({
 });
 addBank({
   date: "2026-03-31",
-  bankAccountID: "1210",
+  bankAccountID: "savings-account",
   amount: 150,
   detail: "HSBC Savings",
   comment: "Savings interest",
@@ -1310,7 +1486,7 @@ addBank({
 // --- Cash account (1220) ---
 addBank({
   date: "2025-04-01",
-  bankAccountID: "1220",
+  bankAccountID: "cash-account",
   amount: 500,
   detail: "Opening balance",
   comment: "Cash float opening balance",
@@ -1319,7 +1495,7 @@ addBank({
 });
 addBank({
   date: "2025-06-10",
-  bankAccountID: "1220",
+  bankAccountID: "cash-account",
   amount: 100,
   detail: "Cash top-up",
   comment: "Cash float replenishment",
@@ -1328,7 +1504,7 @@ addBank({
 });
 addBank({
   date: "2025-04-10",
-  bankAccountID: "1220",
+  bankAccountID: "cash-account",
   amount: 15,
   detail: "Corner shop",
   comment: "Milk and tea",
@@ -1337,7 +1513,7 @@ addBank({
 });
 addBank({
   date: "2025-06-10",
-  bankAccountID: "1220",
+  bankAccountID: "cash-account",
   amount: 25,
   detail: "WH Smith",
   comment: "Envelopes and stamps",
@@ -1346,7 +1522,7 @@ addBank({
 });
 addBank({
   date: "2025-09-05",
-  bankAccountID: "1220",
+  bankAccountID: "cash-account",
   amount: 18,
   detail: "Corner shop",
   comment: "Kitchen supplies",
@@ -1355,7 +1531,7 @@ addBank({
 });
 addBank({
   date: "2025-12-10",
-  bankAccountID: "1220",
+  bankAccountID: "cash-account",
   amount: 50,
   detail: "Various",
   comment: "Christmas team refreshments",
@@ -1364,7 +1540,7 @@ addBank({
 });
 addBank({
   date: "2026-03-20",
-  bankAccountID: "1220",
+  bankAccountID: "cash-account",
   amount: 12,
   detail: "Newsagent",
   comment: "Newspapers for reception",
@@ -1375,7 +1551,7 @@ addBank({
 // --- Credit card (1230) ---
 addBank({
   date: "2025-06-18",
-  bankAccountID: "1230",
+  bankAccountID: "credit-card-account",
   amount: 180,
   detail: "Premier Inn",
   comment: "Hotel on credit card",
@@ -1384,7 +1560,7 @@ addBank({
 });
 addBank({
   date: "2025-10-18",
-  bankAccountID: "1230",
+  bankAccountID: "credit-card-account",
   amount: 120,
   detail: "Trainline",
   comment: "Train ticket on credit card",
@@ -1393,7 +1569,7 @@ addBank({
 });
 addBank({
   date: "2026-02-18",
-  bankAccountID: "1230",
+  bankAccountID: "credit-card-account",
   amount: 240,
   detail: "Premier Inn",
   comment: "Hotel on credit card",
@@ -1402,7 +1578,7 @@ addBank({
 });
 addBank({
   date: "2025-05-20",
-  bankAccountID: "1230",
+  bankAccountID: "credit-card-account",
   amount: 35,
   detail: "HSBC",
   comment: "Credit card annual fee",
@@ -1412,7 +1588,7 @@ addBank({
 // Payments from current account (recorded on CC side)
 addBank({
   date: "2025-04-30",
-  bankAccountID: "1230",
+  bankAccountID: "credit-card-account",
   amount: 500,
   detail: "Payment from current",
   comment: "Credit card payment received",
@@ -1421,7 +1597,7 @@ addBank({
 });
 addBank({
   date: "2025-07-31",
-  bankAccountID: "1230",
+  bankAccountID: "credit-card-account",
   amount: 300,
   detail: "Payment from current",
   comment: "Credit card payment received",
@@ -1430,7 +1606,7 @@ addBank({
 });
 addBank({
   date: "2025-10-31",
-  bankAccountID: "1230",
+  bankAccountID: "credit-card-account",
   amount: 500,
   detail: "Payment from current",
   comment: "Credit card payment received",
@@ -1439,7 +1615,7 @@ addBank({
 });
 addBank({
   date: "2026-01-31",
-  bankAccountID: "1230",
+  bankAccountID: "credit-card-account",
   amount: 300,
   detail: "Payment from current",
   comment: "Credit card payment received",
@@ -1452,9 +1628,9 @@ addBank({
 // ---------------------------------------------------------------------------
 
 const employees = [
-  { id: "EMP001", name: "Alice Johnson", account: "5101", gross: 3500, tax: 530, eeNI: 200, erNI: 382.5, net: 2770 },
-  { id: "EMP002", name: "Bob Williams", account: "5101", gross: 2200, tax: 270, eeNI: 96, erNI: 187.5, net: 1834 },
-  { id: "EMP003", name: "Carol Smith", account: "5100", gross: 1048, tax: 0, eeNI: 0, erNI: 7.2, net: 1048 },
+  { id: "EMP001", name: "Alice Johnson", account: "casual-wages", gross: 3500, tax: 530, eeNI: 200, erNI: 382.5, net: 2770 },
+  { id: "EMP002", name: "Bob Williams", account: "casual-wages", gross: 2200, tax: 270, eeNI: 96, erNI: 187.5, net: 1834 },
+  { id: "EMP003", name: "Carol Smith", account: "directors-wages", gross: 1048, tax: 0, eeNI: 0, erNI: 7.2, net: 1048 },
 ];
 
 for (let i = 0; i < 12; i++) {
@@ -1464,7 +1640,7 @@ for (let i = 0; i < 12; i++) {
     entries.push({
       "sourceJournalID": "payroll",
       "postingDate": date,
-      "accountMainID": emp.account,
+      "accountMainID": accountOfLongCode("ltd", emp.account),
       "amount": emp.gross,
       "detailComment": emp.name,
       "lineItemComment": `Salary ${monthStr}`,
@@ -1490,7 +1666,7 @@ function addJournal(opts) {
   entries.push({
     sourceJournalID: "journal",
     postingDate: opts.date,
-    accountMainID: opts.account,
+    accountMainID: accountOfLongCode("ltd", opts.account),
     amount: opts.amount,
     detailComment: opts.detail,
     lineItemComment: opts.comment,
@@ -1505,21 +1681,21 @@ function addJournal(opts) {
 
 // Opening balance journal OB-001
 const obLines = [
-  { ln: 1, account: "1200", dc: "D", amount: 25000, comment: "Current account opening balance" },
-  { ln: 2, account: "1210", dc: "D", amount: 5000, comment: "Savings account opening balance" },
-  { ln: 3, account: "1220", dc: "D", amount: 500, comment: "Cash account opening balance" },
-  { ln: 4, account: "0040", dc: "D", amount: 30000, comment: "Motor vehicle cost" },
-  { ln: 5, account: "0040", dc: "C", amount: 9828, comment: "Motor vehicle accumulated depreciation" },
-  { ln: 6, account: "0030", dc: "D", amount: 3000, comment: "Computer equipment cost" },
-  { ln: 7, account: "0030", dc: "C", amount: 270, comment: "Computer equipment accumulated depreciation" },
-  { ln: 8, account: "1100", dc: "D", amount: 10000, comment: "Opening stock" },
-  { ln: 9, account: "1300", dc: "D", amount: 10800, comment: "Trade debtors (Acme 7200 + Beta 1200 + Gamma 2400)" },
-  { ln: 10, account: "2500", dc: "C", amount: 20000, comment: "Directors loan" },
-  { ln: 11, account: "2100", dc: "C", amount: 2400, comment: "Trade creditors" },
-  { ln: 12, account: "2200", dc: "C", amount: 1500, comment: "VAT liability" },
-  { ln: 13, account: "2300", dc: "C", amount: 4500, comment: "Corporation Tax liability" },
-  { ln: 14, account: "3000", dc: "C", amount: 100, comment: "Share capital" },
-  { ln: 15, account: "3100", dc: "C", amount: 45702, comment: "Retained earnings (balancing figure)" },
+  { ln: 1, account: "current-account", dc: "D", amount: 25000, comment: "Current account opening balance" },
+  { ln: 2, account: "savings-account", dc: "D", amount: 5000, comment: "Savings account opening balance" },
+  { ln: 3, account: "cash-account", dc: "D", amount: 500, comment: "Cash account opening balance" },
+  { ln: 4, account: "motor-vehicles", dc: "D", amount: 30000, comment: "Motor vehicle cost" },
+  { ln: 5, account: "motor-vehicles", dc: "C", amount: 9828, comment: "Motor vehicle accumulated depreciation" },
+  { ln: 6, account: "computer-equipment", dc: "D", amount: 3000, comment: "Computer equipment cost" },
+  { ln: 7, account: "computer-equipment", dc: "C", amount: 270, comment: "Computer equipment accumulated depreciation" },
+  { ln: 8, account: "stock", dc: "D", amount: 10000, comment: "Opening stock" },
+  { ln: 9, account: "trade-debtors", dc: "D", amount: 10800, comment: "Trade debtors (Acme 7200 + Beta 1200 + Gamma 2400)" },
+  { ln: 10, account: "directors-loan-account", dc: "C", amount: 20000, comment: "Directors loan" },
+  { ln: 11, account: "trade-creditors", dc: "C", amount: 2400, comment: "Trade creditors" },
+  { ln: 12, account: "vat-liability", dc: "C", amount: 1500, comment: "VAT liability" },
+  { ln: 13, account: "corporation-tax-liability", dc: "C", amount: 4500, comment: "Corporation Tax liability" },
+  { ln: 14, account: "share-capital", dc: "C", amount: 100, comment: "Share capital" },
+  { ln: 15, account: "retained-earnings", dc: "C", amount: 45702, comment: "Retained earnings (balancing figure)" },
 ];
 
 for (const l of obLines) {
@@ -1538,7 +1714,7 @@ for (const l of obLines) {
 // Stock closing balance adjustment JNL-001
 addJournal({
   date: "2026-03-31",
-  account: "1100",
+  account: "stock",
   amount: 4000,
   detail: "Stock adjustment",
   comment: "Stock reduction (10000 opening - 6000 closing)",
@@ -1548,7 +1724,7 @@ addJournal({
 });
 addJournal({
   date: "2026-03-31",
-  account: "5000",
+  account: "stock-and-materials",
   amount: 4000,
   detail: "Stock adjustment",
   comment: "Cost of goods sold stock adjustment",

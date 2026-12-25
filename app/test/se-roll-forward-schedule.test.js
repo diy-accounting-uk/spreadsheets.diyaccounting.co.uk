@@ -36,7 +36,9 @@ const boughtAssetIDs = new Set(prior.lines.map((line) => line["diya-gl:assetID"]
 const broughtForward = prior.book.fixedAssets
   .filter((asset) => !boughtAssetIDs.has(asset.assetID))
   .reduce((total, asset) => total + asset.cost, 0);
-const bought = prior.lines.filter((line) => line.accountMainID === "5900").reduce((total, line) => total + line.amount / (1 + VAT_RATE), 0);
+const bought = prior.lines
+  .filter((line) => line.accountMainID === "fixed-asset-purchases")
+  .reduce((total, line) => total + line.amount / (1 + VAT_RATE), 0);
 const sold = prior.book.fixedAssets.find((asset) => asset.assetID === "LTD-FA-1").cost;
 const CLOSING_COST = Math.round((broughtForward + bought - sold) * 100) / 100;
 

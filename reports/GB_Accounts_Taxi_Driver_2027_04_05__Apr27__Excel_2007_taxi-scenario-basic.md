@@ -110,12 +110,12 @@ Trade: Owner-driver private hire and taxi services
 | Net profit per the profit and loss account | Profit & Loss Acc!B23 | 28,565 |
 | Add capital allowances charged in cost of sales | Profit & Loss Acc!B10 | 1,120 |
 | Add other business income (box 10) | SE Short!O38 | 0 |
-| Less net loss for the year (box 22) | SE Short!O71 | 0 |
 | Less annual investment allowance (box 23) | SE Short!D80 | 0 |
 | Less small-balance allowance (box 24) | SE Short!D85 | 0 |
 | Less other capital allowances (box 25) | SE Short!O80 | -1,120 |
 | Add balancing charges (box 26) | SE Short!O85 | 0 |
 | Add goods and services for own use (box 27) | SE Short!D94 | 0 |
+| Add back the year's loss, carried forward (box 32) | SE Short!O106 | 0 |
 | Add other business income (box 30) | SE Short!O99 | 500 |
 | Less loss brought forward (box 29) | SE Short!O94 | 0 |
 | **Tax profit the bridge computes** | | **29,065** |
@@ -265,6 +265,7 @@ Trade: Owner-driver private hire and taxi services
 | &nbsp;&nbsp;&nbsp;&nbsp;Loss brought forward (box 29) | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Other business income (box 30) | 500 |
 | **Net profit for tax calc (box 31)** | 29,065 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Net business loss for tax purposes (box 32) | 0 |
 
 ## Draft Tax Calculation
 
@@ -321,7 +322,7 @@ Trade: Owner-driver private hire and taxi services
 | | Amount |
 |---|------:|
 | &nbsp;&nbsp;&nbsp;&nbsp;New Asset Cost (Car bought in the year) | 8,000 |
-| &nbsp;&nbsp;&nbsp;&nbsp;New Asset Cost (Purpose-built taxi) | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;New Asset Cost (commercial block) | — |
 | Total Annual Investment Allowance | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Total Writing Down Allowance | 1,120 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Total Capital Allowance on Disposal | 0 |
@@ -373,22 +374,22 @@ Trade: Owner-driver private hire and taxi services
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
 | B5 | Turnover (Total Fares) | 36045 | gl-cor:amount (salesTurnover) |
-| B6 | Fuel | 3600 | accounts.purchases.5100 (fuel) |
-| B7 | Car Hire / Rental | 0 | accounts.purchases.5200 (carHire) |
-| B8 | Repairs & Servicing | 0 | accounts.purchases.5300 (repairs) |
-| B9 | Road Tax & Insurance | 1380 | accounts.purchases.5400 (taxIns) |
+| B6 | Fuel | 3600 | accounts.purchases.fuel (fuel) |
+| B7 | Car Hire / Rental | 0 | accounts.purchases.car-hire (carHire) |
+| B8 | Repairs & Servicing | 0 | accounts.purchases.repairs-and-maintenance (repairs) |
+| B9 | Road Tax & Insurance | 1380 | accounts.purchases.road-tax-and-insurance (taxIns) |
 | B10 | Capital Allowances | 1120 | tax.capitalAllowances |
 | B11 | Mileage Allowance | 0 | tax.mileage (allowance) |
 | B12 | Cost of Sales (vehicle costs) | 6100 | gl-cor:amount (costOfSales) |
 | B13 | **Gross Profit** | 29945 | gl-cor:amount (grossProfit) |
-| B14 | Employee Costs | 0 | accounts.purchases.5500 |
-| B15 | Premises Costs | 0 | accounts.purchases.5600 |
-| B16 | General Admin | 480 | accounts.purchases.5700 |
-| B17 | Advertising | 0 | accounts.purchases.5800 |
-| B18 | Legal & Professional | 900 | accounts.purchases.5900 |
-| B19 | Interest & Bank Charges | 0 | accounts.purchases.6000 |
-| B20 | Bank Charges | 0 | accounts.purchases.6100 |
-| B21 | Other Expenses | 0 | accounts.purchases.6200 |
+| B14 | Employee Costs | 0 | accounts.purchases.employee-costs |
+| B15 | Premises Costs | 0 | accounts.purchases.premises-costs |
+| B16 | General Admin | 480 | accounts.purchases.general-admin |
+| B17 | Advertising | 0 | accounts.purchases.advertising |
+| B18 | Legal & Professional | 900 | accounts.purchases.legal-and-professional |
+| B19 | Interest & Bank Charges | 0 | accounts.purchases.interest-payable |
+| B20 | Bank Charges | 0 | accounts.purchases.bank-charges |
+| B21 | Other Expenses | 0 | accounts.purchases.other-expenses |
 | B22 | Total General Expenses | 1380 | gl-cor:amount (totalGeneral) |
 | B23 | **Net Profit** | 28565 | gl-cor:amount (netProfit) |
 | B24 | Any Other Business Income | 500 | gl-cor:amount (otherIncome) |
@@ -478,6 +479,7 @@ Trade: Owner-driver private hire and taxi services
 | O94 | Loss brought forward (box 29) | 0 | gl-cor:amount (sa103s.lossBroughtForward) |
 | O99 | Other business income (box 30) | 500 | gl-cor:amount (sa103s.otherBusinessIncome) |
 | D106 | **Net profit for tax calc (box 31)** | 29065 | gl-cor:amount (sa103s.profitForTax) |
+| O106 | Net business loss for tax purposes (box 32) | 0 | gl-cor:amount (sa103s.lossForTax) |
 
 ### Draft Tax calculation
 

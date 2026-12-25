@@ -66,6 +66,13 @@ async function loadBookAndLines(dataDir, file, offset) {
   return { book, lines };
 }
 
+// The lines of the book that the workbook does not hold, each with its reason.
+function sayWhatIsLeftOut(leftOut = []) {
+  for (const { entryNumber, date, account, amount, reason } of leftOut) {
+    console.warn(`  Left out: ${entryNumber ?? "a line"}, ${date}, ${account}, £${amount.toFixed(2)}: ${reason}`);
+  }
+}
+
 async function main() {
   const { dataDir, file, outputDir, offset, asZip } = parseArgs(process.argv);
   const resolvedOutput = resolve(outputDir);
@@ -80,22 +87,25 @@ async function main() {
   mkdirSync(resolvedOutput, { recursive: true });
 
   if (asZip) {
-    const { zip, filename } = await savePackageZip(book, lines);
+    const { zip, filename, leftOut } = await savePackageZip(book, lines);
     writeFileSync(resolve(resolvedOutput, filename), zip);
     console.log(`  Written: ${filename}`);
+    sayWhatIsLeftOut(leftOut);
     return;
   }
 
   if (product.MULTI_FILE) {
-    const { files } = await saveWorkbookFiles(book, lines);
+    const { files, leftOut } = await saveWorkbookFiles(book, lines);
     for (const { name, bytes } of files) {
       writeFileSync(resolve(resolvedOutput, name), bytes);
       console.log(`  Written: ${name}`);
     }
+    sayWhatIsLeftOut(leftOut);
   } else {
-    const { workbook, filename } = await saveWorkbook(book, lines);
+    const { workbook, filename, leftOut } = await saveWorkbook(book, lines);
     writeFileSync(resolve(resolvedOutput, filename), workbook);
     console.log(`  Written: ${filename}`);
+    sayWhatIsLeftOut(leftOut);
   }
 
   console.log(`\nWritten to ${resolvedOutput}`);

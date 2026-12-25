@@ -24,6 +24,8 @@ import {
   addBankLine,
   settleLineSide,
 } from "./diya-gl-edits.js";
+import { accountOfLongCode, accountOrderOf } from "./account-codes.js";
+import { accountNameOf } from "./book-checks/account-names.js";
 import { LTD_PRODUCT_RULES } from "./book-checks/ltd.js";
 import { hasUnclearSide, takesOff } from "./line-direction.js";
 import { TAXI_PRODUCT_RULES } from "./book-checks/taxi.js";
@@ -88,7 +90,7 @@ function chartOf(book) {
   function listOf(side) {
     const section = accounts[side] || {};
     return Object.keys(section)
-      .sort()
+      .sort(accountOrderOf(book))
       .map((code) => ({ code, description: section[code].accountMainDescription || "Account " + code }));
   }
   return { sales: listOf("sales"), purchases: listOf("purchases") };
@@ -111,9 +113,9 @@ function reachesAnAccount(chart, line) {
 // declares first. A book whose chart declares nothing on that side, or
 // whose product has no entry here, gets no preferred code and falls back.
 const REPOST_PREFERRED = {
-  BasicSoleTrader: { sales: "4000", purchases: "5002" },
-  TaxiDriver: { sales: "4000", purchases: "6200" },
-  SelfEmployed: { sales: "4000", purchases: "5002" },
+  BasicSoleTrader: { sales: accountOfLongCode("bst", "sales-product-a"), purchases: accountOfLongCode("bst", "other-expenses") },
+  TaxiDriver: { sales: accountOfLongCode("taxi", "fares"), purchases: accountOfLongCode("taxi", "other-expenses") },
+  SelfEmployed: { sales: accountOfLongCode("se", "sales-product-a"), purchases: accountOfLongCode("se", "other-direct-costs") },
 };
 
 function repostAccount(ctx, journal) {
@@ -287,8 +289,8 @@ const CHECK_SPECS = [
         if (!account) return null;
         changes.push({
           entryNumber: line.entryNumber,
-          was: line.accountMainID,
-          becomes: account.code + " — " + account.description,
+          was: accountNameOf(ctx.book, line.accountMainID),
+          becomes: account.description,
           amount: line.amount,
           what: "account",
         });
@@ -808,7 +810,7 @@ function journalAccountTakesJournalsWarning(ctx) {
     new Set(
       offenders.map(function (line) {
         const owned = journalEntryRegister(line, ctx.lines);
-        return "account " + owned.account + " (" + owned.register + ")";
+        return "account " + accountNameOf(ctx.book, owned.account) + " (" + owned.register + ")";
       }),
     ),
   ).sort();
@@ -831,7 +833,7 @@ function journalAccountTakesJournalsWarning(ctx) {
         " (" +
         registerLine.entryNumber +
         " on account " +
-        registerLine.accountMainID +
+        accountNameOf(ctx.book, registerLine.accountMainID) +
         "), " +
         (pulledApart.get(reference).length === 1 ? "the line " : "the lines ") +
         pulledApart.get(reference).sort().join(", ") +
@@ -845,7 +847,7 @@ function journalAccountTakesJournalsWarning(ctx) {
     "Every in-year journal line posts to an account that takes journals",
     offenders,
     "A register gives " +
-      registers.join(", ") +
+      registers.join("; ") +
       " its figure for the year, so a journal there would be counted twice; the whole journal entry, every journal line sharing its reference, is left out of the accounts." +
       named,
   );
@@ -1170,7 +1172,7 @@ function propertyFieldMissingCheck(ctx) {
         return String(line.accountMainID);
       }),
     ),
-  ].sort();
+  ].sort(accountOrderOf(ctx.book));
   const fail = offenders.length > 0;
   return {
     id: "book-property-field-missing",
@@ -1181,7 +1183,11 @@ function propertyFieldMissingCheck(ctx) {
     consequence: fail
       ? formatMoney(round2(total)) +
         " on account " +
-        accounts.join(", ") +
+        accounts
+          .map(function (account) {
+            return accountNameOf(ctx.book, account);
+          })
+          .join("; ") +
         " reaches no property return, because the account names no HMRC field. " +
         "Give the account its field (" +
         UK_PROPERTY_ACCOUNT_FIELD +
@@ -1616,7 +1622,8 @@ export function applyBookHelper({ book, lines }, checkId) {
 
 const RECEIPT_BANK_CODE = "DR";
 const PAYMENT_BANK_CODE = "CR";
-const CURRENT_ACCOUNT = "1200";
+// The Company and Self Employed charts give the current account the same number.
+const CURRENT_ACCOUNT = accountOfLongCode("ltd", "current-account");
 const SETTLEMENT_ENTRY_PREFIX = "SET-";
 
 const toPence = (amount) => Math.round((Number(amount) || 0) * 100);
@@ -1676,7 +1683,7 @@ const CUSTOMERS = {
   bankCode: RECEIPT_BANK_CODE,
   moneySide: "D",
   register: "debtors",
-  openingAccount: "1300",
+  openingAccount: accountOfLongCode("ltd", "trade-debtors"),
   openingKey: "tradeDebtors",
   openingSide: "D",
 };
@@ -1685,7 +1692,7 @@ const SUPPLIERS = {
   bankCode: PAYMENT_BANK_CODE,
   moneySide: "C",
   register: "creditors",
-  openingAccount: "2100",
+  openingAccount: accountOfLongCode("ltd", "trade-creditors"),
   openingKey: "tradeCreditors",
   openingSide: "C",
 };
@@ -1862,7 +1869,7 @@ function settleSide(ctx, side) {
 // two suggestions that add a bank entry are not offered on it.
 function settlementBankAccount(ctx) {
   const declared = (ctx.book && ctx.book.accounts && ctx.book.accounts.bank) || {};
-  const codes = Object.keys(declared).sort();
+  const codes = Object.keys(declared).sort(accountOrderOf(ctx.book));
   const code = codes.indexOf(CURRENT_ACCOUNT) === -1 ? codes[0] : CURRENT_ACCOUNT;
   if (!code) return null;
   return { code: code, description: declared[code].accountMainDescription || "Account " + code };
@@ -2000,7 +2007,7 @@ function suggestionOf({ spec, source, amount, account }) {
     changes: [
       {
         what: spec.what,
-        becomes: account.code + " — " + account.description,
+        becomes: account.description,
         amount: amount,
         of: round2(source.amount),
         postingDate: source.postingDate,

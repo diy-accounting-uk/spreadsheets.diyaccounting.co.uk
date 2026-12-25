@@ -60,7 +60,7 @@ test.describe("DIYA-GL page — Ltd ledgers against the trial balance", () => {
       entryNumber: "TXN-9001",
       sourceJournalID: "sales",
       postingDate: "2026-03-20",
-      accountMainID: "4000",
+      accountMainID: "sales-product-a",
       amount: 1200.0,
       documentType: "invoice",
       documentReference: "INV-9001",

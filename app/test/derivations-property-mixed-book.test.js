@@ -56,23 +56,23 @@ async function resultsOf(book, lines, product) {
 }
 
 describe.each([
-  { product: "se", name: "Self Employed", vatRegistered: true, sales: "S", purchaseAccount: "5101" },
-  { product: "se", name: "Self Employed, not VAT registered", vatRegistered: false, sales: "NA", purchaseAccount: "5101" },
-  { product: "bst", name: "Basic Sole Trader", vatRegistered: false, sales: "NA", purchaseAccount: "5101" },
+  { product: "se", name: "Self Employed", vatRegistered: true, sales: "S", purchaseAccount: "wages-and-salaries" },
+  { product: "se", name: "Self Employed, not VAT registered", vatRegistered: false, sales: "NA", purchaseAccount: "wages-and-salaries" },
+  { product: "bst", name: "Basic Sole Trader", vatRegistered: false, sales: "NA", purchaseAccount: "employee-costs" },
 ])("a trade and UK property in one book: $name", ({ product, vatRegistered, sales, purchaseAccount }) => {
   const book = mixedBook(product, vatRegistered);
   const trade = [
-    sale("2025-05-10", "4000", 12000, sales),
-    sale("2025-11-10", "4000", 6000, sales),
+    sale("2025-05-10", "sales-product-a", 12000, sales),
+    sale("2025-11-10", "sales-product-a", 6000, sales),
     purchase("2025-05-12", purchaseAccount, 2400, sales),
   ];
   const property = [
-    sale("2025-05-06", "4100", 900, "E"),
-    sale("2025-11-06", "4100", 950, "E"),
-    sale("2025-05-07", "4106", 60, "NA"),
-    purchase("2025-05-08", "6501", 300, "NA"),
-    purchase("2025-11-08", "6504", 75, "NA"),
-    purchase("2025-05-09", "6511", 500, "NA"),
+    sale("2025-05-06", "uk-property-total-rent", 900, "E"),
+    sale("2025-11-06", "uk-property-total-rent", 950, "E"),
+    sale("2025-05-07", "uk-property-private-use-adjustment", 60, "NA"),
+    purchase("2025-05-08", "uk-property-repairs-and-maintenance", 300, "NA"),
+    purchase("2025-11-08", "uk-property-legal-management-and-other-professional-fees", 75, "NA"),
+    purchase("2025-05-09", "uk-property-plant-and-machinery", 500, "NA"),
   ];
   const mixed = [...trade, ...property].sort((a, b) => a.postingDate.localeCompare(b.postingDate));
 
@@ -83,7 +83,7 @@ describe.each([
   });
 
   it("a rent of a VAT period before the year stays out of the workbook's VAT sheets", async () => {
-    const straddling = sale("2025-03-10", "4100", 120, "S", { "diya-gl:vatPeriodEnd": "2025-03-31" });
+    const straddling = sale("2025-03-10", "uk-property-total-rent", 120, "S", { "diya-gl:vatPeriodEnd": "2025-03-31" });
     expect(await resultsOf(book, [...trade, straddling], product)).toEqual(await resultsOf(book, trade, product));
   });
 
@@ -113,7 +113,7 @@ describe.each([
 describe("the VAT return of a Self Employed book with a trade and UK property", () => {
   const book = mixedBook("se", true);
   const QUARTER = { periodEnd: "2025-07-31" };
-  const trade = [sale("2025-05-10", "4000", 12000, "S"), purchase("2025-05-12", "5101", 2400, "S")];
+  const trade = [sale("2025-05-10", "sales-product-a", 12000, "S"), purchase("2025-05-12", "wages-and-salaries", 2400, "S")];
   const derive = (property, lines = trade) => deriveVatReturn(book, [...lines, ...property], QUARTER);
   let tradeAlone;
 
@@ -124,15 +124,15 @@ describe("the VAT return of a Self Employed book with a trade and UK property", 
   it("states the trade's figures when the quarter holds no property line", async () => {
     expect(tradeAlone.boxes).toMatchObject({ box1: 2000, box4: 400, box5: 1600, box6: 10000, box7: 2000 });
     expect(tradeAlone.followsTaxCodes).toBe(false);
-    expect(await derive([sale("2025-09-01", "4100", 900, "E")])).toEqual(tradeAlone);
+    expect(await derive([sale("2025-09-01", "uk-property-total-rent", 900, "E")])).toEqual(tradeAlone);
   });
 
   it("takes each property line by its tax code beside the trade's", async () => {
-    const rent = sale("2025-06-01", "4100", 900, "E");
-    const holidayLet = sale("2025-06-02", "4100", 1200, "S");
-    const repair = purchase("2025-06-03", "6501", 600, "S");
-    const insurance = purchase("2025-06-04", "6500", 100, "E");
-    const wages = purchase("2025-06-05", "6505", 70, "NA");
+    const rent = sale("2025-06-01", "uk-property-total-rent", 900, "E");
+    const holidayLet = sale("2025-06-02", "uk-property-total-rent", 1200, "S");
+    const repair = purchase("2025-06-03", "uk-property-repairs-and-maintenance", 600, "S");
+    const insurance = purchase("2025-06-04", "uk-property-rent-rates-insurance-and-ground-rents", 100, "E");
+    const wages = purchase("2025-06-05", "uk-property-costs-of-services", 70, "NA");
     const answer = await derive([rent, holidayLet, repair, insurance, wages]);
     expect(answer.boxes).toEqual({
       box1: 2200,
@@ -148,7 +148,11 @@ describe("the VAT return of a Self Employed book with a trade and UK property", 
     expect(answer.hmrc.totalValueSalesExVAT).toBe(11900);
     expect(answer.workbookBoxes).toEqual(tradeAlone.boxes);
     expect(answer.months).toEqual(tradeAlone.months);
-    expect(answer.lines.box6.map((entry) => entry.account)).toEqual(["4000", "4100", "4100"]);
+    expect(answer.lines.box6.map((entry) => entry.account)).toEqual([
+      "sales-product-a",
+      "uk-property-total-rent",
+      "uk-property-total-rent",
+    ]);
     expect(answer.lines.box4.map((entry) => entry.entryNumber)).toContain(repair.entryNumber);
     expect(answer.workbookDifference).toBe(
       "The boxes take 5 property lines that the workbook's VAT return leaves out, and 3 lines are not standard rated " +
@@ -161,16 +165,16 @@ describe("the VAT return of a Self Employed book with a trade and UK property", 
     "leaves out a %s line, on a property account and on a trade one",
     async (postingStatus) => {
       const unposted = [
-        sale("2025-06-02", "4100", 1200, "S", { postingStatus }),
-        purchase("2025-06-03", "6501", 600, "S", { postingStatus }),
-        sale("2025-06-04", "4000", 2400, "S", { postingStatus }),
+        sale("2025-06-02", "uk-property-total-rent", 1200, "S", { postingStatus }),
+        purchase("2025-06-03", "uk-property-repairs-and-maintenance", 600, "S", { postingStatus }),
+        sale("2025-06-04", "sales-product-a", 2400, "S", { postingStatus }),
       ];
       expect(await derive(unposted)).toEqual(tradeAlone);
     },
   );
 
   it("states the property when every line of the quarter is standard rated", async () => {
-    const answer = await derive([sale("2025-06-02", "4100", 1200, "S")]);
+    const answer = await derive([sale("2025-06-02", "uk-property-total-rent", 1200, "S")]);
     expect(answer.boxes).toMatchObject({ box1: 2200, box6: 11000 });
     expect(answer.followsTaxCodes).toBe(true);
     expect(answer.workbookDifference).toMatch(
@@ -179,12 +183,14 @@ describe("the VAT return of a Self Employed book with a trade and UK property", 
   });
 
   it("answers a quarter that holds property alone", async () => {
-    const answer = await derive([sale("2025-06-02", "4100", 1200, "S")], []);
+    const answer = await derive([sale("2025-06-02", "uk-property-total-rent", 1200, "S")], []);
     expect(answer.boxes).toMatchObject({ box1: 200, box5: 200, box6: 1000, box7: 0 });
   });
 
   it("leaves out the accounts that hold no supply, whatever tax code their lines carry", async () => {
-    const lines = ["4104", "4106", "4107"].map((account) => sale("2025-06-01", account, 120, "S"));
+    const lines = ["uk-property-tax-taken-off-rent", "uk-property-private-use-adjustment", "uk-property-balancing-charge"].map((account) =>
+      sale("2025-06-01", account, 120, "S"),
+    );
     expect(await derive(lines)).toEqual(tradeAlone);
   });
 
@@ -192,7 +198,10 @@ describe("the VAT return of a Self Employed book with a trade and UK property", 
     const flat = structuredClone(book);
     flat.entityInformation["diya-gl:vatFlatRateScheme"] = true;
     flat.entityInformation["diya-gl:vatFlatRatePercent"] = 10;
-    const property = [sale("2025-06-01", "4100", 900, "E"), purchase("2025-06-03", "6511", 3000, "S")];
+    const property = [
+      sale("2025-06-01", "uk-property-total-rent", 900, "E"),
+      purchase("2025-06-03", "uk-property-plant-and-machinery", 3000, "S"),
+    ];
     const answer = await deriveVatReturn(flat, [...trade, ...property], QUARTER);
     expect(answer.scheme).toBe("flat-rate");
     expect(answer.boxes).toMatchObject({ box1: 1290, box4: 0, box6: 12900, box7: 0 });
@@ -225,8 +234,8 @@ describe("the VAT return of a Self Employed book with a trade and UK property", 
       ["2026-04-01", "2026-04-30"],
       ["2026-04-06", "2026-04-30"],
     ])("treats a rent of %s as it treats a sale of that day", async (date, periodEnd) => {
-      const trade = await answered("4000", date, periodEnd);
-      const rent = await answered("4100", date, periodEnd);
+      const trade = await answered("sales-product-a", date, periodEnd);
+      const rent = await answered("uk-property-total-rent", date, periodEnd);
       // The workbook has one April tab, and a year to 5 April opens on it.
       if (date === "2026-04-01" && date <= end) {
         expect(trade).toMatch(/cannot be derived/);
@@ -239,11 +248,11 @@ describe("the VAT return of a Self Employed book with a trade and UK property", 
 
     it("takes a rent of a VAT period before the year that names the period, as it takes a sale", async () => {
       const straddling = { "diya-gl:vatPeriodEnd": "2025-03-31" };
-      expect(await answered("4000", "2025-03-10", "2025-04-30", straddling)).toBe(20);
-      expect(await answered("4100", "2025-03-10", "2025-04-30", straddling)).toBe(20);
+      expect(await answered("sales-product-a", "2025-03-10", "2025-04-30", straddling)).toBe(20);
+      expect(await answered("uk-property-total-rent", "2025-03-10", "2025-04-30", straddling)).toBe(20);
       const inside = { "diya-gl:vatPeriodEnd": "2025-07-31" };
-      expect(await answered("4000", "2025-08-02", "2025-07-31", inside)).toMatch(/falls inside the accounting period/);
-      expect(await answered("4100", "2025-08-02", "2025-07-31", inside)).toMatch(/falls inside the accounting period/);
+      expect(await answered("sales-product-a", "2025-08-02", "2025-07-31", inside)).toMatch(/falls inside the accounting period/);
+      expect(await answered("uk-property-total-rent", "2025-08-02", "2025-07-31", inside)).toMatch(/falls inside the accounting period/);
     });
   });
 

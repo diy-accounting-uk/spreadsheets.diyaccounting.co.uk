@@ -23,7 +23,7 @@ function payslip(overrides = {}) {
     "entryNumber": "TEST-PAYROLL-1",
     "sourceJournalID": "payroll",
     "postingDate": "2025-05-31",
-    "accountMainID": "5101",
+    "accountMainID": "wages-and-salaries",
     "documentType": "payslip",
     "documentReference": "PAY-EMP001-2025-05",
     "detailComment": "Alice Johnson",

@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
 // Copyright (C) 2006-2026 DIY Accounting Limited
 //
-// diya-gl-schema-v3.test.js — The engine reads the v3 schemas beside v2 and
-// v4. A book is validated and written by the schema version its own
-// diya-gl:formatVersion selects: "diya-gl/4" reads as v4, "diya-gl/3" as v3,
-// and every other marker, or none, as v2. A v2 example loads as v4 with the
-// figures it had; a v3 book carrying every field v3 adds validates, survives
+// diya-gl-schema-v3.test.js — The engine reads the v3 schemas beside v2, v4
+// and v5. A book is validated and written by the schema version its own
+// diya-gl:formatVersion selects: "diya-gl/5" reads as v5, "diya-gl/4" as v4,
+// "diya-gl/3" as v3, and every other marker, or none, as v2. An example saved
+// in v2, by number, loads as v5 with the figures it had; a v3 book carrying every field v3 adds validates, survives
 // the canonical writer byte for byte, and loads through the diya-gl zip
 // reader; the v2 schema an older engine holds refuses it.
 
@@ -18,12 +18,14 @@ import { fileURLToPath } from "url";
 import { validateBook, validateLines } from "../lib/diya-gl-schema.js";
 import { canonicalBookToml, canonicalLinesJsonl } from "../lib/diya-gl-canonical.js";
 import { SCHEMA_RESOURCES, SCHEMA_VERSIONS, resourcePathWithinRoot, schemaVersionOf } from "../lib/app-resources.js";
-import { parseDiyaGlData, readDiyaGlFiles } from "../lib/diya-gl-loader.js";
+import { loadDiyaGlData, parseDiyaGlData, readDiyaGlFiles } from "../lib/diya-gl-loader.js";
 import { buildFileReportDocument } from "../bin/export.js";
 import { productModule } from "../lib/products.js";
 import { readBookSource, writeBookJson } from "../lib/diya-gl-interchange.js";
 import { PROVENANCE_DATA } from "../lib/provenance-data.js";
 import { accountClasses } from "../lib/account-classes.js";
+import { longCodeOf } from "../lib/account-codes.js";
+import { asSavedInV2 } from "./helpers/number-form-book.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..", "..");
@@ -60,20 +62,25 @@ function readSchema(version, kind) {
   return JSON.parse(readFileSync(join(SCHEMA_DIR, resourcePathWithinRoot(SCHEMA_RESOURCES[version][kind])), "utf8"));
 }
 
+// The Precision Code Ltd full book as an older engine saved it, by number.
+function v2Full() {
+  const book = parseTOML(readFileSync(join(FULL_DIR, "book.toml"), "utf8"));
+  return asSavedInV2(book, readLines(readFileSync(join(FULL_DIR, "lines.jsonl"), "utf8")));
+}
+
 // The Precision Code Ltd full book restated as v3: its marker, each account's
 // class and FRS 102 concept from the account class table, a Welsh label on
 // one account, a VAT filing with its nine boxes, a bank statement balance,
 // and on the lines an entry type, the GL posting status word and one
 // reversing line.
 function v3Book() {
-  const book = parseTOML(readFileSync(join(FULL_DIR, "book.toml"), "utf8"));
-  const lines = readLines(readFileSync(join(FULL_DIR, "lines.jsonl"), "utf8"));
+  const { book, lines } = v2Full();
   const classes = accountClasses("ltd");
   const accounts = {};
   for (const [section, entries] of Object.entries(book.accounts)) {
     accounts[section] = {};
     for (const [code, account] of Object.entries(entries)) {
-      const entry = classes.get(code);
+      const entry = classes.get(longCodeOf("ltd", code));
       accounts[section][code] = {
         ...account,
         "diya-gl:accountClass": entry.accountClass,
@@ -113,6 +120,7 @@ function v3Book() {
 
 describe("the schema version a book reads against", () => {
   it.each([
+    ["diya-gl/5", "v5"],
     ["diya-gl/4", "v4"],
     ["diya-gl/3", "v3"],
     ["diya-gl/2", "v2"],
@@ -132,7 +140,7 @@ describe("the schema version a book reads against", () => {
   it.each([undefined, "diya-gl/3", "diya-gl/4"].flatMap((marker) => [10, 20].map((size) => [marker, `Payslip${size}`])))(
     "a book marked %s refuses the product %s, which no package ships",
     (marker, product) => {
-      const book = parseTOML(readFileSync(join(FULL_DIR, "book.toml"), "utf8"));
+      const { book } = v2Full();
       const documentInfo = { ...book.documentInfo, ...(marker === undefined ? {} : { "diya-gl:formatVersion": marker }) };
       const withProduct = (name) => ({ ...book, documentInfo, entityInformation: { ...book.entityInformation, "diya-gl:product": name } });
       expect(validateBook(withProduct("Payslip05")).valid).toBe(true);
@@ -148,37 +156,37 @@ describe("the schema version a book reads against", () => {
   });
 });
 
-// The examples saved before diya-gl/4; an example written as v4 is read as it was saved.
-const bookDirs = findBookDirs(EXAMPLES_DIR).filter(
-  (dir) => schemaVersionOf(readDiyaGlFiles(readFileSync(join(dir, "book.toml"), "utf8"), "").book) === "v2",
-);
+// A pay run's bank code and last year's figures came after v2, so no book saved in v2 holds them.
+const HOLDS_WHAT_V2_LACKS = ["brickwork-pro-payroll/ltd", "cheese-shop/l6", "cheese-shop/l7"];
+const bookDirs = findBookDirs(EXAMPLES_DIR).filter((dir) => !HOLDS_WHAT_V2_LACKS.includes(relative(EXAMPLES_DIR, dir)));
 
-describe("each v2 example loads as v4 with the same figures", () => {
+describe("each example saved in v2, by number, loads as v5 with the same figures", () => {
   it.each(bookDirs.map((dir) => [relative(ROOT, dir), dir]))("%s", async (_name, dir) => {
-    const bookText = readFileSync(join(dir, "book.toml"), "utf8");
-    const linesText = readFileSync(join(dir, "lines.jsonl"), "utf8");
-    const saved = readDiyaGlFiles(bookText, linesText);
-    expect(schemaVersionOf(saved.book)).toBe("v2");
+    const example = loadDiyaGlData(dir);
+    const v2 = asSavedInV2(example.book, example.lines);
+    const bookText = canonicalBookToml(v2.book);
+    const linesText = canonicalLinesJsonl(v2.lines, v2.book);
+    expect(schemaVersionOf(readDiyaGlFiles(bookText, linesText).book)).toBe("v2");
 
     const zip = new JSZip();
     zip.file("book.toml", bookText);
     zip.file("lines.jsonl", linesText);
     const loaded = await readBookSource(await zip.generateAsync({ type: "uint8array" }), "example.zip");
-    expect(schemaVersionOf(loaded.book)).toBe("v4");
+    expect(schemaVersionOf(loaded.book)).toBe("v5");
     expect(loaded.book, "the reader migrates the book as the loader does").toEqual(parseDiyaGlData(bookText, linesText).book);
     const declared = Object.values(loaded.book.accounts).flatMap((accounts) => Object.values(accounts));
     expect(declared.filter((account) => account["diya-gl:accountClass"] === undefined)).toEqual([]);
 
     const product = loaded.product;
     const figures = (book, lines) => buildFileReportDocument(book, lines, product, productModule(product)).values;
-    expect(figures(loaded.book, loaded.lines), "the report figures do not move").toEqual(figures(saved.book, saved.lines));
+    expect(figures(loaded.book, loaded.lines), "the report figures do not move").toEqual(figures(example.book, example.lines));
 
     const savedBook = canonicalBookToml(loaded.book);
     const savedLines = canonicalLinesJsonl(loaded.lines, loaded.book);
     const resaved = parseTOML(savedBook);
     expect(validateBook(resaved).errors).toEqual([]);
     expect(validateLines(readLines(savedLines), resaved).errors).toEqual([]);
-    expect(canonicalBookToml(resaved), "a v4 book written and read back writes the same text").toBe(savedBook);
+    expect(canonicalBookToml(resaved), "a v5 book written and read back writes the same text").toBe(savedBook);
   });
 });
 
@@ -245,13 +253,13 @@ describe("a v3 book", () => {
     expect(reparsed.every((line) => line.postingStatus === "posted")).toBe(true);
   });
 
-  it("loads through the diya-gl zip reader, which reads it as v4", async () => {
+  it("loads through the diya-gl zip reader, which reads it as v5", async () => {
     const zip = new JSZip();
     zip.file("book.toml", canonicalBookToml(book));
     zip.file("lines.jsonl", canonicalLinesJsonl(lines, book));
     const loaded = await readBookSource(await zip.generateAsync({ type: "uint8array" }), "v3.zip");
     expect(loaded.kind).toBe("diya-gl-zip");
-    expect(schemaVersionOf(loaded.book)).toBe("v4");
+    expect(schemaVersionOf(loaded.book)).toBe("v5");
     expect(loaded.book["diya-gl:filings"]).toHaveLength(1);
   });
 
@@ -272,8 +280,8 @@ describe("a v3 book", () => {
   });
 
   it("a v2 book still takes v2's posting status words", () => {
-    const v2Book = parseTOML(readFileSync(join(FULL_DIR, "book.toml"), "utf8"));
-    const v2Line = readLines(readFileSync(join(FULL_DIR, "lines.jsonl"), "utf8"))[0];
+    const { book: v2Book, lines: v2Lines } = v2Full();
+    const [v2Line] = v2Lines;
     expect(validateLines([{ ...v2Line, postingStatus: "draft" }], v2Book).errors).toEqual([]);
     expect(validateLines([{ ...v2Line, postingStatus: "proposed" }], v2Book).errors).toHaveLength(1);
   });
@@ -318,7 +326,7 @@ describe("a v3 book", () => {
 });
 
 // The JSON writer orders each line by the schema of the book it writes, the
-// book as stamped. Every stamp says diya-gl/2 today, so this writes under a
+// book as stamped. Every stamp says the current format, so this writes under a
 // diya-gl/3 stamp to tell the v3 order (entryType straight after
 // sourceJournalID) from the v2 order (an undeclared field kept at the end).
 describe("the JSON writer orders lines by the book it writes", () => {

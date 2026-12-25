@@ -61,6 +61,7 @@ const EXACT_MONEY = [
   /^P&L: the comparison figure = /,
   /^SA103S: Net profit close to P&L Net/,
   /^VAT: output VAT declared on more than one/,
+  /^Journals: /,
 ];
 
 describe("the unit of an engine check", () => {

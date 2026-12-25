@@ -38,12 +38,17 @@ import {
   OPENING_BALANCE_LINES,
   OPENING_FIXED_ASSET_CLASSES,
   OPENING_INTANGIBLE_ACCOUNT,
-  resolveBstPurchaseCodeMap,
 } from "./scenario-extractor.js";
 import { BANK_ACCOUNT_FILES } from "./ltd-layout.js";
 import { MAPPING_TABLE } from "./ixbrl-accounts.js";
 import { POSTING_ACCOUNTS } from "./posting-rules.js";
 import { PROPERTY_ACCOUNT_WELSH_NAMES, PROPERTY_CHARTS } from "./property-accounts.js";
+import { accountOfLongCode } from "./account-codes.js";
+
+const company = (longCode) => accountOfLongCode("ltd", longCode);
+const selfEmployed = (longCode) => accountOfLongCode("se", longCode);
+const basicSoleTrader = (longCode) => accountOfLongCode("bst", longCode);
+const taxiDriver = (longCode) => accountOfLongCode("taxi", longCode);
 
 /** XBRL GL mainAccountType words, the five a trial balance sorts into. */
 export const ACCOUNT_CLASSES = ["asset", "liability", "equity", "income", "expense"];
@@ -102,7 +107,7 @@ const CORPORATION_TAX = concept("CorporationTaxPayable");
 const OWED_TO_DIRECTORS = concept("AmountsOwedToDirectors", "AfterOneYear");
 const CREDITORS_AFTER_ONE_YEAR = concept("Creditors", "AfterOneYear");
 const OTHER_CREDITORS_WITHIN_ONE_YEAR = concept("OtherCreditors", "WithinOneYear");
-const LOANS_WITHIN_ONE_YEAR = "2610";
+const LOANS_WITHIN_ONE_YEAR = company("loans-due-within-one-year");
 const SHARE_CAPITAL = concept("Equity", "ShareCapital");
 const RETAINED_EARNINGS = concept("Equity", "RetainedEarningsAccumulatedLosses");
 const TURNOVER = concept("TurnoverRevenue");
@@ -125,144 +130,171 @@ const WAGES_AND_DIVIDENDS_IN_TRADE_CREDITORS = "The published trade creditors ca
 // and side. `asFound` names where a filed concept of the same name would land
 // in a book instead.
 const COMPANY_PLACEMENTS = {
-  "0000": { chartTable: "assets", frs102: PPE, frs105: "fixedAssets" },
-  "0010": { chartTable: "assets", frs102: PPE, frs105: "fixedAssets" },
-  "0020": { chartTable: "assets", frs102: PPE, frs105: "fixedAssets" },
-  "0030": { chartTable: "assets", frs102: PPE, frs105: "fixedAssets" },
-  "0040": { chartTable: "assets", frs102: PPE, frs105: "fixedAssets" },
-  "0000-depreciation": { accountClass: "asset", normalSide: "C", frs102: PPE, frs105: "fixedAssets" },
-  "0010-depreciation": { accountClass: "asset", normalSide: "C", frs102: PPE, frs105: "fixedAssets" },
-  "0020-depreciation": { accountClass: "asset", normalSide: "C", frs102: PPE, frs105: "fixedAssets" },
-  "0030-depreciation": { accountClass: "asset", normalSide: "C", frs102: PPE, frs105: "fixedAssets" },
-  "0040-depreciation": { accountClass: "asset", normalSide: "C", frs102: PPE, frs105: "fixedAssets" },
-  "0050": { chartTable: "assets", frs102: INTANGIBLE_ASSETS, frs105: "fixedAssets" },
-  "0050-amortisation": { accountClass: "asset", normalSide: "C", frs102: INTANGIBLE_ASSETS, frs105: "fixedAssets" },
-  "1100": { chartTable: "assets", frs102: STOCK, frs105: "currentAssets" },
-  "1300": { chartTable: "assets", frs102: DEBTORS, frs105: "currentAssets" },
-  "1310": {
+  [company("land-and-buildings")]: { chartTable: "assets", frs102: PPE, frs105: "fixedAssets" },
+  [company("plant-and-machinery")]: { chartTable: "assets", frs102: PPE, frs105: "fixedAssets" },
+  [company("fixtures-and-fittings")]: { chartTable: "assets", frs102: PPE, frs105: "fixedAssets" },
+  [company("computer-equipment")]: { chartTable: "assets", frs102: PPE, frs105: "fixedAssets" },
+  [company("motor-vehicles")]: { chartTable: "assets", frs102: PPE, frs105: "fixedAssets" },
+  [company("land-and-buildings-depreciation")]: { accountClass: "asset", normalSide: "C", frs102: PPE, frs105: "fixedAssets" },
+  [company("plant-and-machinery-depreciation")]: { accountClass: "asset", normalSide: "C", frs102: PPE, frs105: "fixedAssets" },
+  [company("fixtures-and-fittings-depreciation")]: { accountClass: "asset", normalSide: "C", frs102: PPE, frs105: "fixedAssets" },
+  [company("computer-equipment-depreciation")]: { accountClass: "asset", normalSide: "C", frs102: PPE, frs105: "fixedAssets" },
+  [company("motor-vehicles-depreciation")]: { accountClass: "asset", normalSide: "C", frs102: PPE, frs105: "fixedAssets" },
+  [company("intangible-assets")]: { chartTable: "assets", frs102: INTANGIBLE_ASSETS, frs105: "fixedAssets" },
+  [company("intangible-assets-amortisation")]: { accountClass: "asset", normalSide: "C", frs102: INTANGIBLE_ASSETS, frs105: "fixedAssets" },
+  [company("stock")]: { chartTable: "assets", frs102: STOCK, frs105: "currentAssets" },
+  [company("trade-debtors")]: { chartTable: "assets", frs102: DEBTORS, frs105: "currentAssets" },
+  [company("doubtful-debts-provision")]: {
     chartTable: "assets",
     frs102: DEBTORS,
     frs105: "currentAssets",
     note: "The doubtful debts provision nets against trade debtors on TrialBalance row 20 (PubBalSht E11)",
   },
-  "1350": { chartTable: "assets", frs102: PREPAYMENTS_ACCRUED_INCOME, frs105: "prepaymentsAccruedIncome" },
-  "1400": { chartTable: "assets", frs102: DEBTORS_AFTER_ONE_YEAR, frs105: "currentAssets" },
-  "1500": { chartTable: "assets", frs102: FRS_105_LINES.calledUpShareCapitalNotPaid, frs105: "calledUpShareCapitalNotPaid" },
-  "1200": { chartTable: "bank", frs102: CASH, frs105: "currentAssets" },
-  "1210": { chartTable: "bank", frs102: CASH, frs105: "currentAssets" },
-  "1220": { chartTable: "bank", frs102: CASH, frs105: "currentAssets" },
-  "1230": { chartTable: "bank", frs102: CASH, frs105: "currentAssets" },
+  [company("prepayments-and-accrued-income")]: {
+    chartTable: "assets",
+    frs102: PREPAYMENTS_ACCRUED_INCOME,
+    frs105: "prepaymentsAccruedIncome",
+  },
+  [company("long-term-debtors")]: { chartTable: "assets", frs102: DEBTORS_AFTER_ONE_YEAR, frs105: "currentAssets" },
+  [company("share-capital-not-paid")]: {
+    chartTable: "assets",
+    frs102: FRS_105_LINES.calledUpShareCapitalNotPaid,
+    frs105: "calledUpShareCapitalNotPaid",
+  },
+  [company("current-account")]: { chartTable: "bank", frs102: CASH, frs105: "currentAssets" },
+  [company("savings-account")]: { chartTable: "bank", frs102: CASH, frs105: "currentAssets" },
+  [company("cash-account")]: { chartTable: "bank", frs102: CASH, frs105: "currentAssets" },
+  [company("credit-card-account")]: { chartTable: "bank", frs102: CASH, frs105: "currentAssets" },
   "bank-transfers": { accountClass: "asset", normalSide: "D", frs102: CASH, frs105: "currentAssets" },
-  "2100": { chartTable: "liabilities", frs102: TRADE_CREDITORS, frs105: "creditorsWithinOneYear" },
-  "2150": {
+  [company("trade-creditors")]: { chartTable: "liabilities", frs102: TRADE_CREDITORS, frs105: "creditorsWithinOneYear" },
+  [company("net-wages-due")]: {
     chartTable: "liabilities",
     frs102: TRADE_CREDITORS,
     frs105: "creditorsWithinOneYear",
     note: WAGES_AND_DIVIDENDS_IN_TRADE_CREDITORS,
   },
-  "2160": {
+  [company("wage-deductions-due")]: {
     chartTable: "liabilities",
     frs102: TRADE_CREDITORS,
     frs105: "creditorsWithinOneYear",
     note: WAGES_AND_DIVIDENDS_IN_TRADE_CREDITORS,
   },
-  "2170": {
+  [company("pension-contributions-due")]: {
     chartTable: "liabilities",
     frs102: TRADE_CREDITORS,
     frs105: "creditorsWithinOneYear",
     note: WAGES_AND_DIVIDENDS_IN_TRADE_CREDITORS,
   },
-  "3200": {
+  [company("dividends")]: {
     chartTable: "capital",
     frs102: TRADE_CREDITORS,
     frs105: "creditorsWithinOneYear",
     note: WAGES_AND_DIVIDENDS_IN_TRADE_CREDITORS,
   },
-  "2200": { chartTable: "liabilities", frs102: TAXATION_SOCIAL_SECURITY, frs105: "creditorsWithinOneYear" },
-  "2400": { chartTable: "liabilities", frs102: TAXATION_SOCIAL_SECURITY, frs105: "creditorsWithinOneYear" },
-  "2410": { chartTable: "liabilities", frs102: TAXATION_SOCIAL_SECURITY, frs105: "creditorsWithinOneYear" },
-  "2300": { chartTable: "liabilities", frs102: CORPORATION_TAX, frs105: "creditorsWithinOneYear" },
-  "2350": { chartTable: "liabilities", frs102: ACCRUED_LIABILITIES, frs105: "accrualsDeferredIncome" },
-  "2700": { chartTable: "liabilities", frs102: FRS_105_LINES.provisionsForLiabilities, frs105: "provisionsForLiabilities" },
-  "2710": {
+  [company("vat-liability")]: { chartTable: "liabilities", frs102: TAXATION_SOCIAL_SECURITY, frs105: "creditorsWithinOneYear" },
+  [company("paye-and-ni-liability")]: { chartTable: "liabilities", frs102: TAXATION_SOCIAL_SECURITY, frs105: "creditorsWithinOneYear" },
+  [company("cis-liability")]: { chartTable: "liabilities", frs102: TAXATION_SOCIAL_SECURITY, frs105: "creditorsWithinOneYear" },
+  [company("corporation-tax-liability")]: { chartTable: "liabilities", frs102: CORPORATION_TAX, frs105: "creditorsWithinOneYear" },
+  [company("accruals-and-deferred-income")]: { chartTable: "liabilities", frs102: ACCRUED_LIABILITIES, frs105: "accrualsDeferredIncome" },
+  [company("provisions-for-liabilities")]: {
+    chartTable: "liabilities",
+    frs102: FRS_105_LINES.provisionsForLiabilities,
+    frs105: "provisionsForLiabilities",
+  },
+  [company("deferred-tax")]: {
     chartTable: "liabilities",
     frs102: DEFERRED_TAX,
     frs105: "provisionsForLiabilities",
-    note: "A micro-entity does not recognise deferred tax (FRS 105 24.7), so 2710 is nil in FRS 105 accounts",
+    note: `A micro-entity does not recognise deferred tax (FRS 105 24.7), so ${company("deferred-tax")} is nil in FRS 105 accounts`,
   },
-  "2500": { chartTable: "liabilities", frs102: OWED_TO_DIRECTORS, frs105: "creditorsAfterOneYear", note: DIRECTORS_LOAN_ALWAYS_LONG_TERM },
-  "2600": { chartTable: "liabilities", frs102: CREDITORS_AFTER_ONE_YEAR, frs105: "creditorsAfterOneYear" },
-  "2610": { chartTable: "liabilities", frs102: OTHER_CREDITORS_WITHIN_ONE_YEAR, frs105: "creditorsWithinOneYear" },
-  "2620": { chartTable: "liabilities", frs102: CREDITORS_AFTER_ONE_YEAR, frs105: "creditorsAfterOneYear" },
-  "3000": { chartTable: "capital", frs102: SHARE_CAPITAL, frs105: "calledUpShareCapital" },
-  "3100": { chartTable: "capital", frs102: RETAINED_EARNINGS, frs105: "profitAndLossAccount" },
-  "3300": { chartTable: "capital", frs102: RETAINED_EARNINGS, frs105: "profitAndLossAccount", note: CAPITAL_RESERVES_IN_PROFIT_AND_LOSS },
+  [company("directors-loan-account")]: {
+    chartTable: "liabilities",
+    frs102: OWED_TO_DIRECTORS,
+    frs105: "creditorsAfterOneYear",
+    note: DIRECTORS_LOAN_ALWAYS_LONG_TERM,
+  },
+  [company("long-term-creditors")]: { chartTable: "liabilities", frs102: CREDITORS_AFTER_ONE_YEAR, frs105: "creditorsAfterOneYear" },
+  [company("loans-due-within-one-year")]: {
+    chartTable: "liabilities",
+    frs102: OTHER_CREDITORS_WITHIN_ONE_YEAR,
+    frs105: "creditorsWithinOneYear",
+  },
+  [company("finance-lease-liabilities")]: { chartTable: "liabilities", frs102: CREDITORS_AFTER_ONE_YEAR, frs105: "creditorsAfterOneYear" },
+  [company("share-capital")]: { chartTable: "capital", frs102: SHARE_CAPITAL, frs105: "calledUpShareCapital" },
+  [company("retained-earnings")]: { chartTable: "capital", frs102: RETAINED_EARNINGS, frs105: "profitAndLossAccount" },
+  [company("capital-reserves")]: {
+    chartTable: "capital",
+    frs102: RETAINED_EARNINGS,
+    frs105: "profitAndLossAccount",
+    note: CAPITAL_RESERVES_IN_PROFIT_AND_LOSS,
+  },
   "dividends-declared": { accountClass: "equity", normalSide: "D", frs102: RETAINED_EARNINGS, frs105: "profitAndLossAccount" },
 
-  "4000": { frs102: TURNOVER, frs105: "turnover" },
-  "4001": { frs102: TURNOVER, frs105: "turnover" },
-  "4002": { frs102: TURNOVER, frs105: "turnover" },
-  "4003": {
+  [company("sales-product-a")]: { frs102: TURNOVER, frs105: "turnover" },
+  [company("sales-product-b")]: { frs102: TURNOVER, frs105: "turnover" },
+  [company("sales-product-c")]: { frs102: TURNOVER, frs105: "turnover" },
+  [company("other-income")]: {
     frs102: TURNOVER,
     frs105: "turnover",
-    asFound: "A filed other operating income posts to 4003; the published turnover (TrialBalance row 56) takes 4003",
+    asFound: `A filed other operating income posts to ${company("other-income")}; the published turnover (TrialBalance row 56) takes ${company("other-income")}`,
   },
-  "4004": { frs102: TURNOVER, frs105: "turnover", note: "The published turnover adds the grants received (PubP&L F8 into F9)" },
-  "4005": { frs102: ADMINISTRATIVE_EXPENSES, frs105: "otherCharges" },
-  "4006": {
+  [company("investment-grants-received")]: {
+    frs102: TURNOVER,
+    frs105: "turnover",
+    note: "The published turnover adds the grants received (PubP&L F8 into F9)",
+  },
+  [company("bad-debts-written-off")]: { frs102: ADMINISTRATIVE_EXPENSES, frs105: "otherCharges" },
+  [company("fixed-asset-sales")]: {
     frs102: ADMINISTRATIVE_EXPENSES,
     frs105: "otherCharges",
-    asFound:
-      "A filed gain on disposal posts to 4006; the asset schedule sets the proceeds against the loss on disposal, which the published profit and loss shows within administrative expenses",
+    asFound: `A filed gain on disposal posts to ${company("fixed-asset-sales")}; the asset schedule sets the proceeds against the loss on disposal, which the published profit and loss shows within administrative expenses`,
     note: "Proceeds the asset schedule does not take stay on TrialBalance row 17, inside fixed assets",
   },
-  "4900": {
+  [company("exchange-differences")]: {
     chartTable: "sales",
     frs102: ADMINISTRATIVE_EXPENSES,
     frs105: "otherCharges",
     note: "Exchange gains and losses reach the trial balance by journal alone (TrialBalance row 63), and the published profit and loss shows them with bank charges",
   },
   "interest-received": { accountClass: "income", normalSide: "C", frs102: INTEREST_RECEIVABLE, frs105: "otherIncome" },
-  "5000": { frs102: COST_OF_SALES, frs105: "rawMaterials" },
+  [company("stock-and-materials")]: { frs102: COST_OF_SALES, frs105: "rawMaterials" },
   "stock-movement": { accountClass: "expense", normalSide: "D", frs102: COST_OF_SALES, frs105: "rawMaterials" },
-  "5001": {
+  [company("subcontractors")]: {
     frs102: COST_OF_SALES,
     frs105: "otherCharges",
-    asFound:
-      "A filed other external charges posts to 5001; the published cost of sales (TrialBalance row 61) takes 5001, and the micro-entity format has no line for it",
+    asFound: `A filed other external charges posts to ${company("subcontractors")}; the published cost of sales (TrialBalance row 61) takes ${company("subcontractors")}, and the micro-entity format has no line for it`,
   },
-  "5002": { frs102: COST_OF_SALES, frs105: "otherCharges" },
-  "5100": { frs102: ADMINISTRATIVE_EXPENSES, frs105: "staffCosts" },
-  "5101": { frs102: ADMINISTRATIVE_EXPENSES, frs105: "staffCosts" },
+  [company("other-direct-costs")]: { frs102: COST_OF_SALES, frs105: "otherCharges" },
+  [company("directors-wages")]: { frs102: ADMINISTRATIVE_EXPENSES, frs105: "staffCosts" },
+  [company("casual-wages")]: { frs102: ADMINISTRATIVE_EXPENSES, frs105: "staffCosts" },
   "paye-wages": { accountClass: "expense", normalSide: "D", frs102: ADMINISTRATIVE_EXPENSES, frs105: "staffCosts" },
   "directors-paye-wages": { accountClass: "expense", normalSide: "D", frs102: ADMINISTRATIVE_EXPENSES, frs105: "staffCosts" },
   "employers-ni": { accountClass: "expense", normalSide: "D", frs102: ADMINISTRATIVE_EXPENSES, frs105: "staffCosts" },
   "employers-pension": { accountClass: "expense", normalSide: "D", frs102: ADMINISTRATIVE_EXPENSES, frs105: "staffCosts" },
   "directors-employers-pension": { accountClass: "expense", normalSide: "D", frs102: ADMINISTRATIVE_EXPENSES, frs105: "staffCosts" },
   "statutory-pay-recovered": { accountClass: "expense", normalSide: "C", frs102: ADMINISTRATIVE_EXPENSES, frs105: "staffCosts" },
-  "5200": { frs102: ADMINISTRATIVE_EXPENSES, frs105: "otherCharges" },
-  "5201": { frs102: ADMINISTRATIVE_EXPENSES, frs105: "otherCharges" },
-  "5300": { frs102: ADMINISTRATIVE_EXPENSES, frs105: "otherCharges" },
-  "5301": { frs102: ADMINISTRATIVE_EXPENSES, frs105: "otherCharges" },
-  "5400": { frs102: ADMINISTRATIVE_EXPENSES, frs105: "otherCharges" },
-  "5401": { frs102: ADMINISTRATIVE_EXPENSES, frs105: "otherCharges" },
-  "5500": { frs102: ADMINISTRATIVE_EXPENSES, frs105: "otherCharges" },
-  "5501": { frs102: ADMINISTRATIVE_EXPENSES, frs105: "otherCharges" },
-  "5502": { frs102: ADMINISTRATIVE_EXPENSES, frs105: "otherCharges" },
-  "5600": { frs102: ADMINISTRATIVE_EXPENSES, frs105: "otherCharges" },
-  "5601": { frs102: ADMINISTRATIVE_EXPENSES, frs105: "otherCharges" },
-  "5700": { frs102: ADMINISTRATIVE_EXPENSES, frs105: "otherCharges" },
-  "5701": { frs102: ADMINISTRATIVE_EXPENSES, frs105: "otherCharges" },
-  "5800": { frs102: ADMINISTRATIVE_EXPENSES, frs105: "otherCharges" },
-  "5801": { frs102: ADMINISTRATIVE_EXPENSES, frs105: "otherCharges" },
-  "5802": { frs102: ADMINISTRATIVE_EXPENSES, frs105: "depreciation" },
-  "5803": {
+  [company("rent-and-rates")]: { frs102: ADMINISTRATIVE_EXPENSES, frs105: "otherCharges" },
+  [company("light-and-heat")]: { frs102: ADMINISTRATIVE_EXPENSES, frs105: "otherCharges" },
+  [company("distribution-and-transport")]: { frs102: ADMINISTRATIVE_EXPENSES, frs105: "otherCharges" },
+  [company("equipment-hire")]: { frs102: ADMINISTRATIVE_EXPENSES, frs105: "otherCharges" },
+  [company("repairs-and-maintenance")]: { frs102: ADMINISTRATIVE_EXPENSES, frs105: "otherCharges" },
+  [company("consumable-materials")]: { frs102: ADMINISTRATIVE_EXPENSES, frs105: "otherCharges" },
+  [company("advertising")]: { frs102: ADMINISTRATIVE_EXPENSES, frs105: "otherCharges" },
+  [company("telephone-postage-and-stationery")]: { frs102: ADMINISTRATIVE_EXPENSES, frs105: "otherCharges" },
+  [company("business-entertainment")]: { frs102: ADMINISTRATIVE_EXPENSES, frs105: "otherCharges" },
+  [company("travel-and-hotels")]: { frs102: ADMINISTRATIVE_EXPENSES, frs105: "otherCharges" },
+  [company("motor-expenses")]: { frs102: ADMINISTRATIVE_EXPENSES, frs105: "otherCharges" },
+  [company("insurance")]: { frs102: ADMINISTRATIVE_EXPENSES, frs105: "otherCharges" },
+  [company("leasing-charges")]: { frs102: ADMINISTRATIVE_EXPENSES, frs105: "otherCharges" },
+  [company("legal-and-professional")]: { frs102: ADMINISTRATIVE_EXPENSES, frs105: "otherCharges" },
+  [company("charitable-donations")]: { frs102: ADMINISTRATIVE_EXPENSES, frs105: "otherCharges" },
+  [company("goodwill-written-off")]: { frs102: ADMINISTRATIVE_EXPENSES, frs105: "depreciation" },
+  [company("interest-payable")]: {
     frs102: ADMINISTRATIVE_EXPENSES,
     frs105: "otherCharges",
-    asFound:
-      "A filed interest payable posts to 5803; the Company chart codes 5803 to the legal and professional column, so the published profit and loss shows loan interest within administrative expenses and not as interest payable",
+    asFound: `A filed interest payable posts to ${company("interest-payable")}; the Company chart codes ${company("interest-payable")} to the legal and professional column, so the published profit and loss shows loan interest within administrative expenses and not as interest payable`,
   },
-  "5900": { frs102: PPE_ADDITIONS, frs105: "fixedAssets" },
+  [company("fixed-asset-purchases")]: { frs102: PPE_ADDITIONS, frs105: "fixedAssets" },
   "bank-interest-paid": { accountClass: "expense", normalSide: "D", frs102: ADMINISTRATIVE_EXPENSES, frs105: "otherCharges" },
   "bank-charges": { accountClass: "expense", normalSide: "D", frs102: ADMINISTRATIVE_EXPENSES, frs105: "otherCharges" },
   "bank-contra-received": { accountClass: "expense", normalSide: "D", frs102: ADMINISTRATIVE_EXPENSES, frs105: "otherCharges" },
@@ -274,13 +306,13 @@ const COMPANY_PLACEMENTS = {
   "deferred-tax-charge": { accountClass: "expense", normalSide: "D", frs102: TAX_CHARGE, frs105: "tax" },
 };
 
-// A sale on 4005 is a debt written off: every product books it as a credit
+// A sale on bad-debts-written-off is a debt written off: every product books it as a credit
 // note on that sales account, and the expense it raises is a bad debt.
-const BAD_DEBTS_WRITTEN_OFF = "4005";
+const BAD_DEBTS_WRITTEN_OFF = company("bad-debts-written-off");
 
 // The Company's income account no sales column takes: exchange gains and
 // losses, which only a journal posts to.
-const EXCHANGE_DIFFERENCES = "4900";
+const EXCHANGE_DIFFERENCES = company("exchange-differences");
 
 // The code letter each product's purchase map gives fixed asset purchases,
 // which the asset schedule capitalises rather than charges.
@@ -342,7 +374,8 @@ function withPlacement(entry, placement) {
   return placed;
 }
 
-function build(product, purchaseCodeMap) {
+function build(product) {
+  const purchaseCodeMap = tablesOf().purchaseCodeMap[product];
   const entries = new Map();
   const add = (entry) => entries.set(entry.account, entry);
   if (FIXED_ASSET_PRODUCTS.has(product)) {
@@ -351,7 +384,7 @@ function build(product, purchaseCodeMap) {
   if (product === "ltd") {
     add(balanceSheetEntry(OPENING_INTANGIBLE_ACCOUNT, "D", "assets"));
     // Loans and finance leases due within one year take only the year end's
-    // move; the next year opens them back on 2600 and 2620.
+    // move; the next year opens them back on long-term-creditors and finance-lease-liabilities.
     add(balanceSheetEntry(LOANS_WITHIN_ONE_YEAR, "C", "liabilities", COMPANY_PLACEMENTS[LOANS_WITHIN_ONE_YEAR].frs102));
     for (const [account, { normalSide }] of Object.entries(OPENING_BALANCE_LINES)) {
       const placement = COMPANY_PLACEMENTS[account];
@@ -387,8 +420,7 @@ function build(product, purchaseCodeMap) {
 
 let built;
 function builtTables() {
-  const { purchaseCodeMap } = tablesOf();
-  built ??= new Map(Object.keys(purchaseCodeMap).map((product) => [product, build(product, purchaseCodeMap[product])]));
+  built ??= new Map(Object.keys(tablesOf().purchaseCodeMap).map((product) => [product, build(product)]));
   return built;
 }
 
@@ -398,95 +430,95 @@ function builtTables() {
 // taxonomy concept carries the same English caption, its Welsh label is used.
 export const STANDARD_CHART_WELSH_NAMES = {
   bst: {
-    4000: "Gwerthiannau",
-    5000: "Cost gwerthiannau",
-    5001: "Costau uniongyrchol",
-    5101: "Costau gweithwyr",
-    5200: "Costau safle",
-    5400: "Atgyweirio a chynnal a chadw",
-    5501: "Gweinyddu cyffredinol",
-    5601: "Treuliau cerbydau modur",
-    5600: "Teithio a chynhaliaeth",
-    5500: "Hysbysebu",
-    5800: "Ffioedd cyfreithiol a phroffesiynol",
-    5803: "Llog a chostau cyllid",
-    5801: "Dyledion drwg a ddilëwyd",
-    5002: "Treuliau eraill",
-    5900: "Prynu asedau sefydlog",
+    [basicSoleTrader("sales-product-a")]: "Gwerthiannau",
+    [basicSoleTrader("stock-and-materials")]: "Cost gwerthiannau",
+    [basicSoleTrader("direct-costs")]: "Costau uniongyrchol",
+    [basicSoleTrader("employee-costs")]: "Costau gweithwyr",
+    [basicSoleTrader("premises-costs")]: "Costau safle",
+    [basicSoleTrader("repairs-and-maintenance")]: "Atgyweirio a chynnal a chadw",
+    [basicSoleTrader("general-admin")]: "Gweinyddu cyffredinol",
+    [basicSoleTrader("motor-expenses")]: "Treuliau cerbydau modur",
+    [basicSoleTrader("travel-and-hotels")]: "Teithio a chynhaliaeth",
+    [basicSoleTrader("advertising")]: "Hysbysebu",
+    [basicSoleTrader("legal-and-professional")]: "Ffioedd cyfreithiol a phroffesiynol",
+    [basicSoleTrader("interest-payable")]: "Llog a chostau cyllid",
+    [basicSoleTrader("bad-debts-expense")]: "Dyledion drwg a ddilëwyd",
+    [basicSoleTrader("other-expenses")]: "Treuliau eraill",
+    [basicSoleTrader("fixed-asset-purchases")]: "Prynu asedau sefydlog",
   },
   taxi: {
-    4000: "Incwm o docynnau teithio",
-    4001: "Incwm busnes arall",
-    5100: "Tanwydd",
-    5200: "Llogi car",
-    5300: "Atgyweirio a chynnal a chadw",
-    5400: "Treth ffordd ac yswiriant",
-    5500: "Costau gweithwyr",
-    5600: "Costau safle",
-    5700: "Gweinyddu cyffredinol",
-    5800: "Hysbysebu",
-    5900: "Cyfreithiol a phroffesiynol",
-    6000: "Llog",
-    6100: "Costau banc",
-    6200: "Treuliau eraill",
-    7000: "Asedau sefydlog",
+    [taxiDriver("fares")]: "Incwm o docynnau teithio",
+    [taxiDriver("other-business-income")]: "Incwm busnes arall",
+    [taxiDriver("fuel")]: "Tanwydd",
+    [taxiDriver("car-hire")]: "Llogi car",
+    [taxiDriver("repairs-and-maintenance")]: "Atgyweirio a chynnal a chadw",
+    [taxiDriver("road-tax-and-insurance")]: "Treth ffordd ac yswiriant",
+    [taxiDriver("employee-costs")]: "Costau gweithwyr",
+    [taxiDriver("premises-costs")]: "Costau safle",
+    [taxiDriver("general-admin")]: "Gweinyddu cyffredinol",
+    [taxiDriver("advertising")]: "Hysbysebu",
+    [taxiDriver("legal-and-professional")]: "Cyfreithiol a phroffesiynol",
+    [taxiDriver("interest-payable")]: "Llog",
+    [taxiDriver("bank-charges")]: "Costau banc",
+    [taxiDriver("other-expenses")]: "Treuliau eraill",
+    [taxiDriver("fixed-asset-purchases")]: "Asedau sefydlog",
   },
   se: {
-    4000: "Gwerthiannau Cynnyrch A",
-    4001: "Gwerthiannau Cynnyrch B",
-    4002: "Gwerthiannau Cynnyrch C",
-    4003: "Incwm arall",
-    4004: "Grantiau buddsoddi a dderbyniwyd",
-    4005: "Dyledion drwg a ddilëwyd",
-    5000: "Pryniannau ar ôl addasu stoc",
-    5001: "Isgontractwyr",
-    5002: "Costau gwerthiannau uniongyrchol eraill",
-    5101: "Cyflogau a thâl",
-    5201: "Rhent, ardrethi a phŵer y safle",
-    5400: "Atgyweirio a chynnal a chadw",
-    5501: "Treuliau gweinyddu cyffredinol",
-    5601: "Treuliau cerbydau modur",
-    5600: "Teithio, gwestai a chynhaliaeth",
-    5500: "Hysbysebu a hyrwyddo",
-    5800: "Ffioedd cyfreithiol a phroffesiynol",
-    5801: "Treuliau eraill",
-    5900: "Prynu asedau sefydlog",
-    1200: "Cyfrif cyfredol",
-    1220: "Cyfrif arian parod",
+    [selfEmployed("sales-product-a")]: "Gwerthiannau Cynnyrch A",
+    [selfEmployed("sales-product-b")]: "Gwerthiannau Cynnyrch B",
+    [selfEmployed("sales-product-c")]: "Gwerthiannau Cynnyrch C",
+    [selfEmployed("other-income")]: "Incwm arall",
+    [selfEmployed("investment-grants-received")]: "Grantiau buddsoddi a dderbyniwyd",
+    [selfEmployed("bad-debts-written-off")]: "Dyledion drwg a ddilëwyd",
+    [selfEmployed("stock-and-materials")]: "Pryniannau ar ôl addasu stoc",
+    [selfEmployed("subcontractors")]: "Isgontractwyr",
+    [selfEmployed("other-direct-costs")]: "Costau gwerthiannau uniongyrchol eraill",
+    [selfEmployed("wages-and-salaries")]: "Cyflogau a thâl",
+    [selfEmployed("premises-costs")]: "Rhent, ardrethi a phŵer y safle",
+    [selfEmployed("repairs-and-maintenance")]: "Atgyweirio a chynnal a chadw",
+    [selfEmployed("general-admin")]: "Treuliau gweinyddu cyffredinol",
+    [selfEmployed("motor-expenses")]: "Treuliau cerbydau modur",
+    [selfEmployed("travel-and-hotels")]: "Teithio, gwestai a chynhaliaeth",
+    [selfEmployed("advertising")]: "Hysbysebu a hyrwyddo",
+    [selfEmployed("legal-and-professional")]: "Ffioedd cyfreithiol a phroffesiynol",
+    [selfEmployed("other-expenses")]: "Treuliau eraill",
+    [selfEmployed("fixed-asset-purchases")]: "Prynu asedau sefydlog",
+    [selfEmployed("current-account")]: "Cyfrif cyfredol",
+    [selfEmployed("cash-account")]: "Cyfrif arian parod",
   },
   ltd: {
-    4000: "Gwerthiannau Cynnyrch A",
-    4001: "Gwerthiannau Cynnyrch B",
-    4002: "Gwerthiannau Cynnyrch C",
-    4003: "Incwm uniongyrchol arall",
-    4004: "Grantiau a dderbyniwyd",
-    4005: "Dyledion drwg a ddilëwyd",
-    5000: "Deunyddiau / Stoc",
-    5001: "Isgontractwyr",
-    5002: "Costau uniongyrchol eraill",
-    5100: "Cyflogau cyfarwyddwyr",
-    5101: "Cyflogau gweithwyr",
-    5200: "Safle",
-    5201: "Golau, gwres a phŵer",
-    5300: "Dosbarthu",
-    5301: "Llogi offer",
-    5400: "Atgyweirio a chynnal a chadw",
-    5401: "Nwyddau traul",
-    5500: "Hysbysebu",
-    5501: "Gweinyddu cyffredinol (ffôn, post a deunydd ysgrifennu)",
-    5502: "Adloniant busnes",
-    5600: "Teithio a gwestai",
-    5601: "Cerbydau modur",
-    5700: "Yswiriant",
-    5701: "Prydlesu",
-    5800: "Cyfreithiol a phroffesiynol",
-    5801: "Rhoddion elusennol",
-    5802: "Ewyllys da a ddilëwyd",
-    5900: "Prynu asedau sefydlog",
-    1200: "Cyfrif cyfredol",
-    1210: "Cyfrif cynilo",
-    1220: "Cyfrif arian parod",
-    1230: "Cyfrif cerdyn credyd",
+    [company("sales-product-a")]: "Gwerthiannau Cynnyrch A",
+    [company("sales-product-b")]: "Gwerthiannau Cynnyrch B",
+    [company("sales-product-c")]: "Gwerthiannau Cynnyrch C",
+    [company("other-income")]: "Incwm uniongyrchol arall",
+    [company("investment-grants-received")]: "Grantiau a dderbyniwyd",
+    [company("bad-debts-written-off")]: "Dyledion drwg a ddilëwyd",
+    [company("stock-and-materials")]: "Deunyddiau / Stoc",
+    [company("subcontractors")]: "Isgontractwyr",
+    [company("other-direct-costs")]: "Costau uniongyrchol eraill",
+    [company("directors-wages")]: "Cyflogau cyfarwyddwyr",
+    [company("casual-wages")]: "Cyflogau gweithwyr",
+    [company("rent-and-rates")]: "Safle",
+    [company("light-and-heat")]: "Golau, gwres a phŵer",
+    [company("distribution-and-transport")]: "Dosbarthu",
+    [company("equipment-hire")]: "Llogi offer",
+    [company("repairs-and-maintenance")]: "Atgyweirio a chynnal a chadw",
+    [company("consumable-materials")]: "Nwyddau traul",
+    [company("advertising")]: "Hysbysebu",
+    [company("telephone-postage-and-stationery")]: "Gweinyddu cyffredinol (ffôn, post a deunydd ysgrifennu)",
+    [company("business-entertainment")]: "Adloniant busnes",
+    [company("travel-and-hotels")]: "Teithio a gwestai",
+    [company("motor-expenses")]: "Cerbydau modur",
+    [company("insurance")]: "Yswiriant",
+    [company("leasing-charges")]: "Prydlesu",
+    [company("legal-and-professional")]: "Cyfreithiol a phroffesiynol",
+    [company("charitable-donations")]: "Rhoddion elusennol",
+    [company("goodwill-written-off")]: "Ewyllys da a ddilëwyd",
+    [company("fixed-asset-purchases")]: "Prynu asedau sefydlog",
+    [company("current-account")]: "Cyfrif cyfredol",
+    [company("savings-account")]: "Cyfrif cynilo",
+    [company("cash-account")]: "Cyfrif arian parod",
+    [company("credit-card-account")]: "Cyfrif cerdyn credyd",
   },
 };
 
@@ -501,7 +533,11 @@ export function standardChartWelshName(product, account) {
   if (!STANDARD_CHART_WELSH_NAMES[product]) {
     throw new Error(`Unknown product "${product}"; Welsh chart names cover ${Object.keys(STANDARD_CHART_WELSH_NAMES).join(", ")}`);
   }
-  return STANDARD_CHART_WELSH_NAMES[product][account] ?? (product === "ltd" ? undefined : PROPERTY_ACCOUNT_WELSH_NAMES[account]);
+  return (
+    STANDARD_CHART_WELSH_NAMES[product][account] ??
+    (product === "bst" ? STANDARD_CHART_WELSH_NAMES.taxi[account] : undefined) ??
+    (product === "ltd" ? undefined : PROPERTY_ACCOUNT_WELSH_NAMES[account])
+  );
 }
 
 /**
@@ -511,25 +547,10 @@ export function standardChartWelshName(product, account) {
  * concept it feeds) and `frs105` (the FRS 105 line it feeds), each null for an
  * account the published statements leave out.
  * @param {string} product - bst, taxi, se or ltd
- * @param {Object} [options]
- * @param {Object} [options.purchaseCodeMap] - the purchase code map a book's own chart resolves to (a Basic Sole Trader book kept on the Taxi Driver chart)
  * @returns {Map<string, Object>}
  */
-export function accountClasses(product, { purchaseCodeMap } = {}) {
+export function accountClasses(product) {
   const tables = builtTables();
   if (!tables.has(product)) throw new Error(`Unknown product "${product}"; account classes cover ${[...tables.keys()].join(", ")}`);
-  if (purchaseCodeMap === undefined || purchaseCodeMap === tablesOf().purchaseCodeMap[product]) return tables.get(product);
-  return build(product, purchaseCodeMap);
-}
-
-/**
- * The account classes of one book's chart, with the purchase code map its
- * declared chart resolves to.
- * @param {Object} book
- * @param {string} product - bst, taxi, se or ltd
- * @returns {Map<string, Object>}
- */
-export function accountClassesOfBook(book, product) {
-  if (product === "bst") return accountClasses(product, { purchaseCodeMap: resolveBstPurchaseCodeMap(book) });
-  return accountClasses(product);
+  return tables.get(product);
 }

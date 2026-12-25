@@ -42,25 +42,25 @@ function landlordBook(extraPurchases = {}) {
     entityInformation: { "diya-gl:product": "SelfEmployed", "diya-gl:vatRegistered": true },
     accounts: {
       sales: {
-        4100: account("Rent received", "income.periodAmount"),
-        4101: account("Lease premium", "income.premiumsOfLeaseGrant"),
-        4102: account("Reverse premium", "income.reversePremiums"),
-        4103: account("Other property income", "income.otherIncome"),
-        4105: account("Rent a room", "income.rentARoom.rentsReceived"),
-        4106: account("Private use", "adjustments.privateUseAdjustment"),
-        4000: account("Not property income"),
+        "uk-property-total-rent": account("Rent received", "income.periodAmount"),
+        "uk-property-premiums-for-the-grant-of-a-lease": account("Lease premium", "income.premiumsOfLeaseGrant"),
+        "uk-property-reverse-premiums-and-inducements": account("Reverse premium", "income.reversePremiums"),
+        "uk-property-other-income": account("Other property income", "income.otherIncome"),
+        "uk-property-rent-a-room": account("Rent a room", "income.rentARoom.rentsReceived"),
+        "uk-property-private-use-adjustment": account("Private use", "adjustments.privateUseAdjustment"),
+        "sales-product-a": account("Not property income"),
       },
       purchases: {
-        6500: account("Utilities and ground rent", "expenses.premisesRunningCosts"),
-        6501: account("Repairs", "expenses.repairsAndMaintenance"),
-        6502: account("Mortgage interest", "expenses.financialCosts"),
-        6504: account("Letting agent", "expenses.professionalFees"),
-        6505: account("Cleaning", "expenses.costOfServices"),
-        6507: account("Sundries", "expenses.other"),
-        6503: account("Residential finance", "expenses.residentialFinancialCost"),
-        6510: account("New appliances", "allowances.costOfReplacingDomesticItems"),
-        6511: account("Boiler", "allowances.annualInvestmentAllowance"),
-        5101: account("Not property"),
+        "uk-property-rent-rates-insurance-and-ground-rents": account("Utilities and ground rent", "expenses.premisesRunningCosts"),
+        "uk-property-repairs-and-maintenance": account("Repairs", "expenses.repairsAndMaintenance"),
+        "uk-property-non-residential-finance-costs": account("Mortgage interest", "expenses.financialCosts"),
+        "uk-property-legal-management-and-other-professional-fees": account("Letting agent", "expenses.professionalFees"),
+        "uk-property-costs-of-services": account("Cleaning", "expenses.costOfServices"),
+        "uk-property-other-allowable-expenses": account("Sundries", "expenses.other"),
+        "uk-property-residential-finance-costs": account("Residential finance", "expenses.residentialFinancialCost"),
+        "uk-property-replacing-domestic-items": account("New appliances", "allowances.costOfReplacingDomesticItems"),
+        "uk-property-plant-and-machinery": account("Boiler", "allowances.annualInvestmentAllowance"),
+        "wages-and-salaries": account("Not property"),
         ...extraPurchases,
       },
     },
@@ -87,27 +87,27 @@ const purchase = (n, date, id, amount, extra = {}) => ({
 });
 
 const LINES = [
-  sale(1, "2025-04-06", "4100", 1000),
-  sale(2, "2025-05-06", "4100", 1000),
-  sale(3, "2025-07-10", "4100", 1000),
-  sale(4, "2025-05-20", "4101", 500),
-  sale(5, "2025-05-21", "4102", 250),
-  sale(6, "2025-05-22", "4103", 75.5),
-  sale(7, "2025-05-23", "4000", 9999),
-  sale(8, "2025-05-30", "4106", 120),
-  purchase(1, "2025-05-02", "6500", 300),
-  purchase(2, "2025-05-03", "6501", 450.25),
-  purchase(3, "2025-05-04", "6501", 100, { documentType: "credit-note" }),
-  purchase(4, "2025-05-05", "6502", 210),
-  purchase(5, "2025-05-06", "6504", 120, { taxRate: 0.2 }),
-  purchase(6, "2025-05-07", "6505", 60),
-  purchase(7, "2025-05-08", "6507", 15),
-  purchase(8, "2025-05-09", "6503", 80),
-  purchase(9, "2025-05-10", "5101", 7777),
-  purchase(10, "2025-05-11", "6510", 640),
-  purchase(11, "2025-05-12", "6511", 1800),
-  purchase(12, "2025-07-12", "6501", 33),
-  purchase(13, "2026-06-01", "6501", 11),
+  sale(1, "2025-04-06", "uk-property-total-rent", 1000),
+  sale(2, "2025-05-06", "uk-property-total-rent", 1000),
+  sale(3, "2025-07-10", "uk-property-total-rent", 1000),
+  sale(4, "2025-05-20", "uk-property-premiums-for-the-grant-of-a-lease", 500),
+  sale(5, "2025-05-21", "uk-property-reverse-premiums-and-inducements", 250),
+  sale(6, "2025-05-22", "uk-property-other-income", 75.5),
+  sale(7, "2025-05-23", "sales-product-a", 9999),
+  sale(8, "2025-05-30", "uk-property-private-use-adjustment", 120),
+  purchase(1, "2025-05-02", "uk-property-rent-rates-insurance-and-ground-rents", 300),
+  purchase(2, "2025-05-03", "uk-property-repairs-and-maintenance", 450.25),
+  purchase(3, "2025-05-04", "uk-property-repairs-and-maintenance", 100, { documentType: "credit-note" }),
+  purchase(4, "2025-05-05", "uk-property-non-residential-finance-costs", 210),
+  purchase(5, "2025-05-06", "uk-property-legal-management-and-other-professional-fees", 120, { taxRate: 0.2 }),
+  purchase(6, "2025-05-07", "uk-property-costs-of-services", 60),
+  purchase(7, "2025-05-08", "uk-property-other-allowable-expenses", 15),
+  purchase(8, "2025-05-09", "uk-property-residential-finance-costs", 80),
+  purchase(9, "2025-05-10", "wages-and-salaries", 7777),
+  purchase(10, "2025-05-11", "uk-property-replacing-domestic-items", 640),
+  purchase(11, "2025-05-12", "uk-property-plant-and-machinery", 1800),
+  purchase(12, "2025-07-12", "uk-property-repairs-and-maintenance", 33),
+  purchase(13, "2026-06-01", "uk-property-repairs-and-maintenance", 11),
 ];
 
 describe("the field names", () => {
@@ -155,9 +155,9 @@ describe("deriveUkPropertyPeriod", () => {
     "a %s line is left out of the figures, the lines and the year's income",
     (postingStatus) => {
       const lines = [
-        sale(1, "2025-05-06", "4100", 1000),
-        sale(2, "2025-05-07", "4100", 400, { postingStatus }),
-        purchase(1, "2025-05-08", "6501", 50, { postingStatus }),
+        sale(1, "2025-05-06", "uk-property-total-rent", 1000),
+        sale(2, "2025-05-07", "uk-property-total-rent", 400, { postingStatus }),
+        purchase(1, "2025-05-08", "uk-property-repairs-and-maintenance", 50, { postingStatus }),
       ];
       const answer = deriveUkPropertyPeriod(landlordBook(), lines, { periodStartDate: "2025-04-06", periodEndDate: "2025-07-05" });
       expect(answer.income).toEqual({ periodAmount: 1000 });
@@ -168,14 +168,14 @@ describe("deriveUkPropertyPeriod", () => {
   );
 
   test("a line marked posted counts", () => {
-    const lines = [sale(1, "2025-05-06", "4100", 1000, { postingStatus: "posted" })];
+    const lines = [sale(1, "2025-05-06", "uk-property-total-rent", 1000, { postingStatus: "posted" })];
     const { income } = deriveUkPropertyPeriod(landlordBook(), lines, { periodStartDate: "2025-04-06", periodEndDate: "2025-07-05" });
     expect(income).toEqual({ periodAmount: 1000 });
   });
 
   test("a field is rounded once, on its total, after the VAT is taken out", () => {
-    const lines = [1, 2, 3].map((n) => sale(n, "2025-05-06", "4100", 200.01 - (n === 3 ? 0.03 : 0), { taxRate: 0.2 }));
-    const costs = [1, 2, 3].map((n) => purchase(n, "2025-05-06", "6501", 0.1, { taxRate: 0.2 }));
+    const lines = [1, 2, 3].map((n) => sale(n, "2025-05-06", "uk-property-total-rent", 200.01 - (n === 3 ? 0.03 : 0), { taxRate: 0.2 }));
+    const costs = [1, 2, 3].map((n) => purchase(n, "2025-05-06", "uk-property-repairs-and-maintenance", 0.1, { taxRate: 0.2 }));
     const answer = deriveUkPropertyPeriod(landlordBook(), [...lines, ...costs], {
       periodStartDate: "2025-04-06",
       periodEndDate: "2025-07-05",
@@ -187,7 +187,7 @@ describe("deriveUkPropertyPeriod", () => {
   });
 
   test("the rents of a room in the person's own home go under rent a room", () => {
-    const lines = [sale(1, "2025-05-06", "4100", 900), sale(2, "2025-05-07", "4105", 300)];
+    const lines = [sale(1, "2025-05-06", "uk-property-total-rent", 900), sale(2, "2025-05-07", "uk-property-rent-a-room", 300)];
     const { income } = deriveUkPropertyPeriod(landlordBook(), lines, { periodStartDate: "2025-04-06", periodEndDate: "2025-07-05" });
     expect(income).toEqual({ periodAmount: 900, rentARoom: { rentsReceived: 300 } });
   });
@@ -201,7 +201,17 @@ describe("deriveUkPropertyPeriod", () => {
 
   test("an account with no property field, and an annual field, never reach the period", () => {
     const answer = deriveUkPropertyPeriod(landlordBook(), LINES, { periodStartDate: "2025-04-06", periodEndDate: "2026-04-05" });
-    expect(answer.lines.some((line) => ["4000", "5101", "4106", "6510", "6511"].includes(line.account))).toBe(false);
+    expect(
+      answer.lines.some((line) =>
+        [
+          "sales-product-a",
+          "wages-and-salaries",
+          "uk-property-private-use-adjustment",
+          "uk-property-replacing-domestic-items",
+          "uk-property-plant-and-machinery",
+        ].includes(line.account),
+      ),
+    ).toBe(false);
     expect(answer.omitted).toContain("income.taxDeducted");
     expect(answer.omitted).toContain("expenses.consolidatedExpenses");
     expect(answer.omitted).not.toContain("income.periodAmount");
@@ -222,24 +232,30 @@ describe("deriveUkPropertyPeriod", () => {
   });
 
   test("a book with no split of expenses answers the consolidated figure", () => {
-    const book = landlordBook({ 6508: account("All costs", "expenses.consolidatedExpenses") });
-    const lines = [sale(1, "2025-05-06", "4100", 900), purchase(1, "2025-05-07", "6508", 400)];
+    const book = landlordBook({ "uk-property-expenses-as-one-total": account("All costs", "expenses.consolidatedExpenses") });
+    const lines = [
+      sale(1, "2025-05-06", "uk-property-total-rent", 900),
+      purchase(1, "2025-05-07", "uk-property-expenses-as-one-total", 400),
+    ];
     const answer = deriveUkPropertyPeriod(book, lines, { periodStartDate: "2025-04-06", periodEndDate: "2025-07-05" });
     expect(answer.expenses).toEqual({ consolidatedExpenses: 400 });
   });
 
   test("consolidated expenses beside itemised expenses are refused", () => {
-    const book = landlordBook({ 6508: account("All costs", "expenses.consolidatedExpenses") });
-    const lines = [purchase(1, "2025-05-07", "6508", 400), purchase(2, "2025-05-08", "6501", 50)];
+    const book = landlordBook({ "uk-property-expenses-as-one-total": account("All costs", "expenses.consolidatedExpenses") });
+    const lines = [
+      purchase(1, "2025-05-07", "uk-property-expenses-as-one-total", 400),
+      purchase(2, "2025-05-08", "uk-property-repairs-and-maintenance", 50),
+    ];
     expect(() => deriveUkPropertyPeriod(book, lines, { periodStartDate: "2025-04-06", periodEndDate: "2025-07-05" })).toThrow(
       /one total of expenses .* and single expenses \(expenses\.repairsAndMaintenance\)/,
     );
   });
 
   describe("one total of expenses beside the residential finance costs", () => {
-    const book = landlordBook({ 6508: account("All costs", "expenses.consolidatedExpenses") });
-    const total = purchase(1, "2025-05-07", "6508", 400);
-    const financeCost = purchase(2, "2025-05-08", "6503", 80);
+    const book = landlordBook({ "uk-property-expenses-as-one-total": account("All costs", "expenses.consolidatedExpenses") });
+    const total = purchase(1, "2025-05-07", "uk-property-expenses-as-one-total", 400);
+    const financeCost = purchase(2, "2025-05-08", "uk-property-residential-finance-costs", 80);
     const period = { periodStartDate: "2025-04-06", periodEndDate: "2025-07-05" };
 
     test.each([
@@ -260,10 +276,18 @@ describe("deriveUkPropertyPeriod", () => {
       expect(deriveUkPropertyPeriod(book, lines, { ...period, ...given }).expenses).toEqual(expenses);
     });
 
-    test.each(["6500", "6501", "6502", "6504", "6505", "6506", "6507"])("is refused beside account %s, with or without them", (code) => {
+    test.each([
+      "uk-property-rent-rates-insurance-and-ground-rents",
+      "uk-property-repairs-and-maintenance",
+      "uk-property-non-residential-finance-costs",
+      "uk-property-legal-management-and-other-professional-fees",
+      "uk-property-costs-of-services",
+      "uk-property-travel-expenses",
+      "uk-property-other-allowable-expenses",
+    ])("is refused beside account %s, with or without them", (code) => {
       const withTravel = landlordBook({
-        6506: account("Travel", "expenses.travelCosts"),
-        6508: account("All costs", "expenses.consolidatedExpenses"),
+        "uk-property-travel-expenses": account("Travel", "expenses.travelCosts"),
+        "uk-property-expenses-as-one-total": account("All costs", "expenses.consolidatedExpenses"),
       });
       const lines = [total, financeCost, purchase(3, "2025-05-09", code, 5)];
       expect(() => deriveUkPropertyPeriod(withTravel, lines, period)).toThrow(/one total of expenses/);
@@ -286,27 +310,33 @@ describe("deriveUkPropertyPeriod", () => {
         /an amount of nil or more/,
       );
     }
-    const tagged = landlordBook({ 6508: account("Brought forward", "expenses.residentialFinancialCostsCarriedForward") });
+    const tagged = landlordBook({
+      "uk-property-expenses-as-one-total": account("Brought forward", "expenses.residentialFinancialCostsCarriedForward"),
+    });
     expect(() => deriveUkPropertyPeriod(tagged, LINES, period)).toThrow(/not a UK property field/);
   });
 
   describe("the £90,000 limit on one total of expenses", () => {
     const book = landlordBook({
-      6508: account("All costs", "expenses.consolidatedExpenses"),
+      "uk-property-expenses-as-one-total": account("All costs", "expenses.consolidatedExpenses"),
     });
-    book.accounts.sales[4104] = account("Tax taken off", "income.taxDeducted");
+    book.accounts.sales["uk-property-tax-taken-off-rent"] = account("Tax taken off", "income.taxDeducted");
     const period = { periodStartDate: "2025-04-06", periodEndDate: "2025-07-05" };
-    const total = purchase(1, "2025-05-07", "6508", 400);
+    const total = purchase(1, "2025-05-07", "uk-property-expenses-as-one-total", 400);
 
     test("offers the total a penny under the limit, on the income of the whole tax year", () => {
-      const lines = [sale(1, "2025-05-06", "4100", 40000), sale(2, "2026-04-05", "4100", 49999.99), total];
+      const lines = [
+        sale(1, "2025-05-06", "uk-property-total-rent", 40000),
+        sale(2, "2026-04-05", "uk-property-total-rent", 49999.99),
+        total,
+      ];
       const answer = deriveUkPropertyPeriod(book, lines, period);
       expect(answer.oneTotal).toEqual({ offered: true, incomeForYear: 89999.99, incomeLimit: 90000 });
       expect(answer.warnings).toEqual([]);
     });
 
     test("does not offer it at the limit, and warns when a line sits on it", () => {
-      const lines = [sale(1, "2025-05-06", "4100", 40000), sale(2, "2025-12-05", "4105", 50000)];
+      const lines = [sale(1, "2025-05-06", "uk-property-total-rent", 40000), sale(2, "2025-12-05", "uk-property-rent-a-room", 50000)];
       const without = deriveUkPropertyPeriod(book, lines, period);
       expect(without.oneTotal).toEqual({ offered: false, incomeForYear: 90000, incomeLimit: 90000 });
       expect(without.warnings).toEqual([]);
@@ -320,11 +350,11 @@ describe("deriveUkPropertyPeriod", () => {
 
     test("counts no tax taken off the rent, no annual adjustment and no income of another tax year", () => {
       const lines = [
-        sale(1, "2025-05-06", "4100", 1000),
-        sale(2, "2025-05-06", "4104", 90000),
-        sale(3, "2025-05-06", "4106", 90000),
-        sale(4, "2025-04-05", "4100", 90000),
-        sale(5, "2026-04-06", "4100", 90000),
+        sale(1, "2025-05-06", "uk-property-total-rent", 1000),
+        sale(2, "2025-05-06", "uk-property-tax-taken-off-rent", 90000),
+        sale(3, "2025-05-06", "uk-property-private-use-adjustment", 90000),
+        sale(4, "2025-04-05", "uk-property-total-rent", 90000),
+        sale(5, "2026-04-06", "uk-property-total-rent", 90000),
         total,
       ];
       expect(deriveUkPropertyPeriod(book, lines, period).oneTotal).toMatchObject({ offered: true, incomeForYear: 1000 });
@@ -337,13 +367,13 @@ describe("deriveUkPropertyPeriod", () => {
     const on = (propertyRef) => ({ "diya-gl:propertyRef": propertyRef });
     const book = { ...landlordBook(), "diya-gl:properties": [flat, house] };
     const lines = [
-      sale(1, "2025-05-06", "4100", 900, on("flat")),
-      purchase(1, "2025-04-03", "6501", 7, on("flat")),
-      purchase(2, "2025-04-06", "6501", 100, on("flat")),
-      purchase(3, "2025-05-07", "6503", 40.5, on("flat")),
-      purchase(4, "2025-05-07", "6501", 30, on("house")),
-      purchase(5, "2025-05-08", "6501", 20),
-      purchase(6, "2026-02-01", "6501", 5, on("flat")),
+      sale(1, "2025-05-06", "uk-property-total-rent", 900, on("flat")),
+      purchase(1, "2025-04-03", "uk-property-repairs-and-maintenance", 7, on("flat")),
+      purchase(2, "2025-04-06", "uk-property-repairs-and-maintenance", 100, on("flat")),
+      purchase(3, "2025-05-07", "uk-property-residential-finance-costs", 40.5, on("flat")),
+      purchase(4, "2025-05-07", "uk-property-repairs-and-maintenance", 30, on("house")),
+      purchase(5, "2025-05-08", "uk-property-repairs-and-maintenance", 20),
+      purchase(6, "2026-02-01", "uk-property-repairs-and-maintenance", 5, on("flat")),
     ];
     const derive = (periodStartDate, periodEndDate) => deriveUkPropertyPeriod(book, lines, { periodStartDate, periodEndDate });
 
@@ -380,9 +410,9 @@ describe("deriveUkPropertyPeriod", () => {
   });
 
   test.each([
-    ["sales", "4000"],
-    ["purchases", "5101"],
-    ["sales", "4150"],
+    ["sales", "sales-product-a"],
+    ["purchases", "wages-and-salaries"],
+    ["sales", "foreign-property-rents-and-other-receipts"],
   ])("a property field on the %s account %s, which is no UK property account, is refused", (table, code) => {
     const book = landlordBook();
     book.accounts[table][code] = account("Rent", table === "sales" ? "income.periodAmount" : "expenses.other");
@@ -402,7 +432,7 @@ describe("deriveUkPropertyPeriod", () => {
     const ltd = landlordBook();
     ltd.entityInformation["diya-gl:product"] = "Company";
     expect(() => deriveUkPropertyPeriod(ltd, LINES, period)).toThrow(/ltd/);
-    const wrong = landlordBook({ 6508: account("Typo", "expenses.rentt") });
+    const wrong = landlordBook({ "uk-property-expenses-as-one-total": account("Typo", "expenses.rentt") });
     expect(() => deriveUkPropertyPeriod(wrong, LINES, period)).toThrow(/not a UK property field/);
   });
 });
@@ -418,13 +448,13 @@ describe("deriveUkPropertyAnnual", () => {
   test("each annual account of the property chart feeds its own field", () => {
     const book = { ...landlordBook(), accounts: PROPERTY_CHARTS.uk };
     const lines = [
-      sale(1, "2025-05-30", "4106", 1),
-      sale(2, "2025-05-30", "4107", 2),
-      purchase(1, "2025-05-30", "6510", 3),
-      purchase(2, "2025-05-30", "6511", 4),
-      purchase(3, "2025-05-30", "6512", 5),
-      sale(3, "2025-05-30", "4100", 6),
-      purchase(4, "2025-05-30", "6501", 7),
+      sale(1, "2025-05-30", "uk-property-private-use-adjustment", 1),
+      sale(2, "2025-05-30", "uk-property-balancing-charge", 2),
+      purchase(1, "2025-05-30", "uk-property-replacing-domestic-items", 3),
+      purchase(2, "2025-05-30", "uk-property-plant-and-machinery", 4),
+      purchase(3, "2025-05-30", "uk-property-zero-emission-cars", 5),
+      sale(3, "2025-05-30", "uk-property-total-rent", 6),
+      purchase(4, "2025-05-30", "uk-property-repairs-and-maintenance", 7),
     ];
     const answer = deriveUkPropertyAnnual(book, lines, { taxYear: "2025-26" });
     expect(answer.adjustments).toEqual({ privateUseAdjustment: 1, balancingCharge: 2 });
@@ -432,14 +462,17 @@ describe("deriveUkPropertyAnnual", () => {
   });
 
   test.each(["proposed", "cancelled", "provisional"])("a %s line is left out", (postingStatus) => {
-    const lines = [purchase(1, "2025-05-12", "6511", 1000), purchase(2, "2025-05-13", "6511", 400, { postingStatus })];
+    const lines = [
+      purchase(1, "2025-05-12", "uk-property-plant-and-machinery", 1000),
+      purchase(2, "2025-05-13", "uk-property-plant-and-machinery", 400, { postingStatus }),
+    ];
     const answer = deriveUkPropertyAnnual(landlordBook(), lines, { taxYear: "2025-26" });
     expect(answer.allowances).toEqual({ annualInvestmentAllowance: 1000 });
     expect(answer.lines).toHaveLength(1);
   });
 
   test("a field is rounded once, on its total, after the VAT is taken out", () => {
-    const lines = [1, 2, 3].map((n) => purchase(n, "2025-05-12", "6510", 0.1, { taxRate: 0.2 }));
+    const lines = [1, 2, 3].map((n) => purchase(n, "2025-05-12", "uk-property-replacing-domestic-items", 0.1, { taxRate: 0.2 }));
     expect(deriveUkPropertyAnnual(landlordBook(), lines, { taxYear: "2025-26" }).allowances).toEqual({
       costOfReplacingDomesticItems: 0.25,
     });
@@ -450,7 +483,11 @@ describe("deriveUkPropertyAnnual", () => {
   });
 
   test("a posting in another tax year is left out", () => {
-    const lines = [...LINES, purchase(20, "2026-04-06", "6511", 5000), purchase(21, "2025-04-05", "6511", 4000)];
+    const lines = [
+      ...LINES,
+      purchase(20, "2026-04-06", "uk-property-plant-and-machinery", 5000),
+      purchase(21, "2025-04-05", "uk-property-plant-and-machinery", 4000),
+    ];
     expect(deriveUkPropertyAnnual(landlordBook(), lines, { taxYear: "2025-26" }).allowances.annualInvestmentAllowance).toBe(1800);
     expect(deriveUkPropertyAnnual(landlordBook(), lines, { taxYear: "2026-27" }).allowances).toEqual({ annualInvestmentAllowance: 5000 });
   });

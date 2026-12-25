@@ -32,7 +32,7 @@ describe("the journal codes", () => {
 
   it("are each used once, and give each account the name its long code has", () => {
     expect(new Set(JOURNAL_CODES.map(({ code }) => code)).size).toBe(JOURNAL_CODES.length);
-    const names = new Map(ACCOUNT_CODES.ltd.map(({ account, name }) => [account, name]));
+    const names = new Map(ACCOUNT_CODES.ltd.map(({ longCode, name }) => [longCode, name]));
     for (const { account, name } of JOURNAL_CODES) expect(name).toBe(names.get(account));
   });
 
@@ -40,19 +40,24 @@ describe("the journal codes", () => {
     const codeOf = new Map(JOURNAL_CODES.map(({ code, account }) => [account, code]));
     const bankCodes = Object.entries(BANK_CODE_ACCOUNTS).map(([code, { payment }]) => [code, payment]);
     const differ = bankCodes.filter(([code, account]) => codeOf.has(account) && codeOf.get(account) !== code);
-    expect(differ).toEqual([["W", "2150"]]);
+    expect(differ).toEqual([["W", "net-wages-due"]]);
   });
 });
 
 describe("a cell of the Journals sheet", () => {
-  it("reads a number as the account and a text as a short code", () => {
+  it("names an account by its short code, its long code or the number of an older workbook", () => {
+    const numberOf = new Map(ACCOUNT_CODES.ltd.map(({ account, longCode }) => [longCode, account]));
     for (const { code, account } of JOURNAL_CODES) {
       expect(accountOfJournalCell(code)).toBe(account);
       expect(accountOfJournalCell(account)).toBe(account);
-      if (/^\d+$/.test(account)) expect(accountOfJournalCell(Number(account))).toBe(account);
+      const number = numberOf.get(account);
+      expect(accountOfJournalCell(number)).toBe(account);
+      if (/^\d+$/.test(number)) expect(accountOfJournalCell(Number(number))).toBe(account);
     }
-    expect(accountOfJournalCell(" lp ")).toBe("5800");
-    expect(accountOfJournalCell("INT")).toBe("5803");
+    expect(accountOfJournalCell(" lp ")).toBe("legal-and-professional");
+    expect(accountOfJournalCell("INT")).toBe("interest-payable");
+    expect(accountOfJournalCell(1200)).toBe("current-account");
+    expect(accountOfJournalCell(7777)).toBe("7777");
     expect(accountOfJournalCell("XYZ")).toBeUndefined();
   });
 });

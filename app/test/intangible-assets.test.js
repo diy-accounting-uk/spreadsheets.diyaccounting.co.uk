@@ -2,7 +2,7 @@
 // Copyright (C) 2006-2026 DIY Accounting Limited
 //
 // intangible-assets.test.js — Precision Code Ltd capitalises the 3,000.00
-// goodwill it bought on 1 July 2025 (purchase line TXN-0197 on 5802) and
+// goodwill it bought on 1 July 2025 (purchase line TXN-0197) and
 // holds a software licence brought forward at 1,200.00 cost less 600.00
 // amortisation over three years. Each is amortised on a straight line from
 // the month it is acquired, over its stated life or ten years, never below
@@ -56,7 +56,7 @@ function bookWith(assets = [GOODWILL, LICENCE]) {
   return { ...example.book, intangibleAssets: assets };
 }
 
-// The goodwill purchase names its register entry; the licence opens on 0050
+// The goodwill purchase names its register entry; the licence opens on intangible assets
 // with retained earnings taking the net.
 function linesWith({ naming = GOODWILL.assetID, opening = LICENCE, extra = [] } = {}) {
   const lines = example.lines.map((line) =>
@@ -79,9 +79,9 @@ function linesWith({ naming = GOODWILL.assetID, opening = LICENCE, extra = [] } 
   if (opening) {
     const net = opening.cost - (opening.accumulatedAmortisation || 0);
     lines.push(
-      ob("TXN-IA-OB-1", "0050", "D", opening.cost, "Intangible assets cost"),
-      ob("TXN-IA-OB-2", "0050", "C", opening.accumulatedAmortisation, "Intangible assets accumulated amortisation"),
-      ob("TXN-IA-OB-3", "3100", "C", net, "Retained earnings"),
+      ob("TXN-IA-OB-1", "intangible-assets", "D", opening.cost, "Intangible assets cost"),
+      ob("TXN-IA-OB-2", "intangible-assets", "C", opening.accumulatedAmortisation, "Intangible assets accumulated amortisation"),
+      ob("TXN-IA-OB-3", "retained-earnings", "C", net, "Retained earnings"),
     );
   }
   return [...lines, ...extra];
@@ -212,18 +212,18 @@ describe("Precision Code with the goodwill capitalised and the licence brought f
       const row = accounts.find((entry) => entry.account === account);
       return row ? row.debit - row.credit : 0;
     };
-    expect(balance("0050")).toBeCloseTo(after.tb.EJ4, 6);
-    expect(balance("0050-amortisation")).toBeCloseTo(after.tb.EJ5, 6);
-    expect(balance("5802") + balance("amortisation")).toBeCloseTo(after.tb.EJ85, 6);
+    expect(balance("intangible-assets")).toBeCloseTo(after.tb.EJ4, 6);
+    expect(balance("intangible-assets-amortisation")).toBeCloseTo(after.tb.EJ5, 6);
+    expect(balance("goodwill-written-off") + balance("amortisation")).toBeCloseTo(after.tb.EJ85, 6);
   });
 
-  it("balances with a disposal whose proceeds are a sale on 4006 naming the asset, which the Schedule leaves alone", () => {
+  it("balances with a disposal whose proceeds are a sale on fixed-asset-sales naming the asset, which the Schedule leaves alone", () => {
     const sold = bookWith([GOODWILL, { ...LICENCE, disposedDate: "2025-10-15", disposalProceeds: 500 }]);
     const sale = {
       "entryNumber": "TXN-IA-SALE",
       "sourceJournalID": "sales",
       "postingDate": "2025-10-15",
-      "accountMainID": "4006",
+      "accountMainID": "fixed-asset-sales",
       "amount": 500,
       "documentType": "invoice",
       "documentReference": "INV-IA-1",
@@ -244,14 +244,14 @@ describe("Precision Code with the goodwill capitalised and the licence brought f
     expect(results["Fixedassets.xlsx!Schedule"]).toEqual(base.results["Fixedassets.xlsx!Schedule"]);
   });
 
-  it("rolls the register forward: amortisation grows by the charge and both open on 0050", async () => {
+  it("rolls the register forward: amortisation grows by the charge and both open on intangible-assets", async () => {
     const rolled = rollForward(book, lines, rateData);
     expect(rolled.book.intangibleAssets).toEqual([
       { ...GOODWILL, accumulatedAmortisation: 225 },
       { ...LICENCE, accumulatedAmortisation: 1000 },
     ]);
     const opening = rolled.lines.filter(
-      (line) => String(line.documentReference).startsWith("OB-") && String(line.accountMainID) === "0050",
+      (line) => String(line.documentReference).startsWith("OB-") && String(line.accountMainID) === "intangible-assets",
     );
     expect(opening.map((line) => [line.debitCreditCode, line.amount])).toEqual([
       ["D", 4200],
@@ -269,8 +269,8 @@ describe("Precision Code with the goodwill capitalised and the licence brought f
       rolledReport: await report(rolled.book, rolled.lines),
       rolledLines: rolled.lines,
     });
-    expect(checks.find((check) => check.key === "openingJournal.0050")).toEqual({
-      key: "openingJournal.0050",
+    expect(checks.find((check) => check.key === "openingJournal.intangible-assets")).toEqual({
+      key: "openingJournal.intangible-assets",
       expected: 2975,
       actual: 2975,
       result: "pass",
@@ -329,7 +329,9 @@ describe("book-ltd-intangible-register-matches", () => {
     const check = checkOf(bookWith(), standardRatedLines(), "book-ltd-intangible-register-matches");
     expect(check.result).toBe("warn");
     expect(check.offenders).toEqual([{ assetID: GOODWILL.assetID, description: GOODWILL.description, cost: 3000, purchased: 2500 }]);
-    expect(check.consequence).toContain("IA-GW-1 costs £3,000.00 on the register and £2,500.00 net of VAT in purchases on 5802.");
+    expect(check.consequence).toContain(
+      "IA-GW-1 costs £3,000.00 on the register and £2,500.00 net of VAT in purchases on goodwill-written-off.",
+    );
   });
 
   it("passes an addition of a company not registered for VAT whose cost is the gross purchase", () => {
@@ -340,7 +342,7 @@ describe("book-ltd-intangible-register-matches", () => {
     const check = checkOf(unregistered([netGoodwill, LICENCE]), linesWith(), "book-ltd-intangible-register-matches");
     expect(check.result).toBe("warn");
     expect(check.offenders).toEqual([{ assetID: GOODWILL.assetID, description: GOODWILL.description, cost: 2500, purchased: 3000 }]);
-    expect(check.consequence).toContain("IA-GW-1 costs £2,500.00 on the register and £3,000.00 in purchases on 5802.");
+    expect(check.consequence).toContain("IA-GW-1 costs £2,500.00 on the register and £3,000.00 in purchases on goodwill-written-off.");
   });
 
   it("warns on an addition whose cost the purchases do not match", () => {

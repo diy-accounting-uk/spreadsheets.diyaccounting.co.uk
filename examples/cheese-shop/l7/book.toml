@@ -7,7 +7,7 @@ periodCoveredStart = 2026-04-01
 periodCoveredEnd = 2027-03-31
 defaultCurrency = "GBP"
 entriesComment = "Two directors, one on the annual earnings period with a March bonus, the shop assistant, new refrigeration and shop fitting, a director's electric car, a van with private use, the old van sold, an overdrawn director's loan, accruals and prepayments"
-"diya-gl:formatVersion" = "diya-gl/4"
+"diya-gl:formatVersion" = "diya-gl/5"
 
 [entityInformation]
 organizationIdentifier = "Curdwell Cheese Ltd"
@@ -83,200 +83,200 @@ taxYear = "2026-27"
 taxMonth = 1
 employmentAllowance = true
 
-[accounts.sales."4000"]
+[accounts.sales."sales-product-a"]
 accountMainDescription = "Cheese"
 
-[accounts.sales."4001"]
+[accounts.sales."sales-product-b"]
 accountMainDescription = "Wine"
 
-[accounts.sales."4002"]
+[accounts.sales."sales-product-c"]
 accountMainDescription = "Kitchenware"
 
-[accounts.sales."4003"]
+[accounts.sales."other-income"]
 accountMainDescription = "Other Income"
 
-[accounts.sales."4004"]
+[accounts.sales."investment-grants-received"]
 accountMainDescription = "Investment Grants received"
 
-[accounts.sales."4005"]
+[accounts.sales."bad-debts-written-off"]
 accountMainDescription = "Bad Debts written off"
 
-[accounts.sales."4006"]
+[accounts.sales."fixed-asset-sales"]
 accountMainDescription = "Fixed asset sales"
 
-[accounts.purchases."5000"]
+[accounts.purchases."stock-and-materials"]
 accountMainDescription = "Materials / Stock"
 "diya-gl:accountClass" = "expense"
 "diya-gl:summaryConcept" = "CostSales"
 
-[accounts.purchases."5001"]
+[accounts.purchases."subcontractors"]
 accountMainDescription = "Delivery"
 
-[accounts.purchases."5002"]
+[accounts.purchases."other-direct-costs"]
 accountMainDescription = "Other Direct Costs"
 "diya-gl:accountClass" = "expense"
 "diya-gl:summaryConcept" = "CostSales"
 
-[accounts.purchases."5100"]
+[accounts.purchases."directors-wages"]
 accountMainDescription = "Directors Wages"
 "diya-gl:accountClass" = "expense"
 "diya-gl:summaryConcept" = "AdministrativeExpenses"
 
-[accounts.purchases."5101"]
+[accounts.purchases."casual-wages"]
 accountMainDescription = "Wages and salaries"
 
-[accounts.purchases."5200"]
+[accounts.purchases."rent-and-rates"]
 accountMainDescription = "Premises"
 "diya-gl:accountClass" = "expense"
 "diya-gl:summaryConcept" = "AdministrativeExpenses"
 
-[accounts.purchases."5201"]
+[accounts.purchases."light-and-heat"]
 accountMainDescription = "Light, Heat, Power"
 "diya-gl:accountClass" = "expense"
 "diya-gl:summaryConcept" = "AdministrativeExpenses"
 
-[accounts.purchases."5300"]
+[accounts.purchases."distribution-and-transport"]
 accountMainDescription = "Distribution"
 "diya-gl:accountClass" = "expense"
 "diya-gl:summaryConcept" = "AdministrativeExpenses"
 
-[accounts.purchases."5301"]
+[accounts.purchases."equipment-hire"]
 accountMainDescription = "Equipment Hire"
 "diya-gl:accountClass" = "expense"
 "diya-gl:summaryConcept" = "AdministrativeExpenses"
 
-[accounts.purchases."5400"]
+[accounts.purchases."repairs-and-maintenance"]
 accountMainDescription = "Repairs & Maintenance"
 "diya-gl:accountClass" = "expense"
 "diya-gl:summaryConcept" = "AdministrativeExpenses"
 
-[accounts.purchases."5401"]
+[accounts.purchases."consumable-materials"]
 accountMainDescription = "Consumables"
 "diya-gl:accountClass" = "expense"
 "diya-gl:summaryConcept" = "AdministrativeExpenses"
 
-[accounts.purchases."5500"]
+[accounts.purchases."advertising"]
 accountMainDescription = "Advertising"
 "diya-gl:accountClass" = "expense"
 "diya-gl:summaryConcept" = "AdministrativeExpenses"
 
-[accounts.purchases."5501"]
+[accounts.purchases."telephone-postage-and-stationery"]
 accountMainDescription = "Telephone and card terminal"
 
-[accounts.purchases."5502"]
+[accounts.purchases."business-entertainment"]
 accountMainDescription = "Business entertainment"
 "diya-gl:column" = "AJ"
 "diya-gl:accountClass" = "expense"
 "diya-gl:summaryConcept" = "AdministrativeExpenses"
 
-[accounts.purchases."5600"]
+[accounts.purchases."travel-and-hotels"]
 accountMainDescription = "Travel & Hotel"
 "diya-gl:accountClass" = "expense"
 "diya-gl:summaryConcept" = "AdministrativeExpenses"
 
-[accounts.purchases."5601"]
+[accounts.purchases."motor-expenses"]
 accountMainDescription = "Motor expenses"
 
-[accounts.purchases."5700"]
+[accounts.purchases."insurance"]
 accountMainDescription = "Insurance"
 "diya-gl:accountClass" = "expense"
 "diya-gl:summaryConcept" = "AdministrativeExpenses"
 
-[accounts.purchases."5701"]
+[accounts.purchases."leasing-charges"]
 accountMainDescription = "Leasing"
 "diya-gl:accountClass" = "expense"
 "diya-gl:summaryConcept" = "AdministrativeExpenses"
 
-[accounts.purchases."5800"]
+[accounts.purchases."legal-and-professional"]
 accountMainDescription = "Legal & Professional"
 "diya-gl:accountClass" = "expense"
 "diya-gl:summaryConcept" = "AdministrativeExpenses"
 
-[accounts.purchases."5801"]
+[accounts.purchases."charitable-donations"]
 accountMainDescription = "Charitable Donations"
 "diya-gl:accountClass" = "expense"
 "diya-gl:summaryConcept" = "AdministrativeExpenses"
 
-[accounts.purchases."5802"]
+[accounts.purchases."goodwill-written-off"]
 accountMainDescription = "Goodwill written off"
 "diya-gl:accountClass" = "expense"
 "diya-gl:summaryConcept" = "AdministrativeExpenses"
 
-[accounts.purchases."5900"]
+[accounts.purchases."fixed-asset-purchases"]
 accountMainDescription = "Fixed asset purchases"
 "diya-gl:accountClass" = "asset"
 "diya-gl:summaryConcept" = "AdditionsOtherThanThroughBusinessCombinationsPropertyPlantEquipment"
 
-[accounts.bank."1200"]
+[accounts.bank."current-account"]
 accountMainDescription = "Current account"
 accountType = "bank"
 "diya-gl:accountClass" = "asset"
 "diya-gl:summaryConcept" = "CashBankOnHand"
 
-[accounts.bank."1210"]
+[accounts.bank."savings-account"]
 accountMainDescription = "Savings account"
 accountType = "bank"
 "diya-gl:accountClass" = "asset"
 "diya-gl:summaryConcept" = "CashBankOnHand"
 
-[accounts.bank."1220"]
+[accounts.bank."cash-account"]
 accountMainDescription = "Cash account"
 accountType = "bank"
 "diya-gl:accountClass" = "asset"
 "diya-gl:summaryConcept" = "CashBankOnHand"
 
-[accounts.bank."1230"]
+[accounts.bank."credit-card-account"]
 accountMainDescription = "Credit card account"
 accountType = "bank"
 "diya-gl:accountClass" = "asset"
 "diya-gl:summaryConcept" = "CashBankOnHand"
 
-[accounts.capital."3000"]
+[accounts.capital."share-capital"]
 accountMainDescription = "Share capital"
 
-[accounts.capital."3100"]
+[accounts.capital."retained-earnings"]
 accountMainDescription = "Retained earnings"
 
-[accounts.capital."3200"]
+[accounts.capital."dividends"]
 accountMainDescription = "Dividends"
 
-[accounts.assets."0010"]
+[accounts.assets."plant-and-machinery"]
 accountMainDescription = "Plant and machinery"
 
-[accounts.assets."0020"]
+[accounts.assets."fixtures-and-fittings"]
 accountMainDescription = "Fixtures and fittings"
 
-[accounts.assets."0030"]
+[accounts.assets."computer-equipment"]
 accountMainDescription = "Computer equipment"
 
-[accounts.assets."0040"]
+[accounts.assets."motor-vehicles"]
 accountMainDescription = "Motor vehicles"
 
-[accounts.assets."1100"]
+[accounts.assets."stock"]
 accountMainDescription = "Stock"
 
-[accounts.assets."1300"]
+[accounts.assets."trade-debtors"]
 accountMainDescription = "Trade debtors"
 
-[accounts.assets."1350"]
+[accounts.assets."prepayments-and-accrued-income"]
 accountMainDescription = "Prepayments"
 
-[accounts.liabilities."2100"]
+[accounts.liabilities."trade-creditors"]
 accountMainDescription = "Trade creditors"
 
-[accounts.liabilities."2200"]
+[accounts.liabilities."vat-liability"]
 accountMainDescription = "VAT liability"
 
-[accounts.liabilities."2300"]
+[accounts.liabilities."corporation-tax-liability"]
 accountMainDescription = "Corporation Tax liability"
 
-[accounts.liabilities."2350"]
+[accounts.liabilities."accruals-and-deferred-income"]
 accountMainDescription = "Accruals"
 
-[accounts.liabilities."2400"]
+[accounts.liabilities."paye-and-ni-liability"]
 accountMainDescription = "PAYE/NI liability"
 
-[accounts.liabilities."2500"]
+[accounts.liabilities."directors-loan-account"]
 accountMainDescription = "Directors loan account"
 
 [openingBalances]
@@ -300,8 +300,8 @@ computerTechnology = 900.00
 motorVehicles = 7500.00
 
 [openingBalances.bankAccounts]
-"1200" = 18065.73
-"1220" = 150.00
+"current-account" = 18065.73
+"cash-account" = 150.00
 
 [stock]
 openingValue = 7800.00
@@ -444,7 +444,7 @@ shares = 100
 nominalValue = 1.00
 acquiredDate = 2026-04-01
 
-[["diya-gl:statementBalances"."1200"]]
+[["diya-gl:statementBalances"."current-account"]]
 date = 2026-04-30
 balance = 13647.84
 

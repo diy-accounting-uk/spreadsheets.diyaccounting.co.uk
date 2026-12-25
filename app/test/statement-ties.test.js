@@ -118,7 +118,10 @@ describe("accountsFacts", () => {
     expect(frs102.otherCreditors).toMatchObject({ value: withinOneYear, concept: "OtherCreditors", member: "WithinOneYear" });
     expect(frs102.bankLoansOverdrafts.value).toBeCloseTo(sheet.E19 - withinOneYear, 2);
     expect(frs102.bankLoansOverdrafts.value).toBeCloseTo(0, 2);
-    expect(accountClasses("ltd").get("2610").frs102).toMatchObject({ concept: "OtherCreditors", member: "WithinOneYear" });
+    expect(accountClasses("ltd").get("loans-due-within-one-year").frs102).toMatchObject({
+      concept: "OtherCreditors",
+      member: "WithinOneYear",
+    });
   });
 
   it("shows an overdrawn directors' loan account as a current asset and a debtor, not a negative creditor", () => {
@@ -152,7 +155,7 @@ describe("the statement ties", () => {
         "entryNumber": "TXN-ADVANCE",
         "sourceJournalID": "bank",
         "postingDate": "2026-03-30",
-        "accountMainID": "1200",
+        "accountMainID": "current-account",
         "debitCreditCode": "C",
         "amount": 20000,
         "documentType": "bank-statement",
@@ -162,7 +165,7 @@ describe("the statement ties", () => {
         "taxCode": "OS",
         "taxRate": 0,
         "diya-gl:bankCode": "DL",
-        "diya-gl:bankAccountID": "1200",
+        "diya-gl:bankAccountID": "current-account",
       },
     });
     const run = { book, lines: advanced, ...calculated(book, advanced) };

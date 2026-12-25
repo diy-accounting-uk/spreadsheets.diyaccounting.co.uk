@@ -8,8 +8,8 @@
 //   ?summary=uk-property&taxYear=2026-27&to=2026-07-05
 //   ?summary=foreign-property&taxYear=2026-27&to=2026-07-05
 // summary-entry.js has the three screens and summary-entry-itsa.js the form with a column for each
-// quarter; this file has the rows, on the property accounts of a DIYA-GL book (4100 to 4160 and
-// 6500 to 6560), which feed no trade. A book without those accounts gets them when it is saved.
+// quarter; this file has the rows, on the property accounts of a DIYA-GL book, which feed
+// no trade. A book without those accounts gets them when it is saved.
 // Rows stand in blocks. UK property is one block, and each property let with someone else is a
 // block of its own, whose costs go each quarter or once a year (the register's expensesAtYearEnd).
 // Property abroad is a block for each property, with its country and, from 2026-27, HMRC's ID of it.
@@ -40,69 +40,168 @@
   // group   income, tax (taken off, and no income), expenses, residential (finance costs, whose tax
   //         relief is apart from the profit) or annual (for the annual submission alone)
 
-  function row(id, account, group, label, hint) {
-    return { id: id, account: String(account), journal: account < 5000 ? "sales" : "purchases", group: group, label: label, hint: hint };
+  // An account's long code starts with where the property is: "uk" or "foreign".
+  function row(journal, id, location, account, group, label, hint) {
+    return { id: id, account: location + "-property-" + account, journal: journal, group: group, label: label, hint: hint };
+  }
+  function received(id, location, account, group, label, hint) {
+    return row("sales", id, location, account, group, label, hint);
+  }
+  function spent(id, location, account, group, label, hint) {
+    return row("purchases", id, location, account, group, label, hint);
   }
 
-  function costRows(offset) {
+  function costRows(location) {
     return [
-      row("premises", 6500 + offset, "expenses", "Premises", "Rent, rates, insurance and ground rents."),
-      row("repairs", 6501 + offset, "expenses", "Repairs", "Repairs and maintenance."),
-      row("finance", 6502 + offset, "expenses", "Finance costs, not residential", "Loan interest on property that is not a home."),
-      row("professional", 6504 + offset, "expenses", "Professional fees", "Legal, management and agents' fees."),
-      row("services", 6505 + offset, "expenses", "Services", "Services to tenants, wages included."),
-      row("travel", 6506 + offset, "expenses", "Travel", "Journeys for the lettings."),
-      row("other", 6507 + offset, "expenses", "Other expenses", "Costs with no row of their own."),
+      spent(
+        "premises",
+        location,
+        "rent-rates-insurance-and-ground-rents",
+        "expenses",
+        "Premises",
+        "Rent, rates, insurance and ground rents.",
+      ),
+      spent("repairs", location, "repairs-and-maintenance", "expenses", "Repairs", "Repairs and maintenance."),
+      spent(
+        "finance",
+        location,
+        "non-residential-finance-costs",
+        "expenses",
+        "Finance costs, not residential",
+        "Loan interest on property that is not a home.",
+      ),
+      spent(
+        "professional",
+        location,
+        "legal-management-and-other-professional-fees",
+        "expenses",
+        "Professional fees",
+        "Legal, management and agents' fees.",
+      ),
+      spent("services", location, "costs-of-services", "expenses", "Services", "Services to tenants, wages included."),
+      spent("travel", location, "travel-expenses", "expenses", "Travel", "Journeys for the lettings."),
+      spent("other", location, "other-allowable-expenses", "expenses", "Other expenses", "Costs with no row of their own."),
     ];
   }
 
-  function residentialRow(offset) {
-    return row(
+  function residentialRow(location) {
+    return spent(
       "residential",
-      6503 + offset,
+      location,
+      "residential-finance-costs",
       "residential",
       "Residential finance costs",
       "Mortgage interest and loan fees on homes you let.",
     );
   }
 
-  var RENT_A_ROOM = row("rent-a-room", 4105, "income", "Rent a room", "Rent for a furnished room in your own home.");
+  var RENT_A_ROOM = received("rent-a-room", "uk", "rent-a-room", "income", "Rent a room", "Rent for a furnished room in your own home.");
 
   var LOCATIONS = {
     uk: {
       full: [
-        row("rent", 4100, "income", "Rent", "Rents received, before any costs."),
-        row("premiums", 4101, "income", "Lease premiums", "Premiums for the grant of a lease."),
-        row("reverse-premiums", 4102, "income", "Reverse premiums", "Payments to you to take a lease."),
-        row("other-income", 4103, "income", "Other property income", "Income from property that is not rent."),
+        received("rent", "uk", "total-rent", "income", "Rent", "Rents received, before any costs."),
+        received("premiums", "uk", "premiums-for-the-grant-of-a-lease", "income", "Lease premiums", "Premiums for the grant of a lease."),
+        received(
+          "reverse-premiums",
+          "uk",
+          "reverse-premiums-and-inducements",
+          "income",
+          "Reverse premiums",
+          "Payments to you to take a lease.",
+        ),
+        received("other-income", "uk", "other-income", "income", "Other property income", "Income from property that is not rent."),
         RENT_A_ROOM,
-        row("tax", 4104, "tax", "Tax taken off rent", "Tax that a tenant or an agent took off."),
+        received("tax", "uk", "tax-taken-off-rent", "tax", "Tax taken off rent", "Tax that a tenant or an agent took off."),
       ]
-        .concat(costRows(0))
+        .concat(costRows("uk"))
         .concat([
-          residentialRow(0),
-          row("domestic", 6510, "annual", "Replacing domestic items", "For the annual submission: furniture and appliances replaced."),
-          row("machinery", 6511, "annual", "Plant and machinery", "For the annual submission: equipment for the lettings."),
-          row("zero-emission", 6512, "annual", "Zero-emission cars", "For the annual submission: cars for the lettings."),
-          row("private-use", 4106, "annual", "Private use adjustment", "For the annual submission: your own use of costs claimed."),
-          row("balancing", 4107, "annual", "Balancing charge", "For the annual submission: on equipment sold."),
+          residentialRow("uk"),
+          spent(
+            "domestic",
+            "uk",
+            "replacing-domestic-items",
+            "annual",
+            "Replacing domestic items",
+            "For the annual submission: furniture and appliances replaced.",
+          ),
+          spent(
+            "machinery",
+            "uk",
+            "plant-and-machinery",
+            "annual",
+            "Plant and machinery",
+            "For the annual submission: equipment for the lettings.",
+          ),
+          spent(
+            "zero-emission",
+            "uk",
+            "zero-emission-cars",
+            "annual",
+            "Zero-emission cars",
+            "For the annual submission: cars for the lettings.",
+          ),
+          received(
+            "private-use",
+            "uk",
+            "private-use-adjustment",
+            "annual",
+            "Private use adjustment",
+            "For the annual submission: your own use of costs claimed.",
+          ),
+          received("balancing", "uk", "balancing-charge", "annual", "Balancing charge", "For the annual submission: on equipment sold."),
         ]),
-      total: row("expenses", 6508, "expenses", "Expenses", "Every expense but residential finance costs, as one total."),
+      total: spent(
+        "expenses",
+        "uk",
+        "expenses-as-one-total",
+        "expenses",
+        "Expenses",
+        "Every expense but residential finance costs, as one total.",
+      ),
     },
     foreign: {
       full: [
-        row("rent", 4150, "income", "Rent", "Rents and other receipts, in pounds."),
-        row("premiums", 4151, "income", "Lease premiums", "Premiums for the grant of a lease."),
-        row("other-income", 4152, "income", "Other property income", "Income from the property that is not rent."),
-        row("foreign-tax", 4153, "tax", "Foreign tax", "Tax paid abroad on the rent."),
-        row("uk-tax", 4154, "tax", "UK tax taken off", "UK tax taken off the rent."),
+        received("rent", "foreign", "rents-and-other-receipts", "income", "Rent", "Rents and other receipts, in pounds."),
+        received(
+          "premiums",
+          "foreign",
+          "premiums-for-the-grant-of-a-lease",
+          "income",
+          "Lease premiums",
+          "Premiums for the grant of a lease.",
+        ),
+        received(
+          "other-income",
+          "foreign",
+          "other-income",
+          "income",
+          "Other property income",
+          "Income from the property that is not rent.",
+        ),
+        received("foreign-tax", "foreign", "foreign-tax-taken-off-or-paid", "tax", "Foreign tax", "Tax paid abroad on the rent."),
+        received("uk-tax", "foreign", "uk-tax-taken-off-rent", "tax", "UK tax taken off", "UK tax taken off the rent."),
       ]
-        .concat(costRows(50))
+        .concat(costRows("foreign"))
         .concat([
-          residentialRow(50),
-          row("domestic", 6560, "annual", "Replacing domestic items", "For the annual submission: furniture and appliances replaced."),
+          residentialRow("foreign"),
+          spent(
+            "domestic",
+            "foreign",
+            "replacing-domestic-items",
+            "annual",
+            "Replacing domestic items",
+            "For the annual submission: furniture and appliances replaced.",
+          ),
         ]),
-      total: row("expenses", 6558, "expenses", "Expenses", "Every expense but residential finance costs, as one total."),
+      total: spent(
+        "expenses",
+        "foreign",
+        "expenses-as-one-total",
+        "expenses",
+        "Expenses",
+        "Every expense but residential finance costs, as one total.",
+      ),
     },
   };
 
@@ -990,12 +1089,6 @@
       },
       feeds: function (line) {
         return isPropertyLine(location, line);
-      },
-      holdsColumn: function (entry, index) {
-        var columns = quarterForms.columnsOf(entry.period);
-        return entry.model.base.lines.some(function (line) {
-          return isPropertyLine(location, line) && form.columnOfDay(columns, line.postingDate) === index;
-        });
       },
       heldAt: heldAt,
       firstField: function (entry, rowId) {

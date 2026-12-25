@@ -2,7 +2,7 @@
 // Copyright (C) 2006-2026 DIY Accounting Limited
 //
 // ltd-debtors-journal-check.test.js — the "trade debtors = closing debtors"
-// check takes an in-year journal on trade debtors (1300). The BrickWork Pro
+// check takes an in-year journal on trade debtors. The BrickWork Pro
 // accruals book with £600 of income accrued to trade debtors by journal
 // passes it, and fails it by exactly £600 when the expectation carries no
 // journals. The journal's other leg, on a turnover account, reaches the
@@ -37,7 +37,7 @@ function journalLine(entryNumber, lineNumber, accountMainID, debitCreditCode) {
 }
 
 const { book, lines } = loadDiyaGlData(resolve(ROOT, "examples", "brickwork-pro-accruals", "ltd"));
-const accrued = [...lines, journalLine("TXN-JNL-DR-1", 1, "1300", "D"), journalLine("TXN-JNL-DR-2", 2, "4000", "C")];
+const accrued = [...lines, journalLine("TXN-JNL-DR-1", 1, "trade-debtors", "D"), journalLine("TXN-JNL-DR-2", 2, "sales-product-a", "C")];
 
 function debtorsCheck(withJournals) {
   const taxData = extractTaxDataFromBook(book, "ltd");

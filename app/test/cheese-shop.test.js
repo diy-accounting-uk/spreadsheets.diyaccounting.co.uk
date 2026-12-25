@@ -119,7 +119,7 @@ describe("each step after the first opens on the closing figures of the step bef
       start: isoDay(previous.book.documentInfo.periodCoveredStart),
       end: isoDay(previous.book.documentInfo.periodCoveredEnd),
     };
-    for (const account of ["1200", "1220"]) {
+    for (const account of ["current-account", "cash-account"]) {
       const months = bankBalancesByMonth(previous.lines, account, period);
       expect(next.openingBalances.bankAccounts[account], account).toBeCloseTo(months[months.length - 1].closing, 2);
     }
@@ -176,8 +176,8 @@ describe.each(["l3", "l4"])("cheese shop step %s, registered for VAT", (step) =>
     const { lines } = stepOf(step);
     const codes = (account) =>
       new Set(lines.filter((line) => line.sourceJournalID === "sales" && line.accountMainID === account).map((line) => line.taxCode));
-    expect([...codes("4000")]).toEqual(["Z"]);
-    expect([...codes("4001")]).toEqual(["S"]);
-    expect([...codes("4002")]).toEqual(["S"]);
+    expect([...codes("sales-product-a")]).toEqual(["Z"]);
+    expect([...codes("sales-product-b")]).toEqual(["S"]);
+    expect([...codes("sales-product-c")]).toEqual(["S"]);
   });
 });

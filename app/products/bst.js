@@ -6,6 +6,7 @@
 // Calls shared tools from app/lib/.
 
 import { toExcelSerial } from "../lib/spreadsheet-runner.js";
+import { accountOfLongCode } from "../lib/account-codes.js";
 import { ACCOUNT_ID_COLUMN } from "../lib/xlsx-exporter.js";
 import { parseDate, MONTH_SHEETS, fixedAssetAdditions, isLand } from "../lib/scenario-loader.js";
 import { shiftMonths, periodShiftMonths } from "../lib/period-shift.js";
@@ -274,16 +275,16 @@ export const CELL_MAP = [
   ["Profit & Loss Acc", "C6",  "Cost of Sales (stock + direct)",   "gl-cor:amount (costOfSales)",       "Profit & Loss Account", 1, "money"],
   ["Profit & Loss Acc", "C7",  "Direct Costs",                     "gl-cor:amount (directCosts)",       "Profit & Loss Account", 1, "money"],
   ["Profit & Loss Acc", "C9",  "**Gross Profit**",                 "gl-cor:amount (grossProfit)",       "Profit & Loss Account", 0, "money"],
-  ["Profit & Loss Acc", "C11", "Employee Costs",                   "accounts.purchases.5101",           "Profit & Loss Account", 1, "money"],
-  ["Profit & Loss Acc", "C12", "Premises Costs",                   "accounts.purchases.5200",           "Profit & Loss Account", 1, "money"],
-  ["Profit & Loss Acc", "C13", "Repairs & Maintenance",            "accounts.purchases.5400",           "Profit & Loss Account", 1, "money"],
-  ["Profit & Loss Acc", "C14", "General Admin",                    "accounts.purchases.5501",           "Profit & Loss Account", 1, "money"],
-  ["Profit & Loss Acc", "C15", "Motor Expenses",                   "accounts.purchases.5601",           "Profit & Loss Account", 1, "money"],
-  ["Profit & Loss Acc", "C16", "Travel & Subsistence",             "accounts.purchases.5600",           "Profit & Loss Account", 1, "money"],
-  ["Profit & Loss Acc", "C17", "Advertising",                      "accounts.purchases.5500",           "Profit & Loss Account", 1, "money"],
-  ["Profit & Loss Acc", "C18", "Legal & Professional",             "accounts.purchases.5800",           "Profit & Loss Account", 1, "money"],
-  ["Profit & Loss Acc", "C19", "Bad Debts",                        "accounts.purchases.5801 (badDebts)","Profit & Loss Account", 1, "money"],
-  ["Profit & Loss Acc", "C20", "Interest & Finance",               "accounts.purchases.5803",           "Profit & Loss Account", 1, "money"],
+  ["Profit & Loss Acc", "C11", "Employee Costs",                   `accounts.purchases.${accountOfLongCode("bst", "employee-costs")}`, "Profit & Loss Account", 1, "money"],
+  ["Profit & Loss Acc", "C12", "Premises Costs",                   `accounts.purchases.${accountOfLongCode("bst", "premises-costs")}`, "Profit & Loss Account", 1, "money"],
+  ["Profit & Loss Acc", "C13", "Repairs & Maintenance",            `accounts.purchases.${accountOfLongCode("bst", "repairs-and-maintenance")}`, "Profit & Loss Account", 1, "money"],
+  ["Profit & Loss Acc", "C14", "General Admin",                    `accounts.purchases.${accountOfLongCode("bst", "general-admin")}`, "Profit & Loss Account", 1, "money"],
+  ["Profit & Loss Acc", "C15", "Motor Expenses",                   `accounts.purchases.${accountOfLongCode("bst", "motor-expenses")}`, "Profit & Loss Account", 1, "money"],
+  ["Profit & Loss Acc", "C16", "Travel & Subsistence",             `accounts.purchases.${accountOfLongCode("bst", "travel-and-hotels")}`, "Profit & Loss Account", 1, "money"],
+  ["Profit & Loss Acc", "C17", "Advertising",                      `accounts.purchases.${accountOfLongCode("bst", "advertising")}`, "Profit & Loss Account", 1, "money"],
+  ["Profit & Loss Acc", "C18", "Legal & Professional",             `accounts.purchases.${accountOfLongCode("bst", "legal-and-professional")}`, "Profit & Loss Account", 1, "money"],
+  ["Profit & Loss Acc", "C19", "Bad Debts",                        `accounts.purchases.${accountOfLongCode("bst", "bad-debts-expense")} (badDebts)`, "Profit & Loss Account", 1, "money"],
+  ["Profit & Loss Acc", "C20", "Interest & Finance",               `accounts.purchases.${accountOfLongCode("bst", "interest-payable")}`, "Profit & Loss Account", 1, "money"],
   ["Profit & Loss Acc", "C21", "Other Expenses",                   "accounts.purchases (other)",        "Profit & Loss Account", 1, "money"],
   ["Profit & Loss Acc", "C22", "Total Expenses",                   "gl-cor:amount (totalExpenses)",     "Profit & Loss Account", 0, "money"],
   ["Profit & Loss Acc", "C24", "**Net Profit**",                   "gl-cor:amount (netProfit)",         "Profit & Loss Account", 0, "money"],

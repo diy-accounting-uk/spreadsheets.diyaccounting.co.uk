@@ -28,7 +28,7 @@
 
   var KIND_ID = "itsa-quarterly";
   var TAX_YEAR = /^(\d{4})-(\d{2})$/;
-  var CURRENT_ACCOUNT = "1200";
+  var CURRENT_ACCOUNT = "current-account";
   // The first tax year whose turnover limit for one total of expenses is £90,000. It was £85,000.
   var FIRST_YEAR_AT_90000 = 2024;
 
@@ -58,53 +58,102 @@
 
   var ROWS = {
     se: [
-      income("sales", "Sales", "What customers were charged.", "turnover", sale("4000")),
+      income("sales", "Sales", "What customers were charged.", "turnover", sale("sales-product-a")),
       income("other-income", "Other business income", "Income of the business that is not a sale.", "other", bank("K", "D")),
-      expense("materials", "Materials and stock", "Goods bought to sell or use up.", "costOfGoods", purchase("5000")),
-      expense("subcontractors", "Subcontractors", "Payments to subcontractors.", "paymentsToSubcontractors", purchase("5001")),
-      expense("wages", "Wages", "Staff pay, employer's National Insurance and pensions.", "wagesAndStaffCosts", purchase("5101")),
-      expense("premises", "Premises", "Rent, rates, power and insurance.", "premisesRunningCosts", purchase("5201")),
-      expense("repairs", "Repairs", "Repairs to property and equipment.", "maintenanceCosts", purchase("5400")),
-      expense("admin", "Admin", "Phone, stationery and other office costs.", "adminCosts", purchase("5501")),
-      expense("travel", "Motor and travel", "Vehicle costs, fares and hotels.", "carVanTravelExpenses", purchase("5601")),
-      expense("advertising", "Advertising and entertainment", "Entertaining is not allowable.", "advertisingCosts", purchase("5500")),
-      expense("professional", "Professional fees", "Accountants, solicitors and other advisers.", "professionalFees", purchase("5800")),
+      expense("materials", "Materials and stock", "Goods bought to sell or use up.", "costOfGoods", purchase("stock-and-materials")),
+      expense("subcontractors", "Subcontractors", "Payments to subcontractors.", "paymentsToSubcontractors", purchase("subcontractors")),
+      expense(
+        "wages",
+        "Wages",
+        "Staff pay, employer's National Insurance and pensions.",
+        "wagesAndStaffCosts",
+        purchase("wages-and-salaries"),
+      ),
+      expense("premises", "Premises", "Rent, rates, power and insurance.", "premisesRunningCosts", purchase("premises-costs")),
+      expense("repairs", "Repairs", "Repairs to property and equipment.", "maintenanceCosts", purchase("repairs-and-maintenance")),
+      expense("admin", "Admin", "Phone, stationery and other office costs.", "adminCosts", purchase("general-admin")),
+      expense("travel", "Motor and travel", "Vehicle costs, fares and hotels.", "carVanTravelExpenses", purchase("motor-expenses")),
+      expense(
+        "advertising",
+        "Advertising and entertainment",
+        "Entertaining is not allowable.",
+        "advertisingCosts",
+        purchase("advertising"),
+      ),
+      expense(
+        "professional",
+        "Professional fees",
+        "Accountants, solicitors and other advisers.",
+        "professionalFees",
+        purchase("legal-and-professional"),
+      ),
       expense("bad-debts", "Bad debts", "Money owed that will not be paid.", "irrecoverableDebts", {
         journal: "sales",
-        account: "4005",
+        account: "bad-debts-written-off",
         credit: true,
       }),
       expense("interest", "Bank and loan interest", "Interest paid.", "interestOnBankOtherLoans", bank("J", "C")),
       expense("bank-charges", "Bank charges", "Bank and card fees.", "financeCharges", bank("B", "C")),
-      expense("other", "Other expenses", "Costs with no row of their own.", "otherExpenses", purchase("5801")),
+      expense("other", "Other expenses", "Costs with no row of their own.", "otherExpenses", purchase("other-expenses")),
     ],
     bst: [
-      income("sales", "Sales", "What customers were charged.", "turnover", sale("4000")),
-      expense("materials", "Materials and stock", "Goods bought to sell or use up, and direct costs.", "costOfGoods", purchase("5000")),
-      expense("wages", "Wages", "Staff pay, employer's National Insurance and pensions.", "wagesAndStaffCosts", purchase("5101")),
-      expense("premises", "Premises", "Rent, rates, power and insurance.", "premisesRunningCosts", purchase("5200")),
-      expense("repairs", "Repairs", "Repairs to property and equipment.", "maintenanceCosts", purchase("5400")),
-      expense("admin", "Admin", "Phone, stationery and other office costs.", "adminCosts", purchase("5501")),
-      expense("travel", "Motor and travel", "Vehicle costs, fares and hotels.", "carVanTravelExpenses", purchase("5601")),
-      expense("advertising", "Advertising", "Adverts, a website and other promotion.", "advertisingCosts", purchase("5500")),
-      expense("professional", "Professional fees", "Accountants, solicitors and other advisers.", "professionalFees", purchase("5800")),
-      expense("bad-debts", "Bad debts", "Money owed that will not be paid.", "irrecoverableDebts", purchase("5801")),
-      expense("interest", "Bank interest and charges", "Interest and bank fees.", "interestOnBankOtherLoans", purchase("5803")),
-      expense("other", "Other expenses", "Costs with no row of their own.", "otherExpenses", purchase("5002")),
+      income("sales", "Sales", "What customers were charged.", "turnover", sale("sales-product-a")),
+      expense(
+        "materials",
+        "Materials and stock",
+        "Goods bought to sell or use up, and direct costs.",
+        "costOfGoods",
+        purchase("stock-and-materials"),
+      ),
+      expense("wages", "Wages", "Staff pay, employer's National Insurance and pensions.", "wagesAndStaffCosts", purchase("employee-costs")),
+      expense("premises", "Premises", "Rent, rates, power and insurance.", "premisesRunningCosts", purchase("premises-costs")),
+      expense("repairs", "Repairs", "Repairs to property and equipment.", "maintenanceCosts", purchase("repairs-and-maintenance")),
+      expense("admin", "Admin", "Phone, stationery and other office costs.", "adminCosts", purchase("general-admin")),
+      expense("travel", "Motor and travel", "Vehicle costs, fares and hotels.", "carVanTravelExpenses", purchase("motor-expenses")),
+      expense("advertising", "Advertising", "Adverts, a website and other promotion.", "advertisingCosts", purchase("advertising")),
+      expense(
+        "professional",
+        "Professional fees",
+        "Accountants, solicitors and other advisers.",
+        "professionalFees",
+        purchase("legal-and-professional"),
+      ),
+      expense("bad-debts", "Bad debts", "Money owed that will not be paid.", "irrecoverableDebts", purchase("bad-debts-expense")),
+      expense("interest", "Bank interest and charges", "Interest and bank fees.", "interestOnBankOtherLoans", purchase("interest-payable")),
+      expense("other", "Other expenses", "Costs with no row of their own.", "otherExpenses", purchase("other-expenses")),
     ],
     taxi: [
-      income("sales", "Fares and other takings", "Everything passengers and customers paid.", "turnover", sale("4000")),
-      expense("travel", "Vehicle and travel", "Fuel, hire, repairs, road tax and insurance.", "carVanTravelExpenses", purchase("5100")),
-      expense("wages", "Wages", "Staff pay, employer's National Insurance and pensions.", "wagesAndStaffCosts", purchase("5500")),
-      expense("premises", "Premises", "Rent, rates and power.", "premisesRunningCosts", purchase("5600")),
-      expense("admin", "Admin", "Phone, stationery and other office costs.", "adminCosts", purchase("5700")),
-      expense("advertising", "Advertising", "Adverts, a website and other promotion.", "advertisingCosts", purchase("5800")),
-      expense("professional", "Professional fees", "Accountants, solicitors and other advisers.", "professionalFees", purchase("5900")),
-      expense("interest", "Loan interest", "Interest paid.", "interestOnBankOtherLoans", purchase("6000")),
-      expense("bank-charges", "Bank charges", "Bank and card fees.", "financeCharges", purchase("6100")),
-      expense("other", "Other expenses", "Costs with no row of their own.", "otherExpenses", purchase("6200")),
+      income("sales", "Fares and other takings", "Everything passengers and customers paid.", "turnover", sale("fares")),
+      expense("travel", "Vehicle and travel", "Fuel, hire, repairs, road tax and insurance.", "carVanTravelExpenses", purchase("fuel")),
+      expense("wages", "Wages", "Staff pay, employer's National Insurance and pensions.", "wagesAndStaffCosts", purchase("employee-costs")),
+      expense("premises", "Premises", "Rent, rates and power.", "premisesRunningCosts", purchase("premises-costs")),
+      expense("admin", "Admin", "Phone, stationery and other office costs.", "adminCosts", purchase("general-admin")),
+      expense("advertising", "Advertising", "Adverts, a website and other promotion.", "advertisingCosts", purchase("advertising")),
+      expense(
+        "professional",
+        "Professional fees",
+        "Accountants, solicitors and other advisers.",
+        "professionalFees",
+        purchase("legal-and-professional"),
+      ),
+      expense("interest", "Loan interest", "Interest paid.", "interestOnBankOtherLoans", purchase("interest-payable")),
+      expense("bank-charges", "Bank charges", "Bank and card fees.", "financeCharges", purchase("bank-charges")),
+      expense("other", "Other expenses", "Costs with no row of their own.", "otherExpenses", purchase("other-expenses")),
     ],
   };
+
+  // A Basic Sole Trader book can be on the taxi chart, whose accounts reach the same figures in
+  // both products.
+  ROWS["bst-on-taxi"] = ROWS.taxi;
+
+  // The rows a book takes: those of its product, on the chart that the book is on.
+  function formOf(product, book) {
+    return product === "bst" && parts.chartProductOf(product, book) === "taxi" ? "bst-on-taxi" : product;
+  }
+
+  function formOfEntry(entry) {
+    return entry.model.base ? formOf(entry.product, entry.model.base.book) : entry.product;
+  }
 
   // The two rows of the form for a turnover under the limit. Each posts where the row of the full
   // form it names does.
@@ -118,6 +167,7 @@
     "periodIncome.other": "Other business income",
     "periodExpenses.depreciation": "Depreciation",
     "periodExpenses.businessEntertainmentCosts": "Business entertainment",
+    "periodExpenses.irrecoverableDebts": "Bad debts",
   };
 
   function rowsOf(product, band) {
@@ -245,7 +295,9 @@
 
   function blankEntries(product) {
     var entries = {};
-    ROWS[product].concat(TOTAL_ROWS).forEach(function (row) {
+    // Each row of the product, on either chart that its book can be on.
+    var rows = product === "bst" || product === "bst-on-taxi" ? ROWS.bst.concat(ROWS["bst-on-taxi"]) : ROWS[product];
+    rows.concat(TOTAL_ROWS).forEach(function (row) {
       entries[row.id] = {};
     });
     return entries;
@@ -584,7 +636,7 @@
   var BANK_CODES = ["K", "J", "B"];
 
   // The accounts of rents and property costs, which feed the property updates and no trade.
-  var PROPERTY_ACCOUNT = /^(41|65)\d\d$/;
+  var PROPERTY_ACCOUNT = /^(uk|foreign)-property-/;
 
   function feedsTheUpdate(line) {
     if (PROPERTY_ACCOUNT.test(line.accountMainID)) return false;
@@ -738,8 +790,8 @@
   function renderHeldLines(entry, columns) {
     return columns
       .map(function (quarter, index) {
-        if (!entry.kind.holdsColumn(entry, index)) return "";
         var lines = linesInColumn(entry.model.base.lines, columns, index, entry.kind.feeds);
+        if (lines.length === 0) return "";
         return (
           '<details class="summary-held-lines"><summary>The book\'s lines for ' +
           esc(parts.periodWords(quarter)) +
@@ -802,7 +854,7 @@
     return (
       renderBand(entry) +
       renderQuartersNote(columns) +
-      renderRowList(entry, columns, rowsOf(entry.product, entry.model.band)) +
+      renderRowList(entry, columns, rowsOf(formOfEntry(entry), entry.model.band)) +
       renderHeldLines(entry, columns)
     );
   }
@@ -837,7 +889,7 @@
       add("expenses", "Expenses", expensesTotal);
     } else {
       var shown = {};
-      ROWS[entry.product].forEach(function (row) {
+      ROWS[formOfEntry(entry)].forEach(function (row) {
         shown[row.field] = 1;
         var value = figureAt(answer, row.field);
         if (value !== 0 || row.id === "sales") add(row.id, row.label, value);
@@ -890,7 +942,7 @@
   function lines(entry) {
     var model = entry.model;
     var columns = columnsOf(entry.period);
-    var rows = rowsOf(entry.product, model.band);
+    var rows = rowsOf(formOfEntry(entry), model.band);
     var built = linesFromRows(rows, model.entries, columns, model.base.book, model.base.lines);
     if (asksShares(entry)) {
       rows.filter(isExpense).forEach(function (row) {
@@ -1025,11 +1077,11 @@
       var model = entry.model;
       var book = model.base.book;
       var columns = columnsOf(entry.period);
-      var read = totalsFromLines(bookLines, columns, entry.product, book);
+      var read = totalsFromLines(bookLines, columns, formOf(entry.product, book), book);
       var asOneTotal = !!(book.tax && book.tax.selfEmployment && book.tax.selfEmployment.consolidatedExpenses);
       model.entries = read.entries;
       model.openTotals = {};
-      ROWS[entry.product].forEach(function (row) {
+      ROWS[formOfEntry(entry)].forEach(function (row) {
         Object.keys(read.entries[row.id]).forEach(function (column) {
           model.openTotals[row.id + "-" + column] = true;
           model.openTotals[(isExpense(row) ? "expenses" : "income") + "-" + column] = true;
@@ -1037,7 +1089,7 @@
       });
       model.shares = sharesOf(book, entry.product);
       model.band = "full";
-      if (asOneTotal || bookLines.length === 0) changeBand(entry, "total", tradeGroups(entry.product));
+      if (asOneTotal || bookLines.length === 0) changeBand(entry, "total", tradeGroups(formOfEntry(entry)));
       return read.others;
     },
     prepare: prepare,
@@ -1059,7 +1111,7 @@
     renderAnswer: renderAnswer,
     change: function (entry, target) {
       if (target.name !== "summary-band") return false;
-      changeBand(entry, target.value, tradeGroups(entry.product));
+      changeBand(entry, target.value, tradeGroups(formOfEntry(entry)));
       return true;
     },
     input: function (entry, target) {
@@ -1070,9 +1122,6 @@
     },
     splitTotal: splitTotal,
     feeds: feedsTheUpdate,
-    holdsColumn: function (entry, index) {
-      return !!entry.model.held[index];
-    },
     heldAt: function (entry, row, index) {
       var held = entry.model.held[index];
       return held ? heldAmount(row, held) : null;
@@ -1119,6 +1168,7 @@
     parse: parse,
     refusalOf: refusalOf,
     rowsOf: rowsOf,
+    formOf: formOf,
     linesFromRows: linesFromRows,
     totalsFromLines: totalsFromLines,
     heldFigures: heldFigures,

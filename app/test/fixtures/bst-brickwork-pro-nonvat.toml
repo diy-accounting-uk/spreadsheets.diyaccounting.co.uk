@@ -24,7 +24,7 @@ description = "Bricklaying work"
 payment = "Bank"
 code = "a"
 amount = 4550
-account = "4000"
+account = "sales-product-a"
 
 [[sales.apr]]
 date = 2025-04-20
@@ -34,7 +34,7 @@ description = "Plastering and rendering"
 payment = "Bank"
 code = "a"
 amount = 1950
-account = "4000"
+account = "sales-product-a"
 
 [[sales.may]]
 date = 2025-05-10
@@ -44,7 +44,7 @@ description = "Bricklaying work"
 payment = "Bank"
 code = "a"
 amount = 3200
-account = "4000"
+account = "sales-product-a"
 
 [[sales.may]]
 date = 2025-05-14
@@ -54,7 +54,7 @@ description = "Bricklaying sub-contract"
 payment = "Bank"
 code = "a"
 amount = 1000
-account = "4000"
+account = "sales-product-a"
 
 [[sales.may]]
 date = 2025-05-20
@@ -64,7 +64,7 @@ description = "Plastering and rendering"
 payment = "Bank"
 code = "a"
 amount = 1800
-account = "4000"
+account = "sales-product-a"
 
 [[sales.jun]]
 date = 2025-06-10
@@ -74,7 +74,7 @@ description = "Bricklaying work"
 payment = "Bank"
 code = "a"
 amount = 4340
-account = "4000"
+account = "sales-product-a"
 
 [[sales.jun]]
 date = 2025-06-20
@@ -84,7 +84,7 @@ description = "Plastering and rendering"
 payment = "Bank"
 code = "a"
 amount = 1860
-account = "4000"
+account = "sales-product-a"
 
 [[sales.jul]]
 date = 2025-07-10
@@ -94,7 +94,7 @@ description = "Bricklaying work"
 payment = "Bank"
 code = "a"
 amount = 4060
-account = "4000"
+account = "sales-product-a"
 
 [[sales.jul]]
 date = 2025-07-20
@@ -104,7 +104,7 @@ description = "Plastering and rendering"
 payment = "Bank"
 code = "a"
 amount = 1740
-account = "4000"
+account = "sales-product-a"
 
 [[sales.aug]]
 date = 2025-08-10
@@ -114,7 +114,7 @@ description = "Bricklaying work"
 payment = "Bank"
 code = "a"
 amount = 4550
-account = "4000"
+account = "sales-product-a"
 
 [[sales.aug]]
 date = 2025-08-20
@@ -124,7 +124,7 @@ description = "Plastering and rendering"
 payment = "Bank"
 code = "a"
 amount = 1950
-account = "4000"
+account = "sales-product-a"
 
 [[sales.sep]]
 date = 2025-09-10
@@ -134,7 +134,7 @@ description = "Bricklaying work"
 payment = "Bank"
 code = "a"
 amount = 4410
-account = "4000"
+account = "sales-product-a"
 
 [[sales.sep]]
 date = 2025-09-20
@@ -144,7 +144,7 @@ description = "Plastering and rendering"
 payment = "Bank"
 code = "a"
 amount = 1890
-account = "4000"
+account = "sales-product-a"
 
 [[sales.oct]]
 date = 2025-10-10
@@ -154,7 +154,7 @@ description = "Bricklaying work"
 payment = "Bank"
 code = "a"
 amount = 4760
-account = "4000"
+account = "sales-product-a"
 
 [[sales.oct]]
 date = 2025-10-20
@@ -164,7 +164,7 @@ description = "Plastering and rendering"
 payment = "Bank"
 code = "a"
 amount = 2040
-account = "4000"
+account = "sales-product-a"
 
 [[sales.nov]]
 date = 2025-11-10
@@ -174,7 +174,7 @@ description = "Bricklaying work"
 payment = "Bank"
 code = "a"
 amount = 4340
-account = "4000"
+account = "sales-product-a"
 
 [[sales.nov]]
 date = 2025-11-20
@@ -184,7 +184,7 @@ description = "Plastering and rendering"
 payment = "Bank"
 code = "a"
 amount = 1860
-account = "4000"
+account = "sales-product-a"
 
 [[sales.dec]]
 date = 2025-12-10
@@ -194,7 +194,7 @@ description = "Bricklaying work"
 payment = "Bank"
 code = "a"
 amount = 3850
-account = "4000"
+account = "sales-product-a"
 
 [[sales.dec]]
 date = 2025-12-20
@@ -204,7 +204,7 @@ description = "Plastering and rendering"
 payment = "Bank"
 code = "a"
 amount = 1650
-account = "4000"
+account = "sales-product-a"
 
 [[sales.jan]]
 date = 2026-01-10
@@ -214,7 +214,7 @@ description = "Bricklaying work"
 payment = "Bank"
 code = "a"
 amount = 4200
-account = "4000"
+account = "sales-product-a"
 
 [[sales.jan]]
 date = 2026-01-20
@@ -224,7 +224,7 @@ description = "Plastering and rendering"
 payment = "Bank"
 code = "a"
 amount = 1800
-account = "4000"
+account = "sales-product-a"
 
 [[sales.feb]]
 date = 2026-02-10
@@ -234,7 +234,7 @@ description = "Bricklaying work"
 payment = "Bank"
 code = "a"
 amount = 4550
-account = "4000"
+account = "sales-product-a"
 
 [[sales.feb]]
 date = 2026-02-20
@@ -244,7 +244,7 @@ description = "Plastering and rendering"
 payment = "Bank"
 code = "a"
 amount = 1950
-account = "4000"
+account = "sales-product-a"
 
 [[sales.mar]]
 date = 2026-03-10
@@ -254,7 +254,7 @@ description = "Bricklaying work"
 payment = "Bank"
 code = "a"
 amount = 4690
-account = "4000"
+account = "sales-product-a"
 
 [[sales.mar]]
 date = 2026-03-20
@@ -264,7 +264,7 @@ description = "Plastering and rendering"
 payment = "Bank"
 code = "a"
 amount = 2010
-account = "4000"
+account = "sales-product-a"
 
 [[purchases.apr]]
 date = 2025-04-01
@@ -274,7 +274,7 @@ description = "Phone plan"
 payment = "Bank"
 code = "g"
 amount = 60
-account = "5501"
+account = "general-admin"
 
 [[purchases.apr]]
 date = 2025-04-01
@@ -284,7 +284,7 @@ description = "Public liability insurance"
 payment = "Bank"
 code = "o"
 amount = 1200
-account = "5700"
+account = "insurance"
 
 [[purchases.apr]]
 date = 2025-04-05
@@ -294,7 +294,7 @@ description = "Bricks and cement"
 payment = "Bank"
 code = "s"
 amount = 800
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.apr]]
 date = 2025-04-06
@@ -304,7 +304,7 @@ description = "Accountancy fees"
 payment = "Bank"
 code = "l"
 amount = 600
-account = "5800"
+account = "legal-and-professional"
 
 [[purchases.apr]]
 date = 2025-04-08
@@ -314,7 +314,7 @@ description = "Diesel"
 payment = "Bank"
 code = "m"
 amount = 200
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.apr]]
 date = 2025-04-15
@@ -324,7 +324,7 @@ description = "Sand, gravel, plaster"
 payment = "Bank"
 code = "s"
 amount = 450
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.apr]]
 date = 2025-04-28
@@ -333,7 +333,7 @@ reference = "PAY-EMP002-2025-04"
 description = "Apr salary"
 code = "e"
 amount = 1500
-account = "5101"
+account = "employee-costs"
 
 [[purchases.may]]
 date = 2025-05-01
@@ -343,7 +343,7 @@ description = "Phone plan"
 payment = "Bank"
 code = "g"
 amount = 60
-account = "5501"
+account = "general-admin"
 
 [[purchases.may]]
 date = 2025-05-05
@@ -353,7 +353,7 @@ description = "Bricks and cement"
 payment = "Bank"
 code = "s"
 amount = 800
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.may]]
 date = 2025-05-08
@@ -363,7 +363,7 @@ description = "Diesel"
 payment = "Bank"
 code = "m"
 amount = 200
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.may]]
 date = 2025-05-15
@@ -373,7 +373,7 @@ description = "Sand, gravel, plaster"
 payment = "Bank"
 code = "s"
 amount = 450
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.may]]
 date = 2025-05-15
@@ -383,7 +383,7 @@ description = "Plastering subcontract"
 payment = "Bank"
 code = "d"
 amount = 6000
-account = "5001"
+account = "direct-costs"
 
 [[purchases.may]]
 date = 2025-05-28
@@ -392,7 +392,7 @@ reference = "PAY-EMP002-2025-05"
 description = "May salary"
 code = "e"
 amount = 1500
-account = "5101"
+account = "employee-costs"
 
 [[purchases.jun]]
 date = 2025-06-01
@@ -402,7 +402,7 @@ description = "Online advertising"
 payment = "Bank"
 code = "a"
 amount = 300
-account = "5500"
+account = "advertising"
 
 [[purchases.jun]]
 date = 2025-06-01
@@ -412,7 +412,7 @@ description = "Phone plan"
 payment = "Bank"
 code = "g"
 amount = 60
-account = "5501"
+account = "general-admin"
 
 [[purchases.jun]]
 date = 2025-06-05
@@ -422,7 +422,7 @@ description = "Bricks and cement"
 payment = "Bank"
 code = "s"
 amount = 800
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.jun]]
 date = 2025-06-08
@@ -432,7 +432,7 @@ description = "Diesel"
 payment = "Bank"
 code = "m"
 amount = 200
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.jun]]
 date = 2025-06-15
@@ -442,7 +442,7 @@ description = "Sand, gravel, plaster"
 payment = "Bank"
 code = "s"
 amount = 450
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.jun]]
 date = 2025-06-28
@@ -451,7 +451,7 @@ reference = "PAY-EMP002-2025-06"
 description = "Jun salary"
 code = "e"
 amount = 1500
-account = "5101"
+account = "employee-costs"
 
 [[purchases.jul]]
 date = 2025-07-01
@@ -461,7 +461,7 @@ description = "Phone plan"
 payment = "Bank"
 code = "g"
 amount = 60
-account = "5501"
+account = "general-admin"
 
 [[purchases.jul]]
 date = 2025-07-05
@@ -471,7 +471,7 @@ description = "Bricks and cement"
 payment = "Bank"
 code = "s"
 amount = 800
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.jul]]
 date = 2025-07-08
@@ -481,7 +481,7 @@ description = "Diesel"
 payment = "Bank"
 code = "m"
 amount = 200
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.jul]]
 date = 2025-07-15
@@ -491,7 +491,7 @@ description = "Sand, gravel, plaster"
 payment = "Bank"
 code = "s"
 amount = 450
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.jul]]
 date = 2025-07-15
@@ -501,7 +501,7 @@ description = "Tool repairs"
 payment = "Bank"
 code = "r"
 amount = 350
-account = "5400"
+account = "repairs-and-maintenance"
 
 [[purchases.jul]]
 date = 2025-07-28
@@ -510,7 +510,7 @@ reference = "PAY-EMP002-2025-07"
 description = "Jul salary"
 code = "e"
 amount = 1500
-account = "5101"
+account = "employee-costs"
 
 [[purchases.aug]]
 date = 2025-08-01
@@ -520,7 +520,7 @@ description = "Phone plan"
 payment = "Bank"
 code = "g"
 amount = 60
-account = "5501"
+account = "general-admin"
 
 [[purchases.aug]]
 date = 2025-08-05
@@ -530,7 +530,7 @@ description = "Bricks and cement"
 payment = "Bank"
 code = "s"
 amount = 800
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.aug]]
 date = 2025-08-08
@@ -540,7 +540,7 @@ description = "Diesel"
 payment = "Bank"
 code = "m"
 amount = 200
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.aug]]
 date = 2025-08-15
@@ -550,7 +550,7 @@ description = "Sand, gravel, plaster"
 payment = "Bank"
 code = "s"
 amount = 450
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.aug]]
 date = 2025-08-15
@@ -560,7 +560,7 @@ description = "Plastering subcontract"
 payment = "Bank"
 code = "d"
 amount = 5000
-account = "5001"
+account = "direct-costs"
 
 [[purchases.aug]]
 date = 2025-08-28
@@ -569,7 +569,7 @@ reference = "PAY-EMP002-2025-08"
 description = "Aug salary"
 code = "e"
 amount = 1500
-account = "5101"
+account = "employee-costs"
 
 [[purchases.sep]]
 date = 2025-09-01
@@ -579,7 +579,7 @@ description = "Phone plan"
 payment = "Bank"
 code = "g"
 amount = 60
-account = "5501"
+account = "general-admin"
 
 [[purchases.sep]]
 date = 2025-09-01
@@ -589,7 +589,7 @@ description = "Ford Transit Custom van"
 payment = "Bank"
 code = "f"
 amount = 12000
-account = "5900"
+account = "fixed-asset-purchases"
 
 [[purchases.sep]]
 date = 2025-09-05
@@ -599,7 +599,7 @@ description = "Bricks and cement"
 payment = "Bank"
 code = "s"
 amount = 800
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.sep]]
 date = 2025-09-08
@@ -609,7 +609,7 @@ description = "Diesel"
 payment = "Bank"
 code = "m"
 amount = 200
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.sep]]
 date = 2025-09-15
@@ -619,7 +619,7 @@ description = "Sand, gravel, plaster"
 payment = "Bank"
 code = "s"
 amount = 450
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.sep]]
 date = 2025-09-28
@@ -628,7 +628,7 @@ reference = "PAY-EMP002-2025-09"
 description = "Sep salary"
 code = "e"
 amount = 1500
-account = "5101"
+account = "employee-costs"
 
 [[purchases.oct]]
 date = 2025-10-01
@@ -638,7 +638,7 @@ description = "Phone plan"
 payment = "Bank"
 code = "g"
 amount = 60
-account = "5501"
+account = "general-admin"
 
 [[purchases.oct]]
 date = 2025-10-05
@@ -648,7 +648,7 @@ description = "Bricks and cement"
 payment = "Bank"
 code = "s"
 amount = 800
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.oct]]
 date = 2025-10-08
@@ -658,7 +658,7 @@ description = "Diesel"
 payment = "Bank"
 code = "m"
 amount = 200
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.oct]]
 date = 2025-10-15
@@ -668,7 +668,7 @@ description = "Sand, gravel, plaster"
 payment = "Bank"
 code = "s"
 amount = 450
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.oct]]
 date = 2025-10-28
@@ -677,7 +677,7 @@ reference = "PAY-EMP002-2025-10"
 description = "Oct salary"
 code = "e"
 amount = 1500
-account = "5101"
+account = "employee-costs"
 
 [[purchases.nov]]
 date = 2025-11-01
@@ -687,7 +687,7 @@ description = "Phone plan"
 payment = "Bank"
 code = "g"
 amount = 60
-account = "5501"
+account = "general-admin"
 
 [[purchases.nov]]
 date = 2025-11-05
@@ -697,7 +697,7 @@ description = "Bricks and cement"
 payment = "Bank"
 code = "s"
 amount = 800
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.nov]]
 date = 2025-11-08
@@ -707,7 +707,7 @@ description = "Diesel"
 payment = "Bank"
 code = "m"
 amount = 200
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.nov]]
 date = 2025-11-15
@@ -717,7 +717,7 @@ description = "Sand, gravel, plaster"
 payment = "Bank"
 code = "s"
 amount = 450
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.nov]]
 date = 2025-11-15
@@ -727,7 +727,7 @@ description = "Bricklaying subcontract"
 payment = "Bank"
 code = "d"
 amount = 5000
-account = "5001"
+account = "direct-costs"
 
 [[purchases.nov]]
 date = 2025-11-28
@@ -736,7 +736,7 @@ reference = "PAY-EMP002-2025-11"
 description = "Nov salary"
 code = "e"
 amount = 1500
-account = "5101"
+account = "employee-costs"
 
 [[purchases.dec]]
 date = 2025-12-01
@@ -746,7 +746,7 @@ description = "Phone plan"
 payment = "Bank"
 code = "g"
 amount = 60
-account = "5501"
+account = "general-admin"
 
 [[purchases.dec]]
 date = 2025-12-05
@@ -756,7 +756,7 @@ description = "Bricks and cement"
 payment = "Bank"
 code = "s"
 amount = 800
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.dec]]
 date = 2025-12-08
@@ -766,7 +766,7 @@ description = "Diesel"
 payment = "Bank"
 code = "m"
 amount = 200
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.dec]]
 date = 2025-12-15
@@ -776,7 +776,7 @@ description = "Sand, gravel, plaster"
 payment = "Bank"
 code = "s"
 amount = 450
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.dec]]
 date = 2025-12-28
@@ -785,7 +785,7 @@ reference = "PAY-EMP002-2025-12"
 description = "Dec salary"
 code = "e"
 amount = 1500
-account = "5101"
+account = "employee-costs"
 
 [[purchases.jan]]
 date = 2026-01-01
@@ -795,7 +795,7 @@ description = "Phone plan"
 payment = "Bank"
 code = "g"
 amount = 60
-account = "5501"
+account = "general-admin"
 
 [[purchases.jan]]
 date = 2026-01-05
@@ -805,7 +805,7 @@ description = "Bricks and cement"
 payment = "Bank"
 code = "s"
 amount = 800
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.jan]]
 date = 2026-01-08
@@ -815,7 +815,7 @@ description = "Diesel"
 payment = "Bank"
 code = "m"
 amount = 200
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.jan]]
 date = 2026-01-15
@@ -825,7 +825,7 @@ description = "Sand, gravel, plaster"
 payment = "Bank"
 code = "s"
 amount = 450
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.jan]]
 date = 2026-01-20
@@ -835,7 +835,7 @@ description = "CSCS card renewals"
 payment = "Bank"
 code = "l"
 amount = 400
-account = "5800"
+account = "legal-and-professional"
 
 [[purchases.jan]]
 date = 2026-01-28
@@ -844,7 +844,7 @@ reference = "PAY-EMP002-2026-01"
 description = "Jan salary"
 code = "e"
 amount = 1500
-account = "5101"
+account = "employee-costs"
 
 [[purchases.feb]]
 date = 2026-02-01
@@ -854,7 +854,7 @@ description = "Phone plan"
 payment = "Bank"
 code = "g"
 amount = 60
-account = "5501"
+account = "general-admin"
 
 [[purchases.feb]]
 date = 2026-02-05
@@ -864,7 +864,7 @@ description = "Bricks and cement"
 payment = "Bank"
 code = "s"
 amount = 800
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.feb]]
 date = 2026-02-08
@@ -874,7 +874,7 @@ description = "Diesel"
 payment = "Bank"
 code = "m"
 amount = 200
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.feb]]
 date = 2026-02-15
@@ -884,7 +884,7 @@ description = "Sand, gravel, plaster"
 payment = "Bank"
 code = "s"
 amount = 450
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.feb]]
 date = 2026-02-15
@@ -894,7 +894,7 @@ description = "Bricklaying subcontract"
 payment = "Bank"
 code = "d"
 amount = 4000
-account = "5001"
+account = "direct-costs"
 
 [[purchases.feb]]
 date = 2026-02-28
@@ -903,7 +903,7 @@ reference = "PAY-EMP002-2026-02"
 description = "Feb salary"
 code = "e"
 amount = 1500
-account = "5101"
+account = "employee-costs"
 
 [[purchases.mar]]
 date = 2026-03-01
@@ -913,7 +913,7 @@ description = "Phone plan"
 payment = "Bank"
 code = "g"
 amount = 60
-account = "5501"
+account = "general-admin"
 
 [[purchases.mar]]
 date = 2026-03-05
@@ -923,7 +923,7 @@ description = "Bricks and cement"
 payment = "Bank"
 code = "s"
 amount = 800
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.mar]]
 date = 2026-03-08
@@ -933,7 +933,7 @@ description = "Diesel"
 payment = "Bank"
 code = "m"
 amount = 200
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.mar]]
 date = 2026-03-15
@@ -943,7 +943,7 @@ description = "Sand, gravel, plaster"
 payment = "Bank"
 code = "s"
 amount = 450
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.mar]]
 date = 2026-03-28
@@ -952,7 +952,7 @@ reference = "PAY-EMP002-2026-03"
 description = "Mar salary"
 code = "e"
 amount = 1500
-account = "5101"
+account = "employee-costs"
 
 [stock]
 opening = 3000

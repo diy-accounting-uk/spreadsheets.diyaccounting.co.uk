@@ -106,7 +106,11 @@ for (const product of PRODUCTS) {
     await expect(figure(page, "profit")).toHaveText("£3,800.00", { timeout: 30_000 });
     const { book, lines } = await keptBook(page);
     expect(validateBook(book).errors).toEqual([]);
-    expect(lines.map((line) => line.accountMainID)).toEqual(["4100", "6508", "6503"]);
+    expect(lines.map((line) => line.accountMainID)).toEqual([
+      "uk-property-total-rent",
+      "uk-property-expenses-as-one-total",
+      "uk-property-residential-finance-costs",
+    ]);
     const period = { periodStartDate: "2026-04-06", periodEndDate: "2026-07-05" };
     const { income, expenses } = deriveUkPropertyPeriod(book, lines, period);
     const { url, sent } = await sentToSubmit(page);
@@ -179,8 +183,8 @@ for (const product of PRODUCTS) {
     await expect(filings).not.toContainText("foreign property");
     const href = await openedBy(page, () => page.locator('.book-downloads [data-download="diya-gl-zip"]').click());
     const { accounts } = readSaveLink(href).carried.book.book;
-    expect(accounts.sales).toHaveProperty("4100");
-    expect(accounts.sales).not.toHaveProperty("4150");
+    expect(accounts.sales).toHaveProperty("uk-property-total-rent");
+    expect(accounts.sales).not.toHaveProperty("foreign-property-rents-and-other-receipts");
   });
 }
 

@@ -129,9 +129,9 @@ describe("the Welsh names of the starting charts", () => {
 
   it("name exactly the account that loses its Welsh name, or the one added outside the chart", () => {
     const broken = structuredClone(STANDARD_CHART_WELSH_NAMES);
-    delete broken.taxi["6100"];
+    delete broken.taxi["bank-charges"];
     broken.ltd["9999"] = "Cyfrif dieithr";
-    expect(chartAccountsWithoutWelshNames(NEW_BOOK_CHARTS, broken)).toEqual(["taxi 6100"]);
+    expect(chartAccountsWithoutWelshNames(NEW_BOOK_CHARTS, broken)).toEqual(["taxi bank-charges"]);
     expect(welshNamesOutsideTheCharts(NEW_BOOK_CHARTS, broken)).toEqual(["ltd 9999"]);
   });
 
@@ -145,8 +145,8 @@ describe("the Welsh names of the starting charts", () => {
   });
 
   it("are read by product and account", () => {
-    expect(standardChartWelshName("ltd", "5700")).toBe("Yswiriant");
+    expect(standardChartWelshName("ltd", "insurance")).toBe("Yswiriant");
     expect(standardChartWelshName("ltd", "9999")).toBeUndefined();
-    expect(() => standardChartWelshName("nope", "4000")).toThrow(/Unknown product/);
+    expect(() => standardChartWelshName("nope", "sales-product-a")).toThrow(/Unknown product/);
   });
 });

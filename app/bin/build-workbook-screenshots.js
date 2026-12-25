@@ -389,7 +389,7 @@ export function incomeTaxCells(income) {
   return {
     quarterly: {
       sheet: "Profit & Loss Acc",
-      fields: mapping.quarterly.map(({ field, cells }) => ({ field, cells })),
+      fields: mapping.quarterly.filter(({ chart }) => !chart).map(({ field, cells }) => ({ field, cells })),
     },
     // A car bought in the year at the special rate splits SE Short!O80: its own allowance comes off
     // the Fixed Assets sheet's cars block, and the main pool is the rest.

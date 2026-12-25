@@ -14,7 +14,7 @@ import { describe, it, expect, beforeAll } from "vitest";
 import JSZip from "jszip";
 import { productBook, writtenWorkbooks } from "./helpers/workbook-integrity-books.js";
 import { buildSheetMap, loadSharedStrings, decodeXmlEntities } from "../lib/xlsx-parts.js";
-import { isOpeningBalanceLine, isStraddlingLine, LTD_SALES_CODE_MAP, resolveBstPurchaseCodeMap } from "../lib/scenario-extractor.js";
+import { isOpeningBalanceLine, isStraddlingLine, LTD_SALES_CODE_MAP } from "../lib/scenario-extractor.js";
 import { PURCHASE_CODE_MAPS } from "../lib/diya-gl-loader.js";
 import { REGISTER_OWNED_ACCOUNTS } from "../lib/journal-accounts.js";
 
@@ -74,7 +74,7 @@ function taxiSalesMonth(iso) {
 function expectation(product, book, line) {
   const source = line.sourceJournalID;
   const iso = isoOf(line.postingDate);
-  const purchaseCodes = product === "bst" ? resolveBstPurchaseCodeMap(book) : PURCHASE_CODE_MAPS[product];
+  const purchaseCodes = PURCHASE_CODE_MAPS[product];
   const ledger = source === "sales" ? "Sales" : "Purchases";
   if (isStraddlingLine(line)) {
     const pattern = new RegExp(`^${ledger[0]}\\d\\dY\\d$`);
@@ -190,7 +190,7 @@ describe("every line of a fixture book is on its month sheet of the written work
     const { book, lines, rows } = written.ltd;
     const { found } = trace("ltd", book, lines, rows);
     const cashLine = lines.find(
-      (line) => line.sourceJournalID === "bank" && line["diya-gl:bankAccountID"] === "1220" && line["diya-gl:bankCode"] !== "BC",
+      (line) => line.sourceJournalID === "bank" && line["diya-gl:bankAccountID"] === "cash-account" && line["diya-gl:bankCode"] !== "BC",
     );
     const straddlingSale = lines.find((line) => line.sourceJournalID === "sales" && isStraddlingLine(line));
     expect(found.get(cashLine.entryNumber)).toMatch(/^Cashaccount\.xlsx!/);

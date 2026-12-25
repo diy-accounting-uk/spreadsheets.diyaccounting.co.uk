@@ -51,7 +51,7 @@ describe("removeLine on a posted line", () => {
     const changes = [
       [changeLineAmount, { newAmount: 100 }],
       [changeLinePostingDate, { newPostingDate: "2025-05-01" }],
-      [changeLineAccount, { newAccountMainID: "4003" }],
+      [changeLineAccount, { newAccountMainID: "other-income" }],
       [setLineReference, { documentReference: "INV-999" }],
     ];
     for (const [edit, params] of changes) {

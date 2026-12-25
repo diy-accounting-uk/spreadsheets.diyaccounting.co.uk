@@ -57,24 +57,24 @@ const sale = (...args) => line("sales", ...args);
 const purchase = (...args) => line("purchases", ...args);
 
 const linesOf = (year) => [
-  sale(`${year}-04-06`, "4150", 1000, "gite"),
-  sale(`${year}-05-10`, "4150", 700, "flat"),
-  sale(`${year}-06-10`, "4150", 400, "chalet"),
-  sale(`${year}-06-11`, "4151", 250, "chalet"),
-  sale(`${year}-06-12`, "4152", 30.5, "flat"),
-  sale(`${year}-06-13`, "4153", 90, "gite"),
-  sale(`${year}-06-14`, "4154", 12, "gite"),
-  sale(`${year}-06-15`, "4100", 5000, "leeds"),
-  sale(`${year}-06-16`, "4000", 9999),
-  purchase(`${year}-05-01`, "6550", 100, "gite"),
-  purchase(`${year}-05-02`, "6551", 80, "gite"),
-  purchase(`${year}-05-03`, "6551", 20, "gite", { documentType: "credit-note" }),
-  purchase(`${year}-05-04`, "6551", 45.25, "chalet"),
-  purchase(`${year}-05-05`, "6553", 210, "flat"),
-  purchase(`${year}-05-06`, "6554", 120, "flat", { taxCode: "S", taxRate: 0.2 }),
-  purchase(`${year}-05-07`, "6501", 333, "leeds"),
-  purchase(`${year}-05-08`, "6560", 640, "gite"),
-  purchase(`${year}-07-06`, "6551", 33, "flat"),
+  sale(`${year}-04-06`, "foreign-property-rents-and-other-receipts", 1000, "gite"),
+  sale(`${year}-05-10`, "foreign-property-rents-and-other-receipts", 700, "flat"),
+  sale(`${year}-06-10`, "foreign-property-rents-and-other-receipts", 400, "chalet"),
+  sale(`${year}-06-11`, "foreign-property-premiums-for-the-grant-of-a-lease", 250, "chalet"),
+  sale(`${year}-06-12`, "foreign-property-other-income", 30.5, "flat"),
+  sale(`${year}-06-13`, "foreign-property-foreign-tax-taken-off-or-paid", 90, "gite"),
+  sale(`${year}-06-14`, "foreign-property-uk-tax-taken-off-rent", 12, "gite"),
+  sale(`${year}-06-15`, "uk-property-total-rent", 5000, "leeds"),
+  sale(`${year}-06-16`, "sales-product-a", 9999),
+  purchase(`${year}-05-01`, "foreign-property-rent-rates-insurance-and-ground-rents", 100, "gite"),
+  purchase(`${year}-05-02`, "foreign-property-repairs-and-maintenance", 80, "gite"),
+  purchase(`${year}-05-03`, "foreign-property-repairs-and-maintenance", 20, "gite", { documentType: "credit-note" }),
+  purchase(`${year}-05-04`, "foreign-property-repairs-and-maintenance", 45.25, "chalet"),
+  purchase(`${year}-05-05`, "foreign-property-residential-finance-costs", 210, "flat"),
+  purchase(`${year}-05-06`, "foreign-property-legal-management-and-other-professional-fees", 120, "flat", { taxCode: "S", taxRate: 0.2 }),
+  purchase(`${year}-05-07`, "uk-property-repairs-and-maintenance", 333, "leeds"),
+  purchase(`${year}-05-08`, "foreign-property-replacing-domestic-items", 640, "gite"),
+  purchase(`${year}-07-06`, "foreign-property-repairs-and-maintenance", 33, "flat"),
 ];
 const quarterOf = (year) => ({ periodStartDate: `${year}-04-06`, periodEndDate: `${year}-07-05` });
 const derive = (year, { lines = linesOf(year), properties, ...params } = {}) =>
@@ -163,7 +163,18 @@ describe.each(MODELS)("deriveForeignPropertyPeriod, %s", (_name, { year, key, en
       warnings: [],
     });
     expect(answer.entries).toEqual(entries);
-    expect(answer.lines.map(({ account }) => account).filter((id) => ["4000", "4100", "6501", "6560"].includes(id))).toEqual([]);
+    expect(
+      answer.lines
+        .map(({ account }) => account)
+        .filter((id) =>
+          [
+            "sales-product-a",
+            "uk-property-total-rent",
+            "uk-property-repairs-and-maintenance",
+            "foreign-property-replacing-domestic-items",
+          ].includes(id),
+        ),
+    ).toEqual([]);
     expect(answer.lines[0]).toMatchObject({ propertyRef: "gite", [key]: gite, field: "income.rentIncome.rentAmount", amount: 1000 });
     expect(answer.omitted).toContain("expenses.travelCosts");
     expect(answer.omitted).not.toContain("income.otherPropertyIncome");
@@ -174,16 +185,16 @@ describe.each(MODELS)("deriveForeignPropertyPeriod, %s", (_name, { year, key, en
     "a %s line is left out of the figures, the lines and the year's income",
     (postingStatus) => {
       const lines = [
-        sale(`${year}-05-01`, "4150", 1000, "gite"),
-        sale(`${year}-05-02`, "4150", 400, "gite", { postingStatus }),
-        purchase(`${year}-05-03`, "6551", 50, "gite", { postingStatus }),
-        sale(`${year}-05-04`, "4150", 9, undefined, { postingStatus }),
+        sale(`${year}-05-01`, "foreign-property-rents-and-other-receipts", 1000, "gite"),
+        sale(`${year}-05-02`, "foreign-property-rents-and-other-receipts", 400, "gite", { postingStatus }),
+        purchase(`${year}-05-03`, "foreign-property-repairs-and-maintenance", 50, "gite", { postingStatus }),
+        sale(`${year}-05-04`, "foreign-property-rents-and-other-receipts", 9, undefined, { postingStatus }),
       ];
       const answer = derive(year, { lines });
       expect(answer.entries).toEqual([{ [key]: gite, income: { rentIncome: { rentAmount: 1000 } } }]);
       expect(answer.oneTotal.incomeForYear).toBe(1000);
       expect(answer.lines.map(({ entryNumber }) => entryNumber)).toEqual([lines[0].entryNumber]);
-      const items = [400, 60].map((amount) => purchase(`${year}-05-03`, "6560", amount, "gite"));
+      const items = [400, 60].map((amount) => purchase(`${year}-05-03`, "foreign-property-replacing-domestic-items", amount, "gite"));
       items[1].postingStatus = postingStatus;
       expect(deriveForeignPropertyAnnual(landlordBook(year), items).entries).toEqual([
         { [key]: gite, allowances: { costOfReplacingDomesticItems: 400 } },
@@ -193,10 +204,10 @@ describe.each(MODELS)("deriveForeignPropertyPeriod, %s", (_name, { year, key, en
 
   test("a field is rounded once in each entry, on its total after the VAT is taken out, and each listed line once", () => {
     const three = (account) => [1, 2, 3].map(() => purchase(`${year}-05-03`, account, 0.1, "gite", { taxCode: "S", taxRate: 0.2 }));
-    const answer = derive(year, { lines: three("6551") });
+    const answer = derive(year, { lines: three("foreign-property-repairs-and-maintenance") });
     expect(answer.entries).toEqual([{ [key]: gite, expenses: { repairsAndMaintenance: 0.25 } }]);
     expect(answer.lines.map(({ amount }) => amount)).toEqual([0.08, 0.08, 0.08]);
-    const annual = deriveForeignPropertyAnnual(landlordBook(year), three("6560"));
+    const annual = deriveForeignPropertyAnnual(landlordBook(year), three("foreign-property-replacing-domestic-items"));
     expect(annual.entries).toEqual([{ [key]: gite, allowances: { costOfReplacingDomesticItems: 0.25 } }]);
     expect(annual.lines.map(({ amount }) => amount)).toEqual([0.08, 0.08, 0.08]);
   });
@@ -229,7 +240,10 @@ describe.each(MODELS)("deriveForeignPropertyPeriod, %s", (_name, { year, key, en
   });
 
   test("a line with no property is refused, naming every such entry and what to do", () => {
-    const lost = [sale(`${year}-05-01`, "4150", 5), purchase(`${year}-05-02`, "6551", 6)];
+    const lost = [
+      sale(`${year}-05-01`, "foreign-property-rents-and-other-receipts", 5),
+      purchase(`${year}-05-02`, "foreign-property-repairs-and-maintenance", 6),
+    ];
     const wrong = () => derive(year, { lines: [...linesOf(year), ...lost] });
     expect(wrong).toThrow(`name no property: ${lost[0].entryNumber}, ${lost[1].entryNumber}`);
     expect(wrong).toThrow(/Add the property to the book's list/);
@@ -254,8 +268,12 @@ describe("the entry of a property", () => {
   });
 
   test("a line that names a UK property, or one the book does not list, is refused", () => {
-    expect(() => derive(2025, { lines: [sale("2025-05-01", "4150", 5, "leeds")] })).toThrow(/name a UK property/);
-    expect(() => derive(2025, { lines: [sale("2025-05-01", "4150", 5, "villa")] })).toThrow(/does not list: E-\d+ \(villa\)/);
+    expect(() => derive(2025, { lines: [sale("2025-05-01", "foreign-property-rents-and-other-receipts", 5, "leeds")] })).toThrow(
+      /name a UK property/,
+    );
+    expect(() => derive(2025, { lines: [sale("2025-05-01", "foreign-property-rents-and-other-receipts", 5, "villa")] })).toThrow(
+      /does not list: E-\d+ \(villa\)/,
+    );
   });
 
   test("the tax year turns on 6 April, and on 1 April for calendar quarters", () => {
@@ -268,12 +286,14 @@ describe("the entry of a property", () => {
 });
 
 describe("one kind of expense for every entry", () => {
-  const rent = (amount, date = "2025-05-01") => sale(date, "4150", amount, "gite");
-  const total = () => purchase("2025-05-02", "6558", 400, "gite");
-  const repair = () => purchase("2025-05-03", "6551", 50, "flat");
+  const rent = (amount, date = "2025-05-01") => sale(date, "foreign-property-rents-and-other-receipts", amount, "gite");
+  const total = () => purchase("2025-05-02", "foreign-property-expenses-as-one-total", 400, "gite");
+  const repair = () => purchase("2025-05-03", "foreign-property-repairs-and-maintenance", 50, "flat");
 
   test("a total posted to its own account goes as the total", () => {
-    const [entry] = derive(2025, { lines: [rent(900), total(), purchase("2025-05-04", "6553", 70, "gite")] }).entries;
+    const [entry] = derive(2025, {
+      lines: [rent(900), total(), purchase("2025-05-04", "foreign-property-residential-finance-costs", 70, "gite")],
+    }).entries;
     expect(entry.expenses).toEqual({ consolidatedExpenses: 400, residentialFinancialCost: 70 });
   });
 
@@ -286,7 +306,12 @@ describe("one kind of expense for every entry", () => {
 
   test.each([89999.99, 90000, 250000])("a year's income of %d offers the total, because no limit goes for foreign property", (income) => {
     // The rent after the period counts, and the foreign tax does not.
-    const lines = [rent(1000), rent(income - 1000, "2026-01-10"), sale("2025-05-05", "4153", 5000, "gite"), repair()];
+    const lines = [
+      rent(1000),
+      rent(income - 1000, "2026-01-10"),
+      sale("2025-05-05", "foreign-property-foreign-tax-taken-off-or-paid", 5000, "gite"),
+      repair(),
+    ];
     const answer = derive(2025, { lines, oneTotalOfExpenses: true });
     expect(answer.oneTotal).toEqual({ offered: true, incomeForYear: income, incomeLimit: null });
     expect(answer.entries[1].expenses).toEqual({ consolidatedExpenses: 50 });
@@ -299,9 +324,9 @@ describe("a joint let that leaves its expenses to the year end", () => {
     property.propertyRef === "gite" ? { ...property, jointlyLet: true, expensesAtYearEnd: true } : property,
   );
   const lines = [
-    sale("2025-05-01", "4150", 900, "gite"),
-    purchase("2025-05-02", "6551", 50, "gite"),
-    purchase("2025-05-03", "6551", 20, "chalet"),
+    sale("2025-05-01", "foreign-property-rents-and-other-receipts", 900, "gite"),
+    purchase("2025-05-02", "foreign-property-repairs-and-maintenance", 50, "gite"),
+    purchase("2025-05-03", "foreign-property-repairs-and-maintenance", 20, "chalet"),
   ];
 
   test("an earlier update leaves them out and says so, and the one that ends the year holds them", () => {
@@ -334,10 +359,12 @@ describe("the refusals and the empty answer", () => {
     company.entityInformation["diya-gl:product"] = "Company";
     expect(() => deriveForeignPropertyPeriod(company, [], quarterOf(2025))).toThrow(/"ltd" book/);
     const trade = landlordBook(2025);
-    trade.accounts.sales["4000"]["diya-gl:foreignPropertyField"] = "income.otherPropertyIncome";
-    expect(() => deriveForeignPropertyPeriod(trade, [], quarterOf(2025))).toThrow(/account 4000 .*is not a foreign property account/);
+    trade.accounts.sales["sales-product-a"]["diya-gl:foreignPropertyField"] = "income.otherPropertyIncome";
+    expect(() => deriveForeignPropertyPeriod(trade, [], quarterOf(2025))).toThrow(
+      /account sales-product-a .*is not a foreign property account/,
+    );
     const typo = landlordBook(2025);
-    typo.accounts.purchases["6551"]["diya-gl:foreignPropertyField"] = "expenses.repairs";
+    typo.accounts.purchases["foreign-property-repairs-and-maintenance"]["diya-gl:foreignPropertyField"] = "expenses.repairs";
     expect(() => deriveForeignPropertyPeriod(typo, [], quarterOf(2025))).toThrow(/not a foreign property field/);
   });
 
@@ -351,7 +378,11 @@ describe("the refusals and the empty answer", () => {
 
 describe.each(MODELS)("deriveForeignPropertyAnnual, %s", (_name, { year, key, gite }) => {
   test("answers the year's domestic items, and leaves the rest to the page", () => {
-    const lines = [...linesOf(year), purchase(`${year + 1}-04-05`, "6560", 10, "gite"), purchase(`${year + 1}-04-06`, "6560", 999, "gite")];
+    const lines = [
+      ...linesOf(year),
+      purchase(`${year + 1}-04-05`, "foreign-property-replacing-domestic-items", 10, "gite"),
+      purchase(`${year + 1}-04-06`, "foreign-property-replacing-domestic-items", 999, "gite"),
+    ];
     const answer = deriveForeignPropertyAnnual(landlordBook(year), lines);
     expect(answer).toMatchObject({ taxYear: `${year}-${String(year + 1).slice(-2)}`, entryKey: key, warnings: [], omitted: [] });
     expect(answer.entries).toEqual([{ [key]: gite, allowances: { costOfReplacingDomesticItems: 650 } }]);
@@ -359,7 +390,9 @@ describe.each(MODELS)("deriveForeignPropertyAnnual, %s", (_name, { year, key, gi
   });
 
   test("an allowance with no property is refused", () => {
-    expect(() => deriveForeignPropertyAnnual(landlordBook(year), [purchase(`${year}-05-08`, "6560", 640)])).toThrow(/name no property/);
+    expect(() =>
+      deriveForeignPropertyAnnual(landlordBook(year), [purchase(`${year}-05-08`, "foreign-property-replacing-domestic-items", 640)]),
+    ).toThrow(/name no property/);
   });
 });
 

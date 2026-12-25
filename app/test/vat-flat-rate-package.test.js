@@ -84,11 +84,11 @@ function flatRateBook(product, { flat = true } = {}) {
   });
   let lines = [];
   for (const line of [
-    trade("sales", "2025-07-10", "4000", 1200, "S"),
-    trade("sales", "2025-08-12", "4000", 600, "Z"),
-    trade("purchases", "2025-07-20", "5000", 240, "S"),
-    trade("purchases", "2025-09-01", "5000", 300, "E"),
-    trade("purchases", "2025-08-20", "5900", 2400, "S"),
+    trade("sales", "2025-07-10", "sales-product-a", 1200, "S"),
+    trade("sales", "2025-08-12", "sales-product-a", 600, "Z"),
+    trade("purchases", "2025-07-20", "stock-and-materials", 240, "S"),
+    trade("purchases", "2025-09-01", "stock-and-materials", 300, "E"),
+    trade("purchases", "2025-08-20", "fixed-asset-purchases", 2400, "S"),
   ]) {
     lines = line.sourceJournalID === "sales" ? addSaleLine(book, lines, { line }) : addPurchaseLine(book, lines, { line });
   }

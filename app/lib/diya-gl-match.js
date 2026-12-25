@@ -19,6 +19,7 @@
 // box 5, or is owed it when box 5 is below zero. A match entry names a line
 // by its entryNumber, or a filed VAT return by its periodEnd in vatReturn.
 
+import { accountOfLongCode } from "./account-codes.js";
 import { filingsOf } from "./diya-gl-filings.js";
 import { takesOff } from "./line-direction.js";
 import { subcontractorPaymentFigures } from "./cis-report.js";
@@ -41,10 +42,10 @@ const COMMON_NAME_WORDS = new Set(["ltd", "limited", "plc", "llp", "co", "compan
 
 // The accounts that hold tax owed to or by HMRC, with the tax each holds.
 export const TAX_ACCOUNTS = {
-  2200: "VAT",
-  2300: "Corporation Tax",
-  2400: "PAYE and National Insurance",
-  2410: "CIS deductions",
+  [accountOfLongCode("ltd", "vat-liability")]: "VAT",
+  [accountOfLongCode("ltd", "corporation-tax-liability")]: "Corporation Tax",
+  [accountOfLongCode("ltd", "paye-and-ni-liability")]: "PAYE and National Insurance",
+  [accountOfLongCode("ltd", "cis-liability")]: "CIS deductions",
 };
 // What a payroll line owes HMRC: the figures it credits to PAYE.
 const PAYROLL_TAX_FIELDS = ["incomeTax", "employeeNI", "employerNI", "class1ANI", "studentLoan", "postgraduateLoan"];
@@ -174,6 +175,9 @@ export function unmatchedBankLines(lines) {
   return lines.filter((line) => line.sourceJournalID === "bank" && !isCancelled(line) && line[MATCH_FIELD] === undefined);
 }
 
+// Whether a bank line's match settles anything: a suggested one, or one on a cancelled line, does not.
+const isConfirmed = (line) => line[MATCH_FIELD]?.state === "confirmed" && !isCancelled(line);
+
 /**
  * The pence each thing a bank line settles has had settled by confirmed
  * matches, keyed as entryKey keys a match entry (a line's entryNumber). A
@@ -186,7 +190,7 @@ export function settledPence(lines, { except } = {}) {
   const settled = new Map();
   for (const line of lines) {
     const match = line[MATCH_FIELD];
-    if (!match || match.state !== "confirmed" || line.entryNumber === except || isCancelled(line)) continue;
+    if (!isConfirmed(line) || line.entryNumber === except) continue;
     for (const entry of match.entries) settled.set(entryKey(entry), (settled.get(entryKey(entry)) || 0) + pence(entry.amount));
   }
   return settled;
@@ -279,7 +283,7 @@ function fit(bankLine, candidate, bankWords, bankLower) {
   return { score, reasons, days, evidence };
 }
 
-const CASH_ACCOUNT = "1220";
+const CASH_ACCOUNT = accountOfLongCode("ltd", "cash-account");
 const EVIDENCE = ["amount", "name", "reference"];
 
 // A bank line that names the same thing for the same amount and says nothing
@@ -438,39 +442,38 @@ export function matchingRules(book, bankLine) {
  * nothing a bank line settles, money going the wrong way for what it
  * settles, entries that do not add up to the bank line's amount, and
  * anything settled by confirmed matches beyond what it owes. Each is one
- * plain sentence.
+ * plain sentence, with the bank lines whose matches are in it.
  * @param {Array} lines
  * @param {Object} [book] - parsed book.toml, for its filed VAT returns
- * @returns {string[]}
+ * @returns {Array<{fault: string, bankLines: Array}>}
  */
-export function matchFaults(lines, book) {
+export function findMatchFaults(lines, book) {
   const byEntry = new Map(lines.filter((line) => line.entryNumber !== undefined).map((line) => [line.entryNumber, line]));
   const all = settleables(lines, book);
-  const faults = [];
+  const found = [];
   for (const line of lines) {
     const match = line[MATCH_FIELD];
     if (!match) continue;
+    const add = (fault) => found.push({ fault, bankLines: [line] });
     const direction = directionOf(line);
     for (const entry of match.entries) {
       const settled = all.get(entryKey(entry));
       if (settled) {
         if (settled.direction !== direction)
-          faults.push(`${line.entryNumber} is money ${direction} and settles ${describe(settled)}: ${DIRECTION_RULE}`);
+          add(`${line.entryNumber} is money ${direction} and settles ${describe(settled)}: ${DIRECTION_RULE}`);
       } else if (entry.vatReturn !== undefined) {
-        faults.push(
-          `${line.entryNumber} settles the VAT return to ${entry.vatReturn}, which the book's filings do not record with a box 5`,
-        );
+        add(`${line.entryNumber} settles the VAT return to ${entry.vatReturn}, which the book's filings do not record with a box 5`);
       } else if (!byEntry.has(entry.entryNumber)) {
-        faults.push(`${line.entryNumber} settles ${entry.entryNumber}, which no line carries`);
+        add(`${line.entryNumber} settles ${entry.entryNumber}, which no line carries`);
       } else {
-        faults.push(
+        add(
           `${line.entryNumber} settles ${entry.entryNumber}, a ${byEntry.get(entry.entryNumber).sourceJournalID} line that owes nothing a bank line settles: a bank line settles a sale, a purchase, a credit note or tax owed to or by HMRC`,
         );
       }
     }
     const total = match.entries.reduce((sum, entry) => sum + pence(entry.amount), 0);
     if (total !== pence(line.amount)) {
-      faults.push(`${line.entryNumber}'s match settles ${pounds(total)} but the bank line is ${pounds(pence(line.amount))}`);
+      add(`${line.entryNumber}'s match settles ${pounds(total)} but the bank line is ${pounds(pence(line.amount))}`);
     }
   }
   for (const [key, settledAmount] of settledPence(lines)) {
@@ -482,8 +485,40 @@ export function matchFaults(lines, book) {
           : one.line.sourceJournalID === "payroll"
             ? `${one.entryNumber}'s PAYE and National Insurance`
             : one.entryNumber;
-      faults.push(`${label} is ${pounds(one.owedPence)} but confirmed matches settle ${pounds(settledAmount)} of it`);
+      found.push({
+        fault: `${label} is ${pounds(one.owedPence)} but confirmed matches settle ${pounds(settledAmount)} of it`,
+        bankLines: lines.filter((line) => isConfirmed(line) && line[MATCH_FIELD].entries.some((entry) => entryKey(entry) === key)),
+      });
     }
   }
-  return faults;
+  return found;
+}
+
+const day = (iso) =>
+  new Date(`${String(iso).slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+
+/**
+ * What a person does before a change that the match of a bank line stands in
+ * the way of: which payment it is, what it settles and how the match comes off.
+ * @param {Object} bankLine - a bank line that carries a match
+ * @returns {string} a sentence
+ */
+export function takeItsMatchOffFirst(bankLine) {
+  const settles = bankLine[MATCH_FIELD].entries.map((entry) => entry.entryNumber ?? `the VAT return to ${entry.vatReturn}`).join(", ");
+  return `${bankLine.entryNumber}, the payment of ${pounds(pence(bankLine.amount))} on ${day(bankLine.postingDate)}, settles ${settles}: take its match off first (clearMatch), then make this change and match the payment again.`;
+}
+
+/**
+ * The faults of findMatchFaults as sentences alone.
+ * @param {Array} lines
+ * @param {Object} [book] - parsed book.toml, for its filed VAT returns
+ * @returns {string[]}
+ */
+export function matchFaults(lines, book) {
+  return findMatchFaults(lines, book).map(({ fault }) => fault);
 }

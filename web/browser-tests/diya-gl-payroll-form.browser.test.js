@@ -147,7 +147,7 @@ test.describe("DIYA-GL payroll add row — more pay-run figures", () => {
     await openPayrollEntries(page, "2025-04");
     const before = await lineCount(page);
 
-    await addPayslip(page, { account: "5101", employee: "EMP002" });
+    await addPayslip(page, { account: "casual-wages", employee: "EMP002" });
 
     await expect.poll(() => lineCount(page)).toBe(before + 1);
     const line = await lineNumbered(page, "NEW-0001");
@@ -169,7 +169,7 @@ test.describe("DIYA-GL payroll add row — more pay-run figures", () => {
     await openPayrollEntries(page, "2025-04");
     const before = await lineCount(page);
 
-    await addPayslip(page, { account: "5101", employee: "EMP001" });
+    await addPayslip(page, { account: "wages-and-salaries", employee: "EMP001" });
 
     await expect.poll(() => lineCount(page)).toBe(before + 1);
     const line = await lineNumbered(page, "NEW-0001");
@@ -184,7 +184,7 @@ test.describe("DIYA-GL payroll add row — more pay-run figures", () => {
 
     const row = payrollRow(page);
     await row.locator(".entry-add-payrun summary").click();
-    await fill(row, { account: "5101", employee: "EMP002", taxMonth: 13, amount: 1000 });
+    await fill(row, { account: "casual-wages", employee: "EMP002", taxMonth: 13, amount: 1000 });
     await row.locator("[data-add-entry]").click();
 
     await expect(row.locator('[data-add-field="taxMonth"]')).toHaveAccessibleDescription(/Tax month is a whole number from 1 to 12/);

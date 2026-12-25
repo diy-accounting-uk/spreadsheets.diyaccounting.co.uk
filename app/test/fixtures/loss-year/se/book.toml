@@ -7,7 +7,7 @@ periodCoveredStart = 2025-04-06
 periodCoveredEnd = 2026-04-05
 defaultCurrency = "GBP"
 entriesComment = "A first year whose costs are more than its sales"
-"diya-gl:formatVersion" = "diya-gl/4"
+"diya-gl:formatVersion" = "diya-gl/5"
 
 [entityInformation]
 organizationIdentifier = "Fallow Lane"
@@ -15,88 +15,88 @@ organizationIdentifier = "Fallow Lane"
 "diya-gl:vatRegistered" = false
 "diya-gl:basisOfAccounting" = "cash"
 
-[accounts.sales."4000"]
+[accounts.sales.sales-product-a]
 accountMainDescription = "Sales Product A"
 "diya-gl:accountClass" = "income"
 
-[accounts.sales."4001"]
+[accounts.sales.sales-product-b]
 accountMainDescription = "Sales Product B"
 "diya-gl:accountClass" = "income"
 
-[accounts.sales."4002"]
+[accounts.sales.sales-product-c]
 accountMainDescription = "Sales Product C"
 "diya-gl:accountClass" = "income"
 
-[accounts.sales."4003"]
+[accounts.sales.other-income]
 accountMainDescription = "Other Income"
 "diya-gl:accountClass" = "income"
 
-[accounts.sales."4004"]
+[accounts.sales.investment-grants-received]
 accountMainDescription = "Investment Grants received"
 "diya-gl:accountClass" = "income"
 
-[accounts.sales."4005"]
+[accounts.sales.bad-debts-written-off]
 accountMainDescription = "Bad Debts written off"
 "diya-gl:accountClass" = "expense"
 
-[accounts.purchases."5000"]
+[accounts.purchases.stock-and-materials]
 accountMainDescription = "Purchases after stock adjustment"
 "diya-gl:accountClass" = "expense"
 
-[accounts.purchases."5001"]
+[accounts.purchases.subcontractors]
 accountMainDescription = "Sub contractors"
 "diya-gl:accountClass" = "expense"
 
-[accounts.purchases."5002"]
+[accounts.purchases.other-direct-costs]
 accountMainDescription = "Other Direct Cost of Sales"
 "diya-gl:accountClass" = "expense"
 
-[accounts.purchases."5101"]
+[accounts.purchases.wages-and-salaries]
 accountMainDescription = "Wages and Salaries"
 "diya-gl:accountClass" = "expense"
 
-[accounts.purchases."5201"]
+[accounts.purchases.premises-costs]
 accountMainDescription = "Premises Rent Rates Power"
 "diya-gl:accountClass" = "expense"
 
-[accounts.purchases."5400"]
+[accounts.purchases.repairs-and-maintenance]
 accountMainDescription = "Repairs & Maintenance"
 "diya-gl:accountClass" = "expense"
 
-[accounts.purchases."5500"]
+[accounts.purchases.advertising]
 accountMainDescription = "Advertising & Promotion"
 "diya-gl:accountClass" = "expense"
 
-[accounts.purchases."5501"]
+[accounts.purchases.general-admin]
 accountMainDescription = "General Administrative Expenses"
 "diya-gl:accountClass" = "expense"
 
-[accounts.purchases."5600"]
+[accounts.purchases.travel-and-hotels]
 accountMainDescription = "Travel Hotel & Subsistence"
 "diya-gl:accountClass" = "expense"
 
-[accounts.purchases."5601"]
+[accounts.purchases.motor-expenses]
 accountMainDescription = "Motor Expenses"
 "diya-gl:accountClass" = "expense"
 
-[accounts.purchases."5800"]
+[accounts.purchases.legal-and-professional]
 accountMainDescription = "Legal & Professional Fees"
 "diya-gl:accountClass" = "expense"
 
-[accounts.purchases."5801"]
+[accounts.purchases.other-expenses]
 accountMainDescription = "Other Expenses"
 "diya-gl:accountClass" = "expense"
 
-[accounts.purchases."5900"]
+[accounts.purchases.fixed-asset-purchases]
 accountMainDescription = "Fixed asset purchases"
 "diya-gl:accountClass" = "asset"
 
-[accounts.bank."1200"]
+[accounts.bank.current-account]
 accountMainDescription = "Current account"
 accountType = "bank"
 "diya-gl:accountClass" = "asset"
 
-[accounts.bank."1220"]
+[accounts.bank.cash-account]
 accountMainDescription = "Cash account"
 accountType = "bank"
 "diya-gl:accountClass" = "asset"

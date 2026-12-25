@@ -100,6 +100,8 @@
     // The format of this session's first download: the donation line shows
     // under that button on the Book tab from then on.
     donationAfter: null,
+    // The lines that the last spreadsheet package does not hold: { bookId, html }.
+    workbookLeftOut: null,
     // When the autosave last wrote the live book to this browser.
     autosavedAt: null,
     // True from the start of a save to this browser until its answer, and after one that failed.
@@ -850,14 +852,16 @@
         function (kept) {
           if (!kept || !kept.book) return null;
           window.DiyaGlAutosave.noteNamedOnSubmit(bookId);
-          return {
-            book: kept.book.book,
-            lines: kept.book.lines,
-            savedAt: kept.receivedAt,
-            open: function () {
-              return openFromSubmitStore(bookId, kept);
-            },
-          };
+          return window.DiyaGlAutosave.inTodaysFormat(kept.book).then(function (copy) {
+            return {
+              book: copy.book,
+              lines: copy.lines,
+              savedAt: kept.receivedAt,
+              open: function () {
+                return openFromSubmitStore(bookId, kept);
+              },
+            };
+          });
         },
         function (error) {
           console.warn("Submit's books in this browser could not be read:", error);
@@ -2386,6 +2390,14 @@
           return loaded.engine;
         });
       },
+      // The accounts of one of the book's tables, in the chart's order, each with its words.
+      accountsOf: function (table) {
+        return Object.keys(state.book.accounts[table] || {})
+          .sort(SNAPSHOT.context.engine.accountOrderOf(state.book))
+          .map(function (code) {
+            return { code: code, name: accountName(code) };
+          });
+      },
       bankCodes: function (account, direction) {
         return active.months.journals.reduce(function (codes, journal) {
           return codes.length || !journal.add || journal.add.kind !== "bank" ? codes : journal.add.codes(SNAPSHOT, account, direction);
@@ -3739,7 +3751,7 @@
       .catch(function (error) {
         settleCommit();
         console.error("That edit did not apply:", error);
-        showToast(refusalText(error), lockedEntryReversal(error));
+        showToast(refusalText(error), lockedEntryReversal(error) || readRefusal(error));
       });
   }
 
@@ -3766,7 +3778,13 @@
     if (/is the reversal of /.test(message)) return "This entry reverses another. Add the corrected entry as a new one.";
     if (/opening bank balance line/.test(message)) return "This is the account's opening balance, so its direction and code stay.";
     if (error && error.name === "LockedPeriodError") return "This entry is in a period a filing has closed, so it stays as filed.";
+    if (error && error.inPlainWords) return "Your records are unchanged, because the book would not open again. " + error.inPlainWords;
     return "That edit did not apply, so your records are unchanged.";
+  }
+
+  // A refusal that says what to do first stays until it is read.
+  function readRefusal(error) {
+    return error && error.inPlainWords ? { label: "OK", onClick: function () {} } : null;
   }
 
   // A line a filing locks is corrected by reversing it in a period still
@@ -3870,7 +3888,7 @@
       .catch(function (error) {
         settleCommit();
         console.error("That edit did not apply:", error);
-        showToast(refusalText(error));
+        showToast(refusalText(error), readRefusal(error));
       });
   }
 
@@ -4707,16 +4725,18 @@
     return all;
   }
 
-  // Every word typed is in the line's name, reference or account, or starts one of its amounts.
-  function matchesSearch(line, words) {
+  // Every word typed is in the line's name, reference or account, starts one of its amounts, or is
+  // its account's number in an earlier format.
+  function matchesSearch(line, words, accountsAsked) {
     var r = line.r;
-    var text = [r.label, r.detail, r.account, accountDescription(line.journal.id, r.account) || ""].join(" ").toLowerCase();
+    var text = [r.label, r.detail, r.account, accountName(r.account)].join(" ").toLowerCase();
     var amounts = [Math.abs(r.amount).toFixed(2)];
     if (vatLineColumns(line.journal.id)) amounts.push(Math.abs(window.DiyaGlLineVat.figuresOf(r).net).toFixed(2));
-    return words.every(function (word) {
+    return words.every(function (word, index) {
       var figure = word.replace(/[£,]/g, "");
       return (
         text.indexOf(word) !== -1 ||
+        accountsAsked[index] === r.account ||
         (/^\d+(\.\d*)?$/.test(figure) &&
           amounts.some(function (amount) {
             return amount.indexOf(figure) === 0;
@@ -4728,8 +4748,9 @@
   function foundLinesHtml() {
     var words = yearState().search.toLowerCase().split(/\s+/).filter(Boolean);
     if (!words.length) return "";
+    var accountsAsked = words.map(accountWords);
     var found = linesOfYear().filter(function (line) {
-      return matchesSearch(line, words);
+      return matchesSearch(line, words, accountsAsked);
     });
     var said = found.length === 0 ? "No line of the year matches." : window.DiyaGlPasteLines.linesWord(found.length) + " found.";
     if (found.length > MOST_FOUND) said += " The first " + MOST_FOUND + " are here; type more to narrow them.";
@@ -4742,7 +4763,7 @@
         .slice(0, MOST_FOUND)
         .map(function (line) {
           var r = line.r;
-          var account = accountDescription(line.journal.id, r.account) || r.account;
+          var account = accountName(r.account);
           return (
             '<li><button type="button" class="line-press is-found" data-found-line="' +
             esc(line.key) +
@@ -4833,7 +4854,7 @@
     function options(column, values) {
       if (column.id === "account") {
         return ((SNAPSHOT.chart && SNAPSHOT.chart[journal]) || []).map(function (account) {
-          return { value: account.code, label: account.code + " — " + account.description };
+          return { value: account.code, label: accountName(account.code) };
         });
       }
       if (column.id === "vatCode") return window.DiyaGlEdits.vatChoices;
@@ -4865,6 +4886,7 @@
         if (column.id === "employee") return null;
         return choices.length ? choices[0].value : null;
       },
+      accountWords: accountWords,
       vatWords: function (text) {
         var rate = /^(\d+)(\.0+)?\s*%?$/.exec(text);
         var choice =
@@ -4989,7 +5011,7 @@
       '"><span class="line-press-date">' +
       esc(fmtDate(r.date).replace(/ \d{4}$/, "")) +
       '</span><span class="line-press-name">' +
-      esc(r.label || accountDescription(journal, r.account) || r.account) +
+      esc(r.label || accountName(r.account)) +
       entryStandingMark(r) +
       (r.posted ? "" : ' <span class="entry-flag">no account</span>') +
       '</span><span class="line-press-amount">' +
@@ -5216,26 +5238,36 @@
     return [date, account, reference, detail].concat(own(false), figures);
   }
 
-  // The name of the account a code posts to, from the book's own chart. A
-  // code the chart does not carry has no name to give.
-  function accountDescription(journal, code) {
-    var accounts = (SNAPSHOT.chart && SNAPSHOT.chart[journal]) || [];
-    for (var i = 0; i < accounts.length; i++) {
-      if (accounts[i].code === code) return accounts[i].description;
+  // The words for an account: the name that the book gives it, as words.js has it, and the code
+  // of an account that the book does not declare.
+  var namedBook = null;
+  var accountNames = {};
+  function accountName(code) {
+    if (namedBook !== SNAPSHOT.book) {
+      namedBook = SNAPSHOT.book;
+      accountNames = window.DiyaGlWords.accountNames(namedBook.accounts);
     }
-    return null;
+    return accountNames[code] || String(code);
   }
 
-  // A line that can be changed shows one control, the select, whose option
-  // reads "5500 — Advertising". A line the edit functions cannot name on its
-  // own (see entryAmountCell), and either line of a reversal pair, shows the
-  // name and code as text, with no picker.
+  // The long code of an account that a person names by its number in an earlier format, alone or
+  // before its name as in "4000 — Sales". Any other words stay as they are.
+  function accountWords(text) {
+    var number = /^\s*(\d+)\s*(?:[—–-]\s.*)?$/.exec(text);
+    if (!number) return text;
+    var book = SNAPSHOT.book;
+    var chart = { documentInfo: book.documentInfo, entityInformation: book.entityInformation, accounts: book.accounts };
+    var account = SNAPSHOT.context.engine.migrateToV5(chart, [{ accountMainID: number[1] }]).lines[0].accountMainID;
+    return account === number[1] ? text : account;
+  }
+
+  // A line that can be changed shows one control, the select, whose options are the accounts'
+  // names. A line the edit functions cannot name on its own (see entryAmountCell), and either
+  // line of a reversal pair, shows the name as text, with no picker.
   function entryAccountCell(r, journal) {
-    var description = accountDescription(journal, r.account);
     var display =
-      (description ? '<span class="entry-account-name">' + esc(description) + "</span>" : "") +
-      '<span class="entry-account-code">' +
-      esc(r.account) +
+      '<span class="entry-account-name">' +
+      esc(accountName(r.account)) +
       "</span>" +
       (r.posted
         ? ""
@@ -5251,7 +5283,7 @@
     // as the select's first option, so opening the picker never silently
     // reassigns it to whichever account sorts first.
     var options =
-      (inChart ? "" : '<option value="' + esc(r.account) + '" selected>' + esc(r.account) + " — outside chart</option>") +
+      (inChart ? "" : '<option value="' + esc(r.account) + '" selected>' + esc(accountName(r.account)) + " — outside chart</option>") +
       accounts
         .map(function (account) {
           return (
@@ -5260,7 +5292,7 @@
             '"' +
             (inChart && String(r.account) === account.code ? " selected" : "") +
             ">" +
-            esc(account.code + " — " + account.description) +
+            esc(accountName(account.code)) +
             "</option>"
           );
         })
@@ -5856,7 +5888,7 @@
       if (column.id === "date") return textBox(column, "entry-add-date", fmtDate(date), ' data-stored="' + esc(date) + '"');
       if (column.id === "account") {
         var options = accounts.map(function (account) {
-          return { value: account.code, label: account.code + " — " + account.description };
+          return { value: account.code, label: accountName(account.code) };
         });
         return select(column, options, draft.account);
       }
@@ -7443,13 +7475,13 @@
       return "Tax month " + o.taxMonth + " · " + fmtMoney(o.paidByDueDay) + " of " + fmtMoney(o.due) + " paid by " + o.dueDay;
     }
     if (o.entryNumber !== undefined) {
-      return [o.entryNumber, fmtDate(o.postingDate), o.accountMainID, fmtMoney(o.amount)]
+      return [o.entryNumber, fmtDate(o.postingDate), o.accountMainID === "" ? "" : accountName(o.accountMainID), fmtMoney(o.amount)]
         .filter(function (part) {
           return part !== "";
         })
         .join(" · ");
     }
-    if (o.role !== undefined) return o.account + " " + o.role + " · " + fmtMoney(o.balance);
+    if (o.role !== undefined) return accountName(o.account) + " · " + o.role + " · " + fmtMoney(o.balance);
     if (o.listing !== undefined) return "Listed " + fmtMoney(o.listing) + " · ledger " + fmtMoney(o.ledger);
     if (o.seq !== undefined) return "Event " + o.seq + " · " + o.op + " · " + o.problem;
     if (o.partners !== undefined) {
@@ -8454,6 +8486,7 @@
       });
     });
     showDownloadProgress();
+    showLeftOut();
     var saveButton = document.getElementById("save-to-submit");
     if (saveButton) {
       saveButton.addEventListener("click", function () {
@@ -9115,6 +9148,39 @@
     showDownloadProgress();
   }
 
+  // The lines that the spreadsheet package last made of this book does not hold, under its button
+  // on the Book tab or in a quick entry.
+  function showLeftOut() {
+    var shown = document.getElementById("workbook-left-out");
+    if (shown) shown.remove();
+    var button = document.querySelector('[data-download="package"], [data-summary-download="package"]');
+    var left = state.workbookLeftOut;
+    if (!button || !left || !left.html || left.bookId !== state.bookId) return null;
+    var place = document.createElement("div");
+    place.id = "workbook-left-out";
+    place.tabIndex = -1;
+    place.innerHTML = left.html;
+    button.insertAdjacentElement("afterend", place);
+    return place;
+  }
+
+  function noteLeftOut(built, current, bookId) {
+    var lines = built.artifact.leftOut;
+    var html = lines ? built.saveModule.leftOutHtml(lines, current.book, { date: fmtDate, money: fmtMoney }) : "";
+    state.workbookLeftOut = { bookId: bookId, html: html };
+    showLeftOut();
+    if (!lines) return null;
+    return {
+      message: "Saved " + built.artifact.filename + ". " + built.saveModule.leftOutInWords(lines),
+      label: lines.length === 1 ? "See it" : "See them",
+      onClick: function () {
+        goToDownloads();
+        var place = showLeftOut();
+        if (place) place.focus();
+      },
+    };
+  }
+
   // notice { message, label, onClick } takes the place of the "Saved ..." toast.
   function runSave(current, format, notice) {
     var bookId = state.bookId;
@@ -9126,6 +9192,7 @@
         if (bookId) window.DiyaGlAutosave.noteDownload(bookId, current, format);
         setMakingDownload(null);
         sendBookSavedEvent(active.id, format);
+        if (format === "package") notice = noteLeftOut(built, current, bookId) || notice;
         if (notice) showToast(notice.message, notice);
         else showToast("Saved " + built.artifact.filename + ".");
         offerDonationAfter(format);

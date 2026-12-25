@@ -61,7 +61,8 @@ function refuseUnlessCompanyYear(engine, book) {
  * @param {Array} lines - parsed lines.jsonl entries
  * @param {"diya-gl-zip"|"json"|"package"} format
  * @param {Object} [extras] - {report, bookchecks?, overtyped?}
- * @returns {Promise<{bytes: Uint8Array, filename: string, mimeType: string}>}
+ * @returns {Promise<{bytes: Uint8Array, filename: string, mimeType: string, leftOut?: Array}>} leftOut: the lines of
+ *   the book that the spreadsheet package does not hold, when there are any
  */
 export async function buildSaveArtifact(book, lines, format, extras) {
   const engine = await import(ENGINE_MODULE);
@@ -69,8 +70,8 @@ export async function buildSaveArtifact(book, lines, format, extras) {
   if (format === "package") {
     refuseUnlessCompanyYear(engine, book);
     const { browserResourceLoader } = await import(RESOURCES_MODULE);
-    const { zip, filename } = await engine.savePackageZip(book, lines, { resources: browserResourceLoader() });
-    return { bytes: zip, filename, mimeType: ZIP_MIME };
+    const { zip, filename, leftOut } = await engine.savePackageZip(book, lines, { resources: browserResourceLoader() });
+    return { bytes: zip, filename, mimeType: ZIP_MIME, leftOut };
   }
   if (!withExtras.report) {
     throw new Error(`buildSaveArtifact: format "${format}" needs extras.report, the current R document.`);
@@ -85,6 +86,36 @@ export async function buildSaveArtifact(book, lines, format, extras) {
   if (withExtras.overtyped !== undefined) zipOptions.overtyped = withExtras.overtyped;
   const bytes = await engine.writeDiyaGlZip(zipOptions);
   return { bytes, filename: `${slug}-diya-gl.zip`, mimeType: ZIP_MIME };
+}
+
+const escaped = (text) => String(text).replace(/[&<>"']/g, (letter) => `&#${letter.charCodeAt(0)};`);
+
+function accountName(book, id) {
+  const declared = Object.values(book.accounts || {}).find((accounts) => accounts[id]);
+  return (declared && declared[id].accountMainDescription) || id;
+}
+
+/** What the toast says of them beside the file's name. */
+export function leftOutInWords(leftOut) {
+  return leftOut.length === 1 ? "One line of the book is not in it." : `${leftOut.length} lines of the book are not in it.`;
+}
+
+/**
+ * The lines of a book that its spreadsheet package does not hold: the date, account, amount and reason of each.
+ * @param {Array} leftOut - an artifact's leftOut
+ * @param {Object} book - the book that was saved
+ * @param {{date: Function, money: Function}} format - the page's own formatters
+ * @returns {string} HTML
+ */
+export function leftOutHtml(leftOut, book, format) {
+  const said = leftOut.length === 1 ? "This line is not in the spreadsheet." : "These lines are not in the spreadsheet.";
+  const items = leftOut.map(
+    ({ date, account, amount, reason }) =>
+      `<li><span>${escaped(`${format.date(date)}, ${accountName(book, account)}`)}</span> ` +
+      `<span class="vat-left-out-amount">${escaped(format.money(amount))}</span>` +
+      `<span class="vat-left-out-reason">${escaped(reason.charAt(0).toUpperCase() + reason.slice(1))}</span></li>`,
+  );
+  return `<div class="vat-gap-note vat-left-out"><p>${said} Your book keeps ${leftOut.length === 1 ? "it" : "them"}.</p><ul>${items.join("")}</ul></div>`;
 }
 
 /**

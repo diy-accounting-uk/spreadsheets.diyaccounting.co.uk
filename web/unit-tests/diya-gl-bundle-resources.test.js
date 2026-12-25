@@ -28,6 +28,21 @@ const failure = (path) =>
       (error) => error.message,
     );
 
+describe("the address of a file", () => {
+  const addressOf = async (path) => {
+    const asked = [];
+    vi.stubGlobal("fetch", async (url) => (asked.push(url), new Response("x")));
+    await browserResourceLoader().readText(path);
+    return asked;
+  };
+
+  it("is the current templates' own for a template, and the assets' or the schemas' for the rest", async () => {
+    expect(await addressOf("templates/ltd/Fixedassets.xlsx")).toEqual(["/assets/2/templates/ltd/Fixedassets.xlsx"]);
+    expect(await addressOf("data/ltd-2026.toml")).toEqual(["/assets/data/ltd-2026.toml"]);
+    expect(await addressOf("schema/diya-gl-book-v4.schema.json")).toEqual(["/schema/diya-gl-book-v4.schema.json"]);
+  });
+});
+
 describe("the years the site holds", () => {
   it("are the first and the last of each regime in the site's own list", async () => {
     expect(await coveredYearsOf("se")).toEqual({ first: 2020, last: 2027 });

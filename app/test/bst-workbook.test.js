@@ -15,6 +15,7 @@ import { applyCellWrites, buildSheetMap, readCellValue, loadSharedStrings } from
 import { withoutStaleCalcChainEntries } from "../lib/calc-chain.js";
 import { withoutAbsolutePaths } from "../lib/link-caches.js";
 import { loadDiyaGlData, diyaGlToScenario } from "../lib/diya-gl-loader.js";
+import { withChartNamed } from "../lib/workbook-chart.js";
 import { cellWrites } from "../products/bst.js";
 
 const APP_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -32,7 +33,8 @@ const FIXTURES = [
 
 // The steps the CLI ran before there was a save function: generate the year's
 // workbook from the template, then write the scenario's cells into it and
-// drop the calc chain entries of the cells the writes turned into values. A
+// drop the calc chain entries of the cells the writes turned into values. The
+// save then names the chart of a book kept on the taxi chart. Any other
 // difference here means the two have drifted apart.
 async function workbookTheGeneratePathComposes(book, lines) {
   const productMeta = parseTOML(readFileSync(resolve(APP_DIR, "templates/bst/meta.toml"), "utf8"));
@@ -50,7 +52,7 @@ async function workbookTheGeneratePathComposes(book, lines) {
   );
 
   const { xlsxFilename } = packageNaming(productMeta, sharedMeta, new Date(taxData.tax_year.end));
-  return { workbook, filename: xlsxFilename };
+  return { workbook: await withChartNamed(workbook, book), filename: xlsxFilename };
 }
 
 async function readCell(workbook, sheetName, cellRef) {

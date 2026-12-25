@@ -4,7 +4,7 @@
 // creditors-within-one-year-source.test.js — TrialBalance row 41 (PubBalSht
 // E19) holds three things at once: the hire purchase part due within one year
 // (HPfinance M2), the finance lease part (Leases AC15) and the loan part
-// (the register's year-end journal on 2610). A small company files the loan
+// (the register's year-end journal on loans due within one year). A small company files the loan
 // part as bank loans and overdrafts and the hire purchase and lease parts as
 // other creditors. Precision Code Ltd with its two hire purchase agreements,
 // a printer lease and a bank loan holds all three.
@@ -49,7 +49,7 @@ function loanBankLine(entryNumber, postingDate, side, amount) {
     entryNumber,
     "sourceJournalID": "bank",
     postingDate,
-    "accountMainID": "1200",
+    "accountMainID": "current-account",
     "debitCreditCode": side,
     amount,
     "documentType": "bank-statement",
@@ -58,7 +58,7 @@ function loanBankLine(entryNumber, postingDate, side, amount) {
     "taxCode": "OS",
     "taxRate": 0,
     "diya-gl:bankCode": "LCR",
-    "diya-gl:bankAccountID": "1200",
+    "diya-gl:bankAccountID": "current-account",
     "diya-gl:loanID": LOAN.loanID,
   };
 }
@@ -69,7 +69,7 @@ const loanLines = [
     "entryNumber": "TXN-9101",
     "sourceJournalID": "purchases",
     "postingDate": "2025-04-01",
-    "accountMainID": "5803",
+    "accountMainID": "interest-payable",
     "amount": 300,
     "documentType": "invoice",
     "documentReference": "PUR-LOAN-FEE",
@@ -92,7 +92,7 @@ function figuresOf(book, lines) {
 }
 
 const leaseLines = example.lines.map((line) =>
-  String(line.accountMainID) === "5701" ? { ...line, "diya-gl:leaseID": PRINTER.leaseID } : line,
+  String(line.accountMainID) === "leasing-charges" ? { ...line, "diya-gl:leaseID": PRINTER.leaseID } : line,
 );
 
 describe("the part of creditors due within one year, by its source", () => {

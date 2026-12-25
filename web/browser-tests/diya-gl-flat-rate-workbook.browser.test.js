@@ -59,7 +59,7 @@ async function packageWith(product, markers) {
     entryNumber: `FLAT-${number}`,
     sourceJournalID: "sales",
     postingDate,
-    accountMainID: "4000",
+    accountMainID: "sales-product-a",
     amount,
     documentType: "invoice",
     documentReference: `INV-${number}`,

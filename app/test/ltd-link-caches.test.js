@@ -153,12 +153,12 @@ describe("every pinned cell is a calculator output, a writer input or a declared
   });
 
   it("emits every addressed formula cell", () => {
-    expect(FIXTURE.addressed.filter((key) => !blank.has(key)).length).toBe(2215);
-    expect(FIXTURE.addressed.filter((key) => !blank.has(key) && emitted.has(key)).length).toBe(2215);
+    expect(FIXTURE.addressed.filter((key) => !blank.has(key)).length).toBe(2365);
+    expect(FIXTURE.addressed.filter((key) => !blank.has(key) && emitted.has(key)).length).toBe(2365);
   });
 
   it("emits an addressed input cell exactly when the writer fills it", () => {
-    expect(blank.size).toBe(109);
+    expect(blank.size).toBe(350);
     const disagreements = [];
     let filled = 0;
     for (const [key, entry] of blank) {
@@ -177,7 +177,7 @@ describe("every pinned cell is a calculator output, a writer input or a declared
       }
     }
     expect(disagreements).toEqual([]);
-    expect(filled).toBe(25);
+    expect(filled).toBe(26);
   });
 
   it("holds one value for a cell the report and the link cells both carry", () => {
@@ -212,8 +212,8 @@ describe("the report's cells do not move", () => {
   const run = precisionCode();
   const reported = addressKeys(run.report);
 
-  it("holds 313 of the addressed cells", () => {
-    expect(FIXTURE.addressed.filter((key) => reported.has(key)).length).toBe(313);
+  it("holds 314 of the addressed cells", () => {
+    expect(FIXTURE.addressed.filter((key) => reported.has(key)).length).toBe(314);
   });
 
   it.each([
@@ -240,7 +240,7 @@ describe("LINK_ORDER.ltd names exactly the Ltd templates that carry external lin
 });
 
 describe("every link-addressed cell in the thirteen templates is pinned", () => {
-  it("lists 2,324 cells, no more and no fewer", async () => {
+  it("lists 2,715 cells, no more and no fewer", async () => {
     const addressed = await addressedKeys(await workbookZips(TEMPLATES));
     const pinned = new Set(FIXTURE.addressed);
     expect(
@@ -251,7 +251,7 @@ describe("every link-addressed cell in the thirteen templates is pinned", () => 
       FIXTURE.addressed.filter((key) => !addressed.has(key)),
       "pinned but no template addresses it",
     ).toEqual([]);
-    expect(FIXTURE.addressed.length).toBe(2324);
+    expect(FIXTURE.addressed.length).toBe(2715);
   }, 120000);
 });
 
@@ -356,7 +356,7 @@ describe("the saved package's caches equal the calculator", () => {
     });
     expect(disagreements).toEqual([]);
     expect(uncached, "an addressed formula cell no workbook caches").toEqual([]);
-    expect([keys, readings]).toEqual([2215, 2334]);
+    expect([keys, readings]).toEqual([2365, 2484]);
   }, 300000);
 
   it("caches an addressed input cell exactly where the writer filled it", async () => {
@@ -374,7 +374,7 @@ describe("the saved package's caches equal the calculator", () => {
       }
     }
     expect(stray).toEqual([]);
-    expect(cached.length).toBe(25);
+    expect(cached.length).toBe(26);
   }, 300000);
 });
 
@@ -386,12 +386,13 @@ describe("the committed package's caches equal the calculator", () => {
     const pkg = await committedPackage();
     const { disagreements, keys, readings, uncached } = cacheAgreement(pkg);
     expect(disagreements).toEqual([]);
-    expect([keys, readings]).toEqual([2189, 2308]);
-    // The 26 the package caches nothing for are the capital allowance cells
-    // of the Schedule rows that hold no asset: the sheet's own formula
-    // returns a space there, and a space is not a value to cache.
-    expect(uncached.length).toBe(26);
-    expect(uncached.filter((key) => !/^Fixedassets\.xlsx!Schedule![QR]\d+$/.test(key))).toEqual([]);
+    expect([keys, readings]).toEqual([2205, 2324]);
+    // The 160 the package caches nothing for are the capital allowance and
+    // disposal cells of the Schedule rows that hold no asset, or one not sold:
+    // the sheet's own formula returns a space there, and a space is not a
+    // value to cache.
+    expect(uncached.length).toBe(160);
+    expect(uncached.filter((key) => !/^Fixedassets\.xlsx!Schedule![QRWX]\d+$/.test(key))).toEqual([]);
     expect([...new Set(uncached.map((key) => canonicalValue(pkg.engine.get(key))))]).toEqual([null]);
   }, 300000);
 
@@ -402,7 +403,7 @@ describe("the committed package's caches equal the calculator", () => {
     pkg.caches = await packageLinkCaches(pkg.zips, LINK_ORDER.ltd);
     const { disagreements, keys, readings } = cacheAgreement(pkg);
     expect(disagreements).toEqual([`${HUB} caches ${key} as 1, the calculator holds ${pkg.engine.get(key)}`]);
-    expect([keys, readings]).toEqual([2189, 2308]);
+    expect([keys, readings]).toEqual([2205, 2324]);
   }, 300000);
 
   it("caches a declared blank only where the package's own inputs fill it", async () => {

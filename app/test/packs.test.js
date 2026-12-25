@@ -11,19 +11,19 @@ import { describe, it, expect, beforeAll } from "vitest";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
-import { migrateToV4 } from "../lib/diya-gl-v4.js";
+import { migrateToV5 } from "../lib/diya-gl-v5.js";
 import { DOCUMENTS_FIELD } from "../lib/diya-gl-documents.js";
 import { whoOwesYou } from "../lib/diya-gl-owed.js";
 import { packContext, buildPack, compliancePack, accountantPack, lenderPack, insurerPack, dueDiligencePack, PACKS } from "../lib/packs.js";
 import { createSession, loadIntoSession, TOOLS } from "../lib/mcp/diya-gl-tools.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const loadV4 = (...parts) => {
+const loadV5 = (...parts) => {
   const example = loadDiyaGlData(resolve(ROOT, "examples", ...parts));
-  return migrateToV4(example.book, example.lines);
+  return migrateToV5(example.book, example.lines);
 };
-const { book, lines } = loadV4("precision-code-ltd", "full");
-const sole = loadV4("brickwork-pro", "se-vat");
+const { book, lines } = loadV5("precision-code-ltd", "full");
+const sole = loadV5("brickwork-pro", "se-vat");
 const penny = (value) => Math.round(value * 100);
 const sumPence = (list, field) => list.reduce((total, one) => total + penny(one[field]), 0);
 
@@ -126,15 +126,15 @@ describe("the compliance check pack: each VAT return box to its accounts, entrie
 describe("the compliance check pack: each CT600 figure to the working sheet, accounts and entries", () => {
   it("gives each CT600 box the return carries, with its figure and the entries behind it", () => {
     const box440 = compliance.ct600.boxes.find((box) => box.label.startsWith("Box 440"));
-    expect(box440.figure).toBe(29263.56);
+    expect(box440.figure).toBe(31774.9);
     expect(box440.entries).toBeGreaterThan(0);
     const box335 = compliance.ct600.boxes.find((box) => box.label.startsWith("Box 335"));
-    expect(penny(box335.figure)).toBe(penny(122594.683333333));
+    expect(penny(box335.figure)).toBe(penny(132196.683333333));
   });
 
   it("builds the profit chargeable from the working sheet's rows, which close to box 335", () => {
     const row = (label) => compliance.ct600.bridge.find((one) => one.label === label).figure;
-    expect(row("Profit Chargeable to CT")).toBeCloseTo(122594.6833, 3);
+    expect(row("Profit Chargeable to CT")).toBeCloseTo(132196.6833, 3);
     expect(row("Profit after capital allowances") + row("Add: gross bank interest") - row("Less: losses brought forward")).toBeCloseTo(
       row("Profit Chargeable to CT"),
       2,
@@ -144,11 +144,17 @@ describe("the compliance check pack: each CT600 figure to the working sheet, acc
   it("traces the turnover to the sales accounts, with a grant that carries no VAT counted whole", () => {
     const { turnover } = compliance.ct600;
     expect(penny(turnover.figure)).toBe(penny(341700));
-    expect(turnover.accounts.map((account) => account.account).sort()).toEqual(["4000", "4001", "4002", "4003", "4004"]);
-    expect(turnover.accounts.find((account) => account.account === "4000").net).toBe(311600);
+    expect(turnover.accounts.map((account) => account.account).sort()).toEqual([
+      "investment-grants-received",
+      "other-income",
+      "sales-product-a",
+      "sales-product-b",
+      "sales-product-c",
+    ]);
+    expect(turnover.accounts.find((account) => account.account === "sales-product-a").net).toBe(311600);
     const grant = lines.find((line) => line.entryNumber === "TXN-0252");
-    expect([grant.accountMainID, grant.taxCode, grant.amount]).toEqual(["4004", "NA", 2500]);
-    expect(turnover.accounts.find((account) => account.account === "4004").net).toBe(2500);
+    expect([grant.accountMainID, grant.taxCode, grant.amount]).toEqual(["investment-grants-received", "NA", 2500]);
+    expect(turnover.accounts.find((account) => account.account === "investment-grants-received").net).toBe(2500);
     expect(turnover.accountsNet).toBe(341700);
     expect(turnover.difference).toBe(0);
     expect(turnover.agrees).toBe(true);
@@ -176,11 +182,11 @@ describe("the accountant's year-end handover, by structure", () => {
       ...book,
       "diya-gl:importLog": [],
       "diya-gl:statementBalances": {
-        1200: [
+        "current-account": [
           { date: "2025-12-31", balance: 1000 },
           { date: "2026-03-31", balance: 2000 },
         ],
-        1210: [{ date: "2026-03-31", balance: 500 }],
+        "savings-account": [{ date: "2026-03-31", balance: 500 }],
       },
     };
     const item = accountantPack(recorded, lines, context).items.find((one) => one.item === "Every statement for the period");
@@ -193,11 +199,11 @@ describe("the accountant's year-end handover, by structure", () => {
     const expected = {
       "sourceJournalID": "bank",
       "postingDate": "2026-03-30",
-      "accountMainID": "1200",
+      "accountMainID": "current-account",
       "debitCreditCode": "C",
       "amount": 4321,
       "diya-gl:bankCode": "RT",
-      "diya-gl:bankAccountID": "1200",
+      "diya-gl:bankAccountID": "current-account",
     };
     const after = paid([
       ...lines,
@@ -221,11 +227,11 @@ describe("the accountant's year-end handover, by structure", () => {
       entryNumber,
       "sourceJournalID": "bank",
       "postingDate": "2026-02-27",
-      "accountMainID": "1200",
+      "accountMainID": "current-account",
       debitCreditCode,
       amount,
       "diya-gl:bankCode": "DL",
-      "diya-gl:bankAccountID": "1200",
+      "diya-gl:bankAccountID": "current-account",
       "diya-gl:partnerID": partnerID,
       ...extra,
     });

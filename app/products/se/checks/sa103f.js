@@ -8,8 +8,8 @@ import {
   fixtureSmallPools,
   fixtureStructuresAndBuildings,
   journalTotalsByCode,
-  openingPoolAllowance,
   smallPoolsWriteOff,
+  writingDownAllowanceBase,
 } from "../report.js";
 
 export function checkSa103f(ctx) {
@@ -336,7 +336,8 @@ export function checkSa103f(ctx) {
     // Box 50 against the scenario's own assets and the year's own rate,
     // neither of them read back out of the workbook. Every existing asset
     // claims the writing down allowance on the tax written-down value it was
-    // brought forward at, whatever it cost, so a car whose allowance is capped
+    // brought forward at, whatever it cost, and every car bought in the year
+    // claims it on its cost, so a car whose allowance is capped
     // again, or diverted into another allowance box, leaves box 50 short of
     // what the scenario's assets are entitled to.
     // Each pool against the scenario's own assets: the main pool's boxes 50
@@ -349,12 +350,12 @@ export function checkSa103f(ctx) {
       check(
         "SA103F box 50 capital allowances at 18% (D144) = the scenario's opening tax written-down values at the year's writing down rate, less private use",
         num(seFull.D144),
-        openingPoolAllowance(expected, "main") * taxData.capital_allowances.writing_down_allowance,
+        writingDownAllowanceBase(expected, "main", rate) * taxData.capital_allowances.writing_down_allowance,
       );
       check(
         "SA103F box 51 capital allowances at 6% (D147) = the scenario's special rate pool tax written-down values at the year's special rate, less private use",
         num(seFull.D147),
-        openingPoolAllowance(expected, "special") * (taxData.capital_allowances.writing_down_allowance_special || 0),
+        writingDownAllowanceBase(expected, "special", rate) * (taxData.capital_allowances.writing_down_allowance_special || 0),
       );
       // The same rule the sheet applies, run over the fixture's own pools:
       // a sheet whose R1, AC1, AE1, AF1, AH1 and AI1 agree with each other

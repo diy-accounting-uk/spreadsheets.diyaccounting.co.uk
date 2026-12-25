@@ -108,6 +108,7 @@ describe("the register the next year opens with", () => {
 describe("next year's workbook", () => {
   const facts = (assets, product) =>
     (assets || [])
+      .filter((asset) => asset.cost > 0)
       .map((asset) => {
         const single = product === "bst" || product === "taxi";
         return [

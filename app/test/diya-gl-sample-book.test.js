@@ -17,7 +17,7 @@ import { sampleBook, SAMPLE_FIELD, SAMPLE_SCENARIOS } from "../lib/diya-gl-sampl
 import * as engine from "../lib/diya-gl-engine.js";
 import { validateBook, validateLines } from "../lib/diya-gl-schema.js";
 import { canonicalBookToml } from "../lib/diya-gl-canonical.js";
-import { stampV4 } from "../lib/diya-gl-v4.js";
+import { stampV5 } from "../lib/diya-gl-v5.js";
 import { runBookChecks } from "../lib/book-checks.js";
 import { loadTaxDataForBook } from "../lib/product-workbook.js";
 import { rollForward } from "../lib/diya-gl-roll-forward.js";
@@ -145,7 +145,9 @@ describe("sampleBook", () => {
       const { lines } = sampleBook(scenario, end);
       const paid = lines.filter((line) => line.sourceJournalID !== "bank");
       expect(paid.filter((line) => line.paymentMethod === "credit-card").map((line) => line.entryNumber)).toEqual([]);
-      expect(lines.filter((line) => line.sourceJournalID === "bank").every((line) => line["diya-gl:bankAccountID"] === "1200")).toBe(true);
+      expect(
+        lines.filter((line) => line.sourceJournalID === "bank").every((line) => line["diya-gl:bankAccountID"] === "current-account"),
+      ).toBe(true);
     }
   });
 
@@ -157,7 +159,7 @@ describe("sampleBook", () => {
 
   it("writes the marker into book.toml, which reads back as a valid book", () => {
     const { book } = sampleBook("marlow-joinery", "2026-04-22", rateData("ltd-2026"));
-    const toml = canonicalBookToml(stampV4(book));
+    const toml = canonicalBookToml(stampV5(book));
     expect(toml).toContain('["diya-gl:sample"]\nscenario = "marlow-joinery"\nasOf = 2026-04-22');
     const read = parseTOML(toml);
     expect(validateBook(read).errors).toEqual([]);
@@ -195,7 +197,7 @@ describe("the cheese shop's ladder as sample books", () => {
       expect(lines).toEqual(JSON.parse(JSON.stringify(example.lines)));
       expect(book[SAMPLE_FIELD]).toEqual({ scenario: `cheese-shop-${step}`, asOf: end });
       expect(book.entityInformation.organizationIdentifier).toBe(example.book.entityInformation.organizationIdentifier);
-      expect(validateBook(stampV4(book)).errors ?? []).toEqual([]);
+      expect(validateBook(stampV5(book)).errors ?? []).toEqual([]);
       expect(validateLines(lines, book).errors).toEqual([]);
       expect((await checksOf(book, lines)).summary.fail).toBe(0);
     });
@@ -220,7 +222,7 @@ describe("the cheese shop's ladder as sample books", () => {
     const drawings = lines.filter((line) => line["diya-gl:bankCode"] === "DL");
     expect(drawings.length).toBeGreaterThan(0);
     expect(drawings.every((line) => ["RC", "TA"].includes(line["diya-gl:partnerID"]))).toBe(true);
-    expect(validateBook(stampV4(book)).errors ?? []).toEqual([]);
+    expect(validateBook(stampV5(book)).errors ?? []).toEqual([]);
     expect((await checksOf(book, lines)).summary.fail).toBe(0);
     expect(sampleBook("cheese-shop-l2", "2027-03-31").book.entityInformation["diya-gl:businessStructure"]).toBeUndefined();
   });

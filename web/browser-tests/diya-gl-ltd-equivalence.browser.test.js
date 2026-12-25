@@ -302,6 +302,10 @@ function isStraddlingKey(key) {
 const OFFICER_REGISTER_ONLY_IN_S3 = ["cell/Companysecretary.xlsx!Directors&Secretary!D3"];
 const OFFICER_REGISTER_ONLY_IN_S2 = ["cell/Companysecretary.xlsx!Directors&Secretary!C2"];
 
+// The Journals sheet's year total and check of each journal code: the sheet
+// proves its own columns with them, and the engine works out no such cell.
+const JOURNALS_SHEET_PREFIX = "cell/Financialaccounts.xlsx!Journals!";
+
 // A key whose slug names its own period end: the year skew makes the two
 // sides name different keys rather than different values.
 const DATED_SLUG = /^section\/vat-returns\/q\d-period-ending-/;
@@ -348,7 +352,9 @@ test.describe("DIYA-GL Company books page — the sheet agrees (A3)", () => {
         !NOT_IN_SAVED_PACKAGE_UNTIL_REGENERATED.includes(key) &&
         !DATED_SLUG.test(key),
     );
-    const onlyS3Unexplained = onlyS3.filter((key) => !DATED_SLUG.test(key) && !OFFICER_REGISTER_ONLY_IN_S3.includes(key));
+    const onlyS3Unexplained = onlyS3.filter(
+      (key) => !DATED_SLUG.test(key) && !OFFICER_REGISTER_ONLY_IN_S3.includes(key) && !key.startsWith(JOURNALS_SHEET_PREFIX),
+    );
 
     let compared = 0;
     let periodAhead = 0;

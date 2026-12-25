@@ -14,11 +14,14 @@
 // money as banked, so every one not paid in cash moves the one account
 // BOOK_BANK_ACCOUNT. Nothing here reads or writes a file.
 
+import { accountOfLongCode } from "./account-codes.js";
 import { isPosted } from "./posting-status.js";
 import { takesOff } from "./line-direction.js";
 import { trialBalance, trialBalanceAccountLines } from "./book-queries.js";
 import { closePeriod, periodClosesOf, isoDay, filingsOf } from "./diya-gl-filings.js";
 import { validateBook } from "./diya-gl-schema.js";
+import { accountNameOf } from "./book-checks/account-names.js";
+import { UnknownAccountError } from "./unknown-account.js";
 
 export const CLEARED_FIELD = "diya-gl:clearedDate";
 export const RECONCILIATIONS_FIELD = "diya-gl:bankReconciliations";
@@ -47,7 +50,9 @@ export function reconcilableAccounts(book) {
 
 function refuseUnknownAccount(book, account, name) {
   if (!reconcilableAccounts(book).includes(account)) {
-    throw new Error(`${name}: the book reconciles ${reconcilableAccounts(book).join(", ")}, not "${account}"`);
+    throw new UnknownAccountError(book, [account], {
+      lead: `${name}: the book reconciles ${reconcilableAccounts(book).join(", ")}, not "${account}".`,
+    });
   }
 }
 
@@ -215,7 +220,7 @@ function refuseSignedOffClearing(book, line, day, name) {
   for (const signOff of signOffsInForce(book)) {
     if (day > signOff.date || movementPence(book, line, signOff.account) === 0) continue;
     throw new Error(
-      `${name} refuses ${line.entryNumber}: it changes the open items of the reconciliation of ${signOff.account} at ${signOff.date} signed off by ${signOff.signedOffBy}; reopen the period with reopenPeriod and sign it off again`,
+      `${name} refuses ${line.entryNumber}: it changes the open items of the reconciliation of ${accountNameOf(book, signOff.account)} at ${signOff.date} signed off by ${signOff.signedOffBy}; reopen the period with reopenPeriod and sign it off again`,
     );
   }
 }
@@ -281,11 +286,13 @@ export function signOffBankReconciliation(book, lines, params) {
   if (start > date) throw new Error(`signOffBankReconciliation refuses ${month}: it falls outside the book's period`);
   const reconciliation = bankReconciliation(book, lines, { account, date, statementBalance });
   if (reconciliation.statementBalance === null) {
-    throw new Error(`signOffBankReconciliation refuses ${account} at ${date}: no statement balance is recorded for that day`);
+    throw new Error(
+      `signOffBankReconciliation refuses ${accountNameOf(book, account)} at ${date}: no statement balance is recorded for that day`,
+    );
   }
   if (!reconciliation.reconciled) {
     throw new Error(
-      `signOffBankReconciliation refuses ${account} at ${date}: the statement shows ${reconciliation.statementBalance} and the book with its open items ${reconciliation.expectedStatement}, a difference of ${reconciliation.difference}`,
+      `signOffBankReconciliation refuses ${accountNameOf(book, account)} at ${date}: the statement shows ${reconciliation.statementBalance} and the book with its open items ${reconciliation.expectedStatement}, a difference of ${reconciliation.difference}`,
     );
   }
   const recorded = (book[RECONCILIATIONS_FIELD] || []).filter((one) => !(one.account === account && dayOf(one.date) === date));
@@ -305,7 +312,7 @@ export function signOffBankReconciliation(book, lines, params) {
       periodStart: start,
       periodEnd: date,
       closedDate: signedOffDate,
-      reason: `Bank reconciliation of ${account} signed off by ${signedOffBy.trim()}`,
+      reason: `Bank reconciliation of ${accountNameOf(book, account)} signed off by ${signedOffBy.trim()}`,
     });
   }
   const { valid, errors } = validateBook(next);
@@ -315,7 +322,7 @@ export function signOffBankReconciliation(book, lines, params) {
 
 // ── A Company's VAT control account and control accounts ──────────────────
 
-const VAT_ACCOUNT = "2200";
+const VAT_ACCOUNT = accountOfLongCode("ltd", "vat-liability");
 
 function refuseNotCompany(book, name) {
   if (!isCompany(book))
@@ -325,7 +332,7 @@ function refuseNotCompany(book, name) {
 }
 
 /**
- * A Company's VAT control account (2200) for each VAT return the book's
+ * A Company's VAT control account for each VAT return the book's
  * filings register holds: the output VAT the sales credit to it, the input
  * VAT the purchases debit, their net against the return's box 5, the
  * payments to or from HMRC through the bank, and the balance at the
@@ -378,16 +385,25 @@ export function vatControlAccount(book, lines) {
 
 /** A Company's control accounts, each with what its balance should be at a period's end. */
 export const CONTROL_ACCOUNTS = [
-  { account: "1300", role: "trade debtors", target: "open sales" },
-  { account: "2100", role: "trade creditors", target: "open purchases" },
-  { account: "2200", role: "VAT", target: "the last VAT return not yet paid" },
-  { account: "2400", role: "PAYE and National Insurance", target: "the last month's PAYE not yet paid" },
-  { account: "2410", role: "CIS deductions", target: "the last month's CIS not yet paid" },
-  { account: "2150", role: "net wages", target: "zero" },
-  { account: "2160", role: "wage deductions", target: "zero" },
-  { account: "2170", role: "pension contributions", target: "the last month's contributions not yet paid" },
+  { account: accountOfLongCode("ltd", "trade-debtors"), role: "trade debtors", target: "open sales" },
+  { account: accountOfLongCode("ltd", "trade-creditors"), role: "trade creditors", target: "open purchases" },
+  { account: VAT_ACCOUNT, role: "VAT", target: "the last VAT return not yet paid" },
+  {
+    account: accountOfLongCode("ltd", "paye-and-ni-liability"),
+    role: "PAYE and National Insurance",
+    target: "the last month's PAYE not yet paid",
+  },
+  { account: accountOfLongCode("ltd", "cis-liability"), role: "CIS deductions", target: "the last month's CIS not yet paid" },
+  { account: accountOfLongCode("ltd", "net-wages-due"), role: "net wages", target: "zero" },
+  { account: accountOfLongCode("ltd", "wage-deductions-due"), role: "wage deductions", target: "zero" },
+  {
+    account: accountOfLongCode("ltd", "pension-contributions-due"),
+    role: "pension contributions",
+    target: "the last month's contributions not yet paid",
+  },
 ];
 
+const SUSPENSE_ACCOUNT = accountOfLongCode("ltd", "suspense-account");
 const SUSPENSE_PATTERN = /suspense/i;
 
 /**
@@ -412,7 +428,7 @@ export function controlAccounts(book, lines, { to } = {}) {
   const nameOf = (account) => rows.find((one) => one.account === account)?.name ?? null;
   const suspense = Object.values(book.accounts || {})
     .flatMap((group) => Object.entries(group || {}))
-    .filter(([account, declared]) => account === "9999" || SUSPENSE_PATTERN.test(declared?.accountMainDescription ?? ""))
+    .filter(([account, declared]) => account === SUSPENSE_ACCOUNT || SUSPENSE_PATTERN.test(declared?.accountMainDescription ?? ""))
     .map(([account]) => ({ account, role: "suspense", target: "zero" }));
   const accounts = [...CONTROL_ACCOUNTS, ...suspense].map(({ account, role, target }) => ({
     account,

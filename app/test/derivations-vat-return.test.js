@@ -211,7 +211,7 @@ describe("deriveVatReturn", () => {
       expect(answer.lines.box7.some((l) => l.taxCode === "OS")).toBe(false);
     }
     expect(notSupplies.map((l) => [l.postingDate, l.accountMainID, l.detailComment, l.amount])).toEqual([
-      ["2025-08-01", "4004", "Innovate UK", 2500],
+      ["2025-08-01", "investment-grants-received", "Innovate UK", 2500],
     ]);
   });
 
@@ -241,10 +241,10 @@ describe("deriveVatReturn", () => {
 
     it("one zero-rated sale and one exempt purchase beside standard rated lines give the boxes worked by hand, which the workbook's VAT return equals", async () => {
       const { book, lines } = bookWith([
-        trade("sales", "2025-07-10", "4000", 1200, "S", { taxRate: 0.2 }),
-        trade("sales", "2025-08-12", "4001", 500, "Z", { taxRate: 0 }),
-        trade("purchases", "2025-07-20", "5000", 240, "S", { taxRate: 0.2 }),
-        trade("purchases", "2025-09-01", "5700", 300, "E", { taxRate: 0 }),
+        trade("sales", "2025-07-10", "sales-product-a", 1200, "S", { taxRate: 0.2 }),
+        trade("sales", "2025-08-12", "sales-product-b", 500, "Z", { taxRate: 0 }),
+        trade("purchases", "2025-07-20", "stock-and-materials", 240, "S", { taxRate: 0.2 }),
+        trade("purchases", "2025-09-01", "insurance", 300, "E", { taxRate: 0 }),
       ]);
       const answer = await deriveVatReturn(book, lines, { periodEnd: "2025-09-30" });
       // Box 1: 1200 / 6 = 200. Box 4: 240 / 6 = 40. Box 6: 1000 + 500. Box 7: 200 + 300.
@@ -266,20 +266,20 @@ describe("deriveVatReturn", () => {
 
     it("every tax code puts its line in the boxes HMRC names for it", async () => {
       const { book, lines } = bookWith([
-        trade("sales", "2025-10-03", "4000", 1200, "S"),
-        trade("sales", "2025-10-04", "4000", 120, "S", { documentType: "credit-note" }),
-        trade("sales", "2025-10-05", "4001", 105, "R"),
-        trade("sales", "2025-10-06", "4002", 400, "E"),
-        trade("sales", "2025-10-07", "4002", 300, "OS"),
-        trade("sales", "2025-10-08", "4003", 900, "RC"),
-        trade("sales", "2025-11-09", "4004", 2500, "NA"),
-        trade("purchases", "2025-10-10", "5000", 600, "S", { taxRate: 0.2 }),
-        trade("purchases", "2025-10-11", "5200", 210, "R", { taxRate: 0.05 }),
-        trade("purchases", "2025-10-12", "5400", 80, "Z"),
-        trade("purchases", "2025-10-13", "5600", 45, "OS"),
-        trade("purchases", "2025-10-14", "5100", 1000, "NA"),
-        trade("purchases", "2025-11-15", "5800", 1000, "RC"),
-        trade("purchases", "2025-12-16", "5000", 2000, "RC", { "diya-gl:cisRate": 0.2 }),
+        trade("sales", "2025-10-03", "sales-product-a", 1200, "S"),
+        trade("sales", "2025-10-04", "sales-product-a", 120, "S", { documentType: "credit-note" }),
+        trade("sales", "2025-10-05", "sales-product-b", 105, "R"),
+        trade("sales", "2025-10-06", "sales-product-c", 400, "E"),
+        trade("sales", "2025-10-07", "sales-product-c", 300, "OS"),
+        trade("sales", "2025-10-08", "other-income", 900, "RC"),
+        trade("sales", "2025-11-09", "investment-grants-received", 2500, "NA"),
+        trade("purchases", "2025-10-10", "stock-and-materials", 600, "S", { taxRate: 0.2 }),
+        trade("purchases", "2025-10-11", "rent-and-rates", 210, "R", { taxRate: 0.05 }),
+        trade("purchases", "2025-10-12", "repairs-and-maintenance", 80, "Z"),
+        trade("purchases", "2025-10-13", "travel-and-hotels", 45, "OS"),
+        trade("purchases", "2025-10-14", "directors-wages", 1000, "NA"),
+        trade("purchases", "2025-11-15", "legal-and-professional", 1000, "RC"),
+        trade("purchases", "2025-12-16", "stock-and-materials", 2000, "RC", { "diya-gl:cisRate": 0.2 }),
       ]);
       const answer = await deriveVatReturn(book, lines, { periodEnd: "2025-12-31" });
       // Box 1: 200 - 20 (S less its credit note) + 5 (R) + 200 + 400 (the two reverse charge purchases).
@@ -289,18 +289,38 @@ describe("deriveVatReturn", () => {
       expect(answer.boxes).toEqual({ box1: 785, box2: 0, box3: 785, box4: 710, box5: 75, box6: 3600, box7: 3780, box8: 0, box9: 0 });
       expect(answer.notes.some((note) => note.includes("domestic reverse charge"))).toBe(true);
       const accounts = (box) => answer.lines[box].map((l) => `${l.account}:${l.taxCode}`);
-      expect(accounts("box1")).toEqual(["4000:S", "4000:S", "4001:R", "5800:RC", "5000:RC"]);
-      expect(accounts("box6")).toEqual(["4000:S", "4000:S", "4001:R", "4002:E", "4002:OS", "4003:RC", "5800:RC"]);
-      expect(accounts("box7")).toEqual(["5000:S", "5200:R", "5400:Z", "5800:RC", "5000:RC"]);
+      expect(accounts("box1")).toEqual([
+        "sales-product-a:S",
+        "sales-product-a:S",
+        "sales-product-b:R",
+        "legal-and-professional:RC",
+        "stock-and-materials:RC",
+      ]);
+      expect(accounts("box6")).toEqual([
+        "sales-product-a:S",
+        "sales-product-a:S",
+        "sales-product-b:R",
+        "sales-product-c:E",
+        "sales-product-c:OS",
+        "other-income:RC",
+        "legal-and-professional:RC",
+      ]);
+      expect(accounts("box7")).toEqual([
+        "stock-and-materials:S",
+        "rent-and-rates:R",
+        "repairs-and-maintenance:Z",
+        "legal-and-professional:RC",
+        "stock-and-materials:RC",
+      ]);
     });
 
     // Quarter totals: UK sales 19,892.00 net and 3,978.40 VAT, EU sales 1,200.00, UK costs 5,495.40 net and
     // 1,023.08 VAT, EU costs 1,200.00 net and 240.00 VAT.
     const quarterTotals = (euSale, euCost) => [
-      trade("sales", "2025-09-30", "4000", 23870.4, "S", { taxAmount: 3978.4 }),
-      trade("sales", "2025-09-30", "4001", 1200, "Z", euSale),
-      trade("purchases", "2025-09-30", "5000", 6518.48, "S", { taxAmount: 1023.08 }),
-      trade("purchases", "2025-09-30", "5000", 1200, "RC", { taxAmount: 240, ...euCost }),
+      trade("sales", "2025-09-30", "sales-product-a", 23870.4, "S", { taxAmount: 3978.4 }),
+      trade("sales", "2025-09-30", "sales-product-b", 1200, "Z", euSale),
+      trade("purchases", "2025-09-30", "stock-and-materials", 6518.48, "S", { taxAmount: 1023.08 }),
+      trade("purchases", "2025-09-30", "stock-and-materials", 1200, "RC", { taxAmount: 240, ...euCost }),
     ];
 
     it("a line that states its VAT puts that VAT in box 1 or box 4, whatever its rate implies", async () => {
@@ -388,8 +408,8 @@ describe("deriveVatReturn", () => {
       const flatBook = (percent) => {
         const built = bookWith([
           ...quarterTotals({}, { "diya-gl:vatTreatment": "postponed-import" }),
-          trade("purchases", "2025-09-30", "5900", 2400, "S"),
-          trade("purchases", "2025-09-30", "5900", 1200, "S"),
+          trade("purchases", "2025-09-30", "fixed-asset-purchases", 2400, "S"),
+          trade("purchases", "2025-09-30", "fixed-asset-purchases", 1200, "S"),
         ]);
         built.book.entityInformation["diya-gl:vatFlatRateScheme"] = true;
         if (percent !== undefined) built.book.entityInformation["diya-gl:vatFlatRatePercent"] = percent;
@@ -425,14 +445,19 @@ describe("deriveVatReturn", () => {
     });
 
     it("refuses a treatment on a line whose journal or tax code it does not fit", async () => {
-      const { book, lines } = bookWith([trade("sales", "2025-07-10", "4000", 1200, "S", { "diya-gl:vatTreatment": "eu-acquisition" })]);
+      const { book, lines } = bookWith([
+        trade("sales", "2025-07-10", "sales-product-a", 1200, "S", { "diya-gl:vatTreatment": "eu-acquisition" }),
+      ]);
       await expect(deriveVatReturn(book, lines, { periodEnd: "2025-09-30" })).rejects.toThrow(
         /T-\d+ carries diya-gl:vatTreatment eu-acquisition, which is for purchases lines coded RC/,
       );
     });
 
     it("refuses a line whose tax code no VAT return knows", async () => {
-      const { book, lines } = bookWith([trade("sales", "2025-07-10", "4000", 1200, "S"), trade("sales", "2025-07-11", "4000", 60, "X")]);
+      const { book, lines } = bookWith([
+        trade("sales", "2025-07-10", "sales-product-a", 1200, "S"),
+        trade("sales", "2025-07-11", "sales-product-a", 60, "X"),
+      ]);
       await expect(deriveVatReturn(book, lines, { periodEnd: "2025-09-30" })).rejects.toThrow(/T-\d+ carries tax code X/);
     });
   });
@@ -524,10 +549,10 @@ describe("a zero-rated sale and an exempt purchase in a Self Employed and a Comp
     const book = buildNewBook({ product, businessName, yearEnd: "2026-03-31", vatRegistered: true }, rateFile(rates));
     let lines = [];
     for (const line of [
-      trade("sales", "2025-07-10", "4000", 1200, "S"),
-      trade("sales", "2025-07-12", "4000", 500, "Z"),
-      trade("purchases", "2025-07-20", "5000", 240, "S"),
-      trade("purchases", "2025-07-21", "5000", 300, "E"),
+      trade("sales", "2025-07-10", "sales-product-a", 1200, "S"),
+      trade("sales", "2025-07-12", "sales-product-a", 500, "Z"),
+      trade("purchases", "2025-07-20", "stock-and-materials", 240, "S"),
+      trade("purchases", "2025-07-21", "stock-and-materials", 300, "E"),
     ]) {
       lines = line.sourceJournalID === "sales" ? addSaleLine(book, lines, { line }) : addPurchaseLine(book, lines, { line });
     }
@@ -608,10 +633,10 @@ describe("a zero-rated sale and an exempt purchase in a VAT period before the ac
     const book = buildNewBook({ product, businessName: "Straddling Trading", yearEnd: "2026-03-31", vatRegistered: true }, rateData);
     let lines = [];
     for (const line of [
-      straddling("sales", "4000", 1200, "S"),
-      straddling("sales", "4000", 600, "Z"),
-      straddling("purchases", "5000", 240, "S"),
-      straddling("purchases", "5000", 300, "E"),
+      straddling("sales", "sales-product-a", 1200, "S"),
+      straddling("sales", "sales-product-a", 600, "Z"),
+      straddling("purchases", "stock-and-materials", 240, "S"),
+      straddling("purchases", "stock-and-materials", 300, "E"),
     ]) {
       lines = line.sourceJournalID === "sales" ? addSaleLine(book, lines, { line }) : addPurchaseLine(book, lines, { line });
     }

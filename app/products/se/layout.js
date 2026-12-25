@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2006-2026 DIY Accounting Limited
 
+import { accountOfLongCode } from "../../lib/account-codes.js";
 import { MONTH_SHEETS } from "../../lib/scenario-loader.js";
 
 // ── Scenario cell writes ───────────────────────────────────────────────────
@@ -16,8 +17,11 @@ import { MONTH_SHEETS } from "../../lib/scenario-loader.js";
 //   p=premises, m=repairs, g=general admin, v=motor, h=HP/lease,
 //   a=advertising, l=legal, y=other expenses, fa=fixed assets
 
+export const CURRENT_ACCOUNT = accountOfLongCode("se", "current-account");
+export const CASH_ACCOUNT = accountOfLongCode("se", "cash-account");
+
 // Bank/cash entries route to one of two leaf files by account ID.
-export const BANK_ACCOUNT_FILES = { 1200: "Bank.xlsx", 1220: "Cash.xlsx" };
+export const BANK_ACCOUNT_FILES = { [CURRENT_ACCOUNT]: "Bank.xlsx", [CASH_ACCOUNT]: "Cash.xlsx" };
 
 // Column layout of the receipts and payments blocks in each workbook's month
 // tabs, and the code letters each block has an analysis column for --

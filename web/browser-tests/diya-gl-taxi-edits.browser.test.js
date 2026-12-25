@@ -21,7 +21,7 @@ import { startEmbeddedServer } from "./serve.js";
 import { signInToSubmit } from "./submit-session.js";
 import { applyNamedEdit } from "./r-sources.js";
 import { addSaleLine, changeLineQuantity } from "../../app/lib/diya-gl-edits.js";
-import { checksTab, yearTab, downloadFromBookTab, openView } from "./diya-gl-views.js";
+import { checksTab, yearTab, downloadFromBookTab, openView, openKeptWithMoreLines } from "./diya-gl-views.js";
 
 const ROOT = process.cwd();
 
@@ -185,7 +185,7 @@ test.describe("DIYA-GL Taxi books page — E1: add a fare on a day that has one"
             entryNumber: "NEW-0001",
             sourceJournalID: "sales",
             postingDate: "2025-06-11",
-            accountMainID: "4000",
+            accountMainID: "fares",
             amount: 45,
             documentType: "receipt",
             detailComment: "Airport run",
@@ -238,7 +238,7 @@ test.describe("DIYA-GL Taxi books page — E1: add other income", () => {
             entryNumber: "NEW-0001",
             sourceJournalID: "sales",
             postingDate: "2025-06-15",
-            accountMainID: "4001",
+            accountMainID: "other-business-income",
             amount: 80,
             documentType: "invoice",
             detailComment: "Any other income",
@@ -316,7 +316,7 @@ test.describe("DIYA-GL Taxi books page — E2: dates in period (purchases)", () 
         entryNumber: "E2-OFFPERIOD",
         sourceJournalID: "purchases",
         postingDate: "2024-05-10",
-        accountMainID: "6200",
+        accountMainID: "other-expenses",
         amount: 45,
         documentType: "invoice",
         detailComment: "Last year's stationery",
@@ -380,7 +380,9 @@ test.describe("DIYA-GL Taxi books page — check offender lines", () => {
 
     const fareMiles = await bookCheck(page, "book-taxi-fare-miles");
     await expect(fareMiles).toHaveClass(/warn/);
-    await expect(fareMiles.locator(".check-offenders li").first()).toHaveText(/^TXN-0001 · \d{1,2} [A-Z][a-z]{2} \d{4} · \d+ · £[\d,.]+$/);
+    await expect(fareMiles.locator(".check-offenders li").first()).toHaveText(
+      /^TXN-0001 · \d{1,2} [A-Z][a-z]{2} \d{4} · Fares income · £[\d,.]+$/,
+    );
 
     const lines = await (await checksTab(page)).locator(".check-offenders li").allInnerTexts();
     expect(lines.length).toBeGreaterThan(1);
@@ -395,7 +397,7 @@ test.describe("DIYA-GL Taxi books page — check offender lines", () => {
 });
 
 test.describe("DIYA-GL Taxi books page — E2: a vehicle bought is not on the register", () => {
-  test("a second 7000 line with no matching register entry warns; the helper registers it", async ({ page }) => {
+  test("a second vehicle purchase with no matching register entry warns; the helper registers it", async ({ page }) => {
     await openBook(page, "taxi-scenario-basic");
     await expect(await bookCheck(page, "book-taxi-vehicle-register")).toHaveClass(/pass/);
 
@@ -405,7 +407,7 @@ test.describe("DIYA-GL Taxi books page — E2: a vehicle bought is not on the re
         entryNumber: "E2-VEHICLE",
         sourceJournalID: "purchases",
         postingDate: "2025-08-15",
-        accountMainID: "7000",
+        accountMainID: "fixed-asset-purchases",
         amount: 3500,
         documentType: "invoice",
         detailComment: "Second-hand runner",
@@ -428,39 +430,35 @@ test.describe("DIYA-GL Taxi books page — E2: a vehicle bought is not on the re
   });
 });
 
-test.describe("DIYA-GL Taxi books page — E2: an out-of-chart account reposts to 6200, never 5100", () => {
-  test("a line posted to 5002 is caught and reposted to 6200", async ({ page }) => {
+test.describe("DIYA-GL Taxi books page — E2: an out-of-chart account reposts to other-expenses, never fuel", () => {
+  test("a line posted to other-direct-costs is caught and reposted to other-expenses", async ({ page }) => {
     await openBook(page, "taxi-scenario-basic");
     await expect(await bookCheck(page, "book-accounts-in-chart")).toHaveClass(/pass/);
 
-    await page.evaluate(async () => {
-      const snapshot = window.DIYA_GL_SNAPSHOT;
-      const imported = {
-        entryNumber: "E2-5002",
-        sourceJournalID: "purchases",
-        postingDate: "2025-07-10",
-        accountMainID: "5002",
-        amount: 60,
-        documentType: "invoice",
-        detailComment: "Posted against a BST-only code",
-      };
-      await window.DiyaGlPage.setLines(snapshot.lines.concat([imported]), "test: an out-of-chart account");
-    });
-    await page.waitForFunction(() => window.DIYA_GL_SNAPSHOT.edited === true);
+    const imported = {
+      entryNumber: "E2-OFF-CHART",
+      sourceJournalID: "purchases",
+      postingDate: "2025-07-10",
+      accountMainID: "other-direct-costs",
+      amount: 60,
+      documentType: "invoice",
+      detailComment: "Posted against an account of another chart",
+    };
+    await openKeptWithMoreLines(page, [imported]);
 
     const check = await bookCheck(page, "book-accounts-in-chart");
     await expect(check).toHaveClass(/fail/);
-    await expect(check).toContainText("5002");
+    await expect(check).toContainText("other-direct-costs");
 
     await check.locator("[data-helper-preview]").click();
-    await expect(check.locator(".helper-changes li")).toContainText("account 5002 → 6200");
+    await expect(check.locator(".helper-changes li")).toContainText("account Other direct costs → Other expenses");
     await check.locator("[data-helper-apply]").click();
     await expect(await bookCheck(page, "book-accounts-in-chart")).toHaveClass(/pass/);
 
     await openMonth(page, "2025-07");
     await openEntries(page);
-    const movedRow = page.locator('tr.entry-row[data-entry="E2-5002"] .entry-account-select');
-    await expect(movedRow).toHaveValue("6200");
+    const movedRow = page.locator('tr.entry-row[data-entry="E2-OFF-CHART"] .entry-account-select');
+    await expect(movedRow).toHaveValue("other-expenses");
   });
 });
 

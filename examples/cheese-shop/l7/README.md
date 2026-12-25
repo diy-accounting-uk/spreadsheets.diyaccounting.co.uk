@@ -71,7 +71,7 @@ Over the year his pay is 15,576, his Income Tax 599.40, his employee's NI 240.48
 
 The car is bought from a dealer under the second-hand margin scheme, so its invoice shows no VAT to reclaim. A car never takes the Annual Investment Allowance, and a used one has no first-year allowance (https://www.gov.uk/capital-allowances/business-cars). The shop fitting and the van state their class's depreciation rate, which puts each on its own block of the Fixed Assets Schedule.
 
-The old van is sold on 2026-10-01 for 1,500 plus VAT. It was fully depreciated and its tax written down value was nil, so the sale is a profit of 1,500 in the accounts and a balancing charge of the same amount for Corporation Tax.
+The old van is sold on 2026-10-01 for 1,500 plus VAT. It was fully depreciated and its tax written down value was nil, so the sale is a profit of 1,500 in the accounts and comes out of the profit for Corporation Tax. The proceeds come off the main pool instead, which the car is in, so the pool writes down on 8,000.
 
 ## Benefits in kind
 
@@ -120,13 +120,13 @@ Each return is filed through Submit (https://submit.diyaccounting.co.uk): drop t
 | Gross profit | published profit and loss account | 81,050 |
 | Administrative expenses | published profit and loss account | 64,532 |
 | Profit before tax | published profit and loss account | 16,518 |
-| Capital allowances | Corporation Tax working sheet | 14,530 |
-| Profit chargeable to Corporation Tax, CT600 box 335 | CT600 | 7,378 |
-| Corporation Tax, CT600 box 440 | CT600 | 1,401.82 |
-| Profit after tax | published profit and loss account | 15,116.18 |
+| Capital allowances | Corporation Tax working sheet | 15,820 |
+| Profit chargeable to Corporation Tax, CT600 box 335 | CT600 | 4,588 |
+| Corporation Tax, CT600 box 440 | CT600 | 871.72 |
+| Profit after tax | published profit and loss account | 15,646.28 |
 | Dividends | published profit and loss account | 3,000 |
 | Fixed assets, net book value | published balance sheet | 19,410 |
-| Net assets | published balance sheet | 31,094.54 |
+| Net assets | published balance sheet | 31,624.64 |
 
 ## Filing the accounts and the Company Tax Return
 

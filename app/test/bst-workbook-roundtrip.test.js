@@ -75,9 +75,9 @@ describe("saveWorkbook round trip: import -> save -> re-import", () => {
     expect(reimported.lines.length).toBe(lines.length);
   }, 120000);
 
-  it("declares the Taxi Driver chart's fixed asset account 7000 as a purchase account", async () => {
+  it("declares the Taxi Driver chart's fixed asset account fixed-asset-purchases as a purchase account", async () => {
     const { reimported } = await saveAndReimport("examples/sp-sixty-driving/bst");
-    expect(Object.keys(reimported.book.accounts.purchases)).toContain("7000");
-    expect(Object.keys(reimported.book.accounts.assets ?? {})).not.toContain("7000");
+    expect(Object.keys(reimported.book.accounts.purchases)).toContain("fixed-asset-purchases");
+    expect(Object.keys(reimported.book.accounts.assets ?? {})).not.toContain("fixed-asset-purchases");
   }, 120000);
 });

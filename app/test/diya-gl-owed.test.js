@@ -2,7 +2,7 @@
 // Copyright (C) 2006-2026 DIY Accounting Limited
 //
 // diya-gl-owed.test.js — who owes the business and what it owes, with due
-// dates. Precision Code Ltd's book, as diya-gl/4: TechStart Ltd's invoice
+// dates. Precision Code Ltd's book, as diya-gl/5: TechStart Ltd's invoice
 // INV-1101 (TXN-0053, £2,400.00 on 18 April 2025) is open until a confirmed
 // bank match settles it, due 30 days after it unless the line or the book's
 // payment terms say otherwise.
@@ -11,14 +11,14 @@ import { describe, it, expect } from "vitest";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
-import { migrateToV4 } from "../lib/diya-gl-v4.js";
+import { migrateToV5 } from "../lib/diya-gl-v5.js";
 import { validateLines } from "../lib/diya-gl-schema.js";
 import { setMatch, setLineDueDate, setPaymentTerms } from "../lib/diya-gl-edits.js";
 import { whoOwesYou, whatYouOwe, dueDateOf } from "../lib/diya-gl-owed.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const ltd = migrateToV4(...Object.values(loadDiyaGlData(resolve(ROOT, "examples", "precision-code-ltd", "full"))));
-const bst = migrateToV4(...Object.values(loadDiyaGlData(resolve(ROOT, "examples", "precision-code-ltd", "bst"))));
+const ltd = migrateToV5(...Object.values(loadDiyaGlData(resolve(ROOT, "examples", "precision-code-ltd", "full"))));
+const bst = migrateToV5(...Object.values(loadDiyaGlData(resolve(ROOT, "examples", "precision-code-ltd", "bst"))));
 
 const INVOICE = "TXN-0053";
 const RECEIPT = "TXN-0064";
@@ -84,7 +84,7 @@ describe("who owes a Company", () => {
       "entryNumber": "TXN-9950",
       "sourceJournalID": "bank",
       "postingDate": "2026-03-31",
-      "accountMainID": "1200",
+      "accountMainID": "current-account",
       "debitCreditCode": "C",
       "amount": 360,
       "documentType": "bank-statement",
@@ -92,7 +92,7 @@ describe("who owes a Company", () => {
       "taxCode": "OS",
       "taxRate": 0,
       "diya-gl:bankCode": "DR",
-      "diya-gl:bankAccountID": "1200",
+      "diya-gl:bankAccountID": "current-account",
     };
     const refunded = setMatch(ltd.book, [...ltd.lines, refund], {
       entryNumber: "TXN-9950",

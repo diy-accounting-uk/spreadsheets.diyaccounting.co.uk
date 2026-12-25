@@ -11,6 +11,7 @@
 
 import { reconcilableAccounts, bankReconciliation, RECONCILIATIONS_FIELD } from "./diya-gl-reconcile.js";
 import { provisionalLines, PROVISIONAL } from "./provisional-lines.js";
+import { accountNameOf } from "./book-checks/account-names.js";
 
 export const MONTH_END_KINDS = ["statement-missing", "reconciliation-difference", "provisional-stale", "provisional-refresh"];
 
@@ -143,8 +144,7 @@ export function monthEndStatus(book, lines, options = {}) {
   const accounts = [];
   const items = [];
   for (const account of reconcilableAccounts(book)) {
-    const name = book?.accounts?.bank?.[account]?.accountMainDescription ?? "the bank";
-    const label = `${account} (${name})`;
+    const name = declaresBankAccounts(book) ? accountNameOf(book, account) : "the bank";
     const reach = statementReach(book, account);
     const statement = takesStatement(book, account);
     const statementMissing = statement && (reach === null || reach < monthEnd);
@@ -154,8 +154,8 @@ export function monthEndStatus(book, lines, options = {}) {
         account,
         message:
           reach === null
-            ? `No statement of ${label} is recorded: import one, or record its balance at ${monthEnd}.`
-            : `The last statement of ${label} reaches ${reach}, before the month ends on ${monthEnd}: import the rest, or record its balance at ${monthEnd}.`,
+            ? `No statement of ${name} is recorded: import one, or record its balance at ${monthEnd}.`
+            : `The last statement of ${name} reaches ${reach}, before the month ends on ${monthEnd}: import the rest, or record its balance at ${monthEnd}.`,
       });
     }
 
@@ -175,7 +175,7 @@ export function monthEndStatus(book, lines, options = {}) {
         items.push({
           kind: "reconciliation-difference",
           account,
-          message: `At ${date} the statement of ${label} shows ${signedPounds(pence(statementBalance))} and the book with its open items ${signedPounds(pence(expectedStatement))}: ${pounds(pence(difference))} unexplained.`,
+          message: `At ${date} the statement of ${name} shows ${signedPounds(pence(statementBalance))} and the book with its open items ${signedPounds(pence(expectedStatement))}: ${pounds(pence(difference))} unexplained.`,
         });
       }
     }
@@ -185,14 +185,14 @@ export function monthEndStatus(book, lines, options = {}) {
       items.push({
         kind: "provisional-stale",
         account,
-        message: `${provisional.stale.length} provisional line${provisional.stale.length === 1 ? "" : "s"} on ${label} ${provisional.stale.length === 1 ? "is" : "are"} dated on or before the statement's last day ${reach} (${provisional.stale.join(", ")}): the statement line should have replaced ${provisional.stale.length === 1 ? "it" : "them"}.`,
+        message: `${provisional.stale.length} provisional line${provisional.stale.length === 1 ? "" : "s"} on ${name} ${provisional.stale.length === 1 ? "is" : "are"} dated on or before the statement's last day ${reach} (${provisional.stale.join(", ")}): the statement line should have replaced ${provisional.stale.length === 1 ? "it" : "them"}.`,
       });
     }
     if (provisional.refresh) {
       items.push({
         kind: "provisional-refresh",
         account,
-        message: `The provisional lines on ${label} after ${reach} differ from what the book now expects (${provisional.missing.length} to add, ${provisional.extra.length} to drop): make them again.`,
+        message: `The provisional lines on ${name} after ${reach} differ from what the book now expects (${provisional.missing.length} to add, ${provisional.extra.length} to drop): make them again.`,
       });
     }
 

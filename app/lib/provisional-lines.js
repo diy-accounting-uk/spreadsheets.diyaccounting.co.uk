@@ -11,12 +11,15 @@
 // line (postingStatus "provisional"), which no figure takes; the statement
 // importer replaces it with the statement line that matches it.
 
+import { accountOfLongCode } from "./account-codes.js";
 import { trialBalance } from "./book-queries.js";
 import { yearEndPostings } from "./posting-rules.js";
 import { payeByTaxMonth } from "./paye-report.js";
 import { derivesVatReturn, vatReturnFromResults, interfaceRows } from "./derivations/vat-return.js";
 import { isPosted } from "./posting-status.js";
 import { productOf } from "./product-workbook.js";
+import { accountNameOf } from "./book-checks/account-names.js";
+import { UnknownAccountError } from "./unknown-account.js";
 
 export const PROVISIONAL = "provisional";
 export const PROVISIONAL_FIELD = "diya-gl:provisional";
@@ -28,6 +31,7 @@ const PAYOUT_PROVIDERS = [
 ];
 const MATCH_DAYS = 7;
 const COMPANY_PRODUCT = "Company";
+const CORPORATION_TAX = accountOfLongCode("ltd", "corporation-tax-liability");
 const SA_SHEET = "Income Tax";
 const SA_TOTAL_CELL = "E18";
 const SA_DEDUCTED_CELL = "E12";
@@ -225,7 +229,7 @@ function taxPayments(book, lines, posted, after, through, { taxData, results }) 
     const ctDue = addDays(monthDay(periodEnd, 9, isMonthEnd(periodEnd) ? 31 : Number(periodEnd.slice(8))), 1);
     if (inWindow(ctDue)) {
       const balance = trialBalance(book, posted, { to: periodEnd, yearEndPostings: yearEndPostings(book, posted, taxData) });
-      const row = balance.accounts.find((account) => account.account === "2300");
+      const row = balance.accounts.find((account) => account.account === CORPORATION_TAX);
       const due = (row ? pence(row.credit) - pence(row.debit) : 0) - paidAfter("RT", periodEnd);
       if (due > 0) {
         made.push(
@@ -328,10 +332,12 @@ function nextEntryNumber(lines) {
 export function provisionalLines(book, lines, options) {
   const { bankAccountID } = options || {};
   if (!Object.keys(book?.accounts?.bank || {}).includes(bankAccountID)) {
-    throw new Error(`provisionalLines expects a bankAccountID declared in the book's own chart, got "${bankAccountID}"`);
+    throw new UnknownAccountError(book, [bankAccountID], {
+      lead: `provisionalLines expects a bankAccountID declared in the book's own chart, got "${bankAccountID}".`,
+    });
   }
   const after = options.after || lastStatementDay(book, lines, bankAccountID);
-  if (!after) throw new Error(`Account ${bankAccountID} has no statement yet to expect lines after`);
+  if (!after) throw new Error(`Account ${accountNameOf(book, bankAccountID)} has no statement yet to expect lines after`);
   const through = options.through || monthDay(after, 1, isMonthEnd(after) ? 31 : Number(after.slice(8)));
   const kept = lines.filter((line) => !(isProvisional(line) && onAccount(line, bankAccountID)));
   const posted = kept.filter(isPosted);

@@ -462,7 +462,7 @@ export function checkPayroll(ctx) {
     // TrialBalance!O66, the directors block's C-I plus the "d"-coded
     // purchases net. B20 (Employers NI) reads TrialBalance!O67 = both blocks'
     // H summed across the year. Verified against the template formula chain.
-    // An in-year journal on a wages account (5101 "w", 5100 "d") reaches the
+    // An in-year journal on a wages account (casual "w", directors' "d") reaches the
     // same trial balance row through the Journals sheet: a holiday pay
     // accrual is one.
     const purchasesNetForCode = (code) => {

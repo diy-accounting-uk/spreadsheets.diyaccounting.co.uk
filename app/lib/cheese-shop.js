@@ -11,6 +11,7 @@
 // its customers and suppliers still owed, and the van at its tax written
 // down value.
 
+import { accountOfLongCode } from "./account-codes.js";
 import { buildNewBook } from "./diya-gl-new-book.js";
 import { rollForward } from "./diya-gl-roll-forward.js";
 import { MATCH_FIELD } from "./diya-gl-match.js";
@@ -107,7 +108,7 @@ export function l1Lines() {
     push({
       sourceJournalID: "sales",
       postingDate: day,
-      accountMainID: "4000",
+      accountMainID: accountOfLongCode("bst", "sales-product-a"),
       amount: l1Takings(takingsFor(day, index)),
       documentType: "receipt",
       documentReference: `TILL-${String(index + 1).padStart(2, "0")}`,
@@ -120,7 +121,7 @@ export function l1Lines() {
   push({
     sourceJournalID: "sales",
     postingDate: "2027-03-19",
-    accountMainID: "4000",
+    accountMainID: accountOfLongCode("bst", "sales-product-a"),
     amount: 640,
     documentType: "invoice",
     documentReference: "CCS-012",
@@ -132,7 +133,7 @@ export function l1Lines() {
     push({
       sourceJournalID: "purchases",
       postingDate: day,
-      accountMainID: "5000",
+      accountMainID: accountOfLongCode("bst", "stock-and-materials"),
       amount: L1_STOCK_ORDERS[index],
       documentType: "invoice",
       documentReference: `BCW-${String(4101 + index)}`,
@@ -145,7 +146,7 @@ export function l1Lines() {
     push({
       sourceJournalID: "purchases",
       postingDate: day,
-      accountMainID: "5200",
+      accountMainID: accountOfLongCode("bst", "premises-costs"),
       amount: 850,
       documentType: "invoice",
       documentReference: `OR-RENT-${String(index + 1).padStart(2, "0")}`,
@@ -158,7 +159,7 @@ export function l1Lines() {
     push({
       sourceJournalID: "purchases",
       postingDate: day,
-      accountMainID: "5601",
+      accountMainID: accountOfLongCode("bst", "motor-expenses"),
       amount: 95,
       documentType: "receipt",
       documentReference: `FUEL-${String(index + 1).padStart(2, "0")}`,
@@ -171,7 +172,7 @@ export function l1Lines() {
     push({
       sourceJournalID: "purchases",
       postingDate: day,
-      accountMainID: "5501",
+      accountMainID: accountOfLongCode("bst", "general-admin"),
       amount: 38,
       documentType: "invoice",
       documentReference: `PHONE-${String(index + 1).padStart(2, "0")}`,
@@ -183,7 +184,7 @@ export function l1Lines() {
   push({
     sourceJournalID: "purchases",
     postingDate: "2026-04-10",
-    accountMainID: "5002",
+    accountMainID: accountOfLongCode("bst", "other-expenses"),
     amount: 420,
     documentType: "invoice",
     documentReference: "MTM-26-0410",
@@ -194,7 +195,7 @@ export function l1Lines() {
   push({
     "sourceJournalID": "purchases",
     "postingDate": "2026-05-12",
-    "accountMainID": "5900",
+    "accountMainID": accountOfLongCode("bst", "fixed-asset-purchases"),
     "amount": 7500,
     "documentType": "invoice",
     "documentReference": "VAN-2605",
@@ -206,7 +207,7 @@ export function l1Lines() {
   push({
     sourceJournalID: "purchases",
     postingDate: "2026-09-26",
-    accountMainID: "5601",
+    accountMainID: accountOfLongCode("bst", "motor-expenses"),
     amount: 77,
     documentType: "mileage-log",
     detailComment: "Mileage claim",
@@ -219,7 +220,7 @@ export function l1Lines() {
   push({
     sourceJournalID: "purchases",
     postingDate: "2027-02-15",
-    accountMainID: "5800",
+    accountMainID: accountOfLongCode("bst", "legal-and-professional"),
     amount: 480,
     documentType: "invoice",
     documentReference: "PA-2702",
@@ -316,13 +317,16 @@ function seEntity(vatRegistered) {
   };
 }
 
+const CURRENT_ACCOUNT = accountOfLongCode("se", "current-account");
+const CASH_ACCOUNT = accountOfLongCode("se", "cash-account");
+
 export const SE_SALES_ACCOUNTS = {
-  4000: { accountMainDescription: "Cheese" },
-  4001: { accountMainDescription: "Wine" },
-  4002: { accountMainDescription: "Kitchenware" },
-  4003: { accountMainDescription: "Other Income" },
-  4004: { accountMainDescription: "Investment Grants received" },
-  4005: { accountMainDescription: "Bad Debts written off" },
+  [accountOfLongCode("se", "sales-product-a")]: { accountMainDescription: "Cheese" },
+  [accountOfLongCode("se", "sales-product-b")]: { accountMainDescription: "Wine" },
+  [accountOfLongCode("se", "sales-product-c")]: { accountMainDescription: "Kitchenware" },
+  [accountOfLongCode("se", "other-income")]: { accountMainDescription: "Other Income" },
+  [accountOfLongCode("se", "investment-grants-received")]: { accountMainDescription: "Investment Grants received" },
+  [accountOfLongCode("se", "bad-debts-written-off")]: { accountMainDescription: "Bad Debts written off" },
 };
 
 // Fridays: the driver invoices the week's deliveries on each.
@@ -334,9 +338,13 @@ export function fridays() {
 
 export const CAFE_ORDERS = [720, 760, 810, 840, 880, 790, 760, 820, 1150, 700, 740, 780];
 
-// The purchase accounts a year of the shop posts its rent and insurance to:
+// The purchase accounts a year of the shop posts its rent, insurance and telephone to:
 // the Self Employed chart's, unless a Company step passes its own.
-export const SE_ACCOUNTS = { rent: "5201", insurance: "5801" };
+export const SE_ACCOUNTS = {
+  rent: accountOfLongCode("se", "premises-costs"),
+  insurance: accountOfLongCode("se", "other-expenses"),
+  telephone: accountOfLongCode("se", "general-admin"),
+};
 
 // One Self Employed year of the shop. vat: registered for VAT, selling wine
 // and kitchenware beside the zero-rated cheese. growth: the counter takings
@@ -356,7 +364,7 @@ export function seYearLines({ vat, growth, accounts = SE_ACCOUNTS }) {
         {
           sourceJournalID: "sales",
           postingDate: day,
-          accountMainID: "4000",
+          accountMainID: accountOfLongCode("se", "sales-product-a"),
           amount,
           documentType: "receipt",
           documentReference: `TILL-${String(index + 1).padStart(2, "0")}`,
@@ -373,7 +381,7 @@ export function seYearLines({ vat, growth, accounts = SE_ACCOUNTS }) {
           {
             sourceJournalID: "sales",
             postingDate: day,
-            accountMainID: "4001",
+            accountMainID: accountOfLongCode("se", "sales-product-b"),
             amount: 240 + (index % 4) * 30,
             documentType: "receipt",
             documentReference: `TILL-W${String(index + 1).padStart(2, "0")}`,
@@ -393,7 +401,7 @@ export function seYearLines({ vat, growth, accounts = SE_ACCOUNTS }) {
         {
           sourceJournalID: "sales",
           postingDate: day,
-          accountMainID: "4000",
+          accountMainID: accountOfLongCode("se", "sales-product-a"),
           amount: CAFE_ORDERS[index],
           documentType: "invoice",
           documentReference: `CCS-${String(101 + index)}`,
@@ -410,7 +418,7 @@ export function seYearLines({ vat, growth, accounts = SE_ACCOUNTS }) {
           {
             sourceJournalID: "sales",
             postingDate: addDays(day, -10),
-            accountMainID: "4002",
+            accountMainID: accountOfLongCode("se", "sales-product-c"),
             amount: 540 + (index % 3) * 60,
             documentType: "receipt",
             documentReference: `TILL-K${String(index + 1).padStart(2, "0")}`,
@@ -430,7 +438,7 @@ export function seYearLines({ vat, growth, accounts = SE_ACCOUNTS }) {
         {
           sourceJournalID: "purchases",
           postingDate: day,
-          accountMainID: "5000",
+          accountMainID: accountOfLongCode("se", "stock-and-materials"),
           amount: Math.round((STOCK_ORDERS[index] * growth) / 10) * 10,
           documentType: "invoice",
           documentReference: `BCW-${String(4201 + index)}`,
@@ -447,7 +455,7 @@ export function seYearLines({ vat, growth, accounts = SE_ACCOUNTS }) {
           {
             sourceJournalID: "purchases",
             postingDate: addDays(day, 2),
-            accountMainID: "5000",
+            accountMainID: accountOfLongCode("se", "stock-and-materials"),
             amount: 1080,
             documentType: "invoice",
             documentReference: `BW-${String(301 + index)}`,
@@ -464,7 +472,7 @@ export function seYearLines({ vat, growth, accounts = SE_ACCOUNTS }) {
             {
               sourceJournalID: "purchases",
               postingDate: addDays(day, 4),
-              accountMainID: "5000",
+              accountMainID: accountOfLongCode("se", "stock-and-materials"),
               amount: 1440,
               documentType: "invoice",
               documentReference: `HL-${String(51 + index)}`,
@@ -502,7 +510,7 @@ export function seYearLines({ vat, growth, accounts = SE_ACCOUNTS }) {
         {
           sourceJournalID: "purchases",
           postingDate: day,
-          accountMainID: "5601",
+          accountMainID: accountOfLongCode("se", "motor-expenses"),
           amount: vat ? 114 : 95,
           documentType: "receipt",
           documentReference: `FUEL-${String(13 + index)}`,
@@ -520,7 +528,7 @@ export function seYearLines({ vat, growth, accounts = SE_ACCOUNTS }) {
         {
           sourceJournalID: "purchases",
           postingDate: day,
-          accountMainID: "5501",
+          accountMainID: accounts.telephone,
           amount: vat ? 45.6 : 38,
           documentType: "invoice",
           documentReference: `PHONE-${String(13 + index)}`,
@@ -538,7 +546,7 @@ export function seYearLines({ vat, growth, accounts = SE_ACCOUNTS }) {
         {
           sourceJournalID: "purchases",
           postingDate: day,
-          accountMainID: "5001",
+          accountMainID: accountOfLongCode("se", "subcontractors"),
           amount: 120,
           documentType: "invoice",
           documentReference: `DO-${String(index + 1).padStart(3, "0")}`,
@@ -571,7 +579,7 @@ export function seYearLines({ vat, growth, accounts = SE_ACCOUNTS }) {
       {
         sourceJournalID: "purchases",
         postingDate: "2027-02-15",
-        accountMainID: "5800",
+        accountMainID: accountOfLongCode("se", "legal-and-professional"),
         amount: vat ? 576 : 480,
         documentType: "invoice",
         documentReference: "PA-2702",
@@ -599,7 +607,7 @@ export function openingBankLines(openingBank, debtors, creditors, step) {
         "amount": Math.abs(amount),
         "documentReference": `${step}-BF-${account}`,
         "detailComment": "Balance brought forward",
-        "lineItemComment": account === "1220" ? "Cash in the till at the start of the year" : "Bank balance at the start of the year",
+        "lineItemComment": account === CASH_ACCOUNT ? "Cash in the till at the start of the year" : "Bank balance at the start of the year",
         "diya-gl:bankCode": "BC",
         "diya-gl:bankAccountID": account,
       }),
@@ -609,14 +617,14 @@ export function openingBankLines(openingBank, debtors, creditors, step) {
     lines.push(
       bankLine({
         "postingDate": "2026-04-20",
-        "accountMainID": "1200",
+        "accountMainID": CURRENT_ACCOUNT,
         "debitCreditCode": "D",
         "amount": debtor.amount,
         "documentReference": debtor.invoice,
         "detailComment": debtor.counterparty,
         "lineItemComment": "Invoice outstanding at the start of the year, received",
         "diya-gl:bankCode": "DR",
-        "diya-gl:bankAccountID": "1200",
+        "diya-gl:bankAccountID": CURRENT_ACCOUNT,
       }),
     );
   }
@@ -624,14 +632,14 @@ export function openingBankLines(openingBank, debtors, creditors, step) {
     lines.push(
       bankLine({
         "postingDate": "2026-04-10",
-        "accountMainID": "1200",
+        "accountMainID": CURRENT_ACCOUNT,
         "debitCreditCode": "C",
         "amount": creditor.amount,
         "documentReference": creditor.invoice,
         "detailComment": creditor.counterparty,
         "lineItemComment": "Invoice unpaid at the start of the year, paid",
         "diya-gl:bankCode": "CR",
-        "diya-gl:bankAccountID": "1200",
+        "diya-gl:bankAccountID": CURRENT_ACCOUNT,
       }),
     );
   }
@@ -642,14 +650,14 @@ export function drawingsLines(monthly, step) {
   return monthDays(28).map((day, index) =>
     bankLine({
       "postingDate": day,
-      "accountMainID": "1200",
+      "accountMainID": CURRENT_ACCOUNT,
       "debitCreditCode": "C",
       "amount": monthly,
       "documentReference": `${step}-DL-${String(index + 1).padStart(2, "0")}`,
       "detailComment": SHOP.owner,
       "lineItemComment": "Drawings",
       "diya-gl:bankCode": "DL",
-      "diya-gl:bankAccountID": "1200",
+      "diya-gl:bankAccountID": CURRENT_ACCOUNT,
     }),
   );
 }
@@ -695,15 +703,15 @@ export function settlementLines(lines, float, transferCodes = SE_TRANSFER_CODES)
         "diya-gl:bankAccountID": account,
       });
     if (month.bankIn)
-      out.push(entry("1200", "D", month.bankIn, "DR", "Customers", "Card takings and customer payments for the month", "BI"));
-    if (month.bankOut) out.push(entry("1200", "C", month.bankOut, "CR", "Suppliers", "Supplier payments for the month", "BO"));
-    if (month.cashIn) out.push(entry("1220", "D", month.cashIn, "DR", "Customers", "Cash takings for the month", "CI"));
-    if (month.cashOut) out.push(entry("1220", "C", month.cashOut, "CR", "Suppliers", "Cash payments for the month", "CO"));
+      out.push(entry(CURRENT_ACCOUNT, "D", month.bankIn, "DR", "Customers", "Card takings and customer payments for the month", "BI"));
+    if (month.bankOut) out.push(entry(CURRENT_ACCOUNT, "C", month.bankOut, "CR", "Suppliers", "Supplier payments for the month", "BO"));
+    if (month.cashIn) out.push(entry(CASH_ACCOUNT, "D", month.cashIn, "DR", "Customers", "Cash takings for the month", "CI"));
+    if (month.cashOut) out.push(entry(CASH_ACCOUNT, "C", month.cashOut, "CR", "Suppliers", "Cash payments for the month", "CO"));
     till += month.cashIn - month.cashOut;
     const banked = pence(till - float);
     if (banked > 0) {
-      out.push(entry("1220", "C", banked, transferCodes.cashOut, "Bank", "Cash takings paid into the bank", "CB"));
-      out.push(entry("1200", "D", banked, transferCodes.bankIn, "Cash", "Cash takings paid in from the till", "XB"));
+      out.push(entry(CASH_ACCOUNT, "C", banked, transferCodes.cashOut, "Bank", "Cash takings paid into the bank", "CB"));
+      out.push(entry(CURRENT_ACCOUNT, "D", banked, transferCodes.bankIn, "Cash", "Cash takings paid in from the till", "XB"));
       till = float;
     }
   }
@@ -780,7 +788,7 @@ function vanIntoSelfEmployed(asset, rateData) {
 export function l2(rateData, nextYearRates) {
   const l1 = { book: l1Book(rateData), lines: l1Lines() };
   const carried = closingOf(l1.book, l1.lines, nextYearRates).book;
-  const openingBank = { 1200: 7500, 1220: 150 };
+  const openingBank = { [CURRENT_ACCOUNT]: 7500, [CASH_ACCOUNT]: 150 };
   const fixedAssets = [
     ...carried.fixedAssets.map((asset) => vanIntoSelfEmployed(asset, rateData)),
     { assetID: "CS-TILL-1", class: "plantMachinery", description: "Shop till and card reader", cost: 1200, acquiredDate: "2026-06-02" },
@@ -791,7 +799,7 @@ export function l2(rateData, nextYearRates) {
     push({
       "sourceJournalID": "purchases",
       "postingDate": asset.acquiredDate,
-      "accountMainID": "5900",
+      "accountMainID": accountOfLongCode("se", "fixed-asset-purchases"),
       "amount": asset.cost,
       "documentType": "invoice",
       "documentReference": `TS-${asset.assetID}`,
@@ -813,7 +821,7 @@ export function l2(rateData, nextYearRates) {
   });
   lines.push(
     ...openingBankLines(openingBank, book.debtors, book.creditors, "L2"),
-    ...settlementLines(lines, openingBank[1220]),
+    ...settlementLines(lines, openingBank[CASH_ACCOUNT]),
     ...drawingsLines(1100, "L2"),
   );
   return { book, lines: matchedSettlements(numbered(lines)) };
@@ -835,14 +843,14 @@ export function vatPaymentLines(returns) {
     out.push(
       bankLine({
         "postingDate": dueDate,
-        "accountMainID": "1200",
+        "accountMainID": CURRENT_ACCOUNT,
         "debitCreditCode": repayment ? "D" : "C",
         "amount": Math.abs(boxes.box5),
         "documentReference": `VAT-${periodEnd}`,
         "detailComment": "HMRC",
         "lineItemComment": repayment ? `VAT repaid for the quarter to ${periodEnd}` : `VAT for the quarter to ${periodEnd}`,
         "diya-gl:bankCode": repayment ? "RV" : "RP",
-        "diya-gl:bankAccountID": "1200",
+        "diya-gl:bankAccountID": CURRENT_ACCOUNT,
       }),
     );
   }
@@ -867,7 +875,10 @@ export async function l3(rateData, nextYearRates, deriveVatReturn) {
     fixedAssets: carried.fixedAssets,
     openingBank,
   });
-  lines.push(...openingBankLines(openingBank, book.debtors, book.creditors, "L3"), ...settlementLines(lines, openingBank[1220] || 0));
+  lines.push(
+    ...openingBankLines(openingBank, book.debtors, book.creditors, "L3"),
+    ...settlementLines(lines, openingBank[CASH_ACCOUNT] || 0),
+  );
   lines.push(...drawingsLines(1400, "L3"));
   const beforeVatPayments = numbered(lines);
   const returns = [];
@@ -942,7 +953,7 @@ export async function l4(rateData, nextYearRates, deriveVatReturn, payrollData) 
     lines.push({
       "sourceJournalID": "payroll",
       "postingDate": day,
-      "accountMainID": "5101",
+      "accountMainID": accountOfLongCode("se", "wages-and-salaries"),
       "amount": slip.gross,
       "documentType": "payslip",
       "documentReference": `PAY-${ASSISTANT.employeeID}-${month}`,
@@ -958,14 +969,14 @@ export async function l4(rateData, nextYearRates, deriveVatReturn, payrollData) 
     lines.push(
       bankLine({
         "postingDate": day,
-        "accountMainID": "1200",
+        "accountMainID": CURRENT_ACCOUNT,
         "debitCreditCode": "C",
         "amount": slip.netPay,
         "documentReference": `W-${month}`,
         "detailComment": ASSISTANT.name,
         "lineItemComment": "Net wages",
         "diya-gl:bankCode": "W",
-        "diya-gl:bankAccountID": "1200",
+        "diya-gl:bankAccountID": CURRENT_ACCOUNT,
       }),
     );
     // The PAYE for the month is paid on the 22nd of the next. Employment
@@ -976,14 +987,14 @@ export async function l4(rateData, nextYearRates, deriveVatReturn, payrollData) 
       lines.push(
         bankLine({
           "postingDate": due,
-          "accountMainID": "1200",
+          "accountMainID": CURRENT_ACCOUNT,
           "debitCreditCode": "C",
           "amount": Math.round((slip.incomeTax + slip.employeeNI) * 100) / 100,
           "documentReference": `PAYE-${month}`,
           "detailComment": "HMRC",
           "lineItemComment": `PAYE and NI for ${month}`,
           "diya-gl:bankCode": "RP",
-          "diya-gl:bankAccountID": "1200",
+          "diya-gl:bankAccountID": CURRENT_ACCOUNT,
         }),
       );
     }
@@ -995,18 +1006,21 @@ export async function l4(rateData, nextYearRates, deriveVatReturn, payrollData) 
     lines.push(
       bankLine({
         "postingDate": yearEarlier(lastReturn.dueDate),
-        "accountMainID": "1200",
+        "accountMainID": CURRENT_ACCOUNT,
         "debitCreditCode": repayment ? "D" : "C",
         "amount": Math.abs(lastReturn.boxes.box5),
         "documentReference": `VAT-${yearEarlier(lastReturn.periodEnd)}`,
         "detailComment": "HMRC",
         "lineItemComment": repayment ? "VAT repaid for the last quarter of the year before" : "VAT for the last quarter of the year before",
         "diya-gl:bankCode": repayment ? "RV" : "RP",
-        "diya-gl:bankAccountID": "1200",
+        "diya-gl:bankAccountID": CURRENT_ACCOUNT,
       }),
     );
   }
-  lines.push(...openingBankLines(openingBank, book.debtors, book.creditors, "L4"), ...settlementLines(lines, openingBank[1220] || 0));
+  lines.push(
+    ...openingBankLines(openingBank, book.debtors, book.creditors, "L4"),
+    ...settlementLines(lines, openingBank[CASH_ACCOUNT] || 0),
+  );
   lines.push(...drawingsLines(800, "L4"));
   const beforeVatPayments = numbered(lines);
   const returns = [];

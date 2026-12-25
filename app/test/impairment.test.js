@@ -6,7 +6,7 @@
 // 500.00 against doubtful debts. The impairment comes off the carrying
 // amount first, the year's depreciation is capped at what is left, and both
 // post as depreciation (FRS 105 22.5, FRS 102 27.6); the provision is a
-// journal from bad and doubtful debts (4005) to 1310, netted against trade
+// journal from bad debts to the doubtful debts provision, netted against trade
 // debtors on row 20. Both carry into the next year, and each check flips on
 // one input.
 
@@ -41,7 +41,7 @@ function bookWith({ impairment = IMPAIRMENT } = {}) {
     ...example.book,
     accounts: {
       ...example.book.accounts,
-      assets: { ...example.book.accounts.assets, 1310: { accountMainDescription: "Doubtful debts provision" } },
+      assets: { ...example.book.accounts.assets, "doubtful-debts-provision": { accountMainDescription: "Doubtful debts provision" } },
     },
     fixedAssets: example.book.fixedAssets.map((asset) => (asset.assetID === "LTD-FA-2" ? { ...asset, impairment } : asset)),
   };
@@ -53,8 +53,8 @@ function linesWith(book, amount = PROVISION) {
     reason: "Provision against the overdue Globex invoices",
     entryType: "adjusting",
     lines: [
-      { entryNumber: "TXN-DD-1", postingDate: "2026-03-31", accountMainID: "4005", debitCreditCode: "D", amount },
-      { entryNumber: "TXN-DD-2", postingDate: "2026-03-31", accountMainID: "1310", debitCreditCode: "C", amount },
+      { entryNumber: "TXN-DD-1", postingDate: "2026-03-31", accountMainID: "bad-debts-written-off", debitCreditCode: "D", amount },
+      { entryNumber: "TXN-DD-2", postingDate: "2026-03-31", accountMainID: "doubtful-debts-provision", debitCreditCode: "C", amount },
     ],
   });
 }
@@ -120,14 +120,14 @@ describe("an impaired laptop and a doubtful debts provision", () => {
     expect(Math.abs(totals.debit - totals.credit)).toBeLessThan(0.005);
   });
 
-  it("carries both into the next year: the impairment inside accumulated depreciation, the provision on 1310", () => {
+  it("carries both into the next year: the impairment inside accumulated depreciation, the provision on doubtful-debts-provision", () => {
     const rolled = rollForward(book, lines, rateData);
     const carried = rolled.book.fixedAssets.find((asset) => asset.assetID === "LTD-FA-2");
     expect(carried.impairment).toBeUndefined();
     expect(carried.accumulatedDepreciation).toBeCloseTo(laptop.depreciationCarriedForward, 2);
     expect(rolled.book.openingBalances.doubtfulDebtsProvision).toBe(PROVISION);
     const opening = rolled.lines.filter(
-      (line) => String(line.documentReference).startsWith("OB-") && String(line.accountMainID) === "1310",
+      (line) => String(line.documentReference).startsWith("OB-") && String(line.accountMainID) === "doubtful-debts-provision",
     );
     expect(opening.map((line) => [line.debitCreditCode, line.amount])).toEqual([["C", PROVISION]]);
     expect(rolled.book.openingBalances.tradeDebtors).toBeCloseTo(after.tb.EJ20 + PROVISION, 2);

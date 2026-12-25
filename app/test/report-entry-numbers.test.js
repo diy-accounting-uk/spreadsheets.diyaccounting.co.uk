@@ -79,7 +79,7 @@ describe("entryNumbers on a Basic Sole Trader book", () => {
   });
 
   it("adds a new sales line to turnover and net profit and nowhere it does not reach", () => {
-    const sale = newLine(lines, { sourceJournalID: "sales", accountMainID: "4000", entryNumber: "ADDED-SALE" });
+    const sale = newLine(lines, { sourceJournalID: "sales", accountMainID: "sales-product-a", entryNumber: "ADDED-SALE" });
     const after = reportOf(book, addSaleLine(book, lines, { line: sale }), "bst");
     for (const key of [TURNOVER, NET_PROFIT]) {
       expect(after.get(key).entryNumbers).toEqual([...report.get(key).entryNumbers, "ADDED-SALE"].sort());
@@ -88,7 +88,7 @@ describe("entryNumbers on a Basic Sole Trader book", () => {
   });
 
   it("lists a purchase line under its category row", () => {
-    const purchase = newLine(lines, { sourceJournalID: "purchases", accountMainID: "5200", entryNumber: "ADDED-PREMISES" });
+    const purchase = newLine(lines, { sourceJournalID: "purchases", accountMainID: "premises-costs", entryNumber: "ADDED-PREMISES" });
     const after = reportOf(book, addPurchaseLine(book, lines, { line: purchase }), "bst");
     expect(after.get(PREMISES).entryNumbers).toContain("ADDED-PREMISES");
     expect(after.get(NET_PROFIT).entryNumbers).toContain("ADDED-PREMISES");
@@ -146,9 +146,9 @@ describe("entryNumbers on a Limited Company book", () => {
     const periodStart = utcDay(book.documentInfo.periodCoveredStart);
     const posting = lines.filter(
       (line) =>
-        (isOpeningBalanceLine(line) && line.accountMainID === "1200") ||
+        (isOpeningBalanceLine(line) && line.accountMainID === "current-account") ||
         (line.sourceJournalID === "bank" &&
-          line["diya-gl:bankAccountID"] === "1200" &&
+          line["diya-gl:bankAccountID"] === "current-account" &&
           !isLtdOpeningBankLine(line["diya-gl:bankCode"], utcDay(line.postingDate), periodStart)),
     );
     expect(posting.length).toBeGreaterThan(1);
@@ -158,7 +158,7 @@ describe("entryNumbers on a Limited Company book", () => {
   it("adds a new purchase to its category row and to profit and nowhere it does not reach", () => {
     const purchase = newLine(lines.filter(yearLine), {
       sourceJournalID: "purchases",
-      accountMainID: "5200",
+      accountMainID: "rent-and-rates",
       entryNumber: "ADDED-PREMISES",
     });
     const after = reportOf(book, addPurchaseLine(book, lines, { line: purchase }), "ltd");
@@ -183,7 +183,7 @@ describe("entryNumbers on a Limited Company book", () => {
 
   it("moves a line out of a netting row when its account moves to another category", () => {
     const moved = premisesLines(lines)[0];
-    const edited = changeLineAccount(book, lines, { entryNumber: moved.entryNumber, newAccountMainID: "5201" });
+    const edited = changeLineAccount(book, lines, { entryNumber: moved.entryNumber, newAccountMainID: "light-and-heat" });
     const after = reportOf(book, edited, "ltd");
     expect(after.get(PREMISES_GROSS).entryNumbers).not.toContain(moved.entryNumber);
     expect(after.get(PREMISES_GROSS).entryNumbers).not.toEqual(sortedEntryNumbers(premisesLines(lines)));
@@ -191,7 +191,7 @@ describe("entryNumbers on a Limited Company book", () => {
   });
 
   it("gives called up share capital exactly the book's share capital line, on both statements that print it", () => {
-    const shareCapital = lines.filter((line) => line.accountMainID === "3000");
+    const shareCapital = lines.filter((line) => line.accountMainID === "share-capital");
     expect(shareCapital).toHaveLength(1);
     for (const key of [
       "section/opening-balance-sheet/called-up-share-capital",
@@ -233,7 +233,7 @@ describe("entryNumbers on a Self Employed book", () => {
   it("adds a new purchase to its category row and to profit and nowhere it does not reach", () => {
     const purchase = newLine(lines.filter(yearLine), {
       sourceJournalID: "purchases",
-      accountMainID: "5200",
+      accountMainID: "rent-and-rates",
       entryNumber: "ADDED-PREMISES",
     });
     const after = reportOf(book, addPurchaseLine(book, lines, { line: purchase }), "se");
@@ -252,13 +252,13 @@ describe("entryNumbers on a Self Employed book", () => {
     book.filter((line) => line.sourceJournalID === "purchases" && yearLine(line) && SE_PURCHASE_CODE_MAP[line.accountMainID] === "p");
 
   it("gives a netting row's gross exactly the year's purchases on its category's two accounts", () => {
-    expect(new Set(premisesLines(lines).map((line) => line.accountMainID))).toEqual(new Set(["5200", "5201"]));
+    expect(new Set(premisesLines(lines).map((line) => line.accountMainID))).toEqual(new Set(["rent-and-rates", "premises-costs"]));
     expect(report.get(PREMISES_GROSS).entryNumbers).toEqual(sortedEntryNumbers(premisesLines(lines)));
   });
 
   it("moves a line out of a netting row when its account moves to another category", () => {
     const moved = premisesLines(lines)[0];
-    const edited = changeLineAccount(book, lines, { entryNumber: moved.entryNumber, newAccountMainID: "5400" });
+    const edited = changeLineAccount(book, lines, { entryNumber: moved.entryNumber, newAccountMainID: "repairs-and-maintenance" });
     const after = reportOf(book, edited, "se");
     expect(after.get(PREMISES_GROSS).entryNumbers).not.toContain(moved.entryNumber);
     expect(after.get(PREMISES_GROSS).entryNumbers).not.toEqual(sortedEntryNumbers(premisesLines(lines)));

@@ -16,8 +16,9 @@
 // asset (accountsFacts), so the creditors due after more than one year keep
 // only what is owed.
 
+import { accountOfLongCode } from "../../../lib/account-codes.js";
 import { accountsFacts } from "../../../lib/accounts-facts.js";
-import { accountClassesOfBook } from "../../../lib/account-classes.js";
+import { accountClasses } from "../../../lib/account-classes.js";
 import { trialBalance } from "../../../lib/book-queries.js";
 import { yearEndPostings } from "../../../lib/posting-rules.js";
 import { buildOpeningBalance, isOpeningBalanceLine } from "../../../lib/scenario-extractor.js";
@@ -29,7 +30,9 @@ const TRIAL_BALANCE_BUILDS = "Statement ties: the trial balance builds from the 
 // The statement accounts TrialBalance rows 22 to 24 total: current, savings
 // and credit card. The published sheet moves them to creditors when their
 // sum is overdrawn (PubBalSht E12 and E19); cash stays in current assets.
-const STATEMENT_ACCOUNTS = new Set(["1200", "1210", "1230"]);
+const STATEMENT_ACCOUNTS = new Set(
+  ["current-account", "savings-account", "credit-card-account"].map((longCode) => accountOfLongCode("ltd", longCode)),
+);
 
 const DIRECTORS_LOAN_CONCEPT = "AmountsOwedToDirectors";
 
@@ -63,7 +66,7 @@ function closingBalances(book, lines, taxData) {
  * @returns {{lines: Object<string, number>, profit: number}}
  */
 export function statementFiguresFromTrialBalance(book, lines, taxData) {
-  const classes = accountClassesOfBook(book, "ltd");
+  const classes = accountClasses("ltd");
   const byLine = Object.fromEntries(TIED_LINES.map(([line]) => [line, 0]));
   let statementAccounts = 0;
   let profit = 0;

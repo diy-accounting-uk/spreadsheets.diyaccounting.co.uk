@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2006-2026 DIY Accounting Limited
 
+import { accountOfLongCode } from "../../lib/account-codes.js";
+
 // ── Standard reads for reconciliation ──────────────────────────────────────
 // Reads from Financialaccounts.xlsx after cross-file recalculation.
 //
@@ -39,28 +41,28 @@ export const CELL_MAP = [
   ["Business Details", "O69", "Additional transition profit elected this year (feeds box 73.3)", "tax.selfEmployment.basisPeriod.transitionProfitAccelerationAmount", "Business Details", 1],
   ["Business Details", "O74", "Transition profit carried forward to next year", "gl-cor:amount (basisPeriod.transitionCarriedForward)", "Business Details", 1],
   // ── Profit & Loss Account ──
-  ["Profit & Loss Account", "B5",  "Product A sales (code a)",  "accounts.sales.4000",            "Profit & Loss Account", 1],
-  ["Profit & Loss Account", "B6",  "Product B sales (code b)",  "accounts.sales.4001",            "Profit & Loss Account", 1],
-  ["Profit & Loss Account", "B7",  "Product C sales (code c)",  "accounts.sales.4002",            "Profit & Loss Account", 1],
-  ["Profit & Loss Account", "B8",  "Other Income",              "accounts.sales.4003",            "Profit & Loss Account", 1],
+  ["Profit & Loss Account", "B5",  "Product A sales (code a)",  `accounts.sales.${accountOfLongCode("se", "sales-product-a")}`, "Profit & Loss Account", 1],
+  ["Profit & Loss Account", "B6",  "Product B sales (code b)",  `accounts.sales.${accountOfLongCode("se", "sales-product-b")}`, "Profit & Loss Account", 1],
+  ["Profit & Loss Account", "B7",  "Product C sales (code c)",  `accounts.sales.${accountOfLongCode("se", "sales-product-c")}`, "Profit & Loss Account", 1],
+  ["Profit & Loss Account", "B8",  "Other Income",              `accounts.sales.${accountOfLongCode("se", "other-income")}`, "Profit & Loss Account", 1],
   ["Profit & Loss Account", "B9",  "**Sales Turnover**",        "gl-cor:amount (salesTurnover)",  "Profit & Loss Account", 0],
-  ["Profit & Loss Account", "B11", "Grants Received",           "accounts.sales.4004",            "Profit & Loss Account", 1],
-  ["Profit & Loss Account", "B14", "Materials / Stock",         "accounts.purchases.5000",        "Profit & Loss Account", 1],
-  ["Profit & Loss Account", "B15", "Sub-Contractors",           "accounts.purchases.5001",        "Profit & Loss Account", 1],
-  ["Profit & Loss Account", "B16", "Other Direct Costs",        "accounts.purchases.5002",        "Profit & Loss Account", 1],
+  ["Profit & Loss Account", "B11", "Grants Received",           `accounts.sales.${accountOfLongCode("se", "investment-grants-received")}`, "Profit & Loss Account", 1],
+  ["Profit & Loss Account", "B14", "Materials / Stock",         `accounts.purchases.${accountOfLongCode("se", "stock-and-materials")}`, "Profit & Loss Account", 1],
+  ["Profit & Loss Account", "B15", "Sub-Contractors",           `accounts.purchases.${accountOfLongCode("se", "subcontractors")}`, "Profit & Loss Account", 1],
+  ["Profit & Loss Account", "B16", "Other Direct Costs",        `accounts.purchases.${accountOfLongCode("se", "other-direct-costs")}`, "Profit & Loss Account", 1],
   ["Profit & Loss Account", "B17", "Cost of Sales",             "gl-cor:amount (costOfSales)",    "Profit & Loss Account", 0],
   ["Profit & Loss Account", "B19", "**Gross Profit**",          "gl-cor:amount (grossProfit)",    "Profit & Loss Account", 0],
-  ["Profit & Loss Account", "B21", "Wages & Salaries",          "accounts.purchases.5101",        "Profit & Loss Account", 1],
-  ["Profit & Loss Account", "B22", "Premises Rent Rates Power", "accounts.purchases.5201",        "Profit & Loss Account", 1],
-  ["Profit & Loss Account", "B23", "Repairs & Maintenance",     "accounts.purchases.5400",        "Profit & Loss Account", 1],
-  ["Profit & Loss Account", "B24", "General Admin",             "accounts.purchases.5501",        "Profit & Loss Account", 1],
-  ["Profit & Loss Account", "B25", "Motor Expenses",            "accounts.purchases.5601",        "Profit & Loss Account", 1],
-  ["Profit & Loss Account", "B26", "Travel & Subsistence",      "accounts.purchases.5600",        "Profit & Loss Account", 1],
-  ["Profit & Loss Account", "B27", "Advertising",               "accounts.purchases.5500",        "Profit & Loss Account", 1],
-  ["Profit & Loss Account", "B28", "Legal & Professional",      "accounts.purchases.5800",        "Profit & Loss Account", 1],
-  ["Profit & Loss Account", "B29", "Bad Debts",                 "accounts.sales.4005",            "Profit & Loss Account", 1],
-  ["Profit & Loss Account", "B30", "Bank Interest Paid",        "accounts.purchases.5701",        "Profit & Loss Account", 1],
-  ["Profit & Loss Account", "B31", "HP Interest, Lease, Bank Charges", "accounts.purchases.5702", "Profit & Loss Account", 1],
+  ["Profit & Loss Account", "B21", "Wages & Salaries",          `accounts.purchases.${accountOfLongCode("se", "wages-and-salaries")}`, "Profit & Loss Account", 1],
+  ["Profit & Loss Account", "B22", "Premises Rent Rates Power", `accounts.purchases.${accountOfLongCode("se", "premises-costs")}`, "Profit & Loss Account", 1],
+  ["Profit & Loss Account", "B23", "Repairs & Maintenance",     `accounts.purchases.${accountOfLongCode("se", "repairs-and-maintenance")}`, "Profit & Loss Account", 1],
+  ["Profit & Loss Account", "B24", "General Admin",             `accounts.purchases.${accountOfLongCode("se", "general-admin")}`, "Profit & Loss Account", 1],
+  ["Profit & Loss Account", "B25", "Motor Expenses",            `accounts.purchases.${accountOfLongCode("se", "motor-expenses")}`, "Profit & Loss Account", 1],
+  ["Profit & Loss Account", "B26", "Travel & Subsistence",      `accounts.purchases.${accountOfLongCode("se", "travel-and-hotels")}`, "Profit & Loss Account", 1],
+  ["Profit & Loss Account", "B27", "Advertising",               `accounts.purchases.${accountOfLongCode("se", "advertising")}`, "Profit & Loss Account", 1],
+  ["Profit & Loss Account", "B28", "Legal & Professional",      `accounts.purchases.${accountOfLongCode("se", "legal-and-professional")}`, "Profit & Loss Account", 1],
+  ["Profit & Loss Account", "B29", "Bad Debts",                 `accounts.sales.${accountOfLongCode("se", "bad-debts-written-off")}`, "Profit & Loss Account", 1],
+  ["Profit & Loss Account", "B30", "Bank Interest Paid",        `accounts.purchases.${accountOfLongCode("se", "interest-payable")}`, "Profit & Loss Account", 1],
+  ["Profit & Loss Account", "B31", "HP Interest, Lease, Bank Charges", "", "Profit & Loss Account", 1],
   ["Profit & Loss Account", "B32", "Other Expenses",            "accounts.purchases (other)",     "Profit & Loss Account", 1],
   ["Profit & Loss Account", "B33", "Loss (Profit) on Disposal of Assets", "gl-cor:amount (lossOnDisposal)", "Profit & Loss Account", 1],
   ["Profit & Loss Account", "B34", "Depreciation",              "gl-cor:amount (depreciation)",   "Profit & Loss Account", 1],

@@ -4,7 +4,7 @@
 import { netOfVat, transactionVatRate } from "../../../lib/product-sheets/vat-rate.js";
 import { EXISTING_ASSET_ROWS, SINGLE_ASSET_POOL_MARKER, existingAssetBlock } from "../layout.js";
 import { MONTH_COLS } from "../reads.js";
-import { fixtureSmallPools, openingPoolAllowance } from "../report.js";
+import { fixtureSmallPools, fixtureWrittenDownAssets, writingDownAllowanceBase } from "../report.js";
 
 export function checkFixedAssets(ctx) {
   const { check, checkText, expected, num, pl, rate, results, taxData } = ctx;
@@ -80,7 +80,7 @@ export function checkFixedAssets(ctx) {
       check(
         "Fixed assets: Schedule special rate pool allowance (AC1) = the scenario's special rate assets at the year's special rate, less private use",
         sched.AC1 || 0,
-        openingPoolAllowance(expected, "special") * (taxData.capital_allowances.writing_down_allowance_special || 0),
+        writingDownAllowanceBase(expected, "special", rate) * (taxData.capital_allowances.writing_down_allowance_special || 0),
       );
 
       // The pooled written-down values by rate pool (AH, AI), and each
@@ -116,7 +116,7 @@ export function checkFixedAssets(ctx) {
       // value less that allowance, anchored on the fixture's assets.
       const wda = taxData.capital_allowances.writing_down_allowance;
       const specialWda = taxData.capital_allowances.writing_down_allowance_special || 0;
-      const singleAssets = expected.opening_fixed_assets.filter((asset) => asset.single_asset_pool);
+      const singleAssets = fixtureWrittenDownAssets(expected, rate).filter((asset) => asset.single_asset_pool);
       const wholeAllowance = (asset) => (asset.tax_wdv || 0) * (asset.pool === "special" ? specialWda : wda);
       const singleAllowance = (asset) => wholeAllowance(asset) * (1 - (asset.private_use || 0));
       check(

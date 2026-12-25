@@ -127,9 +127,9 @@ export function checkAdminFiling(ctx) {
       }
     }
     check(
-      "CT: add-backs = depreciation + goodwill + entertainment",
+      "CT: add-backs = result of disposals + depreciation + goodwill + entertainment",
       num(corporationTax.K10),
-      num(corporationTax.I7) + num(corporationTax.I8) + num(corporationTax.I9),
+      num(corporationTax.I6) + num(corporationTax.I7) + num(corporationTax.I8) + num(corporationTax.I9),
     );
     check("CT: profit plus add-backs", num(corporationTax.K12), num(corporationTax.K5) + num(corporationTax.K10));
     // Each allowance line against the schedule column it claims from. The
@@ -144,11 +144,22 @@ export function checkAdminFiling(ctx) {
         num(corporationTax.I16) + num(corporationTax.I17),
         num(schedule.R1),
       );
+      // What a sale leaves of its asset's tax value stays in the pool, so the
+      // disposals line is a charge or nil, and a charge is some part of what
+      // the sales took above their own assets' tax value.
       check(
-        "CT: balancing allowance on disposals = Schedule balancing allowance less balancing charge",
+        "CT: balancing charge is within what the sales take above their assets' tax value",
         num(corporationTax.I18),
-        num(schedule.Y1) - num(schedule.Z1),
+        Math.min(0, Math.max(-num(schedule.Z1), num(corporationTax.I18))),
       );
+      // A leased asset with no allowances keeps its result in the profit.
+      if (num(schedule.AF1) === 0) {
+        check(
+          "CT: result of disposals taken out of the profit = Schedule cost less depreciation less proceeds",
+          num(corporationTax.I6),
+          num(schedule.W1) - num(schedule.X1) - num(schedule.V1),
+        );
+      }
     }
     check(
       "CT: capital allowances = the allowance lines",
@@ -278,9 +289,9 @@ export function checkAdminFiling(ctx) {
 
       // Which band a row falls in is decided on augmented profits: the
       // chargeable profit plus the exempt distributions received. The row's
-      // own financial year states both limits, which are shared out over the
-      // period the same way the profit is and then divided by one plus the
-      // number of associated companies. Relief tapers the gap up to the upper
+      // own financial year states both limits for a year, so the row takes its
+      // days' part of twelve months of them, divided by one plus the number of
+      // associated companies. Relief tapers the gap up to the upper
       // limit at that year's own fraction and is then scaled by the row's
       // taxable share over its augmented share, so distributions take relief
       // away without ever being taxed.
@@ -289,8 +300,10 @@ export function checkAdminFiling(ctx) {
         const associatedDivisor = 1 + num(admin.P14);
         const sheetRates = (adminRow) =>
           Object.fromEntries(Object.entries(ADMIN_RATE_COLUMNS).map(([figure, column]) => [figure, num(admin[`${column}${adminRow}`])]));
-        const lowerLimit = (rates, rowDays) => (rates.lowerLimit * rowDays) / days / associatedDivisor;
-        const upperLimit = (rates, rowDays) => (rates.upperLimit * rowDays) / days / associatedDivisor;
+        const start = excelSerialToUtcDate(num(ct.E5));
+        const yearDays = toExcelSerial(start.getUTCFullYear() + 1, start.getUTCMonth() + 1, start.getUTCDate()) - num(ct.E5);
+        const lowerLimit = (rates, rowDays) => (rates.lowerLimit * rowDays) / yearDays / associatedDivisor;
+        const upperLimit = (rates, rowDays) => (rates.upperLimit * rowDays) / yearDays / associatedDivisor;
         const augmentedShare = (rowDays) => (num(ct.K30) * rowDays) / days;
         const reliefFor = (rates, rowProfit, rowDays) => {
           const augmented = augmentedShare(rowDays);
@@ -366,7 +379,11 @@ export function checkAdminFiling(ctx) {
           ],
           days,
           {
-            perYear: statedRates,
+            perYear: statedRates.map((rates) => ({
+              ...rates,
+              lowerLimit: (rates.lowerLimit * (num(ct.A33) + num(ct.A34))) / yearDays,
+              upperLimit: (rates.upperLimit * (num(ct.A33) + num(ct.A34))) / yearDays,
+            })),
             associatedCompanies: expected.business?.associated_companies ?? 0,
             frankedInvestmentIncome: expected.business?.franked_investment_income ?? 0,
           },

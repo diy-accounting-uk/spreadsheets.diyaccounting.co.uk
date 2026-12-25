@@ -1484,6 +1484,12 @@ table.entries-table.is-wide {
     flex: 1 1 34%;
   }
 }
+/* With room to spare, a long account name shows whole. */
+@container app (width >= 1200px) {
+  .entry-col-account {
+    width: 24%;
+  }
+}
 /* The other journals keep one line, with less room to spare in each column. */
 @container app (width < 900px) {
   table.entries-table:not(.is-wide) {
@@ -1532,16 +1538,10 @@ table.entries-table td.entry-amount {
   text-align: right;
   white-space: nowrap;
 }
-/* The account reads as an account: its name, with the code beneath it in
-   the small text a reader only needs when posting. */
+/* The account reads as an account: its name, whole. */
 .entry-account-name {
   display: block;
   line-height: 1.25;
-}
-.entry-account-code {
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  color: var(--hint);
 }
 /* One line, cut with an ellipsis; the whole detail is on the row's title. */
 .entry-detail,
@@ -1553,8 +1553,7 @@ table.entries-table td.entry-amount {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.entry-account-name,
-.entry-account-code {
+.entry-account-name {
   overflow-wrap: anywhere;
 }
 .entry-cell-editable {
@@ -2195,6 +2194,7 @@ th[aria-sort="descending"] .entry-sort::after {
   margin: 0 0 0.4rem;
 }
 .paste-rows {
+  container-type: inline-size;
   min-height: 6rem;
   margin: 0.4rem 0 1rem;
   overflow: auto;
@@ -2224,6 +2224,14 @@ th[aria-sort="descending"] .entry-sort::after {
   padding-top: 0;
   color: var(--ink);
   font-weight: 600;
+}
+/* The reason wraps in the part of the table that shows, and stays there as the rows scroll. */
+.paste-reason {
+  display: block;
+  position: sticky;
+  left: 0.6rem;
+  max-width: calc(100cqi - 5rem);
+  white-space: normal;
 }
 .paste-actions {
   display: flex;
@@ -4590,7 +4598,9 @@ table .lines-panel-row.lines-panel-row > td:first-child {
   .lines-panel .register-table td:nth-child(n) {
     padding: 0.3rem 0.15rem;
   }
+  /* The day and the month stay together, with the year under them. */
   .lines-panel .register-table tbody td:first-child {
+    min-width: 3.2rem;
     white-space: normal;
   }
 }

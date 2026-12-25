@@ -37,14 +37,14 @@ describe("addReceiptLine", () => {
     const after = addReceiptLine(book, lines, receipt);
     const line = after.at(-1);
     expect(after).toHaveLength(lines.length + 1);
-    expect(line).toMatchObject({ ...read, accountMainID: "5601", postingStatus: "proposed" });
+    expect(line).toMatchObject({ ...read, accountMainID: "motor-expenses", postingStatus: "proposed" });
     expect(line[RECEIPT_FIELD]).toEqual({ costKind: "Travel and fuel", confidence, readBy: "assistant" });
     expect(validateLines(after, book)).toEqual(expect.objectContaining({ valid: true }));
   });
 
   it("keeps an account the line names", () => {
-    const line = addReceiptLine(book, lines, { ...receipt, line: { ...read, accountMainID: "5900" } }).at(-1);
-    expect(line.accountMainID).toBe("5900");
+    const line = addReceiptLine(book, lines, { ...receipt, line: { ...read, accountMainID: "fixed-asset-purchases" } }).at(-1);
+    expect(line.accountMainID).toBe("fixed-asset-purchases");
   });
 
   it("refuses a kind the book's chart has no account for, a word outside the list, and a confidence outside 0 to 1", () => {
@@ -87,7 +87,12 @@ describe("confirmReceiptLine", () => {
       entryNumber: "RCP-0001",
       corrections: { amount: 42.8, documentReference: "SHELL-7787", costKind: "Tools and equipment" },
     }).at(-1);
-    expect(line).toMatchObject({ amount: 42.8, documentReference: "SHELL-7787", accountMainID: "5900", postingStatus: "posted" });
+    expect(line).toMatchObject({
+      amount: 42.8,
+      documentReference: "SHELL-7787",
+      accountMainID: "fixed-asset-purchases",
+      postingStatus: "posted",
+    });
     expect(line[RECEIPT_FIELD]).toEqual({
       costKind: "Tools and equipment",
       confidence,

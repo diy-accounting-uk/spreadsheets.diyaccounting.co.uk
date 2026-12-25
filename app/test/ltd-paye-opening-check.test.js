@@ -39,8 +39,8 @@ function openingLine(entryNumber, accountMainID, debitCreditCode, lineItemCommen
 const { book, lines } = loadDiyaGlData(resolve(ROOT, "examples", "precision-code-ltd", "full"));
 const owing = [
   ...lines,
-  openingLine("TXN-OB-PAYE", "2400", "C", "PAYE owed at the year start"),
-  openingLine("TXN-OB-PAYE-RESERVE", "3100", "D", "Profit brought forward, less the PAYE owed"),
+  openingLine("TXN-OB-PAYE", "paye-and-ni-liability", "C", "PAYE owed at the year start"),
+  openingLine("TXN-OB-PAYE-RESERVE", "retained-earnings", "D", "Profit brought forward, less the PAYE owed"),
 ];
 
 function checksOf(expectation) {

@@ -31,7 +31,7 @@ https://github.com/hmrc/income-tax-mtd-changelog, copyright HM Revenue & Customs
 Apache License 2.0, is not part of that data.
 
 Workbook templates are not part of this package. The package fetches them from
-https://spreadsheets.diyaccounting.co.uk when it first needs one, under the
+https://diya-gl.co.uk when it first needs one, under the
 PolyForm Internal Use License 1.0.0 with an additional grant:
 https://github.com/diy-accounting-uk/spreadsheets.diyaccounting.co.uk/blob/main/LICENSE
 

@@ -3,7 +3,7 @@
 //
 // leases.test.js — the Company lease register. Precision Code Ltd pays a
 // printer lease of 150.00 net a quarter in advance from 10 April 2025, entered
-// as four purchases on leasing charges (5701). Declared as a finance lease of
+// as four purchases on leasing charges. Declared as a finance lease of
 // three years at 8% a year, it is an asset and a liability at the present
 // value of its twelve payments, 1,618.03 (FRS 105 15.10, 15.11). The figures
 // below are worked by hand: the liability after k payments at m months since
@@ -22,6 +22,7 @@ import { trialBalance } from "../lib/book-queries.js";
 import { yearEndPostings } from "../lib/posting-rules.js";
 import { runBookChecks } from "../lib/book-checks.js";
 import { rollForward } from "../lib/diya-gl-roll-forward.js";
+import { deriveCompanyTax } from "../lib/derivations/index.js";
 import { presentValue, leaseAtCommencement, everyLeaseOnBalanceSheet } from "../lib/leases.js";
 import { savePackageZip } from "../lib/product-workbook.js";
 import { readBookSource } from "../lib/diya-gl-interchange.js";
@@ -59,7 +60,9 @@ function bookWith(leases = [PRINTER]) {
 }
 
 function linesWith(naming = PRINTER.leaseID) {
-  return example.lines.map((line) => (String(line.accountMainID) === "5701" && naming ? { ...line, "diya-gl:leaseID": naming } : line));
+  return example.lines.map((line) =>
+    String(line.accountMainID) === "leasing-charges" && naming ? { ...line, "diya-gl:leaseID": naming } : line,
+  );
 }
 
 function figures(book, lines) {
@@ -156,16 +159,16 @@ describe("a finance lease in the year it commences", () => {
     expect(leased.results.PubBalSht.F33).toBeCloseTo(leased.results.PubBalSht.F39, 2);
   });
 
-  it("posts the year end to 2620 and 2610 so the book's own trial balance agrees", () => {
+  it("posts the year end to finance-lease-liabilities and loans-due-within-one-year so the book's own trial balance agrees", () => {
     const postings = yearEndPostings(book, lines, leased.taxData);
     const balances = trialBalance(book, lines, { yearEndPostings: postings });
     const balanceOf = (account) => {
       const found = balances.accounts.find((a) => String(a.account) === account);
       return found ? found.debit - found.credit : 0;
     };
-    expect(balanceOf("2620")).toBeCloseTo(-(AT_YEAR_END - DUE_WITHIN_ONE_YEAR), 2);
-    expect(balanceOf("2610")).toBeCloseTo(-(11350 + DUE_WITHIN_ONE_YEAR), 2);
-    expect(balanceOf("5701")).toBeCloseTo(0, 2);
+    expect(balanceOf("finance-lease-liabilities")).toBeCloseTo(-(AT_YEAR_END - DUE_WITHIN_ONE_YEAR), 2);
+    expect(balanceOf("loans-due-within-one-year")).toBeCloseTo(-(11350 + DUE_WITHIN_ONE_YEAR), 2);
+    expect(balanceOf("leasing-charges")).toBeCloseTo(0, 2);
   });
 
   it("passes every book check", () => {
@@ -218,15 +221,19 @@ describe("the lessee's tax relief and the depreciation period", () => {
     expect(plain.ct.K41).toBeCloseTo(schedule.K1 - schedule.AI1 - schedule.S1, 2);
   });
 
-  it("puts a long funding lease's asset in the pool and adds its depreciation back", () => {
+  it("puts a long funding lease's asset in the pool and adds its depreciation back", async () => {
     const funded = relief({ longFunding: true });
     expect(funded.row.investmentAllowance).toBe(0);
     expect(funded.row.poolCarriedForward).toBeCloseTo(funded.row.cost - funded.row.writingDownAllowance, 2);
     expect(funded.ct.I8).toBeCloseTo(funded.tb.EJ87, 2);
     expect(funded.results["Fixedassets.xlsx!Schedule"].AF1).toBe(0);
-    const rolled = rollForward(bookWith([{ ...PRINTER, longFunding: true }]), lines, rateData);
-    const asset = rolled.book.fixedAssets.find((a) => a.leaseID === PRINTER.leaseID);
-    expect(asset.taxWrittenDownValue).toBeCloseTo(funded.row.poolCarriedForward, 2);
+    const book = bookWith([{ ...PRINTER, longFunding: true }]);
+    const { book: next } = rollForward(book, lines, rateData);
+    // The tax computation gives the leased asset the annual investment allowance, so none of its cost is left.
+    const { poolsCarriedForward } = await deriveCompanyTax(book, lines);
+    expect(next.fixedAssets.find((asset) => asset.leaseID === PRINTER.leaseID).taxWrittenDownValue).toBe(0);
+    const pool = next.fixedAssets.reduce((sum, asset) => sum + (asset.taxWrittenDownValue || 0), 0);
+    expect(pool).toBeCloseTo(poolsCarriedForward.mainPool, 2);
   });
 
   it("treats a brought-forward leased asset by its lease", () => {
@@ -249,12 +256,12 @@ describe("the lessee's tax relief and the depreciation period", () => {
 describe("the second year, after the roll forward", () => {
   const rolled = rollForward(bookWith(), linesWith(), rateData);
 
-  it("opens 2620 at the closing liability and folds the hire purchase due within a year back into 2600", () => {
+  it("opens finance-lease-liabilities at the closing liability and folds the hire purchase due within a year back into long-term-creditors", () => {
     const opening = (account) =>
       rolled.lines.filter((line) => String(line.documentReference).startsWith("OB-") && String(line.accountMainID) === account);
-    expect(opening("2620").map((line) => [line.debitCreditCode, line.amount])).toEqual([["C", AT_YEAR_END]]);
-    expect(opening("2600").map((line) => [line.debitCreditCode, line.amount])).toEqual([["C", 45000]]);
-    expect(opening("2610")).toEqual([]);
+    expect(opening("finance-lease-liabilities").map((line) => [line.debitCreditCode, line.amount])).toEqual([["C", AT_YEAR_END]]);
+    expect(opening("long-term-creditors").map((line) => [line.debitCreditCode, line.amount])).toEqual([["C", 45000]]);
+    expect(opening("loans-due-within-one-year")).toEqual([]);
     expect(rolled.book.openingBalances).toMatchObject({ financeLeaseLiabilities: AT_YEAR_END });
   });
 
@@ -308,7 +315,7 @@ describe("the lease book checks", () => {
 });
 
 describe("the lease register in the package", () => {
-  it("is written to the Leases sheet and read back, with the opening liability split from 2600", async () => {
+  it("is written to the Leases sheet and read back, with the opening liability split from long-term-creditors", async () => {
     const rolled = rollForward(bookWith(), linesWith(), rateData);
     const { zip, filename } = await savePackageZip(rolled.book, rolled.lines);
     const source = await readBookSource(zip, filename, { products: PRODUCTS });

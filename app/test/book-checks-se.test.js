@@ -124,7 +124,7 @@ describe("bankBalancesByMonth", () => {
     const { book, lines } = brickworkNonVat();
     const period = { start: book.documentInfo.periodCoveredStart, end: book.documentInfo.periodCoveredEnd };
 
-    const months = bankBalancesByMonth(lines, "1200", period);
+    const months = bankBalancesByMonth(lines, "current-account", period);
 
     expect(months).toHaveLength(12);
     expect(months[0].month).toBe("2025-04");
@@ -142,14 +142,14 @@ describe("bankBalancesByMonth", () => {
     const { book, lines } = brickworkNonVat();
     const period = { start: book.documentInfo.periodCoveredStart, end: book.documentInfo.periodCoveredEnd };
 
-    const months = bankBalancesByMonth(lines, "1220", period);
+    const months = bankBalancesByMonth(lines, "cash-account", period);
 
     expect(months).toHaveLength(12);
     expect(months.every((month) => month.opening === 0 && month.closing === 0)).toBe(true);
   });
 
   it("covers no months when the period names no dates", () => {
-    expect(bankBalancesByMonth([], "1200", { start: "", end: "" })).toEqual([]);
+    expect(bankBalancesByMonth([], "current-account", { start: "", end: "" })).toEqual([]);
   });
 });
 
@@ -171,11 +171,11 @@ function assertOnlyTheseRulesFlip(baselineFixture, mutatedFixture, targetIds, ex
 function bankLine(fields) {
   return {
     "sourceJournalID": "bank",
-    "accountMainID": "1200",
+    "accountMainID": "current-account",
     "debitCreditCode": "D",
     "documentType": "bank-statement",
     "diya-gl:bankCode": "DR",
-    "diya-gl:bankAccountID": "1200",
+    "diya-gl:bankAccountID": "current-account",
     ...fields,
   };
 }
@@ -192,10 +192,10 @@ describe("each Self Employed rule is breakable by one crafted change, and only t
       bankLine({
         "entryNumber": "BREAK-BANK-ACCOUNT",
         "postingDate": "2025-07-15",
-        "accountMainID": "1210",
+        "accountMainID": "savings-account",
         "amount": 500,
         "detailComment": "Savings account interest",
-        "diya-gl:bankAccountID": "1210",
+        "diya-gl:bankAccountID": "savings-account",
       }),
     );
 
@@ -206,7 +206,7 @@ describe("each Self Employed rule is breakable by one crafted change, and only t
       {
         entryNumber: "BREAK-BANK-ACCOUNT",
         postingDate: "2025-07-15",
-        accountMainID: "1210",
+        accountMainID: "savings-account",
         detail: "Savings account interest",
         amount: 500,
       },
@@ -257,12 +257,12 @@ describe("each Self Employed rule is breakable by one crafted change, and only t
       bankLine({
         "entryNumber": "BREAK-CASH-OVERDRAWN",
         "postingDate": "2025-04-20",
-        "accountMainID": "1220",
+        "accountMainID": "cash-account",
         "debitCreditCode": "C",
         "amount": 1000000,
         "detailComment": "Cash paid out",
         "diya-gl:bankCode": "CR",
-        "diya-gl:bankAccountID": "1220",
+        "diya-gl:bankAccountID": "cash-account",
       }),
     );
 
@@ -298,7 +298,7 @@ describe("each Self Employed rule is breakable by one crafted change, and only t
       "entryNumber": "BREAK-PAYSLIP",
       "sourceJournalID": "payroll",
       "postingDate": "2025-07-28",
-      "accountMainID": "5101",
+      "accountMainID": "wages-and-salaries",
       "amount": 1500,
       "documentType": "payslip",
       "detailComment": "Nobody Here",
@@ -366,7 +366,7 @@ describe("each Self Employed rule is breakable by one crafted change, and only t
         entryNumber: "BREAK-FA-" + (index + 1),
         sourceJournalID: "purchases",
         postingDate: postingDate,
-        accountMainID: "5900",
+        accountMainID: "fixed-asset-purchases",
         amount: amount,
         documentType: "invoice",
         detailComment: detailComment,
@@ -412,7 +412,7 @@ describe("each Self Employed rule is breakable by one crafted change, and only t
       sourceJournalID: "sales",
       documentReference: "INV-BREAK",
       postingDate: "2026-03-20",
-      accountMainID: "4000",
+      accountMainID: "sales-product-a",
       amount: 20000,
       documentType: "invoice",
       detailComment: "Riverside Homes",
@@ -428,7 +428,7 @@ describe("each Self Employed rule is breakable by one crafted change, and only t
       "sourceJournalID": "sales",
       "documentReference": "INV-BREAK-STRADDLE",
       "postingDate": "2026-04-15",
-      "accountMainID": "4000",
+      "accountMainID": "sales-product-a",
       "amount": 1000,
       "documentType": "invoice",
       "detailComment": "Meadow Court",
@@ -453,10 +453,10 @@ describe("the current-account helper", () => {
       bankLine({
         "entryNumber": "BREAK-BANK-ACCOUNT",
         "postingDate": "2025-07-15",
-        "accountMainID": "1210",
+        "accountMainID": "savings-account",
         "amount": 500,
         "detailComment": "Savings account interest",
-        "diya-gl:bankAccountID": "1210",
+        "diya-gl:bankAccountID": "savings-account",
       }),
     );
   }
@@ -467,7 +467,7 @@ describe("the current-account helper", () => {
     expect(preview.title).toBe("Move these entries to the current account");
     expect(preview.summary).toBe("This will change 1 line. Nothing else in the book moves.");
     expect(preview.changes).toEqual([
-      { entryNumber: "BREAK-BANK-ACCOUNT", was: "1210", becomes: "1200 — Current account", amount: 500, what: "account" },
+      { entryNumber: "BREAK-BANK-ACCOUNT", was: "Savings account", becomes: "Current account", amount: 500, what: "account" },
     ]);
   });
 
@@ -476,9 +476,9 @@ describe("the current-account helper", () => {
     const moved = applyHelper(fixture, "book-bank-account-has-workbook");
 
     const line = moved.find((entry) => entry.entryNumber === "BREAK-BANK-ACCOUNT");
-    expect(line.accountMainID).toBe("1200");
-    expect(line["diya-gl:bankAccountID"]).toBe("1200");
-    expect(fixture.lines.find((entry) => entry.entryNumber === "BREAK-BANK-ACCOUNT").accountMainID).toBe("1210");
+    expect(line.accountMainID).toBe("current-account");
+    expect(line["diya-gl:bankAccountID"]).toBe("current-account");
+    expect(fixture.lines.find((entry) => entry.entryNumber === "BREAK-BANK-ACCOUNT").accountMainID).toBe("savings-account");
 
     const after = runBookChecks({ ...fixture, lines: moved }).results;
     expect(resultFor(after, "book-bank-account-has-workbook").result).toBe("pass");
@@ -487,13 +487,13 @@ describe("the current-account helper", () => {
   it("changeLineBankAccount refuses an account the book's chart does not declare, and a line off the bank journal", () => {
     const { book, lines } = brickworkNonVat();
 
-    expect(() => changeLineBankAccount(book, lines, { entryNumber: "TXN-0001", newBankAccountID: "1220" })).toThrow(
-      'changeLineBankAccount expects a bank account declared in the book\'s own chart, got "1220"',
+    expect(() => changeLineBankAccount(book, lines, { entryNumber: "TXN-0001", newBankAccountID: "cash-account" })).toThrow(
+      'changeLineBankAccount expects a bank account declared in the book\'s own chart, got "cash-account"',
     );
-    expect(() => changeLineBankAccount(book, lines, { entryNumber: "TXN-0014", newBankAccountID: "1200" })).toThrow(
+    expect(() => changeLineBankAccount(book, lines, { entryNumber: "TXN-0014", newBankAccountID: "current-account" })).toThrow(
       'changeLineBankAccount expects a line on the bank journal, got "sales"',
     );
-    expect(() => changeLineBankAccount(book, lines, { entryNumber: "NOPE", newBankAccountID: "1200" })).toThrow(
+    expect(() => changeLineBankAccount(book, lines, { entryNumber: "NOPE", newBankAccountID: "current-account" })).toThrow(
       "No line carries entryNumber NOPE",
     );
   });
@@ -505,7 +505,7 @@ describe("the add-the-employee helper", () => {
       "entryNumber": "BREAK-PAYSLIP",
       "sourceJournalID": "payroll",
       "postingDate": "2025-07-28",
-      "accountMainID": "5101",
+      "accountMainID": "wages-and-salaries",
       "amount": 1500,
       "documentType": "payslip",
       "detailComment": "Nobody Here",

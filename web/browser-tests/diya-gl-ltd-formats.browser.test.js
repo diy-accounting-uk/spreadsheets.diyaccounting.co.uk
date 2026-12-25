@@ -199,12 +199,10 @@ test.describe("DIYA-GL Company books page — every way in", () => {
 
 test.describe("DIYA-GL Company books page — nominal value", () => {
   test("a diya-gl zip that states 0.20 per share saves with 0.20 on every member", async ({ page }) => {
-    const toml = fullBookToml
-      .replace("[documentInfo]\n", '[documentInfo]\n"diya-gl:formatVersion" = "diya-gl/2"\n')
-      .replace(
-        /(\[\[members\]\]\nmemberID = "MEM-\d"\nname = "[^"]+"\nshares = )(\d+)/g,
-        (_, head, shares) => `${head}${Number(shares) * 5}\nnominalValue = 0.20`,
-      );
+    const toml = fullBookToml.replace(
+      /(\[\[members\]\]\nmemberID = "MEM-\d"\nname = "[^"]+"\nshares = )(\d+)\nnominalValue = 1\.00/g,
+      (_, head, shares) => `${head}${Number(shares) * 5}\nnominalValue = 0.20`,
+    );
     expect(toml.match(/nominalValue = 0.20/g)).toHaveLength(3);
     const bytes = await zipOf({ "book.toml": toml, "lines.jsonl": fullLinesJsonl, "report.json": "{}\n" });
     await uploadPackage(page, bytes, "nominal-diya-gl.zip");

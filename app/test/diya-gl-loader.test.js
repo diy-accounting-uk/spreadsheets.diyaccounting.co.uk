@@ -144,7 +144,7 @@ describe("diyaGlToScenario — SE", () => {
 });
 
 describe("diyaGlToScenario — Ltd", () => {
-  it("computes Ltd total_sales including grants (4004)", () => {
+  it("computes Ltd total_sales including grants (investment-grants-received)", () => {
     const { book, lines } = loadDiyaGlData(FULL_DATA);
     const scenario = diyaGlToScenario(book, lines, "ltd");
     // From extract-scenarios: Ltd total_sales = 341700

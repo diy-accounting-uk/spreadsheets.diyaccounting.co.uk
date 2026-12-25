@@ -327,41 +327,53 @@ function copyEngineData(dataOut) {
   return yearFiles.length;
 }
 
+const TEMPLATES_DIR = resolve(ROOT, "app", "templates");
+
+// The templates that an engine already published to npm reads, where app/templates has changed
+// them since. That engine checks a workbook against its own anchors, so it refuses the changed one.
+const PUBLISHED_ENGINE_TEMPLATES_DIR = resolve(ROOT, "app", "templates-1");
+
+// The files of each product, off its own meta.toml, so that the two cannot drift apart.
+function templateFilesOf(product) {
+  const { template } = parseTOML(readFileSync(resolve(TEMPLATES_DIR, product, "meta.toml"), "utf8"));
+  return ["meta.toml", ...(template.files ?? [template.spreadsheet])];
+}
+
+/**
+ * Write every template the pages and the packaged engine read: the shared
+ * meta.toml and each product's meta and workbooks.
+ * @param {string} templatesOut - the directory to write
+ * @returns {Object<string, string[]>} the files written for each product
+ */
+export function writeTemplates(templatesOut) {
+  mkdirSync(templatesOut, { recursive: true });
+  cpSync(resolve(TEMPLATES_DIR, "meta.toml"), resolve(templatesOut, "meta.toml"));
+  const written = {};
+  for (const product of ["bst", "taxi", "se", "ltd"]) {
+    written[product] = templateFilesOf(product);
+    mkdirSync(resolve(templatesOut, product), { recursive: true });
+    for (const name of written[product]) cpSync(resolve(TEMPLATES_DIR, product, name), resolve(templatesOut, product, name));
+  }
+  return written;
+}
+
+/**
+ * Write the templates an engine already published to npm reads: the current
+ * ones, with the kept ones in place of those that have changed since.
+ * @param {string} templatesOut - the directory to write
+ */
+export function writePublishedEngineTemplates(templatesOut) {
+  writeTemplates(templatesOut);
+  cpSync(PUBLISHED_ENGINE_TEMPLATES_DIR, templatesOut, { recursive: true });
+}
+
 function copyRuntimeAssets() {
   rmSync(ASSETS_DIR, { recursive: true, force: true });
 
   const yearFiles = copyEngineData(resolve(ASSETS_DIR, "data"));
 
-  const templatesOut = resolve(ASSETS_DIR, "templates");
-  mkdirSync(resolve(templatesOut, "bst"), { recursive: true });
-  cpSync(resolve(ROOT, "app", "templates", "meta.toml"), resolve(templatesOut, "meta.toml"));
-  for (const name of ["meta.toml", "bst-excel.xlsx"]) {
-    cpSync(resolve(ROOT, "app", "templates", "bst", name), resolve(templatesOut, "bst", name));
-  }
-
-  // The Self Employed set: nine workbooks and the meta that names them, 3.4
-  // MB the page reads only when a save asks for a template, not at load.
-  // The names come off meta.toml so the two cannot drift apart.
-  const seDir = resolve(ROOT, "app", "templates", "se");
-  const seMeta = parseTOML(readFileSync(resolve(seDir, "meta.toml"), "utf8"));
-  const seFiles = ["meta.toml", ...seMeta.template.files];
-  mkdirSync(resolve(templatesOut, "se"), { recursive: true });
-  for (const name of seFiles) cpSync(resolve(seDir, name), resolve(templatesOut, "se", name));
-
-  // The Taxi Driver workbook: one xlsx named by its own meta rather than a
-  // files list.
-  mkdirSync(resolve(templatesOut, "taxi"), { recursive: true });
-  for (const name of ["meta.toml", "taxi-excel.xlsx"]) {
-    cpSync(resolve(ROOT, "app", "templates", "taxi", name), resolve(templatesOut, "taxi", name));
-  }
-
-  // The Limited Company set: the fourteen workbooks and docx the meta names,
-  // the same files-list convention as se.
-  const ltdDir = resolve(ROOT, "app", "templates", "ltd");
-  const ltdMeta = parseTOML(readFileSync(resolve(ltdDir, "meta.toml"), "utf8"));
-  const ltdFiles = ["meta.toml", ...ltdMeta.template.files];
-  mkdirSync(resolve(templatesOut, "ltd"), { recursive: true });
-  for (const name of ltdFiles) cpSync(resolve(ltdDir, name), resolve(templatesOut, "ltd", name));
+  const templates = writeTemplates(resolve(ASSETS_DIR, "2", "templates"));
+  writePublishedEngineTemplates(resolve(ASSETS_DIR, "templates"));
 
   // Example books, copied under the path the resource loader names them by:
   // examples/<dir>/<product>/{book.toml,lines.jsonl}. The probe page needs
@@ -384,7 +396,7 @@ function copyRuntimeAssets() {
   mkdirSync(vendorOut, { recursive: true });
   cpSync(resolve(ROOT, "node_modules", "jszip", "dist", "jszip.min.js"), resolve(vendorOut, "jszip.min.js"));
 
-  return { yearFiles, seFiles: seFiles.length, ltdFiles: ltdFiles.length, examples: EXAMPLE_BOOKS.length };
+  return { yearFiles, seFiles: templates.se.length, ltdFiles: templates.ltd.length, examples: EXAMPLE_BOOKS.length };
 }
 
 // The engine and only the Company package's files, for the download page's generate option: the

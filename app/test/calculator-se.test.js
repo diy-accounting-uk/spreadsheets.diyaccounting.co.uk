@@ -627,7 +627,9 @@ describe("Self Employed engine: the leaf cells a link addresses", () => {
   });
 
   it("totals April's debtor receipts (code DR) in Bank.xlsx!Apr!H1", () => {
-    const receipts = scenario.bank.apr.filter((tx) => (tx.account || "1200") === "1200" && tx.direction === "in" && tx.code === "DR");
+    const receipts = scenario.bank.apr.filter(
+      (tx) => (tx.account || "current-account") === "current-account" && tx.direction === "in" && tx.code === "DR",
+    );
     expect(receipts.length).toBeGreaterThan(0);
     expect(cells["Bank.xlsx!Apr"].H1).toBe(receipts.reduce((sum, tx) => sum + tx.amount, 0));
   });
@@ -647,11 +649,13 @@ describe("Self Employed engine: the leaf cells a link addresses", () => {
   // opening to the transfer's own amount instead of adding it to the year's
   // receipts and payments.
   it("keeps Bank.xlsx's opening balance in Apr!A1, and carries the balance into June instead of re-opening it at the transfer's own amount", () => {
-    const opening = scenario.bank.apr.find((tx) => (tx.account || "1200") === "1200" && tx.code === "BC");
+    const opening = scenario.bank.apr.find((tx) => (tx.account || "current-account") === "current-account" && tx.code === "BC");
     expect(opening).toBeDefined();
     expect(cells["Bank.xlsx!Apr"].A1).toBe(opening.amount);
 
-    const transfer = scenario.bank.jun.find((tx) => (tx.account || "1200") === "1200" && tx.code === "X" && tx.direction === "out");
+    const transfer = scenario.bank.jun.find(
+      (tx) => (tx.account || "current-account") === "current-account" && tx.code === "X" && tx.direction === "out",
+    );
     expect(transfer).toBeDefined();
     expect(cells["Bank.xlsx!Jun"].A1).toBe(cells["Bank.xlsx!May"].A2);
     expect(cells["Bank.xlsx!Jun"].A1).not.toBe(transfer.amount);

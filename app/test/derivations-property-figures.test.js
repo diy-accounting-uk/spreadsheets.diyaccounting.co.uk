@@ -29,10 +29,29 @@ const Q1 = period("2025-04-06", "2025-07-05");
 const rent = (entry) => entry.income?.rentIncome?.rentAmount;
 
 it("each UK account feeds its own field, in the period or in the year", () => {
-  const sales = ["4100", "4101", "4102", "4103", "4104", "4105", "4106", "4107"].map((account, i) => sale("2025-05-01", account, i + 1));
-  const costs = ["6500", "6501", "6502", "6503", "6504", "6505", "6506", "6507", "6510", "6511", "6512"].map((account, i) =>
-    purchase("2025-05-01", account, i + 11),
-  );
+  const sales = [
+    "uk-property-total-rent",
+    "uk-property-premiums-for-the-grant-of-a-lease",
+    "uk-property-reverse-premiums-and-inducements",
+    "uk-property-other-income",
+    "uk-property-tax-taken-off-rent",
+    "uk-property-rent-a-room",
+    "uk-property-private-use-adjustment",
+    "uk-property-balancing-charge",
+  ].map((account, i) => sale("2025-05-01", account, i + 1));
+  const costs = [
+    "uk-property-rent-rates-insurance-and-ground-rents",
+    "uk-property-repairs-and-maintenance",
+    "uk-property-non-residential-finance-costs",
+    "uk-property-residential-finance-costs",
+    "uk-property-legal-management-and-other-professional-fees",
+    "uk-property-costs-of-services",
+    "uk-property-travel-expenses",
+    "uk-property-other-allowable-expenses",
+    "uk-property-replacing-domestic-items",
+    "uk-property-plant-and-machinery",
+    "uk-property-zero-emission-cars",
+  ].map((account, i) => purchase("2025-05-01", account, i + 11));
   const { income, expenses } = deriveUkPropertyPeriod(bookFor(2025), [...sales, ...costs], Q1);
   expect(income).toEqual({
     periodAmount: 1,
@@ -64,7 +83,11 @@ for (const [income, offered] of [
   it(`one total at £${income}, beside both residential finance costs`, () => {
     const uk = deriveUkPropertyPeriod(
       bookFor(2025),
-      [sale("2025-05-01", "4100", income), purchase("2025-05-02", "6508", 400), purchase("2025-05-02", "6503", 80)],
+      [
+        sale("2025-05-01", "uk-property-total-rent", income),
+        purchase("2025-05-02", "uk-property-expenses-as-one-total", 400),
+        purchase("2025-05-02", "uk-property-residential-finance-costs", 80),
+      ],
       { ...Q1, residentialFinancialCostsCarriedForward: 55 },
     );
     expect(uk.expenses).toEqual({
@@ -74,7 +97,11 @@ for (const [income, offered] of [
     });
     const abroad = deriveForeignPropertyPeriod(
       bookFor(2025),
-      [sale("2025-05-01", "4150", income, "gite"), purchase("2025-05-02", "6558", 400, "gite"), purchase("2025-05-02", "6553", 80, "gite")],
+      [
+        sale("2025-05-01", "foreign-property-rents-and-other-receipts", income, "gite"),
+        purchase("2025-05-02", "foreign-property-expenses-as-one-total", 400, "gite"),
+        purchase("2025-05-02", "foreign-property-residential-finance-costs", 80, "gite"),
+      ],
       { ...Q1, residentialFinancialCostsBroughtForward: { FRA: 55 } },
     );
     expect(abroad.entries[0].expenses).toEqual({
@@ -90,7 +117,11 @@ for (const [income, offered] of [
 }
 
 it("by country for 2025-26: two properties in one country are one entry", () => {
-  const lines = [sale("2025-05-01", "4150", 100, "gite"), sale("2025-05-01", "4150", 10, "chalet"), sale("2025-05-01", "4150", 1, "flat")];
+  const lines = [
+    sale("2025-05-01", "foreign-property-rents-and-other-receipts", 100, "gite"),
+    sale("2025-05-01", "foreign-property-rents-and-other-receipts", 10, "chalet"),
+    sale("2025-05-01", "foreign-property-rents-and-other-receipts", 1, "flat"),
+  ];
   const { entryKey, entries } = deriveForeignPropertyPeriod(bookFor(2025), lines, Q1);
   expect(entryKey).toEqual("countryCode");
   expect(entries.map((entry) => [entry.countryCode, rent(entry)])).toEqual([
@@ -101,15 +132,18 @@ it("by country for 2025-26: two properties in one country are one entry", () => 
 
 it("a property moved to another country takes its whole running total there", () => {
   const book = bookFor(2025, { properties: [{ ...FRANCE, countryCode: "ESP" }, CHALET, SPAIN] });
-  const lines = [sale("2025-05-01", "4150", 100, "gite"), sale("2025-05-01", "4150", 1, "flat")];
+  const lines = [
+    sale("2025-05-01", "foreign-property-rents-and-other-receipts", 100, "gite"),
+    sale("2025-05-01", "foreign-property-rents-and-other-receipts", 1, "flat"),
+  ];
   expect(deriveForeignPropertyPeriod(book, lines, Q1).entries.map((entry) => [entry.countryCode, rent(entry)])).toEqual([["ESP", 101]]);
 });
 
 it("by property from 2026-27, in the period and in the year, and a property with no HMRC ID is refused", () => {
   const lines = [
-    sale("2026-05-01", "4150", 100, "gite"),
-    sale("2026-05-01", "4150", 10, "chalet"),
-    purchase("2026-05-02", "6560", 9, "chalet"),
+    sale("2026-05-01", "foreign-property-rents-and-other-receipts", 100, "gite"),
+    sale("2026-05-01", "foreign-property-rents-and-other-receipts", 10, "chalet"),
+    purchase("2026-05-02", "foreign-property-replacing-domestic-items", 9, "chalet"),
   ];
   const quarter = period("2026-04-06", "2026-07-05");
   expect(deriveForeignPropertyPeriod(bookFor(2026), lines, quarter).entries.map((entry) => [entry.propertyId, rent(entry)])).toEqual([
@@ -131,8 +165,11 @@ it("credit notes and negative lines take from their field, to the penny, with th
     purchase("2025-05-01", account, -20.17, ref),
   ];
   const book = bookFor(2025, { vatRegistered: true });
-  expect(deriveUkPropertyPeriod(book, costs("6501"), Q1).expenses.repairsAndMaintenance).toEqual(70);
-  expect(deriveForeignPropertyPeriod(book, costs("6551", "gite"), Q1).entries[0].expenses.repairsAndMaintenance).toEqual(70);
+  expect(deriveUkPropertyPeriod(book, costs("uk-property-repairs-and-maintenance"), Q1).expenses.repairsAndMaintenance).toEqual(70);
+  expect(
+    deriveForeignPropertyPeriod(book, costs("foreign-property-repairs-and-maintenance", "gite"), Q1).entries[0].expenses
+      .repairsAndMaintenance,
+  ).toEqual(70);
 });
 
 for (const example of [
@@ -152,10 +189,10 @@ for (const example of [
     landlord["diya-gl:properties"] = [FRANCE, LEEDS];
     const year = new Date(book.documentInfo.periodCoveredStart).getUTCFullYear();
     const property = [
-      sale(`${year}-06-01`, "4100", 50000, null, { taxCode: "E" }),
-      purchase(`${year}-06-02`, "6511", 3000, null, { taxCode: "E" }),
-      sale(`${year}-06-03`, "4150", 900, "gite"),
-      purchase(`${year}-06-04`, "6551", 80, "gite"),
+      sale(`${year}-06-01`, "uk-property-total-rent", 50000, null, { taxCode: "E" }),
+      purchase(`${year}-06-02`, "uk-property-plant-and-machinery", 3000, null, { taxCode: "E" }),
+      sale(`${year}-06-03`, "foreign-property-rents-and-other-receipts", 900, "gite"),
+      purchase(`${year}-06-04`, "foreign-property-repairs-and-maintenance", 80, "gite"),
     ];
     const taxData = await loadTaxDataForBook(book);
     const figures = (of, its) => calculateFromDiyaGl(of, its, product, taxData, diyaGlToScenario(of, its, product));
@@ -176,13 +213,16 @@ for (const example of [
 it("the VAT boxes are the trade's and the property's added together", async () => {
   const book = bookFor(2025, { vatRegistered: true });
   const standard = { taxCode: "S", taxRate: 0.2 };
-  const trade = [sale("2025-05-10", "4000", 1200, null, standard), purchase("2025-05-12", "5101", 240, null, standard)];
+  const trade = [
+    sale("2025-05-10", "sales-product-a", 1200, null, standard),
+    purchase("2025-05-12", "wages-and-salaries", 240, null, standard),
+  ];
   const property = [
-    sale("2025-06-01", "4100", 120, null, standard),
-    sale("2025-06-01", "4100", 900, null, { taxCode: "E" }),
-    purchase("2025-06-01", "6501", 60, null, standard),
-    sale("2025-06-01", "4150", 70, "gite"),
-    purchase("2025-06-01", "6551", 30, "gite"),
+    sale("2025-06-01", "uk-property-total-rent", 120, null, standard),
+    sale("2025-06-01", "uk-property-total-rent", 900, null, { taxCode: "E" }),
+    purchase("2025-06-01", "uk-property-repairs-and-maintenance", 60, null, standard),
+    sale("2025-06-01", "foreign-property-rents-and-other-receipts", 70, "gite"),
+    purchase("2025-06-01", "foreign-property-repairs-and-maintenance", 30, "gite"),
   ];
   const { boxes } = await deriveVatReturn(book, [...trade, ...property], { periodEnd: "2025-07-31" });
   expect(boxes).toEqual({ box1: 220, box2: 0, box3: 220, box4: 50, box5: 170, box6: 2070, box7: 250, box8: 0, box9: 0 });
@@ -193,12 +233,12 @@ it("the VAT threshold check counts taxable rent and leaves out exempt rent", () 
   const check = (rents) =>
     runBookChecks({
       book: bookFor(2025),
-      lines: [sale("2025-05-01", "4000", 60000, null, { taxCode: "NA" }), ...rents],
+      lines: [sale("2025-05-01", "sales-product-a", 60000, null, { taxCode: "NA" }), ...rents],
       taxData,
     }).results.find(({ id }) => id === "book-vat-threshold");
-  const exempt = check([sale("2025-05-01", "4100", 95000, null, { taxCode: "E" })]);
+  const exempt = check([sale("2025-05-01", "uk-property-total-rent", 95000, null, { taxCode: "E" })]);
   expect([exempt.result, exempt.actual]).toEqual(["pass", 60000]);
-  const holidayLet = check([sale("2025-05-01", "4100", 30000, null, { taxCode: "S" })]);
+  const holidayLet = check([sale("2025-05-01", "uk-property-total-rent", 30000, null, { taxCode: "S" })]);
   expect([holidayLet.result, holidayLet.actual]).toEqual(["warn", 90000]);
 });
 
@@ -207,11 +247,11 @@ for (const product of ["se", "bst", "taxi"]) {
     const rates = parseTOML(readFileSync(new URL("../data/se-2026-2027.toml", import.meta.url), "utf8"));
     const book = bookFor(2025, { product, properties: [{ ...FRANCE, jointlyLet: true, expensesAtYearEnd: true, share: 0.5 }, LEEDS] });
     const lines = [
-      sale("2025-06-01", "4000", 1000),
-      sale("2026-04-05", "4100", 500),
-      purchase("2025-06-02", "6511", 900),
-      sale("2026-04-05", "4150", 70, "gite"),
-      purchase("2026-04-05", "6551", 30, "gite"),
+      sale("2025-06-01", product === "taxi" ? "fares" : "sales-product-a", 1000),
+      sale("2026-04-05", "uk-property-total-rent", 500),
+      purchase("2025-06-02", "uk-property-plant-and-machinery", 900),
+      sale("2026-04-05", "foreign-property-rents-and-other-receipts", 70, "gite"),
+      purchase("2026-04-05", "foreign-property-repairs-and-maintenance", 30, "gite"),
     ];
     const next = await rollForward(book, lines, rates);
     expect(validateBook(next.book).valid).toEqual(true);

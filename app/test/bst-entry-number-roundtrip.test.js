@@ -85,7 +85,7 @@ describe("Basic Sole Trader entry-number round trip", () => {
     // change of input order rather than a no-op. Before diyaGlToScenario
     // sorted its own input, this alone was enough to move both entries to
     // different rows and renumber every line that shared a sheet with them.
-    const i = cycle1.findIndex((line) => line.accountMainID === "4000");
+    const i = cycle1.findIndex((line) => line.accountMainID === "sales-product-a");
     const j = cycle1.findIndex((line) => line.accountMainID !== cycle1[i].accountMainID || line.postingDate !== cycle1[i].postingDate);
     expect(i, "the fixture carries a sales line to swap").toBeGreaterThanOrEqual(0);
     expect(j, "the fixture carries a second, differently-dated or -accounted line to swap").toBeGreaterThanOrEqual(0);

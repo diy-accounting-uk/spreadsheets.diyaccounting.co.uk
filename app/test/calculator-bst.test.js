@@ -118,7 +118,7 @@ describe("BST calculator checks are breakable", () => {
     const anchor = { ...scenario, ...scenario.expected };
 
     const mutatedLines = [...lines];
-    const idx = mutatedLines.findIndex((l) => l.sourceJournalID === "purchases" && l.accountMainID === "5900");
+    const idx = mutatedLines.findIndex((l) => l.sourceJournalID === "purchases" && l.accountMainID === "fixed-asset-purchases");
     expect(idx).toBeGreaterThanOrEqual(0);
     mutatedLines[idx] = { ...mutatedLines[idx], amount: mutatedLines[idx].amount + 100000 };
     const mutatedScenario = diyaGlToScenario(book, mutatedLines, "bst");
@@ -247,8 +247,8 @@ describe("BST calculator checks are breakable", () => {
 describe("BST calculator — CIS suffered on sales reaches the Income Tax total", () => {
   const dir = FIXTURES.find((f) => f.name === "brickwork-pro/bst-nonvat").dir;
 
-  // brickwork-pro/bst-nonvat carries one sales line (TXN-0166, May, account
-  // 4000) with a diya-gl:cisDeduction of 200 -- a contractor withheld 200 of
+  // brickwork-pro/bst-nonvat carries one sales line (TXN-0166, May, sales
+  // product A) with a diya-gl:cisDeduction of 200 -- a contractor withheld 200 of
   // tax at source from an invoice this trader raised. The Income Tax sheet's
   // own E18 = SUM(E11:E17) nets that off (E12 = -SalesMar!$K$1), so the
   // check comparing E18 to the externally-computed tax and NI has to net it
@@ -317,7 +317,7 @@ describe("BST calculator — a credit note nets against turnover", () => {
 
     const sale = {
       sourceJournalID: "sales",
-      accountMainID: "4000",
+      accountMainID: "sales-product-a",
       postingDate: "2025-04-15",
       detailComment: "Credit note test",
       amount: 2000,
@@ -336,7 +336,7 @@ describe("BST calculator — a credit note nets against turnover", () => {
 
     const sale = {
       sourceJournalID: "sales",
-      accountMainID: "4000",
+      accountMainID: "sales-product-a",
       postingDate: "2025-04-15",
       detailComment: "Credit note test",
       amount: 2000,

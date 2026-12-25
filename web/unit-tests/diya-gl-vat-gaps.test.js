@@ -28,7 +28,7 @@ const line = (entryNumber, sourceJournalID, postingDate, amount, more) => ({
   entryNumber,
   sourceJournalID,
   postingDate,
-  accountMainID: sourceJournalID === "sales" ? "4000" : "5000",
+  accountMainID: sourceJournalID === "sales" ? "sales-product-a" : "stock-and-materials",
   amount,
   documentType: "invoice",
   detailComment: "Somebody",

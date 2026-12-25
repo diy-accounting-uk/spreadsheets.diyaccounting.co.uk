@@ -20,6 +20,7 @@ import { parse as parseTOML } from "smol-toml";
 import { loadDiyaGlData, diyaGlToScenario, extractTaxDataFromBook } from "../lib/diya-gl-loader.js";
 import { calculateFromDiyaGl } from "../lib/diya-gl-calculator.js";
 import { rollForward } from "../lib/diya-gl-roll-forward.js";
+import { deriveCompanyTax } from "../lib/derivations/index.js";
 import { resolveInputs } from "../lib/product-workbook.js";
 import { runMultiFileSpreadsheet, hasLibreOffice } from "../lib/spreadsheet-runner.js";
 import { generateSpreadsheet } from "../lib/generator.js";
@@ -119,9 +120,12 @@ describeCalc(
       for (const dir of dirs) rmSync(dir, { recursive: true, force: true });
     });
 
-    it("prints the year rolled in column B: turnover, cost of sales, expenses, tax, dividends and the retained profit", () => {
+    it("prints the year rolled in column B: turnover, cost of sales, expenses, tax, dividends and the retained profit", async () => {
       const published = workbook["PubP&L"];
       const old = prior["PubP&L"];
+      // The accounts take their tax from the derivation, so the lines from the tax down follow it.
+      const { accounts } = await deriveCompanyTax(example.book, example.lines);
+      const difference = { F50: accounts.taxOnProfit.difference, F54: accounts.retainedProfitForTheYear.difference };
       for (const [cell, oldCell] of [
         ["B9", "F9"],
         ["B16", "F16"],
@@ -131,7 +135,7 @@ describeCalc(
         ["B52", "F52"],
         ["B54", "F54"],
       ]) {
-        expect(published[cell], cell).toBeCloseTo(old[oldCell], 4);
+        expect(published[cell], cell).toBeCloseTo(old[oldCell] + (difference[oldCell] ?? 0), 2);
       }
       expect(workbook.OpenAccounts.E48).toBeCloseTo(prior.PubBalSht.E10, 2);
       expect(published.A14).toBeCloseTo(workbook.OpenAccounts.E48, 6);

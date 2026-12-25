@@ -23,7 +23,7 @@ reference = "INV-1"
 description = "Small job"
 code = "a"
 amount = 1000
-account = "4000"
+account = "sales-product-a"
 
 [[sales.oct]]
 date = 2025-10-10
@@ -32,7 +32,7 @@ reference = "INV-2"
 description = "Small job"
 code = "a"
 amount = 1000
-account = "4000"
+account = "sales-product-a"
 
 [[purchases.apr]]
 date = 2025-04-05
@@ -41,7 +41,7 @@ reference = "PUR-1"
 description = "Materials"
 code = "s"
 amount = 6000
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.oct]]
 date = 2025-10-05
@@ -50,4 +50,4 @@ reference = "PUR-2"
 description = "Materials"
 code = "s"
 amount = 6000
-account = "5000"
+account = "stock-and-materials"

@@ -206,7 +206,7 @@ describe("parseReport", () => {
 
   it("reads the status line and the compliance check rows", () => {
     expect(parsed.status).toBe("RECONCILES");
-    expect(checkCounts(parsed)).toEqual({ passed: 1044, warnings: 0, failed: 0 });
+    expect(checkCounts(parsed)).toEqual({ passed: 1047, warnings: 0, failed: 0 });
   });
 
   it("indexes each section by its row label, indentation and bold stripped", () => {
@@ -251,7 +251,7 @@ describe("buildIndicators for the Limited Company", () => {
   const text = indicatorText("ltd", "ltdVat", { vatRegistered: true });
 
   it("states the run status and the check counts", () => {
-    expect(text).toContain("Deterministic run: RECONCILES. Checks: 1044 passed, 0 warnings, 0 failed.");
+    expect(text).toContain("Deterministic run: RECONCILES. Checks: 1047 passed, 0 warnings, 0 failed.");
     expect(text).not.toContain("Warned:");
   });
 
@@ -323,7 +323,7 @@ describe("the corporation tax bridge in the Limited Company digest", () => {
     const line = buildIndicators("ltd", readFileSync(join(REPORTS, full), "utf8"), { vatRegistered: true }).find((entry) =>
       entry.startsWith("Corporation tax:"),
     );
-    expect(line).toContain("The return files 30,863.85 before marginal relief of 1,375.36, leaving 29,488.49 net.");
+    expect(line).toContain("The return files 33,197.81 before marginal relief of 1,267.27, leaving 31,930.54 net.");
   });
 
   it("states the bridge figures of the full scenario", () => {
@@ -331,11 +331,13 @@ describe("the corporation tax bridge in the Limited Company digest", () => {
     const line = buildIndicators("ltd", readFileSync(join(REPORTS, full), "utf8"), { vatRegistered: true }).find((entry) =>
       entry.startsWith("Corporation tax:"),
     );
-    expect(line).toContain("operating profit 170,648.73");
-    expect(line).toContain("goodwill 2,500.00, depreciation 13,740.00, business entertainment 291.67 (16,531.67 in total)");
-    expect(line).toContain("less capital allowances 64,000.00 leaves 123,180.39");
+    expect(line).toContain("operating profit 169,288.02");
+    expect(line).toContain(
+      "result of disposals 172.00, goodwill 3,000.00, depreciation 13,740.00, business entertainment 291.67 (17,203.67 in total)",
+    );
+    expect(line).toContain("less capital allowances 53,975.45 leaves 132,516.23");
     expect(line).toContain("plus gross bank interest 275.00, less losses brought forward 0.00");
-    expect(line).toContain("profit chargeable to corporation tax of 123,455.39");
+    expect(line).toContain("profit chargeable to corporation tax of 132,791.23");
   });
 });
 

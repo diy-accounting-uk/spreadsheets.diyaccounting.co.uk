@@ -29,7 +29,7 @@ import {
   changeLineAccount,
 } from "../../app/lib/diya-gl-edits.js";
 import { applyHelper } from "../../app/lib/book-checks.js";
-import { checksTab, yearTab, downloadFromBookTab, openView, lineName } from "./diya-gl-views.js";
+import { checksTab, yearTab, downloadFromBookTab, openView, lineName, openKeptWithMoreLines } from "./diya-gl-views.js";
 
 const screenshotsDir = path.join(process.cwd(), "reports/screenshots");
 fs.mkdirSync(screenshotsDir, { recursive: true });
@@ -185,7 +185,7 @@ async function downloadDiyaGlReport(page) {
 test.describe("DIYA-GL page — in-place edits", () => {
   test("a purchase entered as a credit is settled entry by entry, as a refund or as a purchase", async ({ page }) => {
     await openBook(page);
-    const cost = { postingDate: "2025-04-20", accountMainID: "5501", debitCreditCode: "C" };
+    const cost = { postingDate: "2025-04-20", accountMainID: "general-admin", debitCreditCode: "C" };
     await loadPurchase(page, { ...cost, entryNumber: "SIDE-1", detailComment: "Refund from Shell", amount: 30 });
     await loadPurchase(page, { ...cost, entryNumber: "SIDE-2", detailComment: "Printer paper", amount: 12 });
     await checksTab(page);
@@ -223,7 +223,7 @@ test.describe("DIYA-GL page — in-place edits", () => {
     const profitBefore = await yearTotal(page, "netProfit");
     const aprilProfitBefore = await monthCell(page, "2025-04", "netProfit");
 
-    await addEntry(page, "purchases", { date: "2025-04-15", account: "5500", detail: "Extra advertising", amount: 250 });
+    await addEntry(page, "purchases", { date: "2025-04-15", account: "advertising", detail: "Extra advertising", amount: 250 });
     await expect(page.locator("#toast")).toContainText("Added a purchases entry of £250.00");
 
     expect(await yearTotal(page, "sales")).toBe(salesBefore);
@@ -241,7 +241,7 @@ test.describe("DIYA-GL page — in-place edits", () => {
     const salesBefore = await yearTotal(page, "sales");
     const profitBefore = await yearTotal(page, "netProfit");
 
-    await addEntry(page, "sales", { date: "2025-04-20", account: "4001", detail: "Extra licence", amount: 400 });
+    await addEntry(page, "sales", { date: "2025-04-20", account: "sales-product-b", detail: "Extra licence", amount: 400 });
     await expect(page.locator("#toast")).toContainText("Added a sales entry of £400.00");
 
     expect(await yearTotal(page, "sales")).toBe(salesBefore + 400);
@@ -307,7 +307,7 @@ test.describe("DIYA-GL page — in-place edits", () => {
 
     const row = page.locator('.entries-table[data-journal="purchases"] tbody tr.entry-row').first();
     const account = await row.locator(".entry-account-select option:checked").innerText();
-    expect(account).toMatch(/^\d+ — \S/);
+    expect(account).toBe("Other direct costs");
 
     // The whole detail is on the element's title even when the cell shows
     // only as much as fits.
@@ -354,7 +354,7 @@ test.describe("DIYA-GL page — E1: each edit's report.json equals Node's", () =
       entryNumber: "NEW-0001",
       sourceJournalID: "purchases",
       postingDate: "2025-04-15",
-      accountMainID: "5500",
+      accountMainID: "advertising",
       amount: 250,
       documentType: "invoice",
       detailComment: "Extra advertising",
@@ -385,7 +385,7 @@ test.describe("DIYA-GL page — E1: each edit's report.json equals Node's", () =
       entryNumber: "NEW-0001",
       sourceJournalID: "sales",
       postingDate: "2025-04-20",
-      accountMainID: "4001",
+      accountMainID: "sales-product-b",
       amount: 400,
       documentType: "invoice",
       detailComment: "Extra licence",
@@ -412,7 +412,7 @@ test.describe("DIYA-GL page — E1: each edit's report.json equals Node's", () =
       entryNumber: "NEW-0001",
       sourceJournalID: "sales",
       postingDate: "2025-04-20",
-      accountMainID: "4001",
+      accountMainID: "sales-product-b",
       amount: 400,
       documentType: "invoice",
       detailComment: "Extra licence",
@@ -491,7 +491,7 @@ test.describe("DIYA-GL page — E1: each edit's report.json equals Node's", () =
       entryNumber: "NEW-0001",
       sourceJournalID: "purchases",
       postingDate: "2025-04-19",
-      accountMainID: "5500",
+      accountMainID: "advertising",
       amount: 100.005,
       documentType: "invoice",
       detailComment: "Third of a bill",
@@ -512,7 +512,7 @@ test.describe("DIYA-GL page — E1: each edit's report.json equals Node's", () =
     expect(browserReport).toBe(nodeReport.text);
   });
 
-  // TXN-0017: a purchases line dated 2025-04-01, posted to 5200 (Premises).
+  // TXN-0017: a purchases line dated 2025-04-01, posted to premises-costs.
   // Moving its date to May moves the expense out of April's month total and
   // into May's, with the year's own net profit unmoved.
   test("change a date via setLines: browser and Node agree, and the expense moves from April into May", async ({ page }) => {
@@ -544,15 +544,15 @@ test.describe("DIYA-GL page — E1: each edit's report.json equals Node's", () =
     expect(browserReport).toBe(nodeReport.text);
   });
 
-  // TXN-0020: a purchases line posted to 5002 (Other). Reposting it to 5501
-  // (General admin) moves it between two expense categories that both roll
+  // TXN-0020: a purchases line posted to other-expenses. Reposting it to
+  // general-admin moves it between two expense categories that both roll
   // into the same P&L total, so net profit does not move -- only the entry's
   // own account does.
   test("change an account via setLines: browser and Node agree, and net profit does not move", async ({ page }) => {
     await openBook(page);
     await openAprilEntries(page);
     const entryNumber = "TXN-0020";
-    const newAccountMainID = "5501";
+    const newAccountMainID = "general-admin";
     const profitBefore = await yearTotal(page, "netProfit");
 
     await page.evaluate(
@@ -595,7 +595,7 @@ test.describe("DIYA-GL page — a book started from nothing", () => {
     await expect(page.locator(".entries-table tbody tr.entry-row")).toHaveCount(0);
     expect(await yearTotal(page, "sales")).toBe(0);
 
-    await addEntry(page, "sales", { date: "2025-04-06", account: "4000", detail: "First invoice", amount: 1500 });
+    await addEntry(page, "sales", { date: "2025-04-06", account: "sales-product-a", detail: "First invoice", amount: 1500 });
     await expectYearTotal(page, "sales", 1500);
     await expectYearTotal(page, "netProfit", 1500);
     await allChecksPass(page);
@@ -610,7 +610,7 @@ test.describe("DIYA-GL page — undo", () => {
     const before = await page.locator(".year-table").innerText();
     await expect(page.locator("#undo-btn")).toHaveClass(/hidden/);
 
-    await addEntry(page, "purchases", { date: "2025-04-15", account: "5500", detail: "Undo me", amount: 999 });
+    await addEntry(page, "purchases", { date: "2025-04-15", account: "advertising", detail: "Undo me", amount: 999 });
     expect(await page.locator(".year-table").innerText()).not.toBe(before);
     await expect(page.locator("#undo-btn")).not.toHaveClass(/hidden/);
 
@@ -620,7 +620,7 @@ test.describe("DIYA-GL page — undo", () => {
 
     // The same again through the keyboard, so the shortcut is not a second
     // path that only looks like the button.
-    await addEntry(page, "purchases", { date: "2025-04-15", account: "5500", detail: "Undo me again", amount: 123 });
+    await addEntry(page, "purchases", { date: "2025-04-15", account: "advertising", detail: "Undo me again", amount: 123 });
     expect(await page.locator(".year-table").innerText()).not.toBe(before);
     await page.keyboard.press("ControlOrMeta+z");
     await expectYearTable(page, before);
@@ -631,7 +631,7 @@ test.describe("DIYA-GL page — undo", () => {
     await openBook(page);
     await openAprilEntries(page);
     const start = await yearTotal(page, "netProfit");
-    await addEntry(page, "purchases", { date: "2025-04-15", account: "5500", detail: "Undo me on a phone", amount: 60 });
+    await addEntry(page, "purchases", { date: "2025-04-15", account: "advertising", detail: "Undo me on a phone", amount: 60 });
 
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(page.locator("#undo-btn")).toBeVisible();
@@ -649,8 +649,8 @@ test.describe("DIYA-GL page — undo", () => {
     await openAprilEntries(page);
 
     const start = await yearTotal(page, "netProfit");
-    await addEntry(page, "purchases", { date: "2025-04-15", account: "5500", detail: "First", amount: 100 });
-    await addEntry(page, "purchases", { date: "2025-04-16", account: "5500", detail: "Second", amount: 200 });
+    await addEntry(page, "purchases", { date: "2025-04-15", account: "advertising", detail: "First", amount: 100 });
+    await addEntry(page, "purchases", { date: "2025-04-16", account: "advertising", detail: "Second", amount: 200 });
     expect(await yearTotal(page, "netProfit")).toBe(start - 300);
 
     await undo(page);
@@ -666,8 +666,8 @@ test.describe("DIYA-GL page — undo", () => {
     await openAprilEntries(page);
 
     const start = await yearTotal(page, "netProfit");
-    await addEntry(page, "purchases", { date: "2025-04-15", account: "5500", detail: "First", amount: 100 });
-    await addEntry(page, "purchases", { date: "2025-04-16", account: "5500", detail: "Second", amount: 200 });
+    await addEntry(page, "purchases", { date: "2025-04-15", account: "advertising", detail: "First", amount: 100 });
+    await addEntry(page, "purchases", { date: "2025-04-16", account: "advertising", detail: "Second", amount: 200 });
     expect(await yearTotal(page, "netProfit")).toBe(start - 300);
 
     // Both calls fire in the same tick, so the second reaches undoLastEdit
@@ -720,7 +720,7 @@ test.describe("DIYA-GL page — the rung: helpers fix a deliberately broken book
     await loadPurchase(page, {
       entryNumber: "FILE-0001",
       postingDate: "2024-05-10",
-      accountMainID: "5500",
+      accountMainID: "advertising",
       detailComment: "Last year's advertising",
       amount: 500,
     });
@@ -776,22 +776,18 @@ test.describe("DIYA-GL page — the rung: helpers fix a deliberately broken book
     const profitBefore = await yearTotal(page, "netProfit");
 
     // The add-entry row only offers accounts the book's own chart carries,
-    // so this defect cannot be typed in -- it arrives with the data. The
-    // line is installed the way a book from another surface would land,
-    // through the page's own setLines seam.
-    await page.evaluate(async () => {
-      const snapshot = window.DIYA_GL_SNAPSHOT;
-      const imported = {
-        entryNumber: "IMPORT-0001",
-        sourceJournalID: "purchases",
-        postingDate: "2025-04-18",
-        accountMainID: "5999",
-        amount: 700,
-        documentType: "invoice",
-        detailComment: "Imported against a code this book has no account for",
-      };
-      await window.DiyaGlPage.setLines(snapshot.lines.concat([imported]), "import a line");
-    });
+    // and the page refuses a change that the saved book would not open
+    // after, so this defect arrives with a book kept before that.
+    const imported = {
+      entryNumber: "IMPORT-0001",
+      sourceJournalID: "purchases",
+      postingDate: "2025-04-18",
+      accountMainID: "5999",
+      amount: 700,
+      documentType: "invoice",
+      detailComment: "Imported against a code this book has no account for",
+    };
+    await openKeptWithMoreLines(page, [imported]);
 
     // The amount reached no total: the money is simply not in the book.
     expect(await yearTotal(page, "netProfit")).toBe(profitBefore);
@@ -803,7 +799,7 @@ test.describe("DIYA-GL page — the rung: helpers fix a deliberately broken book
     await expect((await checksTab(page)).locator(".checks-list .check-item.fail")).toHaveCount(0);
 
     await check.locator("[data-helper-preview]").click();
-    await expect(check.locator(".helper-changes li")).toContainText("account 5999 → 5002");
+    await expect(check.locator(".helper-changes li")).toContainText("account 5999 → Other direct costs");
 
     await check.locator("[data-helper-apply]").click();
     await expect(await bookCheck(page, "book-accounts-in-chart")).toHaveClass(/pass/);
@@ -820,7 +816,7 @@ test.describe("DIYA-GL page — the rung: helpers fix a deliberately broken book
     await loadPurchase(page, {
       entryNumber: "FILE-0001",
       postingDate: "2025-04-19",
-      accountMainID: "5500",
+      accountMainID: "advertising",
       detailComment: "Third of a bill",
       amount: 100.005,
     });
@@ -866,7 +862,7 @@ test.describe("DIYA-GL page — drift after an edit", () => {
     await expect(page.locator(".pencil-correction")).toHaveCount(0);
 
     const april = await openAprilEntries(page);
-    await addEntry(page, "sales", { date: `${april}-21`, account: "4001", detail: "Sale the workbook never saw", amount: 1000 });
+    await addEntry(page, "sales", { date: `${april}-21`, account: "sales-product-b", detail: "Sale the workbook never saw", amount: 1000 });
 
     // Now the calculated side has moved away from the cached workbook
     // values, and every annotation says so rather than reading as a

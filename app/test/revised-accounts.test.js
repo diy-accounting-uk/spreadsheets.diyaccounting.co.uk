@@ -10,6 +10,7 @@
 // are the comparatives (FRS 102 10.21, FRS 105 8.16), with no movement in
 // the year, and the earlier period's filing keeps its lock.
 
+import { journalCodeColumns } from "../products/ltd/journal-columns.js";
 import { describe, it, expect } from "vitest";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
@@ -31,8 +32,11 @@ const book = {
   ...example,
   accounts: {
     ...example.accounts,
-    capital: { ...example.accounts.capital, 3100: chartEntry("Profit and loss reserve") },
-    liabilities: { 2100: chartEntry("Trade creditors"), 2350: chartEntry("Accruals and deferred income") },
+    capital: { ...example.accounts.capital, "retained-earnings": chartEntry("Profit and loss reserve") },
+    liabilities: {
+      "trade-creditors": chartEntry("Trade creditors"),
+      "accruals-and-deferred-income": chartEntry("Accruals and deferred income"),
+    },
   },
 };
 
@@ -55,8 +59,20 @@ const correction = (entryNumber) => ({
   reason: "Accountancy fee for the year, accrued short",
   entryType: "adjusting",
   lines: [
-    { entryNumber: `${entryNumber}-1`, postingDate: "2026-03-31", accountMainID: "5800", debitCreditCode: "D", amount: 300 },
-    { entryNumber: `${entryNumber}-2`, postingDate: "2026-03-31", accountMainID: "2350", debitCreditCode: "C", amount: 300 },
+    {
+      entryNumber: `${entryNumber}-1`,
+      postingDate: "2026-03-31",
+      accountMainID: "legal-and-professional",
+      debitCreditCode: "D",
+      amount: 300,
+    },
+    {
+      entryNumber: `${entryNumber}-2`,
+      postingDate: "2026-03-31",
+      accountMainID: "accruals-and-deferred-income",
+      debitCreditCode: "C",
+      amount: 300,
+    },
   ],
 });
 
@@ -154,8 +170,8 @@ describe("a prior period adjustment", () => {
     entryType: "adjusting",
     priorPeriodAdjustment: true,
     lines: [
-      { entryNumber: "TXN-PPA-1", postingDate: "2025-04-01", accountMainID: "3100", debitCreditCode: "D", amount: 400 },
-      { entryNumber: "TXN-PPA-2", postingDate: "2025-04-01", accountMainID: "2100", debitCreditCode: "C", amount: 400 },
+      { entryNumber: "TXN-PPA-1", postingDate: "2025-04-01", accountMainID: "retained-earnings", debitCreditCode: "D", amount: 400 },
+      { entryNumber: "TXN-PPA-2", postingDate: "2025-04-01", accountMainID: "trade-creditors", debitCreditCode: "C", amount: 400 },
     ],
   };
   const adjusted = addJournalEntry(priorFiled, lines, adjustment);
@@ -177,6 +193,12 @@ describe("a prior period adjustment", () => {
     expect(Math.abs(after.tb.EJ91)).toBeLessThan(0.005);
   });
 
+  it("shows in the Journals sheet's year total, which agrees with the restated opening balance", () => {
+    const { column } = journalCodeColumns().find((entry) => entry.account === "trade-creditors");
+    expect(after.results.Journals[`${column}15`] - before.results.Journals[`${column}15`]).toBeCloseTo(-400, 6);
+    expect(after.results.Journals[`${column}16`]).toBe(0);
+  });
+
   it("leaves the year's profit as it was", () => {
     expect(after.results["MnthP&L"].B43).toBe(before.results["MnthP&L"].B43);
     expect(after.results["PubP&L"].F54).toBe(before.results["PubP&L"].F54);
@@ -193,8 +215,10 @@ describe("a prior period adjustment", () => {
   it("is refused on any day but the book's first, on a profit and loss account, and outside a Company book", () => {
     const later = { ...adjustment, lines: adjustment.lines.map((line) => ({ ...line, postingDate: "2025-04-02" })) };
     expect(() => addJournalEntry(priorFiled, lines, later)).toThrow("on the book's first day, 2025-04-01");
-    const onExpense = { ...adjustment, lines: [{ ...adjustment.lines[0], accountMainID: "5800" }, adjustment.lines[1]] };
-    expect(() => addJournalEntry(priorFiled, lines, onExpense)).toThrow("refuses a prior period adjustment on account 5800");
+    const onExpense = { ...adjustment, lines: [{ ...adjustment.lines[0], accountMainID: "legal-and-professional" }, adjustment.lines[1]] };
+    expect(() => addJournalEntry(priorFiled, lines, onExpense)).toThrow(
+      "refuses a prior period adjustment on account Legal and professional fees",
+    );
     const soleTrader = { ...priorFiled, entityInformation: { ...priorFiled.entityInformation, "diya-gl:product": "SelfEmployed" } };
     expect(() => addJournalEntry(soleTrader, lines, adjustment)).toThrow("in a Company book only");
     expect(() => addJournalEntry(priorFiled, lines, { ...adjustment, revisesFiling: PRIOR })).toThrow("both revises a filing");

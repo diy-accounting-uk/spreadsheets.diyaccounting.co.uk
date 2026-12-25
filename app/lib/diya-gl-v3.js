@@ -12,7 +12,7 @@
 // and cancelled. No figure changes, because neither field enters a
 // calculation.
 
-import { accountClassesOfBook } from "./account-classes.js";
+import { accountClasses } from "./account-classes.js";
 import { memberNominalValue } from "./share-nominal.js";
 
 export const FORMAT_VERSION_V3 = "diya-gl/3";
@@ -32,7 +32,7 @@ const V3_POSTING_STATUS = { draft: "proposed", voided: "cancelled" };
 export function withAccountClasses(book) {
   const product = PRODUCT_ID_BY_SCHEMA_NAME[book?.entityInformation?.["diya-gl:product"]];
   if (!product || !book.accounts) return book;
-  const classes = accountClassesOfBook(book, product);
+  const classes = accountClasses(product);
   const accounts = {};
   for (const [table, declared] of Object.entries(book.accounts)) {
     accounts[table] = {};

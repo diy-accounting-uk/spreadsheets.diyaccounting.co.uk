@@ -6,9 +6,13 @@
 // An answer holds while the lines behind the check are as they were when it
 // was given. The digest that pins them is the check's own result (actual and
 // offenders) and every line its offenders name, so a changed line, a new
-// offender or a moved figure clears the answer and the check asks again.
+// offender or a moved figure clears the answer and the check asks again. An
+// answer given before accounts went by their long codes was pinned with their
+// numbers in it, so it is held to the same result and lines named so.
 
+import { chartOfBook, numberOf } from "./account-codes.js";
 import { sha256Hex } from "./diya-gl-import-log.js";
+import { withAccountsRenamed } from "./diya-gl-v5.js";
 
 export const CHECK_ANSWERS_FIELD = "diya-gl:checkAnswers";
 
@@ -60,6 +64,21 @@ export function linesBehindDigest(result, lines) {
   return sha256Hex(canonicalJson({ checkId: result.id, actual: result.actual, offenders: result.offenders || [], lines: behind }));
 }
 
+// The fields of an offender that hold an account.
+const OFFENDER_ACCOUNT_FIELDS = ["accountMainID", "account"];
+
+// The digest of a result and its lines as an engine before diya-gl/5 took it.
+function linesBehindDigestInNumbers(book, result, lines) {
+  const chart = chartOfBook(book);
+  const numbered = (id) => (chart && numberOf(chart, id)) ?? id;
+  const offenders = (result.offenders || []).map((offender) => {
+    const renamed = { ...offender };
+    for (const field of OFFENDER_ACCOUNT_FIELDS) if (renamed[field] !== undefined) renamed[field] = numbered(renamed[field]);
+    return renamed;
+  });
+  return linesBehindDigest({ ...result, offenders }, withAccountsRenamed({}, lines, numbered).lines);
+}
+
 /**
  * Marks each result that does not pass with the owner's answer to it:
  * `answered` while the answer holds, `answerCleared` when the lines behind
@@ -76,7 +95,9 @@ export function markAnswers(book, lines, results) {
   for (const result of results) {
     const answer = byCheck.get(result.id);
     if (!answer || result.result === "pass") continue;
-    if (answer.linesBehind === linesBehindDigest(result, lines)) {
+    const holds =
+      answer.linesBehind === linesBehindDigest(result, lines) || answer.linesBehind === linesBehindDigestInNumbers(book, result, lines);
+    if (holds) {
       result.answered = { answeredOn: isoDay(answer.answeredOn), ...(answer.note !== undefined && { note: answer.note }) };
     } else {
       result.answerCleared = { answeredOn: isoDay(answer.answeredOn) };

@@ -14,10 +14,9 @@ import * as fc from "fast-check";
 import { readFileSync, readdirSync, statSync } from "fs";
 import { resolve, dirname, join } from "path";
 import { fileURLToPath } from "url";
-import { ACCOUNT_CLASSES, FRS_105_LINES, accountClasses, accountClassesOfBook } from "../lib/account-classes.js";
+import { ACCOUNT_CLASSES, FRS_105_LINES, accountClasses } from "../lib/account-classes.js";
 import { MAPPING_TABLE } from "../lib/ixbrl-accounts.js";
 import { NEW_BOOK_CHARTS } from "../lib/diya-gl-new-book.js";
-import { TAXI_BST_PURCHASE_CODE_MAP } from "../lib/scenario-extractor.js";
 import { loadDiyaGlData, extractTaxDataFromBook } from "../lib/diya-gl-loader.js";
 import { readBookSource } from "../lib/diya-gl-interchange.js";
 import { chartOfAccounts, trialBalance } from "../lib/book-queries.js";
@@ -69,8 +68,8 @@ describe("account classes", () => {
 
   it("gives every account any product's chart declares a class, a side and the table it is declared in", () => {
     fc.assert(
-      fc.property(fc.constantFrom(...DECLARED), ({ source, product, book, table, account }) => {
-        const entry = accountClassesOfBook(book, product).get(account);
+      fc.property(fc.constantFrom(...DECLARED), ({ source, product, table, account }) => {
+        const entry = accountClasses(product).get(account);
         expect(entry, `${source}: ${table}.${account}`).toBeDefined();
         expect(ACCOUNT_CLASSES).toContain(entry.accountClass);
         expect(["D", "C"]).toContain(entry.normalSide);
@@ -83,7 +82,7 @@ describe("account classes", () => {
   it("gives every Company account an FRS 102 concept and an FRS 105 line, long-term debtors among them as debtors after one year", () => {
     const unplaced = [...accountClasses("ltd").values()].filter((entry) => entry.frs102 === null || entry.frs105 === null);
     expect(unplaced.map((entry) => entry.account)).toEqual([]);
-    expect(accountClasses("ltd").get("1400")).toMatchObject({
+    expect(accountClasses("ltd").get("long-term-debtors")).toMatchObject({
       frs102: { concept: "Debtors", member: "AfterOneYear" },
       frs105: { line: "currentAssets" },
     });
@@ -94,16 +93,14 @@ describe("account classes", () => {
 
   it("reads a class off what the account does, not the table or the leading digit", () => {
     const company = accountClasses("ltd");
-    expect(company.get("3200")).toMatchObject({ accountClass: "liability", chartTable: "capital" });
-    expect(company.get("4005")).toMatchObject({ accountClass: "expense", normalSide: "D", chartTable: "sales" });
-    expect(company.get("5900")).toMatchObject({ accountClass: "asset", chartTable: "purchases" });
-    expect(company.get("0010-depreciation")).toMatchObject({ accountClass: "asset", normalSide: "C", chartTable: null });
+    expect(company.get("dividends")).toMatchObject({ accountClass: "liability", chartTable: "capital" });
+    expect(company.get("bad-debts-written-off")).toMatchObject({ accountClass: "expense", normalSide: "D", chartTable: "sales" });
+    expect(company.get("fixed-asset-purchases")).toMatchObject({ accountClass: "asset", chartTable: "purchases" });
+    expect(company.get("plant-and-machinery-depreciation")).toMatchObject({ accountClass: "asset", normalSide: "C", chartTable: null });
     expect(company.get("dividends-declared")).toMatchObject({ accountClass: "equity", normalSide: "D" });
-    expect(accountClasses("bst").get("5900").accountClass).toBe("asset");
-    const onTheTaxiChart = accountClasses("bst", { purchaseCodeMap: TAXI_BST_PURCHASE_CODE_MAP });
-    expect(onTheTaxiChart.get("5900").accountClass).toBe("expense");
-    expect(onTheTaxiChart.get("7000").accountClass).toBe("asset");
-    expect(accountClasses("taxi").get("5900").accountClass).toBe("expense");
+    expect(accountClasses("bst").get("fixed-asset-purchases").accountClass).toBe("asset");
+    expect(accountClasses("bst").get("legal-and-professional").accountClass).toBe("expense");
+    expect(accountClasses("taxi").get("legal-and-professional").accountClass).toBe("expense");
   });
 
   it.each(["2021", "2026"])("names concepts, dimensions and members the %s FRC suite defines", (year) => {
@@ -144,11 +141,10 @@ describe("every Company book the engine writes", () => {
 
 // The accounts an inbound row posts to: one account, a range of fixed asset
 // accounts, or none ("-" and the depreciation rate are not accounts).
+const FIXED_ASSETS = ["land-and-buildings", "plant-and-machinery", "fixtures-and-fittings", "computer-equipment", "motor-vehicles"];
 function inboundAccounts(row) {
-  if (/^\d{4}$/.test(row.account)) return [row.account];
-  const range = row.account.match(/^(\d{4})-(\d{4})$/);
-  if (!range) return [];
-  return ["0000", "0010", "0020", "0030", "0040"].filter((account) => account >= range[1] && account <= range[2]);
+  if (accountClasses("ltd").has(row.account)) return [row.account];
+  return row.account.startsWith(FIXED_ASSETS[0]) && row.account.endsWith(FIXED_ASSETS.at(-1)) ? FIXED_ASSETS : [];
 }
 
 const sameConcept = (row, placed) =>
@@ -175,25 +171,25 @@ describe("the outbound map against the inbound iXBRL table", () => {
 
   it("agrees for every account both name, apart from the placements stated as the workbook's", () => {
     const stated = [...company.values()].filter((entry) => entry.asFound).map((entry) => entry.account);
-    expect(stated.sort()).toEqual(["4003", "4006", "5001", "5803"]);
+    expect(stated.sort()).toEqual(["fixed-asset-sales", "interest-payable", "other-income", "subcontractors"]);
     expect(disagreements(company)).toEqual(stated);
     const named = new Set(MAPPING_TABLE.flatMap(inboundAccounts));
     expect([...named].filter((account) => company.has(account)).length).toBeGreaterThan(15);
   });
 
-  it("states loan interest 5803 within administrative expenses, where the published profit and loss shows it", () => {
-    expect(company.get("5803")).toMatchObject({
+  it("states loan interest interest-payable within administrative expenses, where the published profit and loss shows it", () => {
+    expect(company.get("interest-payable")).toMatchObject({
       accountClass: "expense",
       frs102: { concept: "AdministrativeExpenses" },
       frs105: { line: "otherCharges" },
     });
-    expect(company.get("5803").asFound).toMatch(/legal and professional/);
+    expect(company.get("interest-payable").asFound).toMatch(/legal and professional/);
   });
 
   it("finds the one account whose concept is moved off the inbound table's", () => {
     const moved = new Map(company);
-    moved.set("1300", { ...company.get("1300"), frs102: { concept: "TotalInventories" } });
-    expect(disagreements(moved)).toEqual(["1300", "4003", "4006", "5001", "5803"]);
+    moved.set("trade-debtors", { ...company.get("trade-debtors"), frs102: { concept: "TotalInventories" } });
+    expect(disagreements(moved)).toEqual(["fixed-asset-sales", "interest-payable", "other-income", "subcontractors", "trade-debtors"]);
   });
 });
 
@@ -262,26 +258,26 @@ describe("the chart of accounts", () => {
   it("gives each Company account its class, side, FRS 102 concept and FRS 105 line", () => {
     const { book, lines } = EXAMPLES.find(({ name }) => name === "examples/precision-code-ltd");
     const chart = chartOfAccounts(book, lines, reportOf(book, lines, "ltd"), "ltd");
-    const rent = chart.find((account) => account.id === "5200");
+    const rent = chart.find((account) => account.id === "rent-and-rates");
     expect(rent).toMatchObject({
       accountClass: "expense",
       normalSide: "D",
       frs102: { concept: "AdministrativeExpenses" },
       frs105: { line: "otherCharges", concept: "OtherOperatingExpensesFormat2" },
     });
-    expect(chart.find((account) => account.id === "2600")).toMatchObject({
+    expect(chart.find((account) => account.id === "long-term-creditors")).toMatchObject({
       accountClass: "liability",
       frs102: { concept: "Creditors", dimension: "MaturitiesOrExpirationPeriodsDimension", member: "AfterOneYear" },
     });
-    expect(chart.find((account) => account.id === "5803").asFound).toBeDefined();
+    expect(chart.find((account) => account.id === "interest-payable").asFound).toBeDefined();
     expect(chart.every((account) => ACCOUNT_CLASSES.includes(account.accountClass))).toBe(true);
   });
 
   it("gives a sole trader's accounts a class and no concept", () => {
     const { book, lines } = EXAMPLES.find(({ name }) => name === "examples/sp-sixty-driving/bst");
     const chart = chartOfAccounts(book, lines, reportOf(book, lines, "bst"), "bst");
-    expect(chart.find((account) => account.id === "7000")).toMatchObject({ accountClass: "asset" });
-    expect(chart.find((account) => account.id === "5900")).toMatchObject({ accountClass: "expense" });
+    expect(chart.find((account) => account.id === "fixed-asset-purchases")).toMatchObject({ accountClass: "asset" });
+    expect(chart.find((account) => account.id === "legal-and-professional")).toMatchObject({ accountClass: "expense" });
     expect(chart.some((account) => "frs102" in account || "frs105" in account)).toBe(false);
   });
 });
@@ -291,7 +287,5 @@ describe("the engine", () => {
     for (const product of ["ltd", "se", "bst", "taxi"]) {
       expect(engine.accountClasses(product)).toBe(accountClasses(product));
     }
-    const { book } = EXAMPLES.find(({ name }) => name === "examples/sp-sixty-driving/bst");
-    expect([...engine.accountClassesOfBook(book, "bst").entries()]).toEqual([...accountClassesOfBook(book, "bst").entries()]);
   });
 });

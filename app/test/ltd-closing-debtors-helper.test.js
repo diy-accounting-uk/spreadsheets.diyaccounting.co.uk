@@ -28,7 +28,7 @@ const SALE = {
   entryNumber: "NEW-0001",
   sourceJournalID: "sales",
   postingDate: "2026-03-25",
-  accountMainID: "4000",
+  accountMainID: "sales-product-a",
   amount: 1200,
   documentType: "invoice",
   documentReference: "INV-NEW",

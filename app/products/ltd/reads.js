@@ -28,6 +28,10 @@ import {
   DIRECTORS_INTERESTS_ROWS,
   DIRECTOR_SECRETARY_COLUMNS,
   DIRECTOR_SECRETARY_OFFICER_ROWS,
+  JOURNALS_CHECK_ROW,
+  JOURNALS_DEBIT_LESS_CREDIT_COLUMN,
+  JOURNALS_SHEET,
+  JOURNALS_YEAR_TOTAL_ROW,
   PAYSLIPS_CALENDAR_ANCHOR_CELL,
   REGISTER_MEMBER_COLUMNS,
   REGISTER_UNPAID_TOTAL,
@@ -36,6 +40,7 @@ import {
   SHORT_MONTHS,
   VAT_RATE_CELL,
 } from "./layout.js";
+import { journalCodeColumns } from "./journal-columns.js";
 import { getMonthTabNames, payrollMonthStarts } from "./writes.js";
 
 const LEASE_MONTH_TOTALS = [..."IJKLMNOPQRST"].map((letter) => `A${letter}15`);
@@ -349,6 +354,13 @@ export function standardReads() {
   // year start, which the previous year's creditors split reads.
   add("OpenAccounts", "G31");
 
+  // The Journals sheet's own checks and each journal code's year total.
+  add(JOURNALS_SHEET, `${JOURNALS_DEBIT_LESS_CREDIT_COLUMN}${JOURNALS_CHECK_ROW}`);
+  for (const { column } of journalCodeColumns()) {
+    add(JOURNALS_SHEET, `${column}${JOURNALS_YEAR_TOTAL_ROW}`);
+    add(JOURNALS_SHEET, `${column}${JOURNALS_CHECK_ROW}`);
+  }
+
   // Directors wages, which the emoluments note reads.
   add("TrialBalance", "EJ66");
 
@@ -452,8 +464,8 @@ export function multiFileOptions(yearEndMonth) {
   // 110 the existing and new sub-totals, and each class's own totals row the
   // figures the published note quotes. Column B on a class totals row is the
   // sheet's own comparison against the opening balance sheet. Q/R carry the
-  // annual investment and writing down allowances, Y/Z the balancing
-  // allowance and charge a disposal throws off.
+  // annual investment and writing down allowances, Y/Z what the sales leave
+  // in the pools and what they take above the tax value.
   const scheduleReads = [
     "E1",
     "F1",
@@ -486,7 +498,7 @@ export function multiFileOptions(yearEndMonth) {
   }
   // Row 50 is the first "Motor Vehicles - Vans & Lorries" row, where a
   // scenario's only motor asset lands. O/V/R/S/Y/Z pin the disposal-year
-  // WDA and balancing allowance split against the tax-data rate directly.
+  // WDA and what a sale leaves in the pool against the tax-data rate directly.
   for (const col of ["O", "V", "R", "S", "Y", "Z"]) scheduleReads.push(`${col}50`);
 
   // Each bank workbook's own reconciliation block on the final month tab:

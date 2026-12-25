@@ -98,7 +98,7 @@ describe("a Taxi book with a fare dated outside the package's year", () => {
       entryNumber: "ZZZ-TEST-OFFGRID-1",
       sourceJournalID: "sales",
       postingDate: "2026-04-07",
-      accountMainID: "4000",
+      accountMainID: "fares",
       amount: 50,
       documentType: "receipt",
       detailComment: "Daily fares",

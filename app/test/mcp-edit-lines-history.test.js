@@ -30,8 +30,8 @@ const accrual = {
   reverseOn: "2026-04-01",
   workings: "2,160.00 a year / 12 = 180.00",
   lines: [
-    { entryNumber: "TXN-9101", postingDate: "2026-03-31", accountMainID: "5700", debitCreditCode: "D", amount: 180 },
-    { entryNumber: "TXN-9102", postingDate: "2026-03-31", accountMainID: "2100", debitCreditCode: "C", amount: 180 },
+    { entryNumber: "TXN-9101", postingDate: "2026-03-31", accountMainID: "insurance", debitCreditCode: "D", amount: 180 },
+    { entryNumber: "TXN-9102", postingDate: "2026-03-31", accountMainID: "trade-creditors", debitCreditCode: "C", amount: 180 },
   ],
 };
 

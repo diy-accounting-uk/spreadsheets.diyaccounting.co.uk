@@ -32,7 +32,7 @@ const describeCalc = hasLibreOffice() ? describe : describe.skip;
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const EXAMPLES = resolve(ROOT, "examples");
 const PRODUCT_OF = { BasicSoleTrader: "bst", TaxiDriver: "taxi" };
-const SALES_ACCOUNT = { bst: undefined, taxi: "4000" };
+const SALES_ACCOUNT = { bst: undefined, taxi: "fares" };
 
 const dataFile = (startYear) => resolve(ROOT, "app", "data", `se-${startYear}-${startYear + 1}.toml`);
 const ratesOf = (startYear) => parseTOML(readFileSync(dataFile(startYear), "utf8"));
@@ -300,7 +300,7 @@ const LAND = { assetID: "land", description: "Lock-up garage", class: "landBuild
 
 describeCalc("land bought in the year", () => {
   it("Basic Sole Trader: goes on a land row, and claims nothing on the page and in the workbook", async () => {
-    const source = buying("brickwork-pro/bst-nonvat", "5900", LAND);
+    const source = buying("brickwork-pro/bst-nonvat", "fixed-asset-purchases", LAND);
     const land = await bothOf(source, "bst");
     expectAgreement(land);
     expect(land.workbook.cells["Fixed Assets"]).toMatchObject({ E1: 30000, K1: 0, L1: 0 });
@@ -314,7 +314,7 @@ describeCalc("land bought in the year", () => {
 });
 
 describe("land on a Taxi Driver book", () => {
-  const bought = buying("basic-taxi-driver/taxi", "7000", LAND);
+  const bought = buying("basic-taxi-driver/taxi", "fixed-asset-purchases", LAND);
   const kept = holding("basic-taxi-driver/taxi", [held("yard", 25000, { class: "landBuildings" }), held("car", 6000, { car: true })]);
 
   it("claims nothing on the page", () => {
@@ -387,9 +387,9 @@ describe("the value a roll carries", () => {
   });
 
   it("is the cost of land bought in the year, and the value that held land came with", async () => {
-    const bst = await rollTool(buying("brickwork-pro/bst-nonvat", "5900", LAND));
+    const bst = await rollTool(buying("brickwork-pro/bst-nonvat", "fixed-asset-purchases", LAND));
     expect(valuesOf(bst.book)).toEqual({ land: 30000 });
-    const taxi = await rollTool(buying("basic-taxi-driver/taxi", "7000", LAND));
+    const taxi = await rollTool(buying("basic-taxi-driver/taxi", "fixed-asset-purchases", LAND));
     expect(valuesOf(taxi.book)).toEqual({ land: 30000 });
     const yard = await rollTool(holding("basic-taxi-driver/taxi", [held("yard", 25000, { class: "landBuildings" })]));
     expect(valuesOf(yard.book)).toEqual({ yard: 25000 });

@@ -2,7 +2,7 @@
 // Copyright (C) 2006-2026 DIY Accounting Limited
 //
 // diya-gl-projects.test.js — the project register and the project a line
-// belongs to. Precision Code Ltd's book, as diya-gl/4, with a grant-funded
+// belongs to. Precision Code Ltd's book, as diya-gl/5, with a grant-funded
 // project tagged on a purchase (TXN-0911) and a pay-run line (TXN-0074).
 
 import { describe, it, expect } from "vitest";
@@ -11,7 +11,7 @@ import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { parse as parseTOML } from "smol-toml";
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
-import { migrateToV4 } from "../lib/diya-gl-v4.js";
+import { migrateToV5 } from "../lib/diya-gl-v5.js";
 import { validateBook, validateLines } from "../lib/diya-gl-schema.js";
 import { setProject, removeProject, setLineProject } from "../lib/diya-gl-edits.js";
 import { rollForward } from "../lib/diya-gl-roll-forward.js";
@@ -19,7 +19,7 @@ import { TOOLS, createSession } from "../lib/mcp/diya-gl-tools.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const example = loadDiyaGlData(resolve(ROOT, "examples", "precision-code-ltd", "full"));
-const { book, lines } = migrateToV4(example.book, example.lines);
+const { book, lines } = migrateToV5(example.book, example.lines);
 
 const PURCHASE = "TXN-0911";
 const PAY_RUN = "TXN-0074";

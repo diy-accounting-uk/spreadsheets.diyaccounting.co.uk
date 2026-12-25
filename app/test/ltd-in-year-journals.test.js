@@ -3,12 +3,12 @@
 //
 // ltd-in-year-journals.test.js — a Company book's in-year journals post to the
 // trial balance and the statements. The example book carries a year-end
-// accrual of the accountancy fee (5800 to 2350) and a prepayment of a van
-// insurance policy (1350 from 5700). Each figure is anchored to the book's own
+// accrual of the accountancy fee and a prepayment of a van
+// insurance policy. Each figure is anchored to the book's own
 // journal lines: the same book without those lines is the baseline, and the
 // difference is the journal amount. A journal on an account a register owns
-// is listed apart and refused; diya-gl/4 adds diya-gl:reverseOn, which v3
-// refuses, and a v3 book read as v4 keeps its figures.
+// is listed apart and refused; a book holds diya-gl:reverseOn, which v3
+// refuses, and a v3 book read as v5 keeps its figures.
 
 import { describe, it, expect } from "vitest";
 import { resolve, dirname } from "path";
@@ -23,7 +23,11 @@ import { addJournalEntry } from "../lib/diya-gl-edits.js";
 import { validateBook, validateLines } from "../lib/diya-gl-schema.js";
 import { schemaVersionOf } from "../lib/app-resources.js";
 import { bookAsV3 } from "../lib/diya-gl-v3.js";
-import { migrateToV4 } from "../lib/diya-gl-v4.js";
+import { migrateToV5 } from "../lib/diya-gl-v5.js";
+import { journalCodeColumns } from "../products/ltd/journal-columns.js";
+import { checkCompliance } from "../products/ltd.js";
+import { JOURNAL_COLUMNS_AGREE_CHECK, JOURNAL_LINES_HAVE_COLUMN_CHECK, JOURNAL_TOTALS_CHECK } from "../products/ltd/checks/journals.js";
+import { inNumbers } from "./helpers/number-form.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const EXAMPLE_DIR = resolve(ROOT, "examples", "brickwork-pro-accruals", "ltd");
@@ -44,9 +48,9 @@ function figures(book, lines) {
 const { book, lines } = loadDiyaGlData(EXAMPLE_DIR);
 const entryLines = (reference) => lines.filter((line) => line.documentReference === reference);
 const legOn = (reference, account) => entryLines(reference).find((line) => line.accountMainID === account);
-const accrued = legOn(ACCRUAL, "2350").amount;
-const prepaid = legOn(PREPAYMENT, "1350").amount;
-const holiday = legOn(HOLIDAY, "2350").amount;
+const accrued = legOn(ACCRUAL, "accruals-and-deferred-income").amount;
+const prepaid = legOn(PREPAYMENT, "prepayments-and-accrued-income").amount;
+const holiday = legOn(HOLIDAY, "accruals-and-deferred-income").amount;
 const withJournals = figures(book, lines);
 const withoutJournals = figures(
   book,
@@ -57,20 +61,20 @@ describe("the example book's journals", () => {
   it("are the accrual and the prepayment, each balanced and marked to reverse the day after the year end", () => {
     expect(entryLines(ACCRUAL).map((line) => [line.accountMainID, line.debitCreditCode])).toEqual(
       expect.arrayContaining([
-        ["5800", "D"],
-        ["2350", "C"],
+        ["legal-and-professional", "D"],
+        ["accruals-and-deferred-income", "C"],
       ]),
     );
     expect(entryLines(PREPAYMENT).map((line) => [line.accountMainID, line.debitCreditCode])).toEqual(
       expect.arrayContaining([
-        ["1350", "D"],
-        ["5700", "C"],
+        ["prepayments-and-accrued-income", "D"],
+        ["insurance", "C"],
       ]),
     );
     for (const line of [...entryLines(ACCRUAL), ...entryLines(PREPAYMENT)]) expect(line["diya-gl:reverseOn"]).toBe("2026-04-01");
     expect(accrued).toBeGreaterThan(0);
     expect(prepaid).toBeGreaterThan(0);
-    expect(schemaVersionOf(book)).toBe("v4");
+    expect(schemaVersionOf(book)).toBe("v5");
   });
 });
 
@@ -89,8 +93,43 @@ describe("the trial balance of a book with in-year journals", () => {
     expect(withoutJournals.tb.EJ21).toBe(0);
     expect(withoutJournals.tb.EJ27).toBe(0);
     const accounts = Object.fromEntries(trialBalance(book, lines).accounts.map((row) => [row.account, row]));
-    expect(accounts["1350"]).toMatchObject({ debit: prepaid, credit: 0 });
-    expect(accounts["2350"]).toMatchObject({ debit: 0, credit: accrued + holiday });
+    expect(accounts["prepayments-and-accrued-income"]).toMatchObject({ debit: prepaid, credit: 0 });
+    expect(accounts["accruals-and-deferred-income"]).toMatchObject({ debit: 0, credit: accrued + holiday });
+  });
+});
+
+describe("the Journals sheet's own totals and checks", () => {
+  const columnOf = (account) => journalCodeColumns().find((entry) => entry.account === account).column;
+  const JOURNAL_CHECKS = [JOURNAL_COLUMNS_AGREE_CHECK, JOURNAL_LINES_HAVE_COLUMN_CHECK, JOURNAL_TOTALS_CHECK];
+  const verdicts = (results) => {
+    const scenario = diyaGlToScenario(book, lines, "ltd");
+    const checks = checkCompliance(results, { ...scenario, ...scenario.expected }, withJournals.taxData);
+    return JOURNAL_CHECKS.map((name) => checks.find((check) => check.name === name)?.pass);
+  };
+
+  it("total each code's journals for the year, and every other code at nil", () => {
+    const expected = Object.fromEntries(journalCodeColumns().map(({ column }) => [column, 0]));
+    expected[columnOf("accruals-and-deferred-income")] = -(accrued + holiday);
+    expected[columnOf("prepayments-and-accrued-income")] = prepaid;
+    expected[columnOf("legal-and-professional")] = accrued;
+    expected[columnOf("insurance")] = -prepaid;
+    expected[columnOf("casual-wages")] = holiday;
+    const { Journals } = withJournals.results;
+    for (const [column, total] of Object.entries(expected)) {
+      expect(Journals[`${column}15`], `${column}15`).toBeCloseTo(total, 6);
+      expect(Journals[`${column}16`], `${column}16`).toBe(0);
+    }
+    expect(Journals.J16).toBe(0);
+  });
+
+  it("pass their three checks, and fail the one that reads a figure put wrong", () => {
+    const { results } = withJournals;
+    const withCell = (cell, value) => ({ ...results, Journals: { ...results.Journals, [cell]: value } });
+    const accruals = columnOf("accruals-and-deferred-income");
+    expect(verdicts(results)).toEqual([true, true, true]);
+    expect(verdicts(withCell(`${accruals}16`, 1))).toEqual([false, true, true]);
+    expect(verdicts(withCell("J16", 1))).toEqual([true, false, true]);
+    expect(verdicts(withCell(`${accruals}15`, 0))).toEqual([true, true, false]);
   });
 });
 
@@ -121,8 +160,8 @@ describe("the holiday pay accrual", () => {
   it("charges the year's wages and reaches the accruals line, marked to reverse the day after the year end", () => {
     expect(withJournals.tb.EJ65 - withoutJournals.tb.EJ65).toBeCloseTo(holiday, 6);
     expect(entryLines(HOLIDAY).map((line) => [line.accountMainID, line.debitCreditCode, line["diya-gl:reverseOn"]])).toEqual([
-      ["5101", "D", "2026-04-01"],
-      ["2350", "C", "2026-04-01"],
+      ["casual-wages", "D", "2026-04-01"],
+      ["accruals-and-deferred-income", "C", "2026-04-01"],
     ]);
   });
 });
@@ -153,8 +192,8 @@ describe("the prepayment", () => {
 
 describe("a journal on an account a register owns", () => {
   const stockEntry = [
-    { entryNumber: "TXN-9101", postingDate: "2026-03-31", accountMainID: "5000", debitCreditCode: "D", amount: 250 },
-    { entryNumber: "TXN-9102", postingDate: "2026-03-31", accountMainID: "1100", debitCreditCode: "C", amount: 250 },
+    { entryNumber: "TXN-9101", postingDate: "2026-03-31", accountMainID: "stock-and-materials", debitCreditCode: "D", amount: 250 },
+    { entryNumber: "TXN-9102", postingDate: "2026-03-31", accountMainID: "stock", debitCreditCode: "C", amount: 250 },
   ];
 
   it("is listed apart, both legs, naming the register, and changes no figure", () => {
@@ -183,8 +222,8 @@ describe("a journal on an account a register owns", () => {
 
   it("is refused by addJournalEntry, and the same entry on trade creditors is written", () => {
     const params = { documentReference: "JNL-STK-001", reason: "Stock written down", entryType: "adjusting", lines: stockEntry };
-    expect(() => addJournalEntry(book, lines, params)).toThrow(/account 1100: the stock count/);
-    const onCreditors = stockEntry.map((line) => (line.accountMainID === "1100" ? { ...line, accountMainID: "2100" } : line));
+    expect(() => addJournalEntry(book, lines, params)).toThrow(/account Stock: the stock count/);
+    const onCreditors = stockEntry.map((line) => (line.accountMainID === "stock" ? { ...line, accountMainID: "trade-creditors" } : line));
     expect(addJournalEntry(book, lines, { ...params, lines: onCreditors })).toHaveLength(lines.length + 2);
   });
 
@@ -203,17 +242,18 @@ describe("a journal on an account a register owns", () => {
   });
 });
 
-describe("diya-gl/4", () => {
+describe("the day an entry reverses on", () => {
   const entry = entryLines(ACCRUAL);
 
   it("accepts diya-gl:reverseOn, and the v3 schema refuses it", () => {
     expect(validateLines(entry, book).errors).toEqual([]);
-    const asV3 = { ...book, documentInfo: { ...book.documentInfo, "diya-gl:formatVersion": "diya-gl/3" } };
+    const { book: numbered, lines: numberedEntry } = inNumbers(book, entry);
+    const asV3 = { ...numbered, documentInfo: { ...book.documentInfo, "diya-gl:formatVersion": "diya-gl/3" } };
     expect(validateBook(asV3).errors).toEqual([]);
-    expect(validateLines(entry, asV3).errors).toEqual(
+    expect(validateLines(numberedEntry, asV3).errors).toEqual(
       entry.map((line, index) => `line ${index + 1} (${line.entryNumber}): / must NOT have additional properties`),
     );
-    const withoutReverseOn = entry.map(({ "diya-gl:reverseOn": _dropped, ...line }) => line);
+    const withoutReverseOn = numberedEntry.map(({ "diya-gl:reverseOn": _dropped, ...line }) => line);
     expect(validateLines(withoutReverseOn, asV3).errors).toEqual([]);
   });
 
@@ -224,16 +264,17 @@ describe("diya-gl/4", () => {
     ]);
   });
 
-  it("reads a v3 book as v4 with the same figures", () => {
+  it("reads a v3 book as v5 with the same figures", () => {
     const source = loadDiyaGlData(V3_SOURCE_DIR);
-    const v3Book = bookAsV3(source.book);
+    const numbered = inNumbers(source.book, source.lines);
+    const v3Book = bookAsV3(numbered.book);
     expect(schemaVersionOf(v3Book)).toBe("v3");
     expect(validateBook(v3Book).errors).toEqual([]);
-    expect(validateLines(source.lines, v3Book).errors).toEqual([]);
-    const migrated = migrateToV4(v3Book, source.lines);
-    expect(migrated.book.documentInfo["diya-gl:formatVersion"]).toBe("diya-gl/4");
-    expect(migrated.lines).toBe(source.lines);
+    expect(validateLines(numbered.lines, v3Book).errors).toEqual([]);
+    const migrated = migrateToV5(v3Book, numbered.lines);
+    expect(migrated.book.documentInfo["diya-gl:formatVersion"]).toBe("diya-gl/5");
+    expect(migrated.lines).toEqual(source.lines);
     expect(validateBook(migrated.book).errors).toEqual([]);
-    expect(figures(migrated.book, migrated.lines).results).toEqual(figures(v3Book, source.lines).results);
+    expect(figures(migrated.book, migrated.lines).results).toEqual(figures(source.book, source.lines).results);
   });
 });

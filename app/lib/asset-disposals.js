@@ -30,6 +30,8 @@ function declaredDisposalDayOf(opening) {
  * A disposal whose sale line names an asset (tx.asset_id) takes that asset.
  * One that names none takes an asset whose book entry declares a disposal on
  * the sale's own date, then the next asset still free in the order given.
+ * It never takes one of no cost, which is what a pool still holds of assets
+ * sold before: there is nothing there to sell.
  * A disposal naming an asset that has no row is left unpaired: putting it on
  * another asset's row would work that asset's balancing allowance out on the
  * wrong cost.
@@ -59,15 +61,16 @@ export function pairDisposalsWithAssets(disposals, seated) {
     else unpaired.push({ disposal, reason: "unknownAsset" });
   }
 
+  const isFree = (candidate) => !claimed.has(candidate) && candidate.cost !== 0;
   const undated = [];
   for (const disposal of unnamed) {
-    const asset = seated.find((candidate) => !claimed.has(candidate) && declaredDisposalDayOf(candidate) === day(disposal.date));
+    const asset = seated.find((candidate) => isFree(candidate) && declaredDisposalDayOf(candidate) === day(disposal.date));
     if (asset) claim(disposal, asset);
     else undated.push(disposal);
   }
 
   for (const disposal of undated) {
-    const asset = seated.find((candidate) => !claimed.has(candidate));
+    const asset = seated.find(isFree);
     if (asset) claim(disposal, asset);
     else unpaired.push({ disposal, reason: "noRow" });
   }

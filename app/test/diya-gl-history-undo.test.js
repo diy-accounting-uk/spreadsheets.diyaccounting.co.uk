@@ -30,7 +30,7 @@ const sale = {
   entryNumber: "TXN-9001",
   sourceJournalID: "sales",
   postingDate: "2025-05-02",
-  accountMainID: "4000",
+  accountMainID: "sales-product-a",
   amount: 120,
   documentType: "invoice",
   documentReference: "INV-9001",
@@ -38,7 +38,7 @@ const sale = {
   taxCode: "NA",
   taxRate: 0,
 };
-const rule = { ruleID: "R1", contains: "SHELL", costKind: "Travel and fuel", direction: "out", accountMainID: "5601" };
+const rule = { ruleID: "R1", contains: "SHELL", costKind: "Travel and fuel", direction: "out", accountMainID: "motor-expenses" };
 
 const withoutHistory = (state) => {
   const { [HISTORY_FIELD]: _history, ...rest } = state.book;

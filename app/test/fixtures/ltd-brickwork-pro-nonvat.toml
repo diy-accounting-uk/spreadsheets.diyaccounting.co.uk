@@ -54,7 +54,7 @@ reference = "INV-100"
 description = "Bricklaying work"
 code = "a"
 amount = 4550
-account = "4000"
+account = "sales-product-a"
 
 [[sales.apr]]
 date = 2025-04-20
@@ -63,7 +63,7 @@ reference = "INV-200"
 description = "Plastering and rendering"
 code = "a"
 amount = 1950
-account = "4000"
+account = "sales-product-a"
 
 [[sales.may]]
 date = 2025-05-10
@@ -72,7 +72,7 @@ reference = "INV-101"
 description = "Bricklaying work"
 code = "a"
 amount = 3200
-account = "4000"
+account = "sales-product-a"
 
 [[sales.may]]
 date = 2025-05-14
@@ -82,7 +82,7 @@ description = "Bricklaying sub-contract"
 code = "a"
 amount = 1000
 cis_deduction = 200
-account = "4000"
+account = "sales-product-a"
 
 [[sales.may]]
 date = 2025-05-20
@@ -91,7 +91,7 @@ reference = "INV-201"
 description = "Plastering and rendering"
 code = "a"
 amount = 1800
-account = "4000"
+account = "sales-product-a"
 
 [[sales.jun]]
 date = 2025-06-10
@@ -100,7 +100,7 @@ reference = "INV-102"
 description = "Bricklaying work"
 code = "a"
 amount = 4340
-account = "4000"
+account = "sales-product-a"
 
 [[sales.jun]]
 date = 2025-06-20
@@ -109,7 +109,7 @@ reference = "INV-202"
 description = "Plastering and rendering"
 code = "a"
 amount = 1860
-account = "4000"
+account = "sales-product-a"
 
 [[sales.jul]]
 date = 2025-07-10
@@ -118,7 +118,7 @@ reference = "INV-103"
 description = "Bricklaying work"
 code = "a"
 amount = 4060
-account = "4000"
+account = "sales-product-a"
 
 [[sales.jul]]
 date = 2025-07-20
@@ -127,7 +127,7 @@ reference = "INV-203"
 description = "Plastering and rendering"
 code = "a"
 amount = 1740
-account = "4000"
+account = "sales-product-a"
 
 [[sales.aug]]
 date = 2025-08-10
@@ -136,7 +136,7 @@ reference = "INV-104"
 description = "Bricklaying work"
 code = "a"
 amount = 4550
-account = "4000"
+account = "sales-product-a"
 
 [[sales.aug]]
 date = 2025-08-20
@@ -145,7 +145,7 @@ reference = "INV-204"
 description = "Plastering and rendering"
 code = "a"
 amount = 1950
-account = "4000"
+account = "sales-product-a"
 
 [[sales.sep]]
 date = 2025-09-10
@@ -154,7 +154,7 @@ reference = "INV-105"
 description = "Bricklaying work"
 code = "a"
 amount = 4410
-account = "4000"
+account = "sales-product-a"
 
 [[sales.sep]]
 date = 2025-09-20
@@ -163,7 +163,7 @@ reference = "INV-205"
 description = "Plastering and rendering"
 code = "a"
 amount = 1890
-account = "4000"
+account = "sales-product-a"
 
 [[sales.oct]]
 date = 2025-10-10
@@ -172,7 +172,7 @@ reference = "INV-106"
 description = "Bricklaying work"
 code = "a"
 amount = 4760
-account = "4000"
+account = "sales-product-a"
 
 [[sales.oct]]
 date = 2025-10-20
@@ -181,7 +181,7 @@ reference = "INV-206"
 description = "Plastering and rendering"
 code = "a"
 amount = 2040
-account = "4000"
+account = "sales-product-a"
 
 [[sales.nov]]
 date = 2025-11-10
@@ -190,7 +190,7 @@ reference = "INV-107"
 description = "Bricklaying work"
 code = "a"
 amount = 4340
-account = "4000"
+account = "sales-product-a"
 
 [[sales.nov]]
 date = 2025-11-20
@@ -199,7 +199,7 @@ reference = "INV-207"
 description = "Plastering and rendering"
 code = "a"
 amount = 1860
-account = "4000"
+account = "sales-product-a"
 
 [[sales.dec]]
 date = 2025-12-10
@@ -208,7 +208,7 @@ reference = "INV-108"
 description = "Bricklaying work"
 code = "a"
 amount = 3850
-account = "4000"
+account = "sales-product-a"
 
 [[sales.dec]]
 date = 2025-12-20
@@ -217,7 +217,7 @@ reference = "INV-208"
 description = "Plastering and rendering"
 code = "a"
 amount = 1650
-account = "4000"
+account = "sales-product-a"
 
 [[sales.jan]]
 date = 2026-01-10
@@ -226,7 +226,7 @@ reference = "INV-109"
 description = "Bricklaying work"
 code = "a"
 amount = 4200
-account = "4000"
+account = "sales-product-a"
 
 [[sales.jan]]
 date = 2026-01-20
@@ -235,7 +235,7 @@ reference = "INV-209"
 description = "Plastering and rendering"
 code = "a"
 amount = 1800
-account = "4000"
+account = "sales-product-a"
 
 [[sales.feb]]
 date = 2026-02-10
@@ -244,7 +244,7 @@ reference = "INV-110"
 description = "Bricklaying work"
 code = "a"
 amount = 4550
-account = "4000"
+account = "sales-product-a"
 
 [[sales.feb]]
 date = 2026-02-20
@@ -253,7 +253,7 @@ reference = "INV-210"
 description = "Plastering and rendering"
 code = "a"
 amount = 1950
-account = "4000"
+account = "sales-product-a"
 
 [[sales.mar]]
 date = 2026-03-10
@@ -262,7 +262,7 @@ reference = "INV-111"
 description = "Bricklaying work"
 code = "a"
 amount = 4690
-account = "4000"
+account = "sales-product-a"
 
 [[sales.mar]]
 date = 2026-03-20
@@ -271,7 +271,7 @@ reference = "INV-211"
 description = "Plastering and rendering"
 code = "a"
 amount = 2010
-account = "4000"
+account = "sales-product-a"
 
 [[purchases.apr]]
 date = 2025-04-01
@@ -280,7 +280,7 @@ reference = "PUR-600"
 description = "Phone plan"
 code = "g"
 amount = 60
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.apr]]
 date = 2025-04-01
@@ -289,7 +289,7 @@ reference = "PUR-INS-001"
 description = "Public liability insurance"
 code = "n"
 amount = 1200
-account = "5700"
+account = "insurance"
 
 [[purchases.apr]]
 date = 2025-04-05
@@ -298,7 +298,7 @@ reference = "PUR-300"
 description = "Bricks and cement"
 code = "s"
 amount = 800
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.apr]]
 date = 2025-04-06
@@ -307,7 +307,7 @@ reference = "PUR-ACC-001"
 description = "Accountancy fees"
 code = "l"
 amount = 600
-account = "5800"
+account = "legal-and-professional"
 
 [[purchases.apr]]
 date = 2025-04-08
@@ -316,7 +316,7 @@ reference = "PUR-500"
 description = "Diesel"
 code = "v"
 amount = 200
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.apr]]
 date = 2025-04-15
@@ -325,7 +325,7 @@ reference = "PUR-400"
 description = "Sand, gravel, plaster"
 code = "s"
 amount = 450
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.may]]
 date = 2025-05-01
@@ -334,7 +334,7 @@ reference = "PUR-601"
 description = "Phone plan"
 code = "g"
 amount = 60
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.may]]
 date = 2025-05-05
@@ -343,7 +343,7 @@ reference = "PUR-301"
 description = "Bricks and cement"
 code = "s"
 amount = 800
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.may]]
 date = 2025-05-08
@@ -352,7 +352,7 @@ reference = "PUR-501"
 description = "Diesel"
 code = "v"
 amount = 200
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.may]]
 date = 2025-05-15
@@ -361,7 +361,7 @@ reference = "PUR-401"
 description = "Sand, gravel, plaster"
 code = "s"
 amount = 450
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.may]]
 date = 2025-05-15
@@ -371,7 +371,7 @@ description = "Plastering subcontract"
 code = "c"
 amount = 6000
 cis_deduction = 1200
-account = "5001"
+account = "subcontractors"
 
 [[purchases.jun]]
 date = 2025-06-01
@@ -380,7 +380,7 @@ reference = "PUR-AD-001"
 description = "Online advertising"
 code = "a"
 amount = 300
-account = "5500"
+account = "advertising"
 
 [[purchases.jun]]
 date = 2025-06-01
@@ -389,7 +389,7 @@ reference = "PUR-602"
 description = "Phone plan"
 code = "g"
 amount = 60
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.jun]]
 date = 2025-06-05
@@ -398,7 +398,7 @@ reference = "PUR-302"
 description = "Bricks and cement"
 code = "s"
 amount = 800
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.jun]]
 date = 2025-06-08
@@ -407,7 +407,7 @@ reference = "PUR-502"
 description = "Diesel"
 code = "v"
 amount = 200
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.jun]]
 date = 2025-06-15
@@ -416,7 +416,7 @@ reference = "PUR-402"
 description = "Sand, gravel, plaster"
 code = "s"
 amount = 450
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.jul]]
 date = 2025-07-01
@@ -425,7 +425,7 @@ reference = "PUR-603"
 description = "Phone plan"
 code = "g"
 amount = 60
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.jul]]
 date = 2025-07-05
@@ -434,7 +434,7 @@ reference = "PUR-303"
 description = "Bricks and cement"
 code = "s"
 amount = 800
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.jul]]
 date = 2025-07-08
@@ -443,7 +443,7 @@ reference = "PUR-503"
 description = "Diesel"
 code = "v"
 amount = 200
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.jul]]
 date = 2025-07-15
@@ -452,7 +452,7 @@ reference = "PUR-403"
 description = "Sand, gravel, plaster"
 code = "s"
 amount = 450
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.jul]]
 date = 2025-07-15
@@ -461,7 +461,7 @@ reference = "PUR-REP-001"
 description = "Tool repairs"
 code = "m"
 amount = 350
-account = "5400"
+account = "repairs-and-maintenance"
 
 [[purchases.aug]]
 date = 2025-08-01
@@ -470,7 +470,7 @@ reference = "PUR-604"
 description = "Phone plan"
 code = "g"
 amount = 60
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.aug]]
 date = 2025-08-05
@@ -479,7 +479,7 @@ reference = "PUR-304"
 description = "Bricks and cement"
 code = "s"
 amount = 800
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.aug]]
 date = 2025-08-08
@@ -488,7 +488,7 @@ reference = "PUR-504"
 description = "Diesel"
 code = "v"
 amount = 200
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.aug]]
 date = 2025-08-15
@@ -497,7 +497,7 @@ reference = "PUR-404"
 description = "Sand, gravel, plaster"
 code = "s"
 amount = 450
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.aug]]
 date = 2025-08-15
@@ -507,7 +507,7 @@ description = "Plastering subcontract"
 code = "c"
 amount = 5000
 cis_deduction = 1000
-account = "5001"
+account = "subcontractors"
 
 [[purchases.sep]]
 date = 2025-09-01
@@ -516,7 +516,7 @@ reference = "PUR-605"
 description = "Phone plan"
 code = "g"
 amount = 60
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.sep]]
 date = 2025-09-01
@@ -525,7 +525,7 @@ reference = "PUR-FA-001"
 description = "Ford Transit Custom van"
 code = "fa"
 amount = 12000
-account = "5900"
+account = "fixed-asset-purchases"
 
 [[purchases.sep]]
 date = 2025-09-05
@@ -534,7 +534,7 @@ reference = "PUR-305"
 description = "Bricks and cement"
 code = "s"
 amount = 800
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.sep]]
 date = 2025-09-08
@@ -543,7 +543,7 @@ reference = "PUR-505"
 description = "Diesel"
 code = "v"
 amount = 200
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.sep]]
 date = 2025-09-15
@@ -552,7 +552,7 @@ reference = "PUR-405"
 description = "Sand, gravel, plaster"
 code = "s"
 amount = 450
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.oct]]
 date = 2025-10-01
@@ -561,7 +561,7 @@ reference = "PUR-606"
 description = "Phone plan"
 code = "g"
 amount = 60
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.oct]]
 date = 2025-10-05
@@ -570,7 +570,7 @@ reference = "PUR-306"
 description = "Bricks and cement"
 code = "s"
 amount = 800
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.oct]]
 date = 2025-10-08
@@ -579,7 +579,7 @@ reference = "PUR-506"
 description = "Diesel"
 code = "v"
 amount = 200
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.oct]]
 date = 2025-10-15
@@ -588,7 +588,7 @@ reference = "PUR-406"
 description = "Sand, gravel, plaster"
 code = "s"
 amount = 450
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.nov]]
 date = 2025-11-01
@@ -597,7 +597,7 @@ reference = "PUR-607"
 description = "Phone plan"
 code = "g"
 amount = 60
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.nov]]
 date = 2025-11-05
@@ -606,7 +606,7 @@ reference = "PUR-307"
 description = "Bricks and cement"
 code = "s"
 amount = 800
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.nov]]
 date = 2025-11-08
@@ -615,7 +615,7 @@ reference = "PUR-507"
 description = "Diesel"
 code = "v"
 amount = 200
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.nov]]
 date = 2025-11-15
@@ -624,7 +624,7 @@ reference = "PUR-407"
 description = "Sand, gravel, plaster"
 code = "s"
 amount = 450
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.nov]]
 date = 2025-11-15
@@ -634,7 +634,7 @@ description = "Bricklaying subcontract"
 code = "c"
 amount = 5000
 cis_deduction = 1000
-account = "5001"
+account = "subcontractors"
 
 [[purchases.dec]]
 date = 2025-12-01
@@ -643,7 +643,7 @@ reference = "PUR-608"
 description = "Phone plan"
 code = "g"
 amount = 60
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.dec]]
 date = 2025-12-05
@@ -652,7 +652,7 @@ reference = "PUR-308"
 description = "Bricks and cement"
 code = "s"
 amount = 800
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.dec]]
 date = 2025-12-08
@@ -661,7 +661,7 @@ reference = "PUR-508"
 description = "Diesel"
 code = "v"
 amount = 200
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.dec]]
 date = 2025-12-15
@@ -670,7 +670,7 @@ reference = "PUR-408"
 description = "Sand, gravel, plaster"
 code = "s"
 amount = 450
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.jan]]
 date = 2026-01-01
@@ -679,7 +679,7 @@ reference = "PUR-609"
 description = "Phone plan"
 code = "g"
 amount = 60
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.jan]]
 date = 2026-01-05
@@ -688,7 +688,7 @@ reference = "PUR-309"
 description = "Bricks and cement"
 code = "s"
 amount = 800
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.jan]]
 date = 2026-01-08
@@ -697,7 +697,7 @@ reference = "PUR-509"
 description = "Diesel"
 code = "v"
 amount = 200
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.jan]]
 date = 2026-01-15
@@ -706,7 +706,7 @@ reference = "PUR-409"
 description = "Sand, gravel, plaster"
 code = "s"
 amount = 450
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.jan]]
 date = 2026-01-20
@@ -715,7 +715,7 @@ reference = "PUR-CITB-001"
 description = "CSCS card renewals"
 code = "l"
 amount = 400
-account = "5800"
+account = "legal-and-professional"
 
 [[purchases.feb]]
 date = 2026-02-01
@@ -724,7 +724,7 @@ reference = "PUR-610"
 description = "Phone plan"
 code = "g"
 amount = 60
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.feb]]
 date = 2026-02-05
@@ -733,7 +733,7 @@ reference = "PUR-310"
 description = "Bricks and cement"
 code = "s"
 amount = 800
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.feb]]
 date = 2026-02-08
@@ -742,7 +742,7 @@ reference = "PUR-510"
 description = "Diesel"
 code = "v"
 amount = 200
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.feb]]
 date = 2026-02-15
@@ -751,7 +751,7 @@ reference = "PUR-410"
 description = "Sand, gravel, plaster"
 code = "s"
 amount = 450
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.feb]]
 date = 2026-02-15
@@ -761,7 +761,7 @@ description = "Bricklaying subcontract"
 code = "c"
 amount = 4000
 cis_deduction = 800
-account = "5001"
+account = "subcontractors"
 
 [[purchases.mar]]
 date = 2026-03-01
@@ -770,7 +770,7 @@ reference = "PUR-611"
 description = "Phone plan"
 code = "g"
 amount = 60
-account = "5501"
+account = "telephone-postage-and-stationery"
 
 [[purchases.mar]]
 date = 2026-03-05
@@ -779,7 +779,7 @@ reference = "PUR-311"
 description = "Bricks and cement"
 code = "s"
 amount = 800
-account = "5000"
+account = "stock-and-materials"
 
 [[purchases.mar]]
 date = 2026-03-08
@@ -788,7 +788,7 @@ reference = "PUR-511"
 description = "Diesel"
 code = "v"
 amount = 200
-account = "5601"
+account = "motor-expenses"
 
 [[purchases.mar]]
 date = 2026-03-15
@@ -797,11 +797,11 @@ reference = "PUR-411"
 description = "Sand, gravel, plaster"
 code = "s"
 amount = 450
-account = "5000"
+account = "stock-and-materials"
 
 [[bank.apr]]
 date = 2025-04-01
-account = "1200"
+account = "current-account"
 source = "Balance brought forward"
 code = "BC"
 direction = "in"
@@ -811,7 +811,7 @@ reference = "BNK-BC-001"
 
 [[bank.apr]]
 date = 2025-04-12
-account = "1200"
+account = "current-account"
 source = "Opening debtors"
 code = "DR"
 direction = "in"
@@ -821,7 +821,7 @@ reference = "BNK-DR-001"
 
 [[bank.apr]]
 date = 2025-04-18
-account = "1200"
+account = "current-account"
 source = "Opening creditors"
 code = "CR"
 direction = "out"
@@ -831,7 +831,7 @@ reference = "BNK-CR-001"
 
 [[bank.apr]]
 date = 2025-04-28
-account = "1200"
+account = "current-account"
 source = "Staff"
 code = "W"
 direction = "out"
@@ -841,7 +841,7 @@ reference = "BNK-W-001"
 
 [[bank.may]]
 date = 2025-05-12
-account = "1200"
+account = "current-account"
 source = "Acme Developments and HomeStyle Renovations"
 code = "DR"
 direction = "in"
@@ -851,7 +851,7 @@ reference = "BNK-DR-002"
 
 [[bank.may]]
 date = 2025-05-18
-account = "1200"
+account = "current-account"
 source = "Trade suppliers and sub-contractors"
 code = "CR"
 direction = "out"
@@ -861,7 +861,7 @@ reference = "BNK-CR-002"
 
 [[bank.may]]
 date = 2025-05-22
-account = "1200"
+account = "current-account"
 source = "HMRC"
 code = "RP"
 direction = "out"
@@ -871,7 +871,7 @@ reference = "BNK-RP-001"
 
 [[bank.may]]
 date = 2025-05-28
-account = "1200"
+account = "current-account"
 source = "Staff"
 code = "W"
 direction = "out"
@@ -881,7 +881,7 @@ reference = "BNK-W-002"
 
 [[bank.jun]]
 date = 2025-06-12
-account = "1200"
+account = "current-account"
 source = "Acme Developments, HomeStyle Renovations and Northgate Contracts"
 code = "DR"
 direction = "in"
@@ -891,7 +891,7 @@ reference = "BNK-DR-003"
 
 [[bank.jun]]
 date = 2025-06-18
-account = "1200"
+account = "current-account"
 source = "Trade suppliers and sub-contractors"
 code = "CR"
 direction = "out"
@@ -901,7 +901,7 @@ reference = "BNK-CR-003"
 
 [[bank.jun]]
 date = 2025-06-22
-account = "1200"
+account = "current-account"
 source = "HMRC"
 code = "RP"
 direction = "out"
@@ -911,7 +911,7 @@ reference = "BNK-RP-002"
 
 [[bank.jun]]
 date = 2025-06-28
-account = "1200"
+account = "current-account"
 source = "Staff"
 code = "W"
 direction = "out"
@@ -921,7 +921,7 @@ reference = "BNK-W-003"
 
 [[bank.jul]]
 date = 2025-07-12
-account = "1200"
+account = "current-account"
 source = "Acme Developments and HomeStyle Renovations"
 code = "DR"
 direction = "in"
@@ -931,7 +931,7 @@ reference = "BNK-DR-004"
 
 [[bank.jul]]
 date = 2025-07-18
-account = "1200"
+account = "current-account"
 source = "Trade suppliers and sub-contractors"
 code = "CR"
 direction = "out"
@@ -941,7 +941,7 @@ reference = "BNK-CR-004"
 
 [[bank.jul]]
 date = 2025-07-22
-account = "1200"
+account = "current-account"
 source = "HMRC"
 code = "RC"
 direction = "out"
@@ -951,7 +951,7 @@ reference = "BNK-RC-001"
 
 [[bank.jul]]
 date = 2025-07-22
-account = "1200"
+account = "current-account"
 source = "HMRC"
 code = "RP"
 direction = "out"
@@ -961,7 +961,7 @@ reference = "BNK-RP-003"
 
 [[bank.jul]]
 date = 2025-07-28
-account = "1200"
+account = "current-account"
 source = "Staff"
 code = "W"
 direction = "out"
@@ -971,7 +971,7 @@ reference = "BNK-W-004"
 
 [[bank.aug]]
 date = 2025-08-12
-account = "1200"
+account = "current-account"
 source = "Acme Developments and HomeStyle Renovations"
 code = "DR"
 direction = "in"
@@ -981,7 +981,7 @@ reference = "BNK-DR-005"
 
 [[bank.aug]]
 date = 2025-08-18
-account = "1200"
+account = "current-account"
 source = "Trade suppliers and sub-contractors"
 code = "CR"
 direction = "out"
@@ -991,7 +991,7 @@ reference = "BNK-CR-005"
 
 [[bank.aug]]
 date = 2025-08-22
-account = "1200"
+account = "current-account"
 source = "HMRC"
 code = "RP"
 direction = "out"
@@ -1001,7 +1001,7 @@ reference = "BNK-RP-004"
 
 [[bank.aug]]
 date = 2025-08-28
-account = "1200"
+account = "current-account"
 source = "Staff"
 code = "W"
 direction = "out"
@@ -1011,7 +1011,7 @@ reference = "BNK-W-005"
 
 [[bank.sep]]
 date = 2025-09-12
-account = "1200"
+account = "current-account"
 source = "Acme Developments and HomeStyle Renovations"
 code = "DR"
 direction = "in"
@@ -1021,7 +1021,7 @@ reference = "BNK-DR-006"
 
 [[bank.sep]]
 date = 2025-09-18
-account = "1200"
+account = "current-account"
 source = "Trade suppliers and sub-contractors"
 code = "CR"
 direction = "out"
@@ -1031,7 +1031,7 @@ reference = "BNK-CR-006"
 
 [[bank.sep]]
 date = 2025-09-22
-account = "1200"
+account = "current-account"
 source = "HMRC"
 code = "RP"
 direction = "out"
@@ -1041,7 +1041,7 @@ reference = "BNK-RP-005"
 
 [[bank.sep]]
 date = 2025-09-28
-account = "1200"
+account = "current-account"
 source = "Staff"
 code = "W"
 direction = "out"
@@ -1051,7 +1051,7 @@ reference = "BNK-W-006"
 
 [[bank.oct]]
 date = 2025-10-12
-account = "1200"
+account = "current-account"
 source = "Acme Developments and HomeStyle Renovations"
 code = "DR"
 direction = "in"
@@ -1061,7 +1061,7 @@ reference = "BNK-DR-007"
 
 [[bank.oct]]
 date = 2025-10-18
-account = "1200"
+account = "current-account"
 source = "Trade suppliers and sub-contractors"
 code = "CR"
 direction = "out"
@@ -1071,7 +1071,7 @@ reference = "BNK-CR-007"
 
 [[bank.oct]]
 date = 2025-10-22
-account = "1200"
+account = "current-account"
 source = "HMRC"
 code = "RC"
 direction = "out"
@@ -1081,7 +1081,7 @@ reference = "BNK-RC-002"
 
 [[bank.oct]]
 date = 2025-10-22
-account = "1200"
+account = "current-account"
 source = "HMRC"
 code = "RP"
 direction = "out"
@@ -1091,7 +1091,7 @@ reference = "BNK-RP-006"
 
 [[bank.oct]]
 date = 2025-10-28
-account = "1200"
+account = "current-account"
 source = "Staff"
 code = "W"
 direction = "out"
@@ -1101,7 +1101,7 @@ reference = "BNK-W-007"
 
 [[bank.nov]]
 date = 2025-11-12
-account = "1200"
+account = "current-account"
 source = "Acme Developments and HomeStyle Renovations"
 code = "DR"
 direction = "in"
@@ -1111,7 +1111,7 @@ reference = "BNK-DR-008"
 
 [[bank.nov]]
 date = 2025-11-18
-account = "1200"
+account = "current-account"
 source = "Trade suppliers and sub-contractors"
 code = "CR"
 direction = "out"
@@ -1121,7 +1121,7 @@ reference = "BNK-CR-008"
 
 [[bank.nov]]
 date = 2025-11-22
-account = "1200"
+account = "current-account"
 source = "HMRC"
 code = "RP"
 direction = "out"
@@ -1131,7 +1131,7 @@ reference = "BNK-RP-007"
 
 [[bank.nov]]
 date = 2025-11-28
-account = "1200"
+account = "current-account"
 source = "Staff"
 code = "W"
 direction = "out"
@@ -1141,7 +1141,7 @@ reference = "BNK-W-008"
 
 [[bank.dec]]
 date = 2025-12-12
-account = "1200"
+account = "current-account"
 source = "Acme Developments and HomeStyle Renovations"
 code = "DR"
 direction = "in"
@@ -1151,7 +1151,7 @@ reference = "BNK-DR-009"
 
 [[bank.dec]]
 date = 2025-12-18
-account = "1200"
+account = "current-account"
 source = "Trade suppliers and sub-contractors"
 code = "CR"
 direction = "out"
@@ -1161,7 +1161,7 @@ reference = "BNK-CR-009"
 
 [[bank.dec]]
 date = 2025-12-22
-account = "1200"
+account = "current-account"
 source = "HMRC"
 code = "RP"
 direction = "out"
@@ -1171,7 +1171,7 @@ reference = "BNK-RP-008"
 
 [[bank.dec]]
 date = 2025-12-28
-account = "1200"
+account = "current-account"
 source = "Staff"
 code = "W"
 direction = "out"
@@ -1181,7 +1181,7 @@ reference = "BNK-W-009"
 
 [[bank.jan]]
 date = 2026-01-01
-account = "1200"
+account = "current-account"
 source = "HMRC"
 code = "RT"
 direction = "out"
@@ -1191,7 +1191,7 @@ reference = "BNK-RT-001"
 
 [[bank.jan]]
 date = 2026-01-12
-account = "1200"
+account = "current-account"
 source = "Acme Developments and HomeStyle Renovations"
 code = "DR"
 direction = "in"
@@ -1201,7 +1201,7 @@ reference = "BNK-DR-010"
 
 [[bank.jan]]
 date = 2026-01-18
-account = "1200"
+account = "current-account"
 source = "Trade suppliers and sub-contractors"
 code = "CR"
 direction = "out"
@@ -1211,7 +1211,7 @@ reference = "BNK-CR-010"
 
 [[bank.jan]]
 date = 2026-01-22
-account = "1200"
+account = "current-account"
 source = "HMRC"
 code = "RC"
 direction = "out"
@@ -1221,7 +1221,7 @@ reference = "BNK-RC-003"
 
 [[bank.jan]]
 date = 2026-01-22
-account = "1200"
+account = "current-account"
 source = "HMRC"
 code = "RP"
 direction = "out"
@@ -1231,7 +1231,7 @@ reference = "BNK-RP-009"
 
 [[bank.jan]]
 date = 2026-01-28
-account = "1200"
+account = "current-account"
 source = "Staff"
 code = "W"
 direction = "out"
@@ -1241,7 +1241,7 @@ reference = "BNK-W-010"
 
 [[bank.feb]]
 date = 2026-02-12
-account = "1200"
+account = "current-account"
 source = "Acme Developments and HomeStyle Renovations"
 code = "DR"
 direction = "in"
@@ -1251,7 +1251,7 @@ reference = "BNK-DR-011"
 
 [[bank.feb]]
 date = 2026-02-18
-account = "1200"
+account = "current-account"
 source = "Trade suppliers and sub-contractors"
 code = "CR"
 direction = "out"
@@ -1261,7 +1261,7 @@ reference = "BNK-CR-011"
 
 [[bank.feb]]
 date = 2026-02-22
-account = "1200"
+account = "current-account"
 source = "HMRC"
 code = "RP"
 direction = "out"
@@ -1271,7 +1271,7 @@ reference = "BNK-RP-010"
 
 [[bank.feb]]
 date = 2026-02-28
-account = "1200"
+account = "current-account"
 source = "Staff"
 code = "W"
 direction = "out"
@@ -1281,7 +1281,7 @@ reference = "BNK-W-011"
 
 [[bank.mar]]
 date = 2026-03-12
-account = "1200"
+account = "current-account"
 source = "Acme Developments and HomeStyle Renovations"
 code = "DR"
 direction = "in"
@@ -1291,7 +1291,7 @@ reference = "BNK-DR-012"
 
 [[bank.mar]]
 date = 2026-03-18
-account = "1200"
+account = "current-account"
 source = "Trade suppliers and sub-contractors"
 code = "CR"
 direction = "out"
@@ -1301,7 +1301,7 @@ reference = "BNK-CR-012"
 
 [[bank.mar]]
 date = 2026-03-22
-account = "1200"
+account = "current-account"
 source = "HMRC"
 code = "RP"
 direction = "out"
@@ -1311,7 +1311,7 @@ reference = "BNK-RP-011"
 
 [[bank.mar]]
 date = 2026-03-28
-account = "1200"
+account = "current-account"
 source = "Staff"
 code = "W"
 direction = "out"
@@ -1321,7 +1321,7 @@ reference = "BNK-W-012"
 
 [[bank.mar]]
 date = 2026-03-31
-account = "1200"
+account = "current-account"
 source = "Savings account"
 code = "BS"
 direction = "out"
@@ -1338,7 +1338,7 @@ employeeNI = 0
 employerNI = 0
 netPay = 1048
 reference = "PAY-EMP001-2025-04"
-accountMainID = "5101"
+accountMainID = "casual-wages"
 taxCode = "1257L"
 
 [[payroll.apr]]
@@ -1350,7 +1350,7 @@ employeeNI = 36.2
 employerNI = 0
 netPay = 1373.3
 reference = "PAY-EMP002-2025-04"
-accountMainID = "5101"
+accountMainID = "casual-wages"
 taxCode = "1257L"
 
 [[payroll.may]]
@@ -1362,7 +1362,7 @@ employeeNI = 0
 employerNI = 0
 netPay = 1048
 reference = "PAY-EMP001-2025-05"
-accountMainID = "5101"
+accountMainID = "casual-wages"
 taxCode = "1257L"
 
 [[payroll.may]]
@@ -1374,7 +1374,7 @@ employeeNI = 36.2
 employerNI = 0
 netPay = 1373.3
 reference = "PAY-EMP002-2025-05"
-accountMainID = "5101"
+accountMainID = "casual-wages"
 taxCode = "1257L"
 
 [[payroll.jun]]
@@ -1386,7 +1386,7 @@ employeeNI = 0
 employerNI = 0
 netPay = 1048
 reference = "PAY-EMP001-2025-06"
-accountMainID = "5101"
+accountMainID = "casual-wages"
 taxCode = "1257L"
 
 [[payroll.jun]]
@@ -1398,7 +1398,7 @@ employeeNI = 36.2
 employerNI = 0
 netPay = 1373.3
 reference = "PAY-EMP002-2025-06"
-accountMainID = "5101"
+accountMainID = "casual-wages"
 taxCode = "1257L"
 
 [[payroll.jul]]
@@ -1410,7 +1410,7 @@ employeeNI = 0
 employerNI = 0
 netPay = 1048
 reference = "PAY-EMP001-2025-07"
-accountMainID = "5101"
+accountMainID = "casual-wages"
 taxCode = "1257L"
 
 [[payroll.jul]]
@@ -1422,7 +1422,7 @@ employeeNI = 36.2
 employerNI = 0
 netPay = 1373.3
 reference = "PAY-EMP002-2025-07"
-accountMainID = "5101"
+accountMainID = "casual-wages"
 taxCode = "1257L"
 
 [[payroll.aug]]
@@ -1434,7 +1434,7 @@ employeeNI = 0
 employerNI = 0
 netPay = 1048
 reference = "PAY-EMP001-2025-08"
-accountMainID = "5101"
+accountMainID = "casual-wages"
 taxCode = "1257L"
 
 [[payroll.aug]]
@@ -1446,7 +1446,7 @@ employeeNI = 36.2
 employerNI = 0
 netPay = 1373.3
 reference = "PAY-EMP002-2025-08"
-accountMainID = "5101"
+accountMainID = "casual-wages"
 taxCode = "1257L"
 
 [[payroll.sep]]
@@ -1458,7 +1458,7 @@ employeeNI = 0
 employerNI = 0
 netPay = 1048
 reference = "PAY-EMP001-2025-09"
-accountMainID = "5101"
+accountMainID = "casual-wages"
 taxCode = "1257L"
 
 [[payroll.sep]]
@@ -1470,7 +1470,7 @@ employeeNI = 36.2
 employerNI = 0
 netPay = 1373.3
 reference = "PAY-EMP002-2025-09"
-accountMainID = "5101"
+accountMainID = "casual-wages"
 taxCode = "1257L"
 
 [[payroll.oct]]
@@ -1482,7 +1482,7 @@ employeeNI = 0
 employerNI = 0
 netPay = 1048
 reference = "PAY-EMP001-2025-10"
-accountMainID = "5101"
+accountMainID = "casual-wages"
 taxCode = "1257L"
 
 [[payroll.oct]]
@@ -1494,7 +1494,7 @@ employeeNI = 36.2
 employerNI = 0
 netPay = 1373.3
 reference = "PAY-EMP002-2025-10"
-accountMainID = "5101"
+accountMainID = "casual-wages"
 taxCode = "1257L"
 
 [[payroll.nov]]
@@ -1506,7 +1506,7 @@ employeeNI = 0
 employerNI = 0
 netPay = 1048
 reference = "PAY-EMP001-2025-11"
-accountMainID = "5101"
+accountMainID = "casual-wages"
 taxCode = "1257L"
 
 [[payroll.nov]]
@@ -1518,7 +1518,7 @@ employeeNI = 36.2
 employerNI = 0
 netPay = 1373.3
 reference = "PAY-EMP002-2025-11"
-accountMainID = "5101"
+accountMainID = "casual-wages"
 taxCode = "1257L"
 
 [[payroll.dec]]
@@ -1530,7 +1530,7 @@ employeeNI = 0
 employerNI = 0
 netPay = 1048
 reference = "PAY-EMP001-2025-12"
-accountMainID = "5101"
+accountMainID = "casual-wages"
 taxCode = "1257L"
 
 [[payroll.dec]]
@@ -1542,7 +1542,7 @@ employeeNI = 36.2
 employerNI = 0
 netPay = 1373.3
 reference = "PAY-EMP002-2025-12"
-accountMainID = "5101"
+accountMainID = "casual-wages"
 taxCode = "1257L"
 
 [[payroll.jan]]
@@ -1554,7 +1554,7 @@ employeeNI = 0
 employerNI = 0
 netPay = 1048
 reference = "PAY-EMP001-2026-01"
-accountMainID = "5101"
+accountMainID = "casual-wages"
 taxCode = "1257L"
 
 [[payroll.jan]]
@@ -1566,7 +1566,7 @@ employeeNI = 36.2
 employerNI = 0
 netPay = 1373.3
 reference = "PAY-EMP002-2026-01"
-accountMainID = "5101"
+accountMainID = "casual-wages"
 taxCode = "1257L"
 
 [[payroll.feb]]
@@ -1578,7 +1578,7 @@ employeeNI = 0
 employerNI = 0
 netPay = 1048
 reference = "PAY-EMP001-2026-02"
-accountMainID = "5101"
+accountMainID = "casual-wages"
 taxCode = "1257L"
 
 [[payroll.feb]]
@@ -1590,7 +1590,7 @@ employeeNI = 36.2
 employerNI = 0
 netPay = 1373.3
 reference = "PAY-EMP002-2026-02"
-accountMainID = "5101"
+accountMainID = "casual-wages"
 taxCode = "1257L"
 
 [[payroll.mar]]
@@ -1602,7 +1602,7 @@ employeeNI = 0
 employerNI = 0
 netPay = 1048
 reference = "PAY-EMP001-2026-03"
-accountMainID = "5101"
+accountMainID = "casual-wages"
 taxCode = "1257L"
 
 [[payroll.mar]]
@@ -1614,7 +1614,7 @@ employeeNI = 36.2
 employerNI = 0
 netPay = 1373.3
 reference = "PAY-EMP002-2026-03"
-accountMainID = "5101"
+accountMainID = "casual-wages"
 taxCode = "1257L"
 
 [stock]

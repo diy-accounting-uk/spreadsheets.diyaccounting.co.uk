@@ -21,6 +21,7 @@ import { loadDiyaGlData, diyaGlToScenario, extractTaxDataFromBook } from "../lib
 import { calculateFromDiyaGl } from "../lib/diya-gl-calculator.js";
 import { runBookChecks } from "../lib/book-checks.js";
 import { rollForward, rollForwardChecks } from "../lib/diya-gl-roll-forward.js";
+import { deriveCompanyTax } from "../lib/derivations/index.js";
 import { loanYears, withLoanYearEndLines } from "../lib/loans.js";
 import { validateBook } from "../lib/diya-gl-schema.js";
 import { savePackageZip } from "../lib/product-workbook.js";
@@ -55,6 +56,19 @@ const CREDITOR_LINES = {
   frs102: ["bankLoansOverdrafts", "tradeCreditors", "corporationTax", "taxationSocialSecurity", "otherCreditors", "creditorsAfterOneYear"],
 };
 
+// What the accounts to file take the tax lines of the workbook by, on each published line.
+async function taxDifferences(book, lines) {
+  const { accounts } = await deriveCompanyTax(book, lines);
+  const owed = accounts.corporationTaxCreditor.difference;
+  const profit = accounts.profitAfterTax.difference;
+  return {
+    accounts,
+    frs105: { creditorsWithinOneYear: owed, profit },
+    frs102: { corporationTax: owed, tax: accounts.taxOnProfit.difference, profit },
+  };
+}
+
+const tax = await taxDifferences(example.book, example.lines);
 const rolled = rollForward(example.book, example.lines, rateData);
 const before = results(example.book, example.lines);
 const after = results(rolled.book, rolled.lines);
@@ -63,13 +77,20 @@ describe("rolling Precision Code Ltd forward", () => {
   it("states the year rolled as the previous year, with its average of three employees", () => {
     const priorYear = rolled.book["diya-gl:priorYear"];
     expect(priorYear).toMatchObject({ periodStart: "2025-04-01", periodEnd: "2026-03-31", source: "rolled", averageEmployees: 3 });
-    expect(priorYear.profitAndLoss).toMatchObject({ salesTurnover: 339200, dividends: 15000, corporationTax: 29263.56 });
+    expect(priorYear.profitAndLoss).toMatchObject({ salesTurnover: 339200, dividends: 15000, corporationTax: 31774.9 });
+    expect(priorYear.profitAndLoss.corporationTax).toBeCloseTo(tax.accounts.taxOnProfit.amount, 2);
+    expect(tax.accounts.taxOnProfit.difference).toBeCloseTo(0, 2);
     expect(validateBook(rolled.book).valid).toBe(true);
   });
 
-  it("prints the year rolled in column B: each subtotal equals the old year's column F", () => {
+  it("prints the year rolled in column B: each subtotal equals the old year's column F, on the tax its accounts have", () => {
     const old = before["PubP&L"];
     const next = after["PubP&L"];
+    const difference = {
+      F50: tax.accounts.taxOnProfit.difference,
+      F51: tax.accounts.profitAfterTax.difference,
+      F54: tax.accounts.retainedProfitForTheYear.difference,
+    };
     for (const [rolledCell, priorCell] of [
       ["B9", "F9"],
       ["B16", "F16"],
@@ -82,7 +103,7 @@ describe("rolling Precision Code Ltd forward", () => {
       ["B52", "F52"],
       ["B54", "F54"],
     ]) {
-      expect(next[rolledCell], rolledCell).toBeCloseTo(old[priorCell], 4);
+      expect(next[rolledCell], rolledCell).toBeCloseTo(old[priorCell] + (difference[priorCell] ?? 0), 2);
     }
   });
 
@@ -98,7 +119,7 @@ describe("rolling Precision Code Ltd forward", () => {
     for (const standard of ["frs105", "frs102"]) {
       for (const [line, fact] of Object.entries(next.priorYear[standard])) {
         if (CREDITOR_LINES[standard].includes(line)) continue;
-        expect(fact.value, `${standard} ${line}`).toBeCloseTo(old[standard][line].value, 4);
+        expect(fact.value, `${standard} ${line}`).toBeCloseTo(old[standard][line].value + (tax[standard][line] ?? 0), 2);
         expect(fact.concept).toBe(old[standard][line].concept);
       }
     }
@@ -114,7 +135,7 @@ describe("rolling Precision Code Ltd forward", () => {
       for (const line of CREDITOR_LINES[standard]) {
         const fact = next.priorYear[standard][line];
         expect(fact, `${standard} ${line}`).toBeDefined();
-        expect(fact.value, `${standard} ${line}`).toBeCloseTo(old[standard][line].value, 1);
+        expect(fact.value, `${standard} ${line}`).toBeCloseTo(old[standard][line].value + (tax[standard][line] ?? 0), 1);
         expect(fact.concept).toBe(old[standard][line].concept);
         expect(fact.dimension).toBe(old[standard][line].dimension);
         expect(fact.member).toBe(old[standard][line].member);
@@ -143,7 +164,7 @@ describe("rolling Precision Code Ltd forward", () => {
       entryNumber,
       "sourceJournalID": "bank",
       postingDate,
-      "accountMainID": "1200",
+      "accountMainID": "current-account",
       "debitCreditCode": side,
       amount,
       "documentType": "bank-statement",
@@ -152,7 +173,7 @@ describe("rolling Precision Code Ltd forward", () => {
       "taxCode": "OS",
       "taxRate": 0,
       "diya-gl:bankCode": "LCR",
-      "diya-gl:bankAccountID": "1200",
+      "diya-gl:bankAccountID": "current-account",
       "diya-gl:loanID": LOAN.loanID,
     });
     const book = { ...example.book, loans: [LOAN] };
@@ -173,13 +194,20 @@ describe("rolling Precision Code Ltd forward", () => {
       expect(rolledWithLoan.book.openingBalances.loansDueWithinOneYear).toBeCloseTo(5151.79, 2);
     });
 
-    it("gives the rolled book's previous year the creditors split the old year closed on, in both columns", () => {
+    it("gives the rolled book's previous year the creditors split the old year closed on, in both columns", async () => {
+      const loanTax = await taxDifferences(book, lines);
       for (const standard of ["frs105", "frs102"]) {
         for (const line of CREDITOR_LINES[standard]) {
-          expect(next.priorYear[standard][line].value, `${standard} ${line}`).toBeCloseTo(old[standard][line].value, 1);
+          expect(next.priorYear[standard][line].value, `${standard} ${line}`).toBeCloseTo(
+            old[standard][line].value + (loanTax[standard][line] ?? 0),
+            1,
+          );
         }
       }
-      expect(next.priorYear.frs105.creditorsWithinOneYear.value).toBeCloseTo(67443.46, 2);
+      expect(next.priorYear.frs105.creditorsWithinOneYear.value).toBeCloseTo(
+        69954.59 + loanTax.accounts.corporationTaxCreditor.difference,
+        1,
+      );
       expect(next.priorYear.frs105.creditorsAfterOneYear.value).toBeCloseTo(47090.95, 2);
     });
 
@@ -275,7 +303,7 @@ describe("averageEmployees", () => {
   const payroll = (month, person) => ({
     "sourceJournalID": "payroll",
     "postingDate": `${month}-28`,
-    "accountMainID": "7000",
+    "accountMainID": "fixed-asset-purchases",
     "debitCreditCode": "D",
     "amount": 1000,
     "detailComment": person,

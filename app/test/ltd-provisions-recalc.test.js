@@ -2,7 +2,7 @@
 // Copyright (C) 2006-2026 DIY Accounting Limited
 //
 // ltd-provisions-recalc.test.js — BrickWork Pro Ltd with a provision of
-// 1,200.00 (5800 to 2700, by journal) and 40.00 unpaid on its member's
+// 1,200.00 (by journal) and 40.00 unpaid on its member's
 // shares, written to a package and recalculated in LibreOffice. The
 // workbook's trial balance takes the provision on row 38 from the Journals
 // sheet and the unpaid amount on row 36 from the register of members across
@@ -45,7 +45,10 @@ describeCalc(
       ...example.book,
       accounts: {
         ...example.book.accounts,
-        liabilities: { ...example.book.accounts.liabilities, 2700: { accountMainDescription: "Provisions for liabilities" } },
+        liabilities: {
+          ...example.book.accounts.liabilities,
+          "provisions-for-liabilities": { accountMainDescription: "Provisions for liabilities" },
+        },
       },
       members: example.book.members.map((member) => ({ ...member, amountUnpaid: UNPAID })),
     };
@@ -54,8 +57,20 @@ describeCalc(
       reason: "Warranty claim on the Elm Street job, expected to settle next year",
       entryType: "adjusting",
       lines: [
-        { entryNumber: "TXN-PROV-1", postingDate: "2026-03-31", accountMainID: "5800", debitCreditCode: "D", amount: PROVISION },
-        { entryNumber: "TXN-PROV-2", postingDate: "2026-03-31", accountMainID: "2700", debitCreditCode: "C", amount: PROVISION },
+        {
+          entryNumber: "TXN-PROV-1",
+          postingDate: "2026-03-31",
+          accountMainID: "legal-and-professional",
+          debitCreditCode: "D",
+          amount: PROVISION,
+        },
+        {
+          entryNumber: "TXN-PROV-2",
+          postingDate: "2026-03-31",
+          accountMainID: "provisions-for-liabilities",
+          debitCreditCode: "C",
+          amount: PROVISION,
+        },
       ],
     });
     let inputs;

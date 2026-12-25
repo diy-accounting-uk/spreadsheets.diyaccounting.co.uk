@@ -20,6 +20,7 @@ import {
   payrollRecordOpened,
   payrollYearStart,
 } from "../../lib/payslips-layout.js";
+import { accountOfLongCode } from "../../lib/account-codes.js";
 import { periodShiftMonths, shiftMonths } from "../../lib/period-shift.js";
 import { isDirectorsPayslip, payslipLines, writePayslipsEmployee } from "../../lib/product-sheets/payslips.js";
 import { writeLedgerSheets } from "../../lib/product-sheets/ledgers.js";
@@ -34,6 +35,7 @@ import {
   writtenVatCell,
 } from "../../lib/product-sheets/vat-rate.js";
 import { parseDate, registerOfficers } from "../../lib/scenario-loader.js";
+import { journalCodeOf } from "../../lib/journal-codes.js";
 import { leaseAtCommencement } from "../../lib/leases.js";
 import { pairDisposalsWithAssets } from "../../lib/asset-disposals.js";
 import { toExcelSerial } from "../../lib/spreadsheet-runner.js";
@@ -78,6 +80,8 @@ import {
   LOAN_ROWS,
   SCHEDULE_NEW_ASSET_CLASS,
   SCHEDULE_OWN_RATE_COLUMN,
+  SPECIAL_RATE_POOL_MARKER,
+  SPECIAL_RATE_POOL_MARKER_COLUMN,
 } from "./layout.js";
 import { PRIOR_YEAR_PROFIT_AND_LOSS_ROWS } from "../../lib/ltd-layout.js";
 
@@ -409,8 +413,9 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
       const row = JOURNALS_FIRST_ROW + index;
       sheet[`${JOURNALS_COLUMNS.date}${row}`] = serialOf(journal.date);
       if (journal.reference) sheet[`${JOURNALS_COLUMNS.reference}${row}`] = journal.reference;
-      const account = Number(journal.account);
-      sheet[`${JOURNALS_COLUMNS.account}${row}`] = Number.isNaN(account) ? journal.account : account;
+      const code = journalCodeOf(journal.account);
+      if (code === undefined) throw new Error(`Account ${journal.account} has no journal code, so the Journals sheet cannot take its line`);
+      sheet[`${JOURNALS_COLUMNS.account}${row}`] = code;
       if (journal.debit) sheet[`${JOURNALS_COLUMNS.debit}${row}`] = journal.debit;
       if (journal.credit) sheet[`${JOURNALS_COLUMNS.credit}${row}`] = journal.credit;
       if (journal.reason) sheet[`${JOURNALS_COLUMNS.reason}${row}`] = journal.reason;
@@ -683,13 +688,14 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
       fa[`E${row}`] = asset.cost;
       if (asset.acc_dep) fa[`F${row}`] = asset.acc_dep;
       // Column O is the written down TAX value brought forward, the figure
-      // the capital allowance columns work from. The schedule computes a
-      // disposal's balancing allowance as that value less the sale proceeds,
+      // the capital allowance columns work from. The schedule leaves that
+      // value less the sale proceeds in the pool when an asset is sold,
       // so an asset sold in the year without one leaves the whole capital
       // allowance block, and every figure downstream of it, in error.
       if (asset.tax_wdv) fa[`O${row}`] = asset.tax_wdv;
       if (asset.impairment) fa[`${SCHEDULE_IMPAIRMENT_COLUMN}${row}`] = asset.impairment;
       if (asset.depreciation_rate !== undefined) fa[`${SCHEDULE_OWN_RATE_COLUMN}${row}`] = asset.depreciation_rate;
+      if (asset.pool === "special") fa[`${SPECIAL_RATE_POOL_MARKER_COLUMN}${row}`] = SPECIAL_RATE_POOL_MARKER;
       if (asset.lease_id) {
         fa[`D${row}`] = asset.lease_id;
         Object.assign(
@@ -752,6 +758,7 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
       // A zero-rated or exempt purchase carries no input VAT, so its cost is its gross.
       fa[`E${row}`] = tx.vat_exempt ? tx.amount : netOfVat(tx.amount, transactionVatRate(tx, rate));
       if (tx.depreciation_rate !== undefined) fa[`${SCHEDULE_OWN_RATE_COLUMN}${row}`] = tx.depreciation_rate;
+      if (tx.pool === "special") fa[`${SPECIAL_RATE_POOL_MARKER_COLUMN}${row}`] = SPECIAL_RATE_POOL_MARKER;
       newAssetRowsUsed.push(row);
       newAssetsSeated.push(tx);
     });
@@ -952,7 +959,7 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
       for (const tx of transactions) {
         const d = shiftDate(parseDate(tx.date));
         const tabName = getTabForDate(d);
-        const acct = tx.account || "1200";
+        const acct = tx.account || accountOfLongCode("ltd", "current-account");
         const fileName = BANK_ACCOUNT_FILES[acct];
         if (!fileName) throw new Error(`Bank entry dated ${tx.date} names unknown account ${acct}`);
         if (!bankFileWrites[fileName]) bankFileWrites[fileName] = {};

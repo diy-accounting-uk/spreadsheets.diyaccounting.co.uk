@@ -166,11 +166,11 @@ describe("the course's videos", () => {
 
 it("a delivery of the company's book is under the workbook's name for its account", () => {
   const page = read("h-618-3583.html");
-  expect(page).toContain("£120.00 to Delivery (5001), which the workbook calls Purchases Sub Contractors, no VAT.");
+  expect(page).toContain("£120.00 to Delivery, which the workbook calls Purchases Sub Contractors, no VAT.");
   expect(sidecar.sections.find((section) => section.anchor === "introduction-to-bookkeeping-5").text).toContain(
-    "Delivery (5001), which the workbook calls Purchases Sub Contractors",
+    "Delivery, which the workbook calls Purchases Sub Contractors",
   );
-  expect(read("y-618-3581.html")).toContain("to Sub contractors (5001), exempt from VAT");
+  expect(read("y-618-3581.html")).toContain("to Sub contractors, exempt from VAT");
 });
 
 describe("the course index, courses/index.html", () => {

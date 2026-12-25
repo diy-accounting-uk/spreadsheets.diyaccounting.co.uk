@@ -374,7 +374,7 @@ export async function buildBookFromRegister(
     const summary = await buildIxbrlSummaryBooks(lastAccounts, { resources });
     for (const text of summary.differences) differences.push({ code: "filed-accounts", text });
     const yearFiles = await loadTaxYearFilesFor(summary.book, "ltd", resources);
-    ({ book, lines } = rollForward(summary.book, summary.lines, rateData, { yearFiles }));
+    ({ book, lines } = rollForward(summary.book, summary.lines, rateData, { yearFiles, isFiled: true }));
     book.documentInfo.periodCoveredEnd = period.end;
     previousYearFromFiling(book, lastAccounts);
   } else {

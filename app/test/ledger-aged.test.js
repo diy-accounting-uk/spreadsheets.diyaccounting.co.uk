@@ -4,13 +4,13 @@
 // ledger-aged.test.js — aged debtors and aged creditors. A small book whose
 // every bucket is worked out by hand from the line dates and due dates, and
 // the two Company examples, whose aged totals are held against the closing
-// balance of trade debtors (1300) and trade creditors (2100).
+// balance of trade debtors and trade creditors.
 
 import { describe, it, expect } from "vitest";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
-import { migrateToV4 } from "../lib/diya-gl-v4.js";
+import { migrateToV5 } from "../lib/diya-gl-v5.js";
 import { setMatch, setLineDueDate } from "../lib/diya-gl-edits.js";
 import { nominalLedger, agedBalances, ledgerReport } from "../lib/ledger-reports.js";
 import { TOOLS, createSession, loadIntoSession } from "../lib/mcp/diya-gl-tools.js";
@@ -35,7 +35,7 @@ const sale = (entryNumber, postingDate, detailComment, amount, extra = {}) => ({
   entryNumber,
   sourceJournalID: "sales",
   postingDate,
-  accountMainID: "4000",
+  accountMainID: "sales-product-a",
   amount,
   documentType: "invoice",
   detailComment,
@@ -44,13 +44,13 @@ const sale = (entryNumber, postingDate, detailComment, amount, extra = {}) => ({
 const purchase = (entryNumber, postingDate, detailComment, amount, extra = {}) => ({
   ...sale(entryNumber, postingDate, detailComment, amount, extra),
   sourceJournalID: "purchases",
-  accountMainID: "5000",
+  accountMainID: "stock-and-materials",
 });
 const receipt = (entryNumber, postingDate, detailComment, amount, code = "D", extra = {}) => ({
   entryNumber,
   "sourceJournalID": "bank",
   postingDate,
-  "accountMainID": "1200",
+  "accountMainID": "current-account",
   "debitCreditCode": code,
   amount,
   detailComment,
@@ -244,7 +244,7 @@ describe("the opening balance", () => {
 
 describe("a sole trader's book", () => {
   it("ages only the sales that carry a due date", () => {
-    const { book, lines } = migrateToV4(...Object.values(loadDiyaGlData(resolve(ROOT, "examples", "precision-code-ltd", "bst"))));
+    const { book, lines } = migrateToV5(...Object.values(loadDiyaGlData(resolve(ROOT, "examples", "precision-code-ltd", "bst"))));
     expect(agedBalances(book, lines, "customer").items).toEqual([]);
     const target = lines.find((line) => line.sourceJournalID === "sales");
     const edited = setLineDueDate(book, lines, { entryNumber: target.entryNumber, dueDate: target.postingDate });
@@ -255,18 +255,18 @@ describe("a sole trader's book", () => {
 
 describe.each(["precision-code-ltd/full", "brickwork-pro/ltd-vat"])("aged balances of %s against the trade control accounts", (example) => {
   const { book, lines } = loadDiyaGlData(resolve(ROOT, "examples", example));
-  // The ledger of the lines alone: a year-end register posting (hire purchase into 2100) is no trade creditor.
+  // The ledger of the lines alone: a year-end register posting (hire purchase into trade creditors) is no trade creditor.
   const closing = (account) => nominalLedger(book, lines, account).closingBalance;
 
   it("totals to the closing balance of trade debtors", () => {
     const aged = agedBalances(book, lines, "customer");
-    expect(near(aged.total, closing("1300"))).toBe(true);
+    expect(near(aged.total, closing("trade-debtors"))).toBe(true);
     expect(aged.total).not.toBe(0);
   });
 
   it("totals to the closing balance of trade creditors, owed as a positive figure", () => {
     const aged = agedBalances(book, lines, "supplier");
-    expect(near(aged.total, -closing("2100"))).toBe(true);
+    expect(near(aged.total, -closing("trade-creditors"))).toBe(true);
     expect(aged.total).not.toBe(0);
   });
 
@@ -299,7 +299,7 @@ describe.each(["precision-code-ltd/full", "brickwork-pro/ltd-vat"])("aged balanc
     entryNumber: "TXN-AGED",
     sourceJournalID: "sales",
     postingDate: "2026-03-01",
-    accountMainID: "4000",
+    accountMainID: "sales-product-a",
     amount: 120,
     documentType: "invoice",
     documentReference: "INV-AGED",
@@ -311,61 +311,61 @@ describe.each(["precision-code-ltd/full", "brickwork-pro/ltd-vat"])("aged balanc
     "entryNumber": "TXN-AGEDB",
     "sourceJournalID": "bank",
     "postingDate": "2026-03-05",
-    "accountMainID": "1200",
+    "accountMainID": "current-account",
     "debitCreditCode": "D",
     "amount": 120,
     "documentType": "bank-statement",
     "documentReference": "BNK-AGED",
     "detailComment": "Somebody Else",
     "diya-gl:bankCode": "DR",
-    "diya-gl:bankAccountID": "1200",
+    "diya-gl:bankAccountID": "current-account",
   };
 
-  it("moves with a posted sale: the total and the 1300 balance rise by its gross", () => {
+  it("moves with a posted sale: the total and the trade-debtors balance rise by its gross", () => {
     const before = agedBalances(book, lines, "customer");
     const after = agedBalances(book, [...lines, newSale], "customer");
     expect(near(after.total - before.total, 120)).toBe(true);
-    expect(near(nominalLedger(book, [...lines, newSale], "1300").closingBalance - closing("1300"), 120)).toBe(true);
+    expect(near(nominalLedger(book, [...lines, newSale], "trade-debtors").closingBalance - closing("trade-debtors"), 120)).toBe(true);
     expect(after.counterparties.find((row) => row.counterparty === "Zed Ltd")).toMatchObject({ total: 120, buckets: { current: 120 } });
   });
 
-  it("moves with a receipt under no invoiced name: unallocated, and the 1300 balance falls", () => {
+  it("moves with a receipt under no invoiced name: unallocated, and the trade-debtors balance falls", () => {
     const more = [...lines, strangerPays];
     const before = agedBalances(book, lines, "customer");
     const after = agedBalances(book, more, "customer");
     expect(near(before.total - after.total, 120)).toBe(true);
     expect(near(after.unallocated.total - before.unallocated.total, 120)).toBe(true);
-    expect(near(closing("1300") - nominalLedger(book, more, "1300").closingBalance, 120)).toBe(true);
+    expect(near(closing("trade-debtors") - nominalLedger(book, more, "trade-debtors").closingBalance, 120)).toBe(true);
   });
 
   it("settles the invoice a confirmed match names, whatever name the receipt carries", () => {
-    const v4 = migrateToV4(book, [...lines, newSale, strangerPays]);
-    const unmatched = agedBalances(v4.book, v4.lines, "customer");
+    const v5 = migrateToV5(book, [...lines, newSale, strangerPays]);
+    const unmatched = agedBalances(v5.book, v5.lines, "customer");
     expect(unmatched.items.find((item) => item.entryNumber === "TXN-AGED").open).toBe(120);
     expect(unmatched.unallocated.rows.map((row) => row.entryNumber)).toContain("TXN-AGEDB");
-    const matched = setMatch(v4.book, v4.lines, {
+    const matched = setMatch(v5.book, v5.lines, {
       entryNumber: "TXN-AGEDB",
       entries: [{ entryNumber: "TXN-AGED", amount: 120 }],
       state: "confirmed",
     });
-    const after = agedBalances(v4.book, matched, "customer");
+    const after = agedBalances(v5.book, matched, "customer");
     expect(after.items.map((item) => item.entryNumber)).not.toContain("TXN-AGED");
     expect(after.unallocated.rows.map((row) => row.entryNumber)).not.toContain("TXN-AGEDB");
     expect(near(after.total, unmatched.total)).toBe(true);
   });
 
-  it("leaves the invoice open while the receipt matched to it is still proposed, as the 1300 balance does", () => {
+  it("leaves the invoice open while the receipt matched to it is still proposed, as the trade-debtors balance does", () => {
     const proposed = { ...strangerPays, postingStatus: "proposed" };
-    const v4 = migrateToV4(book, [...lines, newSale, proposed]);
-    const matched = setMatch(v4.book, v4.lines, {
+    const v5 = migrateToV5(book, [...lines, newSale, proposed]);
+    const matched = setMatch(v5.book, v5.lines, {
       entryNumber: "TXN-AGEDB",
       entries: [{ entryNumber: "TXN-AGED", amount: 120 }],
       state: "confirmed",
     });
-    const aged = agedBalances(v4.book, matched, "customer");
+    const aged = agedBalances(v5.book, matched, "customer");
     expect(aged.items.find((item) => item.entryNumber === "TXN-AGED")?.open).toBe(120);
     expect(aged.apart.map((entry) => entry.entryNumber)).toContain("TXN-AGEDB");
-    expect(near(aged.total, nominalLedger(v4.book, matched, "1300").closingBalance)).toBe(true);
+    expect(near(aged.total, nominalLedger(v5.book, matched, "trade-debtors").closingBalance)).toBe(true);
   });
 });
 

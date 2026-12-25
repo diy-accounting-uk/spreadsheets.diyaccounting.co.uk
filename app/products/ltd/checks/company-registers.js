@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2006-2026 DIY Accounting Limited
 
+import { accountOfLongCode } from "../../../lib/account-codes.js";
 import { periodShiftMonths, shiftMonths } from "../../../lib/period-shift.js";
 import { excelSerialToUtcDate } from "../../../lib/product-sheets/serial-dates.js";
 import { parseDate, registerOfficers } from "../../../lib/scenario-loader.js";
@@ -287,10 +288,10 @@ export function checkCompanyRegisters(ctx) {
       const leases = results["Fixedassets.xlsx!Leases"];
       const leaseLiabilities = (expected.opening_balance.finance_lease_liabilities || 0) + num(leases?.Y15) - num(leases?.AB15);
       const dueWithinOneYear = num(hp?.M2) + num(leases?.AC15);
-      // The journals on 2600 move it too: the loans' arrangement fees and
+      // The journals on long term creditors move it too: the loans' arrangement fees and
       // interest, and their parts due within one year.
       const journalled = (expected.journals || [])
-        .filter((journal) => String(journal.account) === "2600")
+        .filter((journal) => String(journal.account) === accountOfLongCode("ltd", "long-term-creditors"))
         .reduce((total, journal) => total + (journal.credit || 0) - (journal.debit || 0), 0);
       check(
         "Published balance sheet: creditors due after more than one year = the secured loan, hire purchase and leases, less the parts due within one year",

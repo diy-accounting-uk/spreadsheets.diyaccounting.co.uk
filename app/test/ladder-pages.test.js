@@ -231,7 +231,7 @@ describe("the parts of a walkthrough", () => {
     const line = (entryNumber, postingDate, lineItemComment, more = {}) => ({
       entryNumber,
       sourceJournalID: "purchases",
-      accountMainID: "5000",
+      accountMainID: "stock-and-materials",
       postingDate,
       lineItemComment,
       ...more,

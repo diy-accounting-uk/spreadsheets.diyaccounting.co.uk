@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2006-2026 DIY Accounting Limited
 //
-// directors-loan.js — a Company book's directors' loan account (2500) as a
+// directors-loan.js — a Company book's directors' loan account as a
 // statement with a running balance, the tax it exposes the company and the
 // directors to, and each dividend the board declared set against the
 // distributable reserves on the day it was declared.
@@ -15,14 +15,15 @@
 // (ITEPA 2003 s175, s180), taxed on the director as a benefit with Class 1A
 // National Insurance on the company.
 
+import { accountOfLongCode } from "./account-codes.js";
 import { trialBalance, trialBalanceAccountLines } from "./book-queries.js";
 import { yearEndPostings } from "./posting-rules.js";
-import { accountClassesOfBook } from "./account-classes.js";
+import { accountClasses } from "./account-classes.js";
 import { calculateCorporationTax } from "./tax/corporation-tax.js";
 import { isOpeningBalanceLine } from "./scenario-extractor.js";
 
-export const DIRECTORS_LOAN_ACCOUNT = "2500";
-const RETAINED_EARNINGS = "3100";
+export const DIRECTORS_LOAN_ACCOUNT = accountOfLongCode("ltd", "directors-loan-account");
+const RETAINED_EARNINGS = accountOfLongCode("ltd", "retained-earnings");
 const DIVIDENDS_DECLARED = "dividends-declared";
 
 // CTA 2010 s455(2): the rate follows the dividend upper rate in force when
@@ -118,8 +119,8 @@ function periodOf(book) {
 
 /**
  * The directors' loan account statement for the book's year: every posting to
- * 2500 in date order with the balance after it, the balance brought forward and
- * carried forward, the s455 exposure on the loans made in the year that are
+ * the account in date order with the balance after it, the balance brought
+ * forward and carried forward, the s455 exposure on the loans made in the year that are
  * still out at the year end less the relief for the part the book shows
  * repaid by the repay-by day, the repayments that s464ZA may match against
  * new loans (within 30 days, or later where £15,000 or more was owed and the
@@ -133,7 +134,7 @@ function periodOf(book) {
  * one loan, `director` null.
  * @param {Object} book - a Company book
  * @param {Array} lines
- * @param {Object} [taxData] - the book's tax year data; given, the registers' year-end postings to 2500 are included
+ * @param {Object} [taxData] - the book's tax year data; given, the registers' year-end postings to the account are included
  * @returns {Object}
  */
 export function directorsLoanStatement(book, lines, taxData) {
@@ -454,9 +455,9 @@ function beneficialLoanYears(period, broughtForward, rows) {
 /**
  * The distributable reserves on one day, worked from the book's own lines as
  * interim accounts would show them (CA 2006 s830, s836, s838): the retained
- * profit brought forward on 3100, the profit of the year to that day less the
+ * profit brought forward, the profit of the year to that day less the
  * corporation tax on it, less the dividends already declared. Capital reserves
- * (3300) are not realised profit and are not counted. On the year end itself
+ * are not realised profit and are not counted. On the year end itself
  * the registers' year-end postings (depreciation, stock, the corporation tax
  * charge) are counted and the tax is the book's own charge; before it the
  * tax is the year's rates on the profit to that day, scaled to a whole year.
@@ -475,7 +476,7 @@ export function distributableReservesOn(book, lines, taxData, date, { yearEnd } 
     ? (yearEnd ?? yearEndPostings(book, lines, taxData)).filter((entry) => entry.register !== "dividends")
     : [];
   const balance = trialBalance(book, lines, { from: period.from, to: date, yearEndPostings: registerPostings });
-  const classes = accountClassesOfBook(book, "ltd");
+  const classes = accountClasses("ltd");
   const corporationTaxCharge = new Set(
     registerPostings.filter((entry) => entry.register === "tax.corporationTax").flatMap((entry) => entry.postings.map((p) => p.account)),
   );

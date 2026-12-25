@@ -24,7 +24,14 @@ const SIDES = [
   {
     side: "UK",
     tag: "diya-gl:ukPropertyField",
-    accounts: { rent: "4100", other: "4103", repairs: "6501", finance: "6503", items: "6510" },
+    accounts: {
+      rent: "uk-property-total-rent",
+      other: "uk-property-other-income",
+      repairs: "uk-property-repairs-and-maintenance",
+      finance: "uk-property-residential-finance-costs",
+      items: "uk-property-replacing-domestic-items",
+    },
+    names: { rent: "Total rent", items: "Replacing domestic items" },
     ref: "leeds",
     otherRef: "gite",
     derive: deriveUkPropertyPeriod,
@@ -34,7 +41,14 @@ const SIDES = [
   {
     side: "foreign",
     tag: "diya-gl:foreignPropertyField",
-    accounts: { rent: "4150", other: "4152", repairs: "6551", finance: "6553", items: "6560" },
+    accounts: {
+      rent: "foreign-property-rents-and-other-receipts",
+      other: "foreign-property-other-income",
+      repairs: "foreign-property-repairs-and-maintenance",
+      finance: "foreign-property-residential-finance-costs",
+      items: "foreign-property-replacing-domestic-items",
+    },
+    names: { rent: "Foreign rents and other receipts", items: "Replacing domestic items, foreign property" },
     ref: "gite",
     otherRef: "leeds",
     derive: deriveForeignPropertyPeriod,
@@ -43,7 +57,7 @@ const SIDES = [
   },
 ];
 
-describe.each(SIDES)("$side property", ({ tag, accounts, ref, otherRef, derive, annual, figuresOf }) => {
+describe.each(SIDES)("$side property", ({ tag, accounts, names, ref, otherRef, derive, annual, figuresOf }) => {
   describe("an account that names no HMRC field", () => {
     const book = bookFor(2025);
     delete book.accounts.sales[accounts.rent][tag];
@@ -55,10 +69,10 @@ describe.each(SIDES)("$side property", ({ tag, accounts, ref, otherRef, derive, 
     it("is named with its amount in the answer it belongs to", () => {
       const lines = [...rents, other, item];
       expect(derive(book, lines, Q1).warnings).toEqual([
-        `£750.50 on account ${accounts.rent} is in no figure, because the account names no HMRC field: ${rents[0].entryNumber}, ${rents[1].entryNumber}`,
+        `£750.50 on account ${names.rent} is in no figure, because the account names no HMRC field: ${rents[0].entryNumber}, ${rents[1].entryNumber}`,
       ]);
       expect(annual(book, lines).warnings[0]).toBe(
-        `£400.00 on account ${accounts.items} is in no figure, because the account names no HMRC field: ${item.entryNumber}`,
+        `£400.00 on account ${names.items} is in no figure, because the account names no HMRC field: ${item.entryNumber}`,
       );
     });
 
@@ -66,7 +80,7 @@ describe.each(SIDES)("$side property", ({ tag, accounts, ref, otherRef, derive, 
       expect(failing(book, rents)).toEqual(["book-property-field-missing"]);
       const check = checkOf(book, rents, "book-property-field-missing");
       expect(check.offenders.map(({ entryNumber }) => entryNumber).sort()).toEqual(rents.map(({ entryNumber }) => entryNumber).sort());
-      expect(check.consequence).toContain(`£750.50 on account ${accounts.rent} reaches no property return`);
+      expect(check.consequence).toContain(`£750.50 on account ${names.rent} reaches no property return`);
       expect(checkOf(bookFor(2025), rents, "book-property-field-missing").result).toBe("pass");
     });
   });

@@ -371,13 +371,13 @@ describe("the warnings that read the filed VAT returns", () => {
         "entryNumber": "NEW-RV",
         "sourceJournalID": "bank",
         "postingDate": "2025-11-07",
-        "accountMainID": "1200",
+        "accountMainID": "current-account",
         "debitCreditCode": "C",
         "amount": 50,
         "documentType": "bank-statement",
         "detailComment": "HMRC",
         "diya-gl:bankCode": "RV",
-        "diya-gl:bankAccountID": "1200",
+        "diya-gl:bankAccountID": "current-account",
       },
     });
     expect(warning(book, paid)).toEqual({ "book-vat-filed-return-changed": "pass", "book-vat-control-differs-from-filed": "pass" });

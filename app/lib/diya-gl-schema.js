@@ -247,6 +247,17 @@ export function validateBook(book) {
   return { valid: errors.length === 0, errors };
 }
 
+/**
+ * Every fault that the reader refuses a book for, the book's own and then
+ * its lines', as validateBook() and validateLines() say them.
+ * @param {Object} book - parsed book.toml
+ * @param {Array} lines - parsed lines.jsonl entries
+ * @returns {string[]} none for a book that opens
+ */
+export function bookFaults(book, lines) {
+  return [...validateBook(book).errors, ...validateLines(lines, book).errors];
+}
+
 const PARTNERSHIP_STRUCTURES = new Set(["partnership", "llp"]);
 
 const SELF_EMPLOYED_PRODUCT = "SelfEmployed";

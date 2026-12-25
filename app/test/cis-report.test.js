@@ -20,14 +20,14 @@ const bankPayment = (paidOn, entries, state = "confirmed") => ({
   "entryNumber": `BNK-TEST-${++bankNumber}`,
   "sourceJournalID": "bank",
   "postingDate": paidOn,
-  "accountMainID": "1200",
+  "accountMainID": "current-account",
   "debitCreditCode": "C",
   "amount": entries.reduce((sum, entry) => sum + entry.amount, 0),
   "documentType": "bank-statement",
   "taxCode": "OS",
   "taxRate": 0,
   "diya-gl:bankCode": "CR",
-  "diya-gl:bankAccountID": "1200",
+  "diya-gl:bankAccountID": "current-account",
   "diya-gl:settlesEntry": { state, entries },
 });
 // The cash a subcontractor is due on an invoice: its amount less the deduction.

@@ -17,12 +17,13 @@
 // owes. A month whose due day falls after the book's last day is not yet
 // judged.
 
+import { accountOfLongCode } from "./account-codes.js";
 import { trialBalance } from "./book-queries.js";
 import { employerPaymentSummaryPostings } from "./posting-rules.js";
 import { isPosted } from "./posting-status.js";
 import { taxMonthDays } from "./tax-calendar.js";
 
-const PAYE_ACCOUNT = "2400";
+const PAYE_ACCOUNT = accountOfLongCode("ltd", "paye-and-ni-liability");
 const PAYE_BANK_CODE = "RP";
 const DUE_DAY = 22;
 const COMPANY_PRODUCT = "Company";

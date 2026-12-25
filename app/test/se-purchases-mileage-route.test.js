@@ -216,7 +216,7 @@ describeExcel("SE purchases mileage route — the recalculated workbook", () => 
     for (const line of mileageLines) {
       expect(line.sourceJournalID).toBe("purchases");
       expect(line.documentType).toBe("mileage-log");
-      expect(line.accountMainID).toBe("5601");
+      expect(line.accountMainID).toBe("motor-expenses");
     }
     const april = mileageLines.find((l) => l.postingDate.startsWith("2025-04"));
     expect(april.measurableQuantity).toBe(APRIL_MILES);

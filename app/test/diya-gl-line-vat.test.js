@@ -156,7 +156,7 @@ describe("changeLineVat", () => {
         entryNumber: "TXN-9002",
         sourceJournalID: "sales",
         postingDate: "2025-05-02",
-        accountMainID: "4000",
+        accountMainID: "sales-product-a",
         amount: 500,
         taxCode: "RC",
         taxAmount: 100,

@@ -197,13 +197,13 @@ describe("the takings view", () => {
     expect(bag.openDay).toBe("2025-04-07");
   });
 
-  it("draftLine dates a fare on its day as a receipt, a rental on the week's last day with the caption, other income on 4001", () => {
+  it("draftLine dates a fare on its day as a receipt, a rental on the week's last day with the caption, other income on other-business-income", () => {
     const week = basic.takings.months[APRIL].weeks[1];
     expect(week.end).toBe("2025-04-13");
     expect(draftLine({ kind: "fare", day: "2025-04-08", amount: "45", detail: "Station run", miles: "12" }, week)).toEqual({
       journal: "sales",
       date: "2025-04-08",
-      account: "4000",
+      account: "fares",
       detail: "Station run",
       amount: 45,
       miles: 12,
@@ -216,7 +216,7 @@ describe("the takings view", () => {
     expect(draftLine({ kind: "rental", weekStart: week.start, amount: "150" }, week)).toEqual({
       journal: "sales",
       date: "2025-04-13",
-      account: "4000",
+      account: "fares",
       detail: "Rental due",
       amount: 150,
       documentType: "invoice",
@@ -224,7 +224,7 @@ describe("the takings view", () => {
     expect(draftLine({ kind: "other-income", weekStart: week.start, amount: "80" }, week)).toEqual({
       journal: "sales",
       date: "2025-04-13",
-      account: "4001",
+      account: "other-business-income",
       detail: "Any other income",
       amount: 80,
       documentType: "invoice",

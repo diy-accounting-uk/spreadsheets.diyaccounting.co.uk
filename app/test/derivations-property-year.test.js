@@ -19,7 +19,12 @@ const SIDES = [
   {
     side: "UK",
     ref: "leeds",
-    accounts: { rent: "4100", repairs: "6501", fees: "6504", domesticItems: "6510" },
+    accounts: {
+      rent: "uk-property-total-rent",
+      repairs: "uk-property-repairs-and-maintenance",
+      fees: "uk-property-legal-management-and-other-professional-fees",
+      domesticItems: "uk-property-replacing-domestic-items",
+    },
     derive: deriveUkPropertyPeriod,
     rentOf: ({ income }) => income.periodAmount,
     expensesOf: ({ expenses }) => expenses,
@@ -28,7 +33,12 @@ const SIDES = [
   {
     side: "foreign",
     ref: "gite",
-    accounts: { rent: "4150", repairs: "6551", fees: "6554", domesticItems: "6560" },
+    accounts: {
+      rent: "foreign-property-rents-and-other-receipts",
+      repairs: "foreign-property-repairs-and-maintenance",
+      fees: "foreign-property-legal-management-and-other-professional-fees",
+      domesticItems: "foreign-property-replacing-domestic-items",
+    },
     derive: deriveForeignPropertyPeriod,
     rentOf: ({ entries }) => entries[0]?.income?.rentIncome?.rentAmount,
     expensesOf: ({ entries }) => entries[0]?.expenses ?? {},
@@ -154,7 +164,7 @@ describe.each(SIDES)("$side property", ({ ref, accounts, derive, rentOf, expense
 
 describe("the income that decides whether UK property can send one total", () => {
   it("is the income of the book's year, and the same in every quarter", () => {
-    const lines = [sale("2025-04-02", "4100", 89000), sale("2025-08-01", "4100", 1000)];
+    const lines = [sale("2025-04-02", "uk-property-total-rent", 89000), sale("2025-08-01", "uk-property-total-rent", 1000)];
     for (const quarter of [period("2025-04-01", "2025-06-30"), period("2025-07-01", "2025-09-30"), period("2025-04-01", "2026-03-31")]) {
       expect(deriveUkPropertyPeriod(bookToEndOfMarch(2025), lines, quarter).oneTotal).toEqual({
         offered: false,
@@ -168,7 +178,10 @@ describe("the income that decides whether UK property can send one total", () =>
 describe("a property abroad", () => {
   it("beside one that waits for the year's end, sends its own expenses in each update", () => {
     const properties = [{ ...FRANCE, jointlyLet: true, expensesAtYearEnd: true }, SPAIN];
-    const lines = [purchase("2025-05-02", "6551", 60, "gite"), purchase("2025-05-03", "6551", 5, "flat")];
+    const lines = [
+      purchase("2025-05-02", "foreign-property-repairs-and-maintenance", 60, "gite"),
+      purchase("2025-05-03", "foreign-property-repairs-and-maintenance", 5, "flat"),
+    ];
     expect(deriveForeignPropertyPeriod(bookFor(2025, { properties }), lines, period("2025-04-06", "2025-07-05")).entries).toEqual([
       { countryCode: "ESP", expenses: { repairsAndMaintenance: 5 } },
     ]);

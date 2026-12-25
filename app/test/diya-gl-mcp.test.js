@@ -29,6 +29,7 @@ import { parse as parseTOML } from "smol-toml";
 import JSZip from "jszip";
 import { createMethods } from "../lib/mcp/server.js";
 import { createSession, loadIntoSession } from "../lib/mcp/diya-gl-tools.js";
+import { withAccountsInKeyOrder } from "../lib/account-codes.js";
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
 import { buildFileReportDocument } from "../bin/export.js";
 import { savePackageZip } from "../lib/product-workbook.js";
@@ -323,7 +324,7 @@ describe("save_workbook: a Taxi book", () => {
       entryNumber: "ZZZ-TEST-OFFGRID-1",
       sourceJournalID: "sales",
       postingDate: "2026-04-07",
-      accountMainID: "4000",
+      accountMainID: "fares",
       amount: 50,
       documentType: "receipt",
       detailComment: "Daily fares",
@@ -534,7 +535,7 @@ const FIXTURES = [
         entryNumber: "TEST-ADD-PURCHASE-1",
         sourceJournalID: "purchases",
         postingDate: "2025-08-15",
-        accountMainID: "5500",
+        accountMainID: "advertising",
         amount: 200,
         documentType: "invoice",
         detailComment: "Test synthetic advertising spend",
@@ -549,7 +550,7 @@ const FIXTURES = [
         entryNumber: "TEST-ADD-SALE-1",
         sourceJournalID: "sales",
         postingDate: "2025-09-10",
-        accountMainID: "4001",
+        accountMainID: "sales-product-b",
         amount: 815,
         documentType: "invoice",
         documentReference: "INV-TEST-1",
@@ -566,7 +567,13 @@ const FIXTURES = [
     removeSaleLine: { entryNumber: "TXN-0029", amount: 360, monthCell: "D4" },
     removePurchaseLine: { entryNumber: "TXN-0030", amount: 180, categoryCell: "C21" },
     changeDateLine: { entryNumber: "TXN-0032", oldMonthCell: "D4", newPostingDate: "2025-05-05", newMonthCell: "E4", amount: 600 },
-    changeAccountLine: { entryNumber: "TXN-0098", amount: 600, oldCategoryCell: "C17", newAccountMainID: "5501", newCategoryCell: "C14" },
+    changeAccountLine: {
+      entryNumber: "TXN-0098",
+      amount: 600,
+      oldCategoryCell: "C17",
+      newAccountMainID: "general-admin",
+      newCategoryCell: "C14",
+    },
   },
   {
     name: "bst-brickwork-pro-nonvat",
@@ -576,7 +583,7 @@ const FIXTURES = [
         entryNumber: "TEST-ADD-PURCHASE-1",
         sourceJournalID: "purchases",
         postingDate: "2025-10-05",
-        accountMainID: "5101",
+        accountMainID: "employee-costs",
         amount: 175,
         documentType: "invoice",
         detailComment: "Test synthetic employee cost",
@@ -591,7 +598,7 @@ const FIXTURES = [
         entryNumber: "TEST-ADD-SALE-1",
         sourceJournalID: "sales",
         postingDate: "2025-11-20",
-        accountMainID: "4000",
+        accountMainID: "sales-product-a",
         amount: 2200,
         documentType: "invoice",
         documentReference: "INV-TEST-1",
@@ -609,7 +616,13 @@ const FIXTURES = [
     removeSaleLine: { entryNumber: "TXN-0018", amount: 1950, monthCell: "D4" },
     removePurchaseLine: { entryNumber: "TXN-0009", amount: 60, categoryCell: "C14" },
     changeDateLine: { entryNumber: "TXN-0025", oldMonthCell: "E4", newPostingDate: "2025-06-10", newMonthCell: "F4", amount: 3200 },
-    changeAccountLine: { entryNumber: "TXN-0035", amount: 300, oldCategoryCell: "C17", newAccountMainID: "5501", newCategoryCell: "C14" },
+    changeAccountLine: {
+      entryNumber: "TXN-0035",
+      amount: 300,
+      oldCategoryCell: "C17",
+      newAccountMainID: "general-admin",
+      newCategoryCell: "C14",
+    },
   },
   {
     name: "bst-sp-sixty",
@@ -619,7 +632,7 @@ const FIXTURES = [
         entryNumber: "TEST-ADD-PURCHASE-1",
         sourceJournalID: "purchases",
         postingDate: "2025-08-20",
-        accountMainID: "5400",
+        accountMainID: "road-tax-and-insurance",
         amount: 95,
         documentType: "invoice",
         detailComment: "Test synthetic road tax renewal",
@@ -627,14 +640,14 @@ const FIXTURES = [
         taxRate: 0,
       },
       amount: 95,
-      categoryCell: "C21",
+      categoryCell: "C15",
     },
     addSale: {
       line: {
         entryNumber: "TEST-ADD-SALE-1",
         sourceJournalID: "sales",
         postingDate: "2025-09-12",
-        accountMainID: "4000",
+        accountMainID: "fares",
         amount: 340,
         documentType: "receipt",
         detailComment: "Daily fares",
@@ -647,11 +660,17 @@ const FIXTURES = [
       monthCell: "I4",
     },
     changeSaleLine: { entryNumber: "TXN-0001", newAmount: 214, delta: 40, monthCell: "D4" },
-    changePurchaseLine: { entryNumber: "TXN-0182", newAmount: 235, delta: 55, categoryCell: "C21" },
+    changePurchaseLine: { entryNumber: "TXN-0182", newAmount: 235, delta: 55, categoryCell: "C15" },
     removeSaleLine: { entryNumber: "TXN-0002", amount: 198, monthCell: "D4" },
     removePurchaseLine: { entryNumber: "TXN-0181", amount: 30, categoryCell: "C14" },
     changeDateLine: { entryNumber: "TXN-0003", oldMonthCell: "D4", newPostingDate: "2025-05-09", newMonthCell: "E4", amount: 221 },
-    changeAccountLine: { entryNumber: "TXN-0201", amount: 150, oldCategoryCell: "C17", newAccountMainID: "5700", newCategoryCell: "C14" },
+    changeAccountLine: {
+      entryNumber: "TXN-0201",
+      amount: 150,
+      oldCategoryCell: "C17",
+      newAccountMainID: "general-admin",
+      newCategoryCell: "C14",
+    },
   },
 ];
 
@@ -957,7 +976,7 @@ describe("diya-gl MCP: addPayrollLine", () => {
       "entryNumber": "TEST-PAYROLL-MCP-1",
       "sourceJournalID": "payroll",
       "postingDate": "2025-05-31",
-      "accountMainID": "5101",
+      "accountMainID": "wages-and-salaries",
       "documentType": "payslip",
       "documentReference": "PAY-EMP001-2025-05",
       "detailComment": "Alice Johnson",
@@ -1034,7 +1053,12 @@ describe("diya-gl MCP server: reading every detail of the book", () => {
   it("takes a bad debt written off against a customer off that customer's sales total", async () => {
     const { book, lines } = bstBook;
     const writeOff = lines.find((line) => line.entryNumber === "TXN-0705");
-    expect(writeOff).toMatchObject({ accountMainID: "4005", documentType: "credit-note", amount: 360, detailComment: "Zeta Corp" });
+    expect(writeOff).toMatchObject({
+      accountMainID: "bad-debts-written-off",
+      documentType: "credit-note",
+      amount: 360,
+      detailComment: "Zeta Corp",
+    });
     const answer = await toolLayer(book, lines).call("lines", { journal: "sales", groupBy: "detailComment" });
     const zeta = answer.groups.find((group) => group.key === "Zeta Corp");
     expect(zeta.entryNumbers).toEqual(["TXN-0705"]);
@@ -1079,8 +1103,9 @@ describe("diya-gl MCP server: reading every detail of the book", () => {
     expect(byReference.count).toBeGreaterThan(0);
     for (const line of byReference.lines) expect(line.documentReference.toLowerCase()).toContain(reference.toLowerCase());
 
-    const rent = await tools.call("lines", { accountMainID: ["5200"] });
-    expect(rent.count).toBe(lines.filter((line) => line.accountMainID === "5200").length);
+    const rent = await tools.call("lines", { accountMainID: ["rent-and-rates"] });
+    expect(rent.count).toBeGreaterThan(0);
+    expect(rent.count).toBe(lines.filter((line) => line.accountMainID === "rent-and-rates").length);
 
     const largest = await tools.call("lines", { journal: "purchases", top: 5 });
     expect(largest.lines).toHaveLength(5);
@@ -1096,16 +1121,18 @@ describe("diya-gl MCP server: reading every detail of the book", () => {
   });
 
   it("lists the chart of accounts with each account's activity and the report row it feeds", async () => {
-    for (const [{ book, lines }, premisesRow] of [
-      [bstBook, "section/profit-loss-account/premises-costs"],
-      [ltdBook, "section/profit-loss-account/premises-code-r"],
+    for (const [{ book, lines }, premises, premisesRow] of [
+      [bstBook, "premises-costs", "section/profit-loss-account/premises-costs"],
+      [ltdBook, "rent-and-rates", "section/profit-loss-account/premises-code-r"],
     ]) {
       const { accounts } = await toolLayer(book, lines).call("chart", {});
-      const declared = Object.entries(book.accounts).flatMap(([group, table]) => Object.keys(table).map((id) => `${group}/${id}`));
+      const declared = Object.entries(withAccountsInKeyOrder(book).accounts).flatMap(([group, table]) =>
+        Object.keys(table).map((id) => `${group}/${id}`),
+      );
       expect(accounts.map((account) => `${account.group}/${account.id}`)).toEqual(declared);
-      const rent = accounts.find((account) => account.id === "5200");
-      expect(rent.name).toBe(book.accounts.purchases["5200"].accountMainDescription);
-      expect(rent.lineCount).toBe(lines.filter((line) => line.accountMainID === "5200").length);
+      const rent = accounts.find((account) => account.id === premises);
+      expect(rent.name).toBe(book.accounts.purchases[premises].accountMainDescription);
+      expect(rent.lineCount).toBe(lines.filter((line) => line.accountMainID === premises).length);
       expect(rent.feeds.map((row) => row.key)).toContain(premisesRow);
     }
   });

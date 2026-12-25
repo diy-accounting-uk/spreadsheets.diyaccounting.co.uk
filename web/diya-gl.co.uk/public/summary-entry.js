@@ -45,8 +45,18 @@
   // The account each row posts to, by product: sales on Sales Product A and B, costs on the
   // product's purchases account (scenario-extractor.js's code maps carry both products).
   var ACCOUNTS = {
-    se: { "uk-sales": "4000", "eu-sales": "4001", "uk-costs": "5000", "eu-costs": "5000" },
-    ltd: { "uk-sales": "4000", "eu-sales": "4001", "uk-costs": "5000", "eu-costs": "5000" },
+    se: {
+      "uk-sales": "sales-product-a",
+      "eu-sales": "sales-product-b",
+      "uk-costs": "stock-and-materials",
+      "eu-costs": "stock-and-materials",
+    },
+    ltd: {
+      "uk-sales": "sales-product-a",
+      "eu-sales": "sales-product-b",
+      "uk-costs": "stock-and-materials",
+      "eu-costs": "stock-and-materials",
+    },
   };
 
   var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -401,6 +411,76 @@
       }
     });
     return ok ? { net: net, vat: vat } : null;
+  }
+
+  // ============================== the book's chart ==============================
+
+  // The accounts that one of the two charts of a Basic Sole Trader book has and the other has not.
+  var TAXI_ACCOUNTS = ["fares", "other-business-income", "fuel", "car-hire", "road-tax-and-insurance", "bank-charges"];
+  var SOLE_TRADER_ACCOUNTS = [
+    "sales-product-a",
+    "sales-product-b",
+    "stock-and-materials",
+    "direct-costs",
+    "directors-wages",
+    "light-and-heat",
+    "distribution-and-transport",
+    "equipment-hire",
+    "consumable-materials",
+    "travel-and-hotels",
+    "motor-expenses",
+    "insurance",
+    "leasing-charges",
+    "bad-debts-expense",
+    "goodwill-written-off",
+  ];
+
+  // The product whose chart the book is on: its own, or the Taxi Driver's for a Basic Sole Trader
+  // book that declares accounts of that chart alone.
+  function chartProductOf(product, book) {
+    if (product !== "bst") return product;
+    var accounts = book.accounts || {};
+    var declared = Object.keys(accounts.sales || {}).concat(Object.keys(accounts.purchases || {}));
+    function has(some) {
+      return declared.some(function (account) {
+        return some.indexOf(account) !== -1;
+      });
+    }
+    return has(TAXI_ACCOUNTS) && !has(SOLE_TRADER_ACCOUNTS) ? "taxi" : product;
+  }
+
+  /**
+   * The book with each account that the lines post to and it does not declare, as a new book on its
+   * chart declares it. A file whose lines name an undeclared account is refused.
+   * @param {Object} engine
+   * @param {string} product
+   * @param {Object} book
+   * @param {Array} lines
+   */
+  function withAccountsDeclared(engine, product, book, lines) {
+    var missing = [];
+    lines.forEach(function (line) {
+      [
+        [line.sourceJournalID, line.sourceJournalID === "bank" ? null : line.accountMainID],
+        ["bank", line["diya-gl:bankAccountID"]],
+      ].forEach(function (named) {
+        if (named[1] && !((book.accounts || {})[named[0]] || {})[named[1]]) missing.push(named);
+      });
+    });
+    if (missing.length === 0) return book;
+    var standard = engine.buildNewBook({
+      product: chartProductOf(product, book),
+      businessName: "Chart",
+      yearEnd: book.documentInfo.periodCoveredEnd,
+    }).accounts;
+    var accounts = Object.assign({}, book.accounts);
+    missing.forEach(function (named) {
+      var account = (standard[named[0]] || {})[named[1]];
+      if (!account) return;
+      accounts[named[0]] = Object.assign({}, accounts[named[0]]);
+      accounts[named[0]][named[1]] = account;
+    });
+    return engine.withAccountsInKeyOrder(Object.assign({}, book, { accounts: accounts }));
   }
 
   // ============================== the page ==============================
@@ -819,7 +899,7 @@
           error.textContent = "That book is no longer in this browser.";
           return;
         }
-        var problem = openWithBook(saved);
+        var problem = saved.unreadable || openWithBook(saved);
         if (problem) {
           error.textContent = problem;
           return;
@@ -1074,7 +1154,7 @@
           var built = kind.lines(entry);
           model.answerError = built.errors.length ? kind.words.panelStops : null;
           if (built.errors.length) return null;
-          return kind.derive(entry, loaded, kind.bookToKeep(entry), model.base.lines.concat(built.lines));
+          return kind.derive(entry, loaded, bookFor(loaded, built.lines), model.base.lines.concat(built.lines));
         })
         .then(
           function (answer) {
@@ -1096,6 +1176,10 @@
       if (root) root.setAttribute("data-summary-boxes", model.answerError ? "error" : model.answer ? "ready" : "empty");
     }
 
+    function bookFor(loaded, written) {
+      return withAccountsDeclared(loaded.engine, product, kind.bookToKeep(entry), written);
+    }
+
     function save() {
       var built = kind.lines(entry);
       model.errors = built.errors.slice();
@@ -1111,11 +1195,16 @@
       model.saving = true;
       var lines = model.base.lines.concat(built.lines);
       rerender();
-      host.keepBook(kind.bookToKeep(entry), lines, model.base.label, model.base.bookId).then(onKept, function (failure) {
-        model.saving = false;
-        model.errors = [failure && failure.message ? failure.message : String(failure)];
-        rerender();
-      });
+      host
+        .loadEngine()
+        .then(function (loaded) {
+          return host.keepBook(bookFor(loaded, built.lines), lines, model.base.label, model.base.bookId);
+        })
+        .then(onKept, function (failure) {
+          model.saving = false;
+          model.errors = [failure && failure.message ? failure.message : String(failure)];
+          rerender();
+        });
       function onKept(kept) {
         model.saving = false;
         model.base = { book: kept.book, lines: kept.lines, bookId: kept.bookId, label: model.base.label };
@@ -1188,6 +1277,46 @@
           row.id +
           '">Add lines</button>') +
       "</section>"
+    );
+  }
+
+  // The book's own sales and purchases of the period, which the boxes count and no row shows.
+  function renderBookLines(entry) {
+    var lines = entry.model.base.lines.filter(function (line) {
+      return (
+        (line.sourceJournalID === "sales" || line.sourceJournalID === "purchases") &&
+        line.postingDate >= entry.period.from &&
+        line.postingDate <= entry.period.to
+      );
+    });
+    if (lines.length === 0) return "";
+    var one = lines.length === 1;
+    return (
+      '<div class="summary-book-lines"><p id="summary-book-lines-note">' +
+      (one ? "The book holds another line" : "The book holds " + lines.length + " other lines") +
+      " for this period. The boxes count " +
+      (one ? "it" : "them") +
+      " too, so enter only what the book does not hold yet.</p>" +
+      '<details class="summary-held-lines"><summary>The book\'s lines for ' +
+      esc(periodWords(entry.period)) +
+      " (" +
+      lines.length +
+      ')</summary><table><thead><tr><th scope="col">Date</th><th scope="col">Line</th><th scope="col">Amount</th></tr></thead><tbody>' +
+      lines
+        .map(function (line) {
+          var account = ((entry.model.base.book.accounts || {})[line.sourceJournalID] || {})[line.accountMainID] || {};
+          return (
+            "<tr><td>" +
+            esc(shortDate(line.postingDate)) +
+            "</td><td>" +
+            esc(line.detailComment || line.lineItemComment || account.accountMainDescription || line.accountMainID) +
+            "</td><td>" +
+            esc((line.documentType === "credit-note" ? "-£" : "£") + money(line.amount)) +
+            "</td></tr>"
+          );
+        })
+        .join("") +
+      "</tbody></table></details></div>"
     );
   }
 
@@ -1361,7 +1490,8 @@
         ROWS.map(function (row) {
           return renderVatRow(entry.model, row);
         }).join("") +
-        "</div>"
+        "</div>" +
+        renderBookLines(entry)
       );
     },
     lines: function (entry) {
@@ -1444,6 +1574,8 @@
       isRealDate: isRealDate,
       longDate: longDate,
       shortDate: shortDate,
+      chartProductOf: chartProductOf,
+      withAccountsDeclared: withAccountsDeclared,
       periodWords: periodWords,
       pence: pence,
       pounds: pounds,

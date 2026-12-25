@@ -2,9 +2,8 @@
 // Copyright (C) 2006-2026 DIY Accounting Limited
 //
 // accrual-opening-roundtrip.test.js — the year after BrickWork Pro's year-end
-// accruals (1,500.00 and 600.00 holiday pay on 2350) and prepayment (900.00
-// on 1350) open in
-// its package: the writer enters them on OpenAccounts E17 and E27, and the
+// accruals (1,500.00 and 600.00 holiday pay on accruals and deferred income)
+// and prepayment (900.00 on prepayments and accrued income) open in its package: the writer enters them on OpenAccounts E17 and E27, and the
 // package read back states them in openingBalances and as opening journal
 // lines, with the reversals of the prior year's entries on the Journals sheet.
 
@@ -33,7 +32,7 @@ const nextYearLines = addPurchaseLine(rolled.book, rolled.lines, {
     entryNumber: "TXN-NY-0001",
     sourceJournalID: "purchases",
     postingDate: "2026-05-15",
-    accountMainID: "5800",
+    accountMainID: "legal-and-professional",
     amount: 1920,
     documentType: "invoice",
     documentReference: "PUR-ACC-2026",
@@ -66,8 +65,8 @@ describe("a rolled-forward book with an accrual and a prepayment, through its pa
   it("reads both back in openingBalances and as opening journal lines", () => {
     expect(rolled.book.openingBalances).toMatchObject({ prepaymentsAccruedIncome: 900, accrualsDeferredIncome: 2100 });
     expect(source.book.openingBalances).toMatchObject({ prepaymentsAccruedIncome: 900, accrualsDeferredIncome: 2100 });
-    expect(openingOn(source.lines, "1350")).toEqual([["D", 900]]);
-    expect(openingOn(source.lines, "2350")).toEqual([["C", 2100]]);
+    expect(openingOn(source.lines, "prepayments-and-accrued-income")).toEqual([["D", 900]]);
+    expect(openingOn(source.lines, "accruals-and-deferred-income")).toEqual([["C", 2100]]);
   });
 
   it("carries the prior year's reversals on the Journals sheet", () => {

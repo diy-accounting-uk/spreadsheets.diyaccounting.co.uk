@@ -137,7 +137,9 @@ describeCalc(
       const pl = workbook["MnthP&L"];
       expect(ct.I7).toBeCloseTo(pl.B38 - workbook["Fixedassets.xlsx!Intangibles"].T15, 2);
       expect(ct.I8).toBeCloseTo(pl.B40 - workbook["Fixedassets.xlsx!Schedule"].AF1, 2);
-      expect(ct.K10).toBeCloseTo(ct.I7 + ct.I8 + ct.I9, 2);
+      // The van is sold for 172 less than its book value.
+      expect(ct.I6).toBeCloseTo(172, 2);
+      expect(ct.K10).toBeCloseTo(ct.I6 + ct.I7 + ct.I8 + ct.I9, 2);
     });
 
     it("adds the impairment to the depreciation added back", () => {
@@ -168,7 +170,7 @@ describeCalc(
       expect(failing(checkAgainstBook(corrupted, engine))).toEqual(["CorporationTax!I7"]);
       expect(failingErrors(checkCompliance(corrupted, inputs.scenario, inputs.taxData, calculateExpectedTax))).toEqual([
         "CT: goodwill add-back = P&L goodwill written off less the amortisation of other intangibles",
-        "CT: add-backs = depreciation + goodwill + entertainment",
+        "CT: add-backs = result of disposals + depreciation + goodwill + entertainment",
         "Accounting profit to tax profit bridge closes to zero",
       ]);
     });

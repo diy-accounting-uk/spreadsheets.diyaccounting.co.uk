@@ -108,7 +108,7 @@ describe("a book's summary lines read back into the quick entry", () => {
       entryNumber: "S-0001",
       sourceJournalID: "sales",
       postingDate: "2026-08-12",
-      accountMainID: "4000",
+      accountMainID: "sales-product-a",
       amount: 120,
       taxCode: "S",
       taxAmount: 20,
@@ -156,7 +156,7 @@ describe("a book's summary lines read back into the quick entry", () => {
 
     const summaryLines = book.filter((line) => line["diya-gl:summary"] === true && line.postingDate === PERIOD.to);
     expect(summaryLines).toHaveLength(4);
-    const ukSales = summaryLines.filter((line) => line.accountMainID === "4000");
+    const ukSales = summaryLines.filter((line) => line.accountMainID === "sales-product-a");
     expect(plain(ukSales.map((line) => [line.amount, line.taxAmount]))).toEqual([[24000, 4000]]);
     expect(plain(book.slice(0, before.length))).toEqual(plain(before));
     expect(new Set(book.map((line) => line.entryNumber)).size).toBe(book.length);

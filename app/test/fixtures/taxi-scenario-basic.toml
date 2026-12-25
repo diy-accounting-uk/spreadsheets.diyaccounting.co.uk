@@ -384,7 +384,7 @@ amount = 200
 date = 2025-09-15
 customer = "Start-up grant"
 amount = 500
-account = "4001"
+account = "other-business-income"
 
 [[sales.oct]]
 date = 2025-10-06
@@ -752,7 +752,7 @@ supplier = "DVLA"
 description = "Vehicle excise duty"
 code = "t"
 amount = 180
-account = "5400"
+account = "road-tax-and-insurance"
 
 [[purchases.apr]]
 date = 2025-04-08
@@ -760,7 +760,7 @@ supplier = "Council"
 description = "Private hire licence"
 code = "l"
 amount = 400
-account = "5900"
+account = "legal-and-professional"
 
 [[purchases.apr]]
 date = 2025-04-10
@@ -768,7 +768,7 @@ supplier = "Insurance Co"
 description = "Hire and reward insurance"
 code = "t"
 amount = 1200
-account = "5400"
+account = "road-tax-and-insurance"
 
 [[purchases.apr]]
 date = 2025-04-15
@@ -776,7 +776,7 @@ supplier = "Shell"
 description = "Fuel"
 code = "d"
 amount = 300
-account = "5100"
+account = "fuel"
 
 [[purchases.apr]]
 date = 2025-04-20
@@ -784,7 +784,7 @@ supplier = "Vodafone"
 description = "Mobile telephone"
 code = "g"
 amount = 120
-account = "5700"
+account = "general-admin"
 
 [[purchases.may]]
 date = 2025-05-15
@@ -792,7 +792,7 @@ supplier = "Shell"
 description = "Fuel"
 code = "d"
 amount = 300
-account = "5100"
+account = "fuel"
 
 [[purchases.jun]]
 date = 2025-06-01
@@ -801,7 +801,7 @@ reference = "VEH-0601"
 description = "Taxi vehicle"
 code = "f"
 amount = 8000
-account = "7000"
+account = "fixed-asset-purchases"
 
 [[purchases.jun]]
 date = 2025-06-15
@@ -809,7 +809,7 @@ supplier = "Shell"
 description = "Fuel"
 code = "d"
 amount = 300
-account = "5100"
+account = "fuel"
 
 [[purchases.jul]]
 date = 2025-07-10
@@ -817,7 +817,7 @@ supplier = "Vodafone"
 description = "Mobile telephone"
 code = "g"
 amount = 120
-account = "5700"
+account = "general-admin"
 
 [[purchases.jul]]
 date = 2025-07-15
@@ -825,7 +825,7 @@ supplier = "Shell"
 description = "Fuel"
 code = "d"
 amount = 300
-account = "5100"
+account = "fuel"
 
 [[purchases.aug]]
 date = 2025-08-15
@@ -833,7 +833,7 @@ supplier = "Shell"
 description = "Fuel"
 code = "d"
 amount = 300
-account = "5100"
+account = "fuel"
 
 [[purchases.sep]]
 date = 2025-09-15
@@ -841,7 +841,7 @@ supplier = "Shell"
 description = "Fuel"
 code = "d"
 amount = 300
-account = "5100"
+account = "fuel"
 
 [[purchases.oct]]
 date = 2025-10-10
@@ -849,7 +849,7 @@ supplier = "Vodafone"
 description = "Mobile telephone"
 code = "g"
 amount = 120
-account = "5700"
+account = "general-admin"
 
 [[purchases.oct]]
 date = 2025-10-15
@@ -857,7 +857,7 @@ supplier = "Shell"
 description = "Fuel"
 code = "d"
 amount = 300
-account = "5100"
+account = "fuel"
 
 [[purchases.nov]]
 date = 2025-11-15
@@ -865,7 +865,7 @@ supplier = "Shell"
 description = "Fuel"
 code = "d"
 amount = 300
-account = "5100"
+account = "fuel"
 
 [[purchases.dec]]
 date = 2025-12-15
@@ -873,7 +873,7 @@ supplier = "Shell"
 description = "Fuel"
 code = "d"
 amount = 300
-account = "5100"
+account = "fuel"
 
 [[purchases.jan]]
 date = 2026-01-10
@@ -881,7 +881,7 @@ supplier = "Vodafone"
 description = "Mobile telephone"
 code = "g"
 amount = 120
-account = "5700"
+account = "general-admin"
 
 [[purchases.jan]]
 date = 2026-01-15
@@ -889,7 +889,7 @@ supplier = "Shell"
 description = "Fuel"
 code = "d"
 amount = 300
-account = "5100"
+account = "fuel"
 
 [[purchases.jan]]
 date = 2026-01-20
@@ -897,7 +897,7 @@ supplier = "Accountant"
 description = "Accountancy fees"
 code = "l"
 amount = 500
-account = "5900"
+account = "legal-and-professional"
 
 [[purchases.feb]]
 date = 2026-02-15
@@ -905,7 +905,7 @@ supplier = "Shell"
 description = "Fuel"
 code = "d"
 amount = 300
-account = "5100"
+account = "fuel"
 
 [[purchases.mar]]
 date = 2026-03-15
@@ -913,7 +913,7 @@ supplier = "Shell"
 description = "Fuel"
 code = "d"
 amount = 300
-account = "5100"
+account = "fuel"
 
 [[fixed_asset_additions]]
 date = 2025-06-01

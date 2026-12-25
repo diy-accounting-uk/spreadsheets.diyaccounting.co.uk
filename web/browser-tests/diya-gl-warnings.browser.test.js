@@ -20,7 +20,7 @@ import JSZip from "jszip";
 import { startEmbeddedServer } from "./serve.js";
 import { signInToSubmit } from "./submit-session.js";
 import { parseFigure } from "./r-sources.js";
-import { checksTab, yearTab, downloadFromBookTab, openView } from "./diya-gl-views.js";
+import { checksTab, yearTab, downloadFromBookTab, openView, openKeptWithMoreLines } from "./diya-gl-views.js";
 
 const screenshotsDir = path.join(process.cwd(), "reports/screenshots");
 
@@ -164,7 +164,7 @@ test.describe("DIYA-GL page — E2: deliberate warnings and failures", () => {
     await loadPurchase(page, {
       entryNumber: "FILE-0001",
       postingDate: "2024-05-10",
-      accountMainID: "5500",
+      accountMainID: "advertising",
       detailComment: "Last year's advertising",
       amount: 500,
     });
@@ -185,23 +185,20 @@ test.describe("DIYA-GL page — E2: deliberate warnings and failures", () => {
 
   test("a line in a failed check opens its month and puts the focus on the box at fault", async ({ page }) => {
     await openBook(page, "bst-scenario-basic");
-    await page.evaluate(async () => {
-      const outside = (entryNumber, postingDate, accountMainID, amount) => ({
-        entryNumber,
-        sourceJournalID: "purchases",
-        postingDate,
-        accountMainID,
-        amount,
-        documentType: "invoice",
-        detailComment: "Imported line",
-      });
-      const lines = window.DIYA_GL_SNAPSHOT.lines.concat([
-        outside("IMPORT-0001", "2025-08-18", "5999", 700),
-        outside("IMPORT-0002", "2025-10-18", "5500", 12.345),
-        outside("IMPORT-0003", "2024-05-10", "5500", 500),
-      ]);
-      await window.DiyaGlPage.setLines(lines, "test: import three lines");
+    const outside = (entryNumber, postingDate, accountMainID, amount) => ({
+      entryNumber,
+      sourceJournalID: "purchases",
+      postingDate,
+      accountMainID,
+      amount,
+      documentType: "invoice",
+      detailComment: "Imported line",
     });
+    await openKeptWithMoreLines(page, [
+      outside("IMPORT-0001", "2025-08-18", "5999", 700),
+      outside("IMPORT-0002", "2025-10-18", "advertising", 12.345),
+      outside("IMPORT-0003", "2024-05-10", "advertising", 500),
+    ]);
     for (const [check, entry, month, attribute] of [
       ["book-accounts-in-chart", "IMPORT-0001", "2025-08", "data-account-entry"],
       ["book-amounts-whole-pence", "IMPORT-0002", "2025-10", "data-amount-entry"],
@@ -221,20 +218,16 @@ test.describe("DIYA-GL page — E2: deliberate warnings and failures", () => {
     await openAprilEntries(page);
     const before = await bookCheckStates(page);
 
-    await page.evaluate(async () => {
-      const snapshot = window.DIYA_GL_SNAPSHOT;
-      const imported = {
-        entryNumber: "IMPORT-0001",
-        sourceJournalID: "purchases",
-        postingDate: "2025-04-18",
-        accountMainID: "5999",
-        amount: 700,
-        documentType: "invoice",
-        detailComment: "Imported against a code this book has no account for",
-      };
-      await window.DiyaGlPage.setLines(snapshot.lines.concat([imported]), "test: import an out-of-chart line");
-    });
-    await page.waitForFunction(() => window.DIYA_GL_SNAPSHOT.edited === true);
+    const imported = {
+      entryNumber: "IMPORT-0001",
+      sourceJournalID: "purchases",
+      postingDate: "2025-04-18",
+      accountMainID: "5999",
+      amount: 700,
+      documentType: "invoice",
+      detailComment: "Imported against a code this book has no account for",
+    };
+    await openKeptWithMoreLines(page, [imported]);
 
     const after = await bookCheckStates(page);
     expect(flippedIds(before, after)).toEqual(["book-accounts-in-chart"]);
@@ -242,12 +235,14 @@ test.describe("DIYA-GL page — E2: deliberate warnings and failures", () => {
 
     const check = await bookCheck(page, "book-accounts-in-chart");
     await check.locator("[data-helper-preview]").click();
-    await expect(check.locator(".helper-changes li")).toContainText("account 5999 → 5002");
+    await expect(check.locator(".helper-changes li")).toContainText("account 5999 → Other direct costs");
     await check.locator("[data-helper-apply]").click();
     await expect(await bookCheck(page, "book-accounts-in-chart")).toHaveClass(/pass/);
 
+    // Undo would put back a book that does not open once it is saved.
     await undo(page);
-    await expect(await bookCheck(page, "book-accounts-in-chart")).toHaveClass(/fail/);
+    await expect(page.locator("#toast")).toContainText('accountMainID "5999" is not declared');
+    await expect(await bookCheck(page, "book-accounts-in-chart")).toHaveClass(/pass/);
   });
 
   // 100.006, not 100.005: at 100.005 the whole-pound round the P&L side
@@ -257,7 +252,7 @@ test.describe("DIYA-GL page — E2: deliberate warnings and failures", () => {
   // 100.006 sits off that tie line -- the P&L rounds the whole difference
   // to the pound before subtracting the period's expenses, SA103S subtracts
   // first and only then rounds to the penny, so a fraction on a direct-cost
-  // line (account 5001) carries through to a disagreement between them.
+  // line (direct-costs) carries through to a disagreement between them.
   // Verified in Node: examples/precision-code-ltd/bst with this one line
   // added fails exactly "SA103S: Net profit close to P&L Net" and
   // "Accounting profit to tax profit bridge closes to zero", nothing else.
@@ -277,7 +272,7 @@ test.describe("DIYA-GL page — E2: deliberate warnings and failures", () => {
     await loadPurchase(page, {
       entryNumber: "FILE-0001",
       postingDate: "2025-04-19",
-      accountMainID: "5001",
+      accountMainID: "direct-costs",
       detailComment: "Sub-contractor part-invoice",
       amount: 100.006,
     });
@@ -331,7 +326,7 @@ test.describe("DIYA-GL page — E2: deliberate warnings and failures", () => {
     expect(before["book-vat-threshold"]).toBe("pass");
 
     const topUp = threshold - parseFigure(salesBefore).value + 100;
-    await addEntry(page, "sales", { date: "2025-04-25", account: "4000", detail: "New commercial contract", amount: topUp });
+    await addEntry(page, "sales", { date: "2025-04-25", account: "sales-product-a", detail: "New commercial contract", amount: topUp });
 
     const after = await bookCheckStates(page);
     expect(flippedIds(before, after)).toEqual(["book-missing-document-reference", "book-vat-threshold"]);
@@ -352,7 +347,7 @@ test.describe("DIYA-GL page — E2: deliberate warnings and failures", () => {
     await openAprilEntries(page);
     const before = await bookCheckStates(page);
 
-    const entry = { date: "2025-04-08", account: "4000", detail: "Repeat billing test", amount: 640 };
+    const entry = { date: "2025-04-08", account: "sales-product-a", detail: "Repeat billing test", amount: 640 };
     await addEntry(page, "sales", entry);
     const afterFirst = await bookCheckStates(page);
     expect(flippedIds(before, afterFirst)).toEqual(["book-missing-document-reference"]);
@@ -368,7 +363,7 @@ test.describe("DIYA-GL page — E2: deliberate warnings and failures", () => {
     await openAprilEntries(page);
     const before = await bookCheckStates(page);
 
-    await addEntry(page, "purchases", { date: "2025-04-12", account: "5000", amount: 133 });
+    await addEntry(page, "purchases", { date: "2025-04-12", account: "stock-and-materials", amount: 133 });
 
     const after = await bookCheckStates(page);
     expect(flippedIds(before, after)).toEqual(["book-empty-detail"]);
@@ -380,7 +375,7 @@ test.describe("DIYA-GL page — E2: deliberate warnings and failures", () => {
     await openAprilEntries(page);
     const before = await bookCheckStates(page);
 
-    await addEntry(page, "sales", { date: "2025-04-09", account: "4000", detail: "Walk-in customer", amount: 75 });
+    await addEntry(page, "sales", { date: "2025-04-09", account: "sales-product-a", detail: "Walk-in customer", amount: 75 });
 
     const after = await bookCheckStates(page);
     expect(flippedIds(before, after)).toEqual(["book-missing-document-reference"]);
@@ -408,15 +403,33 @@ test.describe("DIYA-GL page — E2: deliberate warnings and failures", () => {
     await expect(await bookCheck(page, "book-missing-document-reference")).toHaveClass(/ pass/);
   });
 
-  test("a negative amount flips book-negative-amount alone", async ({ page }) => {
+  test("a negative amount is refused, and a kept book that has one flips book-negative-amount alone", async ({ page }) => {
     await openBook(page, "bst-brickwork-pro-nonvat");
     await openAprilEntries(page);
     const before = await bookCheckStates(page);
+    const linesBefore = await page.evaluate(() => window.DiyaGlPage.currentBook().lines.length);
 
-    await addEntry(page, "purchases", { date: "2025-04-14", account: "5000", detail: "Supplier credit note", amount: -50 });
+    await openAprilEntries(page);
+    await addEntry(page, "purchases", { date: "2025-04-14", account: "stock-and-materials", detail: "Supplier credit note", amount: -50 });
+    await expect(page.locator("#toast")).toContainText("Your records are unchanged, because the book would not open again.");
+    await expect(page.locator("#toast")).toContainText("/amount must be >= 0");
+    expect(await page.evaluate(() => window.DiyaGlPage.currentBook().lines.length)).toBe(linesBefore);
+    await page.locator("#toast").getByRole("button", { name: "OK" }).click();
+    await expect(page.locator("#toast")).not.toHaveClass(/is-visible/);
 
-    const after = await bookCheckStates(page);
-    expect(flippedIds(before, after)).toEqual(["book-negative-amount"]);
+    await openKeptWithMoreLines(page, [
+      {
+        entryNumber: "KEPT-0001",
+        sourceJournalID: "purchases",
+        postingDate: "2025-04-14",
+        accountMainID: "stock-and-materials",
+        amount: -50,
+        documentType: "invoice",
+        detailComment: "Supplier credit note",
+        documentReference: "CN-1",
+      },
+    ]);
+    expect(flippedIds(before, await bookCheckStates(page))).toEqual(["book-negative-amount"]);
     await expect(await bookCheck(page, "book-negative-amount")).toHaveClass(/warn/);
   });
 

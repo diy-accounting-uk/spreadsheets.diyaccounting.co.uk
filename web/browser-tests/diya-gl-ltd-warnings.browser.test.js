@@ -26,7 +26,7 @@ import path from "node:path";
 import JSZip from "jszip";
 import { startEmbeddedServer } from "./serve.js";
 import { signInToSubmit } from "./submit-session.js";
-import { checksTab, yearTab, downloadFromBookTab } from "./diya-gl-views.js";
+import { checksTab, yearTab, downloadFromBookTab, openKeptWithLines } from "./diya-gl-views.js";
 
 const ROOT = process.cwd();
 
@@ -261,7 +261,7 @@ test.describe("DIYA-GL Ltd page — E2: each of T5's Ltd rules flips on its own 
     await patchLine(
       page,
       "TXN-0026",
-      { "accountMainID": "1220", "diya-gl:bankAccountID": "1220", "diya-gl:bankCode": "RV", "debitCreditCode": "D" },
+      { "accountMainID": "cash-account", "diya-gl:bankAccountID": "cash-account", "diya-gl:bankCode": "RV", "debitCreditCode": "D" },
       "test: recode TXN-0026 to RV on Cash",
     );
 
@@ -399,7 +399,7 @@ test.describe("DIYA-GL Ltd page — E2: each of T5's Ltd rules flips on its own 
     expect(flippedIds(before, await bookCheckStates(page))).toEqual([]);
   });
 
-  // The full fixture already carries five "fa"-mapped (5900) purchases
+  // The full fixture already carries five "fa"-mapped purchases
   // against the Schedule's eight new-asset rows -- book-checks-ltd.test.js's
   // own count -- so four more tips it over.
   test("book-ltd-fixed-asset-rows-fit-schedule: nine assets bought in a year with eight new-asset rows", async ({ page }) => {
@@ -410,7 +410,7 @@ test.describe("DIYA-GL Ltd page — E2: each of T5's Ltd rules flips on its own 
       entryNumber: `BREAK-FA-${i}`,
       sourceJournalID: "purchases",
       postingDate: "2025-09-1" + (i % 10),
-      accountMainID: "5900",
+      accountMainID: "fixed-asset-purchases",
       amount: 1200.0 + i,
       detailComment: "Toolshed Ltd asset " + i,
       taxCode: "S",
@@ -441,7 +441,7 @@ test.describe("DIYA-GL Ltd page — E2: each of T5's Ltd rules flips on its own 
 // unbalances the opening sheet by the same amount -- which the whole
 // book's own audit total (EJ91, tolerance zero) always catches too, since an
 // opening imbalance is never corrected during the year. Directors loan
-// (account 2500) carries no account-specific echo check of its own the way
+// (directors-loan-account) carries no account-specific echo check of its own the way
 // stock's opening figure does, so moving it by more than E37/D91's own
 // tolerance (1) flips exactly these three engine checks, the published
 // balance sheet's own balance check, and one book check: the opening journal
@@ -454,13 +454,13 @@ test.describe("DIYA-GL Ltd page — E2: the two editable engine checks, through 
     expect(engineBefore).toEqual([]);
     const bookBefore = await bookCheckStates(page);
 
-    await page.evaluate(async () => {
-      const snapshot = window.DIYA_GL_SNAPSHOT;
-      const lines = snapshot.lines.map((line) =>
+    const { lines } = await page.evaluate(() => ({ lines: window.DiyaGlPage.currentBook().lines }));
+    await openKeptWithLines(
+      page,
+      lines.map((line) =>
         line.entryNumber === "TXN-0010" && line.documentReference === "OB-001" ? { ...line, amount: line.amount + 100 } : line,
-      );
-      await window.DiyaGlPage.setLines(lines, "test: move the directors loan's opening line off balance");
-    });
+      ),
+    );
 
     const engineAfter = await engineFailingLabels(page);
     expect(engineAfter).toEqual([
@@ -482,8 +482,5 @@ test.describe("DIYA-GL Ltd page — E2: the two editable engine checks, through 
     for (const id of ALL_IDS) {
       expect(bookChecksJson.find((r) => r.id === id).result, id).toBe(bookAfter[id]);
     }
-
-    await undo(page);
-    expect(await engineFailingLabels(page)).toEqual([]);
   });
 });

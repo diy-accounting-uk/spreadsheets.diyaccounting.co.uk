@@ -13,6 +13,7 @@
 // correction there reaches both derivations with no code change.
 
 import mapping from "../../data/hmrc/sa103-mtd-mapping.json" with { type: "json" };
+import { accountOfLongCode } from "../account-codes.js";
 import { diyaGlToScenario } from "../diya-gl-loader.js";
 import { calculateSeCells } from "./se.js";
 import { SE_YEAR_END_MONTH, SBA_CLAIM_ROWS } from "../../products/se.js";
@@ -136,6 +137,8 @@ export function standardQuarterBoundaries(startYear) {
 // guide has the first one of 2025-26 open on 6 April, for the businesses that
 // took part from April 2025; the days before it still count in it.
 const FIRST_YEAR_FROM_1_APRIL = 2026;
+
+const CASH_ACCOUNT = accountOfLongCode("se", "cash-account");
 
 // HMRC's calendar quarterly periods: whole months, to 31 March.
 export function calendarQuarterBoundaries(startYear) {
@@ -424,7 +427,7 @@ function quarterlyFromLines(scenario, rawResults, rate, quarterOf, { year, milea
     if (tx.code === "BC") continue;
     const quarter = quarterOf(tx.date);
     if (quarter === null) continue;
-    const isCash = tx.account === "1220";
+    const isCash = tx.account === CASH_ACCOUNT;
     if (!isCash && tx.direction === "out" && tx.code === "J") rows[30][quarter] += tx.amount;
     if (!isCash && tx.direction === "out" && tx.code === "B") rows[31][quarter] += tx.amount;
     if (isCash && tx.direction === "out" && tx.code === "J") rows[31][quarter] += tx.amount;
@@ -491,7 +494,7 @@ export function mileageClaims(milesByQuarter, rates) {
   });
 }
 
-const LOAN_INTEREST_ACCOUNT = "5803";
+const LOAN_INTEREST_ACCOUNT = accountOfLongCode("se", "interest-payable");
 // What the workbook leaves out of an expense or puts in another one, as the
 // amount that each entry adds to a quarter's figure: money paid back, a charge
 // on the cash account, and loan interest posted to its own account.
@@ -502,7 +505,7 @@ function correctionsOf(scenario, rate, quarterOf, shares) {
     if (quarter !== null) corrections.push({ entry: entryOf(tx) ?? null, key, quarter, amount, reason });
   };
   for (const tx of flatten(scenario.bank)) {
-    const isCash = tx.account === "1220";
+    const isCash = tx.account === CASH_ACCOUNT;
     if (tx.code !== "B" && tx.code !== "J") continue;
     const key = tx.code === "J" && !isCash ? "interestOnBankOtherLoans" : "financeCharges";
     if (tx.direction === "in") {
@@ -530,7 +533,7 @@ function correctionsOf(scenario, rate, quarterOf, shares) {
   return corrections;
 }
 
-const GRANTS_ACCOUNT = "4004";
+const GRANTS_ACCOUNT = accountOfLongCode("se", "investment-grants-received");
 const GRANTS_GO_ONCE_A_YEAR =
   "it is other business income, which goes to HMRC once a year in the annual submission (adjustments.outstandingBusinessIncome).";
 

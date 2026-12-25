@@ -10,12 +10,13 @@
 import { diyaGlToScenario, PURCHASE_CODE_MAPS } from "./diya-gl-loader.js";
 import { calculateFromDiyaGl } from "./diya-gl-calculator.js";
 import { buildReportDocument } from "./report-serializer.js";
-import { flatRateOf, isStraddlingLine, lineMileage, lineVatMarks, resolveBstPurchaseCodeMap, signedAmount } from "./scenario-extractor.js";
+import { flatRateOf, isStraddlingLine, lineMileage, lineVatMarks, signedAmount } from "./scenario-extractor.js";
 import { flatRateSchemeOf } from "./flat-rate-scheme.js";
+import { accountOfLongCode } from "./account-codes.js";
 import { transactionVatRate, VAT_RATE } from "./product-sheets/vat-rate.js";
 
 const ASSET_PURCHASE_CODES = { bst: "f", taxi: "f", se: "fa", ltd: "fa" };
-const ASSET_SALE_ACCOUNT = "4006";
+const ASSET_SALE_ACCOUNT = accountOfLongCode("ltd", "fixed-asset-sales");
 const HALF_PENNY = 0.005;
 const FLOAT_NOISE = 1e-6;
 
@@ -43,7 +44,9 @@ const CLAIMS_BY_THE_MILE = new Set(["bst", "taxi"]);
 const isMileageLog = (line) => line.sourceJournalID === "purchases" && lineMileage(line) !== undefined;
 
 // The running costs a taxi's mileage allowance stands in place of.
-const TAXI_RUNNING_COSTS = new Set(["5100", "5200", "5300", "5400"]);
+const TAXI_RUNNING_COSTS = new Set(
+  ["fuel", "car-hire", "repairs-and-maintenance", "road-tax-and-insurance"].map((longCode) => accountOfLongCode("taxi", longCode)),
+);
 
 function onceForEachLine(answer) {
   const answers = new Map();
@@ -80,7 +83,7 @@ const employerPension = payroll("pensionEmployer");
 // What a line adds to the profit: a sale net of VAT, less a cost. An asset
 // bought or sold adds nothing itself: the fixed asset register spreads it.
 function profitOf(book, product, vatIn) {
-  const codes = product === "bst" ? resolveBstPurchaseCodeMap(book) : PURCHASE_CODE_MAPS[product];
+  const codes = PURCHASE_CODE_MAPS[product];
   return (line) => {
     const account = String(line.accountMainID);
     if (line.sourceJournalID === "purchases" && codes[account] === ASSET_PURCHASE_CODES[product]) return 0;

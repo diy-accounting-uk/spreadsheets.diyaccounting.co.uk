@@ -382,6 +382,7 @@ function corporationTaxBridge(report, chargeable, allowances) {
   const sheet = "Corporation Tax working sheet";
   const operating = value(report, sheet, "Operating Profit");
   const addBacks = [
+    ["result of disposals", value(report, sheet, "Add back: Result of disposals")],
     ["goodwill", value(report, sheet, "Add back: Goodwill")],
     ["depreciation", value(report, sheet, "Add back: Depreciation")],
     ["business entertainment", value(report, sheet, "Add back: Business entertainment")],

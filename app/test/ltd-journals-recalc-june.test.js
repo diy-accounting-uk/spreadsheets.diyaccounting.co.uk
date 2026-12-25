@@ -2,8 +2,8 @@
 // Copyright (C) 2006-2026 DIY Accounting Limited
 //
 // ltd-journals-recalc-june.test.js — the Company book with a year-end accrual
-// and a prepayment, moved three months to a June year end, written onto the
-// committed June package and recalculated in LibreOffice. The Journals sheet
+// and a prepayment, moved three months to a June year end, written to a June
+// package and recalculated in LibreOffice. The Journals sheet
 // counts its months from that package's own period start, so the year-end
 // journals land on the June column of the trial balance, every cell the
 // calculator works out matches the recalculated workbook's, and the
@@ -12,7 +12,7 @@
 // Requires: LibreOffice installed (brew install --cask libreoffice).
 
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { readFileSync, readdirSync, mkdtempSync, rmSync } from "fs";
+import { mkdtempSync, rmSync } from "fs";
 import { resolve, dirname, join } from "path";
 import { tmpdir } from "os";
 import { fileURLToPath } from "url";
@@ -22,6 +22,7 @@ import { resolveInputs } from "../lib/product-workbook.js";
 import { runMultiFileSpreadsheet, hasLibreOffice } from "../lib/spreadsheet-runner.js";
 import { calculateExpectedTax } from "../lib/tax/income-tax.js";
 import { checkAgainstBook } from "../bin/reconcile.js";
+import { writtenWorkbooks } from "./helpers/workbook-integrity-books.js";
 import { standardReads, multiFileOptions, checkCompliance } from "../products/ltd.js";
 
 const describeCalc = hasLibreOffice() ? describe : describe.skip;
@@ -43,13 +44,10 @@ describeCalc(
 
     beforeAll(async () => {
       inputs = await resolveInputs(book, lines, {});
-      const packageDir = resolve(ROOT, "packages", inputs.dirName);
-      const fileBuffers = {};
-      for (const name of readdirSync(packageDir).filter((entry) => entry.endsWith(".xlsx"))) {
-        fileBuffers[name] = readFileSync(resolve(packageDir, name));
-      }
+      const written = await writtenWorkbooks(book, lines);
+      const fileBuffers = Object.fromEntries([...written].filter(([name]) => name.endsWith(".xlsx")));
       dir = mkdtempSync(join(tmpdir(), "ltd-journals-recalc-june-"));
-      workbook = await runMultiFileSpreadsheet(fileBuffers, inputs.writes, standardReads(), "Financialaccounts.xlsx", {
+      workbook = await runMultiFileSpreadsheet(fileBuffers, {}, standardReads(), "Financialaccounts.xlsx", {
         ...multiFileOptions(inputs.yearEndMonth),
         saveRecalculatedTo: dir,
       });

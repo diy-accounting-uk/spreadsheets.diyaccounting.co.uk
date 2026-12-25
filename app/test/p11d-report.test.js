@@ -11,7 +11,7 @@ import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
 import { validateBook } from "../lib/diya-gl-schema.js";
-import { stampV4 } from "../lib/diya-gl-v4.js";
+import { stampV5 } from "../lib/diya-gl-v5.js";
 import { p11dReport, taxYearOf, P11D_SECTIONS } from "../lib/p11d-report.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -41,13 +41,13 @@ describe("the tax year a day falls in", () => {
 
 describe("the book schema", () => {
   it("takes benefits in kind on an employee", () => {
-    expect(validateBook(stampV4(book)).errors).toEqual([]);
+    expect(validateBook(stampV5(book)).errors).toEqual([]);
   });
 
   it("refuses a benefit with neither a cost nor a cash equivalent, or in no P11D section", () => {
     const withBenefit = (benefit) => ({ ...book, employees: [{ ...book.employees[0], benefitsInKind: [benefit] }] });
-    expect(validateBook(stampV4(withBenefit({ taxYear: "2026-27", section: "I", description: "x" }))).valid).toBe(false);
-    expect(validateBook(stampV4(withBenefit({ taxYear: "2026-27", section: "Z", description: "x", cost: 1 }))).valid).toBe(false);
+    expect(validateBook(stampV5(withBenefit({ taxYear: "2026-27", section: "I", description: "x" }))).valid).toBe(false);
+    expect(validateBook(stampV5(withBenefit({ taxYear: "2026-27", section: "Z", description: "x", cost: 1 }))).valid).toBe(false);
   });
 });
 
