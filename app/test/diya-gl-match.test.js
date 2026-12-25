@@ -549,7 +549,7 @@ describe("the saved match rules", () => {
 
   it("are refused when a rule posts to an account the chart does not declare, or repeats a ruleID", () => {
     expect(() => setMatchRule(book, lines, { rule: { ...FUEL, accountMainID: "9999" } })).toThrow(
-      /account "9999", which book.toml accounts does not declare/,
+      /^setMatchRule expects an account declared in the book's own chart, got "9999"\. .*The accounts table of the book lists the accounts it has\.$/,
     );
     expect(validateBook({ ...withRule, "diya-gl:matchRules": [FUEL, FUEL] }).errors).toContain(
       'book/diya-gl:matchRules: the ruleID "R-1" names more than one rule',

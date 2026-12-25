@@ -938,7 +938,7 @@ describe("the checks on their own", () => {
 
   it("refuses an account the book does not declare and a statement it cannot read", () => {
     expect(() => importStatement(book, lines, { text: LLOYDS_CSV }, { bankAccountID: "1299" })).toThrow(
-      /^importStatement expects a bankAccountID declared in the book's own chart, got "1299"$/,
+      /^importStatement expects a bankAccountID declared in the book's own chart, got "1299"\. The accounts table of the book lists the accounts it has\.$/,
     );
     expect(() => run({ text: "nothing" })).toThrow(/format was not recognised/);
   });

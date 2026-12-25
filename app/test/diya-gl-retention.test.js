@@ -231,8 +231,8 @@ describe("a book that holds the purchase of an asset", () => {
 });
 
 describe("the book tool", () => {
-  it("answers the retention with the book's profile", () => {
-    const profile = TOOLS.book.handler(createSession(), { book: ltd.book, lines: ltd.lines });
+  it("answers the retention with the book's profile", async () => {
+    const profile = await TOOLS.book.handler(createSession(), { book: ltd.book, lines: ltd.lines });
     expect(profile.retention).toEqual(retention(ltd.book));
   });
 });

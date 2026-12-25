@@ -29,6 +29,7 @@ import { parse as parseTOML } from "smol-toml";
 import JSZip from "jszip";
 import { createMethods } from "../lib/mcp/server.js";
 import { createSession, loadIntoSession } from "../lib/mcp/diya-gl-tools.js";
+import { withAccountsInKeyOrder } from "../lib/account-codes.js";
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
 import { buildFileReportDocument } from "../bin/export.js";
 import { savePackageZip } from "../lib/product-workbook.js";
@@ -1125,7 +1126,9 @@ describe("diya-gl MCP server: reading every detail of the book", () => {
       [ltdBook, "rent-and-rates", "section/profit-loss-account/premises-code-r"],
     ]) {
       const { accounts } = await toolLayer(book, lines).call("chart", {});
-      const declared = Object.entries(book.accounts).flatMap(([group, table]) => Object.keys(table).map((id) => `${group}/${id}`));
+      const declared = Object.entries(withAccountsInKeyOrder(book).accounts).flatMap(([group, table]) =>
+        Object.keys(table).map((id) => `${group}/${id}`),
+      );
       expect(accounts.map((account) => `${account.group}/${account.id}`)).toEqual(declared);
       const rent = accounts.find((account) => account.id === premises);
       expect(rent.name).toBe(book.accounts.purchases[premises].accountMainDescription);

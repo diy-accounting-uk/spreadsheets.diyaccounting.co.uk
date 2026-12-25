@@ -51,6 +51,7 @@ import { fileURLToPath } from "url";
 import { parse as parseTOML } from "smol-toml";
 import unrepresentable from "../data/roundtrip-unrepresentable.json" with { type: "json" };
 import { SAMPLE_PROPERTY, sampleMarkerOf } from "./workbook-sample-marker.js";
+import { chartNamedBy, chartOfLetters } from "./workbook-chart.js";
 import { NEW_BOOK_CHARTS } from "./diya-gl-new-book.js";
 import { POSTING_ACCOUNTS } from "./posting-rules.js";
 
@@ -353,13 +354,13 @@ function accountAt(xml, row, sharedStrings, reverseMap, codeStr, fallback) {
 // The carrier column of a workbook written before accounts went by their long
 // codes holds the account's number, which the chart of its product turns into
 // the long code. A Basic Sole Trader workbook may be kept on the Taxi Driver
-// chart, which the numbers its rows carry say.
-function namedByLongCode(lines, product) {
+// chart: knownChart, or else what the numbers its rows carry say.
+function namedByLongCode(lines, product, knownChart) {
   const accounts = { sales: {}, purchases: {} };
   for (const { sourceJournalID, accountMainID } of lines) {
     if (accounts[sourceJournalID] && /^\d+$/.test(accountMainID)) accounts[sourceJournalID][accountMainID] = {};
   }
-  const chart = chartOfBook({ entityInformation: { "diya-gl:product": SCHEMA_PRODUCT_NAMES[product] }, accounts });
+  const chart = knownChart ?? chartOfBook({ entityInformation: { "diya-gl:product": SCHEMA_PRODUCT_NAMES[product] }, accounts });
   for (const line of lines) line.accountMainID = longCodeOf(chart, line.accountMainID) ?? line.accountMainID;
   return lines;
 }
@@ -385,6 +386,8 @@ export async function extractBstTransactions(xlsxBuffer, extractionMap) {
   const sharedStrings = await loadSharedStrings(zip);
   const lines = [];
   const nextEntryNumber = entryNumbering();
+  const namedChart = await chartNamedBy(zip);
+  const accountsOnNamedChart = Object.entries(BST_PURCHASE_CODE_MAP).filter(([account]) => isOnChart(namedChart ?? "bst", account));
 
   const regionsFor = (journal) => BST_TRANSACTION_REGIONS.filter((region) => region.sourceJournalID === journal);
   const push = (line, region, row) => {
@@ -408,7 +411,9 @@ export async function extractBstTransactions(xlsxBuffer, extractionMap) {
       const line = {
         sourceJournalID: "sales",
         postingDate: excelSerialToDate(dateVal),
-        accountMainID: textAt(xml, `${column.accountMainID}${row}`, sharedStrings) || basicSoleTrader("sales-product-a"),
+        accountMainID:
+          textAt(xml, `${column.accountMainID}${row}`, sharedStrings) ||
+          (namedChart === "taxi" ? taxiDriver("fares") : basicSoleTrader("sales-product-a")),
         amount,
         detailComment: typeof customer === "string" ? customer : "",
         entryNumber: nextEntryNumber("sales"),
@@ -427,7 +432,11 @@ export async function extractBstTransactions(xlsxBuffer, extractionMap) {
   // amount: the workbook prices the miles itself, so the export prices them
   // back the same way, banding each row against the miles the rows before it
   // already claimed (the running total the sheet keeps at C1 and bands at G4).
-  const reversePurchase = buildReverseCodeMap(BST_PURCHASE_CODE_MAP);
+  const reversePurchase = {
+    ...buildReverseCodeMap(BST_PURCHASE_CODE_MAP),
+    ...buildReverseCodeMap(Object.fromEntries(accountsOnNamedChart)),
+  };
+  const numberedPurchases = [];
   const mileageRates = await adminMileageRates(sheetMap, zip, sharedStrings);
   let milesToDate = 0;
   for (const region of regionsFor("purchases")) {
@@ -474,11 +483,12 @@ export async function extractBstTransactions(xlsxBuffer, extractionMap) {
       if (reference) line.documentReference = reference;
       const settlement = settlementMethod(textAt(xml, `${column.settlement}${row}`, sharedStrings));
       if (settlement) line.paymentMethod = settlement;
+      if (/^\d+$/.test(line.accountMainID)) numberedPurchases.push({ account: line.accountMainID, letter: codeStr });
       push(line, region, row);
     }
   }
 
-  return namedByLongCode(lines, "bst");
+  return namedByLongCode(lines, "bst", namedChart ?? chartOfLetters(numberedPurchases));
 }
 
 // The Taxi Driver Sales tabs are laid out a week at a time: a row per day,
@@ -2561,7 +2571,7 @@ const BANK_ACCOUNT_NAMES = {
 // bank interest paid, when a journal names it.
 const TABLE_OF_CLASS = { income: "sales", expense: "purchases" };
 
-function chartOfAccounts(lines, salesHeadings, purchaseHeadings, product) {
+function chartOfAccounts(lines, salesHeadings, purchaseHeadings, product, knownChart) {
   const salesCodes = SALES_CODE_MAP;
   const purchaseCodes =
     product === "ltd"
@@ -2579,10 +2589,12 @@ function chartOfAccounts(lines, salesHeadings, purchaseHeadings, product) {
   };
 
   const classes = accountClasses(product);
-  const chart = chartOfBook({
-    entityInformation: { "diya-gl:product": SCHEMA_PRODUCT_NAMES[product] },
-    accounts: { sales: {}, purchases: Object.fromEntries(lines.map((line) => [String(line.accountMainID), {}])) },
-  });
+  const chart =
+    knownChart ??
+    chartOfBook({
+      entityInformation: { "diya-gl:product": SCHEMA_PRODUCT_NAMES[product] },
+      accounts: { sales: {}, purchases: Object.fromEntries(lines.map((line) => [String(line.accountMainID), {}])) },
+    });
   for (const code of new Set(lines.map((line) => String(line.accountMainID)))) {
     const section = classes.get(code)?.chartTable ?? TABLE_OF_CLASS[classes.get(code)?.accountClass];
     if (!section) throw new Error(`Account ${code} has no chart table on the ${product} chart`);
@@ -3553,7 +3565,7 @@ export async function extractBook(set, product, lines, cellMap, options = {}) {
       entriesComment: `Exported from ${product} package`,
     },
     entityInformation,
-    accounts: chartOfAccounts(lines, salesHeadings, purchaseHeadings, product),
+    accounts: chartOfAccounts(lines, salesHeadings, purchaseHeadings, product, await chartNamedBy(hubZip)),
   });
 
   const payslipsZip = multiFile ? await openWorkbook(set, "Payslips.xlsx") : null;
