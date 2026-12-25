@@ -24,6 +24,9 @@ import { validateBook, validateLines } from "../lib/diya-gl-schema.js";
 import { schemaVersionOf } from "../lib/app-resources.js";
 import { bookAsV3 } from "../lib/diya-gl-v3.js";
 import { migrateToV5 } from "../lib/diya-gl-v5.js";
+import { journalCodeColumns } from "../products/ltd/journal-columns.js";
+import { checkCompliance } from "../products/ltd.js";
+import { JOURNAL_COLUMNS_AGREE_CHECK, JOURNAL_LINES_HAVE_COLUMN_CHECK, JOURNAL_TOTALS_CHECK } from "../products/ltd/checks/journals.js";
 import { inNumbers } from "./helpers/number-form.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -92,6 +95,41 @@ describe("the trial balance of a book with in-year journals", () => {
     const accounts = Object.fromEntries(trialBalance(book, lines).accounts.map((row) => [row.account, row]));
     expect(accounts["prepayments-and-accrued-income"]).toMatchObject({ debit: prepaid, credit: 0 });
     expect(accounts["accruals-and-deferred-income"]).toMatchObject({ debit: 0, credit: accrued + holiday });
+  });
+});
+
+describe("the Journals sheet's own totals and checks", () => {
+  const columnOf = (account) => journalCodeColumns().find((entry) => entry.account === account).column;
+  const JOURNAL_CHECKS = [JOURNAL_COLUMNS_AGREE_CHECK, JOURNAL_LINES_HAVE_COLUMN_CHECK, JOURNAL_TOTALS_CHECK];
+  const verdicts = (results) => {
+    const scenario = diyaGlToScenario(book, lines, "ltd");
+    const checks = checkCompliance(results, { ...scenario, ...scenario.expected }, withJournals.taxData);
+    return JOURNAL_CHECKS.map((name) => checks.find((check) => check.name === name)?.pass);
+  };
+
+  it("total each code's journals for the year, and every other code at nil", () => {
+    const expected = Object.fromEntries(journalCodeColumns().map(({ column }) => [column, 0]));
+    expected[columnOf("accruals-and-deferred-income")] = -(accrued + holiday);
+    expected[columnOf("prepayments-and-accrued-income")] = prepaid;
+    expected[columnOf("legal-and-professional")] = accrued;
+    expected[columnOf("insurance")] = -prepaid;
+    expected[columnOf("casual-wages")] = holiday;
+    const { Journals } = withJournals.results;
+    for (const [column, total] of Object.entries(expected)) {
+      expect(Journals[`${column}15`], `${column}15`).toBeCloseTo(total, 6);
+      expect(Journals[`${column}16`], `${column}16`).toBe(0);
+    }
+    expect(Journals.J16).toBe(0);
+  });
+
+  it("pass their three checks, and fail the one that reads a figure put wrong", () => {
+    const { results } = withJournals;
+    const withCell = (cell, value) => ({ ...results, Journals: { ...results.Journals, [cell]: value } });
+    const accruals = columnOf("accruals-and-deferred-income");
+    expect(verdicts(results)).toEqual([true, true, true]);
+    expect(verdicts(withCell(`${accruals}16`, 1))).toEqual([false, true, true]);
+    expect(verdicts(withCell("J16", 1))).toEqual([true, false, true]);
+    expect(verdicts(withCell(`${accruals}15`, 0))).toEqual([true, true, false]);
   });
 });
 

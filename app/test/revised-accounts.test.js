@@ -10,6 +10,7 @@
 // are the comparatives (FRS 102 10.21, FRS 105 8.16), with no movement in
 // the year, and the earlier period's filing keeps its lock.
 
+import { journalCodeColumns } from "../products/ltd/journal-columns.js";
 import { describe, it, expect } from "vitest";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
@@ -190,6 +191,12 @@ describe("a prior period adjustment", () => {
     expect(Math.round((after.tb.EJ28 - before.tb.EJ28) * 100) / 100).toBe(-400);
     expect(Math.round((after.tb.EJ43 - before.tb.EJ43) * 100) / 100).toBe(400);
     expect(Math.abs(after.tb.EJ91)).toBeLessThan(0.005);
+  });
+
+  it("shows in the Journals sheet's year total, which agrees with the restated opening balance", () => {
+    const { column } = journalCodeColumns().find((entry) => entry.account === "trade-creditors");
+    expect(after.results.Journals[`${column}15`] - before.results.Journals[`${column}15`]).toBeCloseTo(-400, 6);
+    expect(after.results.Journals[`${column}16`]).toBe(0);
   });
 
   it("leaves the year's profit as it was", () => {

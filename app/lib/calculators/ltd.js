@@ -69,9 +69,16 @@ import { registerOfficers } from "../scenario-loader.js";
 import { pairDisposalsWithAssets } from "../asset-disposals.js";
 import { isDirectorsPayslip, payslipLines } from "../product-sheets/payslips.js";
 import { registerNominalValue } from "../share-nominal.js";
-import { isPriorPeriodAdjustment, postsAsInYearJournal } from "../journal-accounts.js";
+import { inYearJournalRows, isPriorPeriodAdjustment, postsAsInYearJournal } from "../journal-accounts.js";
 import { accountOfLongCode } from "../account-codes.js";
 import { JOURNAL_CODES } from "../journal-codes.js";
+import { journalCodeColumns } from "../../products/ltd/journal-columns.js";
+import {
+  JOURNALS_CHECK_ROW,
+  JOURNALS_DEBIT_LESS_CREDIT_COLUMN,
+  JOURNALS_SHEET,
+  JOURNALS_YEAR_TOTAL_ROW,
+} from "../../products/ltd/layout.js";
 import { leaseAt, leaseAtCommencement, paymentMonthsBetween } from "../leases.js";
 import { withLoanYearEndLines } from "../loans.js";
 import { attributionWriter, entriesOf, entryOf, fieldEntriesOf, unionOf } from "../entry-attribution.js";
@@ -548,6 +555,30 @@ function priorPeriodAdjustmentsByRow(lines, entries) {
     if (entries && line.entryNumber !== undefined) (entries[row] ??= new Set()).add(line.entryNumber);
   }
   return rows;
+}
+
+// The Journals sheet's year total of each code (row 15), its check against the
+// trial balance (row 16) and the amounts under no code (J16). The sheet takes
+// every journal line that posts, prior period adjustments too, so its total is
+// held against the movements and the opening adjustments together.
+function buildJournals(rows, movements, priorPeriodAdjustments) {
+  const sheet = {};
+  const columns = journalCodeColumns();
+  const totalWhere = (keep, amount) => sum(rows.filter(keep).map(amount));
+  const net = (row) => row.debit - row.credit;
+  const gross = (row) => Math.abs(net(row));
+  const toPenny = (amount) => Math.round(amount * 100) / 100;
+  const coded = new Set(columns.map(({ account }) => account));
+  sheet[`${JOURNALS_DEBIT_LESS_CREDIT_COLUMN}${JOURNALS_CHECK_ROW}`] = toPenny(
+    totalWhere(() => true, gross) - totalWhere((row) => coded.has(row.account), gross),
+  );
+  for (const { account, trialBalanceRow, column } of columns) {
+    sheet[`${column}${JOURNALS_YEAR_TOTAL_ROW}`] = totalWhere((row) => row.account === account, net);
+    const rowTotal = totalWhere((row) => journalTrialBalanceRow(row.account) === trialBalanceRow, net);
+    const posted = sum(movements[trialBalanceRow] || []) + (priorPeriodAdjustments[trialBalanceRow] || 0);
+    sheet[`${column}${JOURNALS_CHECK_ROW}`] = toPenny(Math.abs(rowTotal - posted));
+  }
+  return sheet;
 }
 
 // ── Bank workbooks ─────────────────────────────────────────────────────────
@@ -1249,6 +1280,8 @@ function computeLtd(book, bookLines, taxData, scenario, attribution) {
   const journals = journalMonthsByRow(lines, tabs, journalEntries);
   const priorPeriodAdjustmentEntries = attribution ? {} : null;
   const priorPeriodAdjustments = priorPeriodAdjustmentsByRow(lines, priorPeriodAdjustmentEntries);
+  const journalRows = inYearJournalRows(lines);
+  results[JOURNALS_SHEET] = buildJournals(journalRows, journals, priorPeriodAdjustments);
 
   const trialBalance = buildTrialBalance({
     journals,
@@ -1341,6 +1374,7 @@ function computeLtd(book, bookLines, taxData, scenario, attribution) {
       scheduleRows,
       scheduleRowEntries,
       openingBalance,
+      journalRows,
       journalEntries,
       priorPeriodAdjustmentEntries,
     });
@@ -3153,6 +3187,7 @@ function attributeLtdResults(attribution, context) {
     scheduleRows,
     scheduleRowEntries,
     openingBalance,
+    journalRows,
     journalEntries,
     priorPeriodAdjustmentEntries,
   } = context;
@@ -3198,6 +3233,22 @@ function attributeLtdResults(attribution, context) {
     const months = bankFileMonths(file);
     a.set(`${fileName}!${tabs[11]}`, "A1", file.opening, ...months.slice(0, 11));
     a.set(`${fileName}!${tabs[11]}`, "A2", file.opening, ...months);
+  }
+
+  // ── In-year journals ──
+  a.set(JOURNALS_SHEET, `${JOURNALS_DEBIT_LESS_CREDIT_COLUMN}${JOURNALS_CHECK_ROW}`, entriesOf(journalRows));
+  for (const { account, trialBalanceRow, column } of journalCodeColumns()) {
+    const rowsWhere = (keep) => entriesOf(journalRows.filter(keep));
+    a.set(
+      JOURNALS_SHEET,
+      `${column}${JOURNALS_YEAR_TOTAL_ROW}`,
+      rowsWhere((row) => row.account === account),
+    );
+    a.set(
+      JOURNALS_SHEET,
+      `${column}${JOURNALS_CHECK_ROW}`,
+      rowsWhere((row) => journalTrialBalanceRow(row.account) === trialBalanceRow),
+    );
   }
 
   // ── Fixed assets ──
