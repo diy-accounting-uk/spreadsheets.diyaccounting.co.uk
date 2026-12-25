@@ -1090,12 +1090,6 @@
       feeds: function (line) {
         return isPropertyLine(location, line);
       },
-      holdsColumn: function (entry, index) {
-        var columns = quarterForms.columnsOf(entry.period);
-        return entry.model.base.lines.some(function (line) {
-          return isPropertyLine(location, line) && form.columnOfDay(columns, line.postingDate) === index;
-        });
-      },
       heldAt: heldAt,
       firstField: function (entry, rowId) {
         var shown = rowsOf(entry).filter(function (one) {

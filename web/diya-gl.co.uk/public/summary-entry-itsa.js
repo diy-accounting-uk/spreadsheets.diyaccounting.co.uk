@@ -774,8 +774,8 @@
   function renderHeldLines(entry, columns) {
     return columns
       .map(function (quarter, index) {
-        if (!entry.kind.holdsColumn(entry, index)) return "";
         var lines = linesInColumn(entry.model.base.lines, columns, index, entry.kind.feeds);
+        if (lines.length === 0) return "";
         return (
           '<details class="summary-held-lines"><summary>The book\'s lines for ' +
           esc(parts.periodWords(quarter)) +
@@ -1106,9 +1106,6 @@
     },
     splitTotal: splitTotal,
     feeds: feedsTheUpdate,
-    holdsColumn: function (entry, index) {
-      return !!entry.model.held[index];
-    },
     heldAt: function (entry, row, index) {
       var held = entry.model.held[index];
       return held ? heldAmount(row, held) : null;

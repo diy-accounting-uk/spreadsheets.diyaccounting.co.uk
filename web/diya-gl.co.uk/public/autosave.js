@@ -18,6 +18,10 @@
 // no-autosave: every call resolves to a safe empty value instead of
 // throwing, so the page works the same with or without a working store.
 //
+// A record stays in the format that the page had when it was saved. loadBook,
+// the one way a page reads a record's book and lines, gives them in the format
+// of today, so no page meets an account by its old number.
+//
 // A save tells the other tabs of this origin through a BroadcastChannel,
 // with the book id and this tab's id, so a tab that holds the same book can
 // offer to load the newer copy.
@@ -30,6 +34,9 @@
   var STORE_NAME = "books";
   var VERSION_1_STORE = "workingBook";
   var VERSION_1_KEY = "current";
+  // The format that this page writes, and what an account's old number looks like.
+  var FORMAT_VERSION = "diya-gl/5";
+  var ACCOUNT_NUMBER = /^\d+$/;
   var CHANNEL_NAME = "diya-gl-books";
   var OPEN_TIMEOUT_MS = 2000;
   // What is known of a book beside its record, by book id. A note holds no figure and no line.
@@ -194,11 +201,82 @@
     );
   }
 
+  function isInTodaysFormat(copy) {
+    var info = (copy.book && copy.book.documentInfo) || {};
+    if (info["diya-gl:formatVersion"] !== FORMAT_VERSION) return false;
+    var accounts = copy.book.accounts || {};
+    return !(
+      Object.keys(accounts).some(function (table) {
+        return Object.keys(accounts[table] || {}).some(isNumbered);
+      }) ||
+      copy.lines.some(function (line) {
+        return isNumbered(line.accountMainID) || isNumbered(line["diya-gl:bankAccountID"]);
+      })
+    );
+  }
+
+  function isNumbered(account) {
+    return ACCOUNT_NUMBER.test(account);
+  }
+
   /**
-   * Read one book back. Resolves the record, or null -- never rejects.
+   * A copy of a book in the format of today. The engine is loaded only for a copy in another form.
+   * One that cannot be converted comes back as it is, with the reason as its unreadable.
+   * @param {{book: object, lines: object[]}} copy
+   */
+  function inTodaysFormat(copy) {
+    if (isInTodaysFormat(copy)) return Promise.resolve(copy);
+    return import("./engine/diya-gl-engine.js")
+      .then(function (engine) {
+        return Object.assign({}, copy, engine.migrateToV5(copy.book, copy.lines));
+      })
+      .catch(function (error) {
+        console.error("autosave.js: a kept book could not be converted:", error);
+        return Object.assign({}, copy, {
+          unreadable: "This page could not convert the book from its earlier format: " + error.message,
+        });
+      });
+  }
+
+  // A note names a content by its fingerprint. The same content in the format of today has another
+  // one, so a note of the kept content follows it, and the page does not take it for a change.
+  function noteConverted(bookId, kept, converted) {
+    var held = readNotes()[bookId] || {};
+    if (!held.inAccount && !held.download) return Promise.resolve();
+    return Promise.all([fingerprintOf(kept), fingerprintOf(converted)])
+      .then(function (fingerprints) {
+        var noted = readNotes()[bookId] || {};
+        var fact = {};
+        if (noted.inAccount === fingerprints[0]) fact.inAccount = fingerprints[1];
+        if (noted.download && noted.download.fingerprint === fingerprints[0]) {
+          fact.download = Object.assign({}, noted.download, { fingerprint: fingerprints[1] });
+        }
+        if (Object.keys(fact).length) note(bookId, fact);
+      })
+      .catch(function (error) {
+        console.warn("The note of a converted book could not be kept:", error);
+      });
+  }
+
+  /**
+   * Read one book back, in the format of today. Resolves the record, or null -- never rejects.
+   * A record that cannot be converted has the reason as its unreadable.
    * @param {string} bookId
    */
   function loadBook(bookId) {
+    return readRecord(bookId).then(function (record) {
+      if (!record) return null;
+      return inTodaysFormat(record).then(function (converted) {
+        if (converted === record || converted.unreadable) return converted;
+        return noteConverted(bookId, record, converted).then(function () {
+          return converted;
+        });
+      });
+    });
+  }
+
+  // The record as it was saved.
+  function readRecord(bookId) {
     return withStore(
       "readonly",
       function (store, tx, resolve) {
@@ -292,6 +370,14 @@
    * @param {string} toId
    */
   function moveBook(fromId, toId) {
+    return Promise.all([loadBook(fromId), loadBook(toId)]).then(function (books) {
+      return moveRecord(fromId, toId, books[0], books[1]);
+    });
+  }
+
+  // moving and there are the two books in one format, so that the same book in two is one content.
+  function moveRecord(fromId, toId, moving, there) {
+    var isSame = !!moving && !!there && !moving.unreadable && !there.unreadable && contentOf(moving) === contentOf(there);
     var asideId = null;
     return withStore(
       "readwrite",
@@ -299,16 +385,18 @@
         var isMoved = false;
         var read = store.get(fromId);
         read.onsuccess = function () {
-          var moving = read.result;
-          if (!moving) return;
-          var there = store.get(toId);
-          there.onsuccess = function () {
-            var held = there.result;
-            if (held && contentOf(held) !== contentOf(moving)) {
+          var record = read.result;
+          if (!record) return;
+          var target = store.get(toId);
+          target.onsuccess = function () {
+            var held = target.result;
+            // A save since the two were read makes them two contents again.
+            var isAsRead = held && isSame && held.savedAt === there.savedAt && record.savedAt === moving.savedAt;
+            if (held && !isAsRead) {
               asideId = newBookId();
               store.put(Object.assign({}, held, { bookId: asideId }));
             }
-            store.put(Object.assign({}, moving, { bookId: toId }));
+            store.put(Object.assign({}, record, { bookId: toId }));
             store.delete(fromId);
             isMoved = true;
           };
@@ -556,6 +644,7 @@
     newBookId: newBookId,
     saveBook: saveBook,
     loadBook: loadBook,
+    inTodaysFormat: inTodaysFormat,
     listBooks: listBooks,
     deleteBook: deleteBook,
     moveBook: moveBook,

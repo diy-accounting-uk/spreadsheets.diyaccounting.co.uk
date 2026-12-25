@@ -829,7 +829,7 @@
           error.textContent = "That book is no longer in this browser.";
           return;
         }
-        var problem = openWithBook(saved);
+        var problem = saved.unreadable || openWithBook(saved);
         if (problem) {
           error.textContent = problem;
           return;
@@ -1201,6 +1201,46 @@
     );
   }
 
+  // The book's own sales and purchases of the period, which the boxes count and no row shows.
+  function renderBookLines(entry) {
+    var lines = entry.model.base.lines.filter(function (line) {
+      return (
+        (line.sourceJournalID === "sales" || line.sourceJournalID === "purchases") &&
+        line.postingDate >= entry.period.from &&
+        line.postingDate <= entry.period.to
+      );
+    });
+    if (lines.length === 0) return "";
+    var one = lines.length === 1;
+    return (
+      '<div class="summary-book-lines"><p id="summary-book-lines-note">' +
+      (one ? "The book holds another line" : "The book holds " + lines.length + " other lines") +
+      " for this period. The boxes count " +
+      (one ? "it" : "them") +
+      " too, so enter only what the book does not hold yet.</p>" +
+      '<details class="summary-held-lines"><summary>The book\'s lines for ' +
+      esc(periodWords(entry.period)) +
+      " (" +
+      lines.length +
+      ')</summary><table><thead><tr><th scope="col">Date</th><th scope="col">Line</th><th scope="col">Amount</th></tr></thead><tbody>' +
+      lines
+        .map(function (line) {
+          var account = ((entry.model.base.book.accounts || {})[line.sourceJournalID] || {})[line.accountMainID] || {};
+          return (
+            "<tr><td>" +
+            esc(shortDate(line.postingDate)) +
+            "</td><td>" +
+            esc(line.detailComment || line.lineItemComment || account.accountMainDescription || line.accountMainID) +
+            "</td><td>" +
+            esc((line.documentType === "credit-note" ? "-£" : "£") + money(line.amount)) +
+            "</td></tr>"
+          );
+        })
+        .join("") +
+      "</tbody></table></details></div>"
+    );
+  }
+
   function rowHint(place, row) {
     var gb = place.trade === "gb";
     if (row.id === "eu-sales") return gb ? row.hint + " Zero rated: box 6 only." : row.hint + " Goods dispatched: boxes 6 and 8.";
@@ -1371,7 +1411,8 @@
         ROWS.map(function (row) {
           return renderVatRow(entry.model, row);
         }).join("") +
-        "</div>"
+        "</div>" +
+        renderBookLines(entry)
       );
     },
     lines: function (entry) {

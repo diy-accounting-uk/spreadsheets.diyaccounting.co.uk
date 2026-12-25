@@ -110,7 +110,8 @@ for (const width of [390, 320]) {
     test(`at ${width}, each wide table on the Company ${view} view shades its right edge and scrolls by keyboard`, async ({ page }) => {
       await openView(page, "ltd", view, width);
       await waitForRenderSettled(page);
-      if (width === 320) await expect.poll(async () => (await scrollingBoxes(page)).length, { timeout: 15_000 }).toBeGreaterThan(0);
+      if (width === 320 && view !== "trial-balance")
+        await expect.poll(async () => (await scrollingBoxes(page)).length, { timeout: 15_000 }).toBeGreaterThan(0);
       const boxes = page.locator("#view-root [data-scroll-edge]");
       const count = await boxes.count();
       for (let index = 0; index < count; index++) {

@@ -850,14 +850,16 @@
         function (kept) {
           if (!kept || !kept.book) return null;
           window.DiyaGlAutosave.noteNamedOnSubmit(bookId);
-          return {
-            book: kept.book.book,
-            lines: kept.book.lines,
-            savedAt: kept.receivedAt,
-            open: function () {
-              return openFromSubmitStore(bookId, kept);
-            },
-          };
+          return window.DiyaGlAutosave.inTodaysFormat(kept.book).then(function (copy) {
+            return {
+              book: copy.book,
+              lines: copy.lines,
+              savedAt: kept.receivedAt,
+              open: function () {
+                return openFromSubmitStore(bookId, kept);
+              },
+            };
+          });
         },
         function (error) {
           console.warn("Submit's books in this browser could not be read:", error);
