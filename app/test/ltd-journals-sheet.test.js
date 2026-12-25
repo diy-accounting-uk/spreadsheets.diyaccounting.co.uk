@@ -2,11 +2,10 @@
 // Copyright (C) 2006-2026 DIY Accounting Limited
 //
 // ltd-journals-sheet.test.js — the Company workbook's Journals sheet. Its
-// lookup table gives every account the trial balance row the calculator
-// posts that account's journals to, each month's journal column of the trial
-// balance sums the sheet for its own row and month, the package writer puts
-// each in-year journal line of a book on a row of its own, and the package
-// reader gives the lines back.
+// column headings give every journal code a column, each month's journal
+// column of the trial balance looks its row's code up there, the package
+// writer puts each in-year journal line of a book on a row of its own, and
+// the package reader gives the lines back.
 
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "fs";
@@ -18,25 +17,25 @@ import { asReadFromWorkbook, linesOutsideYear } from "../lib/year-lines.js";
 import { loadDiyaGlData, diyaGlToScenario, extractTaxDataFromBook } from "../lib/diya-gl-loader.js";
 import { calculateFromDiyaGl } from "../lib/diya-gl-calculator.js";
 import { calculateExpectedTax } from "../lib/tax/income-tax.js";
-import { JOURNAL_CODES } from "../lib/journal-codes.js";
-import { journalTrialBalanceRow } from "../lib/calculators/ltd.js";
-import { REGISTER_OWNED_ACCOUNTS, inYearJournalRows } from "../lib/journal-accounts.js";
-import { LOAN_JOURNAL_ACCOUNTS } from "../lib/loans.js";
-import { LTD_PURCHASE_CODE_MAP, LTD_SALES_CODE_MAP } from "../lib/scenario-extractor.js";
-import { savePackageZip } from "../lib/product-workbook.js";
+import { JOURNAL_CODES, accountOfJournalCell } from "../lib/journal-codes.js";
+import { inYearJournalRows } from "../lib/journal-accounts.js";
+import { analyseCachedValues } from "../lib/cached-values.js";
+import { savePackageZip, saveWorkbookFiles } from "../lib/product-workbook.js";
 import { readBookSource } from "../lib/diya-gl-interchange.js";
 import { PRODUCTS } from "../lib/products.js";
+import { everyCodeBook } from "./helpers/every-journal-code-book.js";
 import {
   cellWrites,
   JOURNALS_SHEET,
   JOURNALS_FIRST_ROW,
   JOURNALS_LAST_ROW,
   JOURNALS_COLUMNS,
-  JOURNALS_TABLE_COLUMNS,
   JOURNALS_YEAR_COLUMN,
   checkCompliance,
 } from "../products/ltd.js";
 import { JOURNALS_IN_PERIOD_CHECK } from "../products/ltd/checks/index.js";
+import { JOURNALS_CHECK_ROW, JOURNALS_CODE_ROW, JOURNALS_FIRST_MONTH_ROW, JOURNALS_YEAR_TOTAL_ROW } from "../products/ltd/layout.js";
+import { journalCodeColumns } from "../products/ltd/journal-columns.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const TEMPLATE = resolve(ROOT, "app", "templates", "ltd", "Financialaccounts.xlsx");
@@ -60,7 +59,13 @@ async function templateSheets() {
   const sheetMap = await buildSheetMap(zip);
   const sharedStrings = await loadSharedStrings(zip);
   const xmlOf = async (name) => zip.file(sheetMap.get(name)).async("string");
-  return { sharedStrings, journals: await xmlOf(JOURNALS_SHEET), trialBalance: await xmlOf("TrialBalance") };
+  return {
+    sharedStrings,
+    journals: await xmlOf(JOURNALS_SHEET),
+    trialBalance: await xmlOf("TrialBalance"),
+    monthlyProfitAndLoss: await xmlOf("MnthP&L"),
+    publishedProfitAndLoss: await xmlOf("PubP&L"),
+  };
 }
 
 const formulaAt = (xml, ref) => {
@@ -74,69 +79,98 @@ const formulaAt = (xml, ref) => {
     : undefined;
 };
 
-// Every account an in-year journal can post to: the balance sheet accounts
-// the calculator gives a journal row and the analysed income and expense
-// accounts, less those a register owns, and the accounts the loan register's
-// own year-end journals post to.
-function journalAccounts() {
-  const candidates = [
-    "1300",
-    "1310",
-    "1350",
-    "1400",
-    "2100",
-    "2150",
-    "2160",
-    "2200",
-    "2350",
-    "2400",
-    "2410",
-    "2500",
-    "2600",
-    "2700",
-    "3100",
-    "3200",
-    "3300",
-  ];
-  const open = [...candidates, ...Object.keys(LTD_SALES_CODE_MAP), ...Object.keys(LTD_PURCHASE_CODE_MAP)].filter(
-    (account) => REGISTER_OWNED_ACCOUNTS[account] === undefined,
-  );
-  return [...new Set([...open, ...LOAN_JOURNAL_ACCOUNTS])];
-}
+const LAST_MONTH_ROW = JOURNALS_FIRST_MONTH_ROW + 11;
+const columns = journalCodeColumns();
+const lastColumn = columns.at(-1).column;
+const codesByRow = Map.groupBy(columns, ({ trialBalanceRow }) => trialBalanceRow);
 
 describe("the Journals sheet of Financialaccounts.xlsx", () => {
-  it("looks each account up to the trial balance row the calculator posts its journals to", async () => {
+  it("heads one column with each journal code and its name", async () => {
     const { journals, sharedStrings } = await templateSheets();
-    const table = {};
-    for (let row = JOURNALS_FIRST_ROW; ; row++) {
-      const account = readCellValue(journals, `${JOURNALS_TABLE_COLUMNS.account}${row}`, sharedStrings);
-      if (account === null) break;
-      table[String(account)] = readCellValue(journals, `${JOURNALS_TABLE_COLUMNS.row}${row}`, sharedStrings);
+    const at = (column, row) => readCellValue(journals, `${column}${row}`, sharedStrings);
+    expect(columns).toHaveLength(49);
+    for (const { code, name, column } of columns) {
+      expect([at(column, JOURNALS_CODE_ROW), at(column, JOURNALS_CODE_ROW - 1)]).toEqual([code, name]);
     }
-    const expected = Object.fromEntries(journalAccounts().map((account) => [account, journalTrialBalanceRow(account)]));
-    expect(table).toEqual(expected);
+    expect(journals).not.toMatch(/<c r="H\d+"/);
   });
 
-  it("works out each row's trial balance row, month and debit less credit", async () => {
+  it("checks both sides of every line against the columns, so that a balanced journal cannot cancel itself", async () => {
+    const { journals } = await templateSheets();
+    const sides = (range) => [`SUMIF(${range},">0")`, `SUMIF(${range},"<0")`];
+    const [debits, credits] = sides(`J${JOURNALS_FIRST_ROW}:J${JOURNALS_LAST_ROW}`);
+    const [posted, postedBelowNil] = sides(`L${JOURNALS_FIRST_ROW}:${lastColumn}${JOURNALS_LAST_ROW}`);
+    expect(formulaAt(journals, `J${JOURNALS_CHECK_ROW}`)).toBe(`ROUND(${debits}-${credits}-${posted}+${postedBelowNil},2)`);
+  });
+
+  it("offers the codes as a list in every entry's code cell", async () => {
+    const { journals } = await templateSheets();
+    const validation = journals.match(/<dataValidation [^>]*type="list"[^>]*sqref="([^"]*)"[^>]*><formula1>([^<]*)<\/formula1>/);
+    expect(validation.slice(1)).toEqual([
+      `C${JOURNALS_FIRST_ROW}:C${JOURNALS_LAST_ROW}`,
+      `$L$${JOURNALS_CODE_ROW}:$${lastColumn}$${JOURNALS_CODE_ROW}`,
+    ]);
+  });
+
+  it("works out each row's month and debit less credit, and puts it under the row's code", async () => {
     const { journals } = await templateSheets();
     for (const row of [JOURNALS_FIRST_ROW, JOURNALS_LAST_ROW]) {
-      expect(formulaAt(journals, `H${row}`)).toMatch(new RegExp(`^IF\\(C${row}="","",VLOOKUP\\(C${row},`));
       expect(formulaAt(journals, `I${row}`)).toBe(`IF(A${row}="","",MOD(MONTH(A${row})-MONTH(Admin!$B$9),12)+1)`);
       expect(formulaAt(journals, `J${row}`)).toBe(`N(D${row})-N(E${row})`);
+      for (const { column } of columns) {
+        expect(formulaAt(journals, `${column}${row}`)).toBe(`IF($C${row}=${column}$${JOURNALS_CODE_ROW},$J${row}," ")`);
+      }
     }
   });
 
-  it("feeds every journal row of the trial balance in each month's journal column", async () => {
-    const { trialBalance } = await templateSheets();
-    const rows = [...new Set(journalAccounts().map(journalTrialBalanceRow))];
-    const range = (column) => `Journals!$${column}$${JOURNALS_FIRST_ROW}:$${column}$${JOURNALS_LAST_ROW}`;
-    for (const row of rows) {
+  it("totals each column by month and for the year, in a closed group of rows above the entries", async () => {
+    const { journals } = await templateSheets();
+    const entries = (column) => `${column}$${JOURNALS_FIRST_ROW}:${column}$${JOURNALS_LAST_ROW}`;
+    for (const { column } of columns) {
+      for (const row of [JOURNALS_FIRST_MONTH_ROW, LAST_MONTH_ROW]) {
+        expect(formulaAt(journals, `${column}${row}`)).toBe(
+          `SUMIFS(${entries(column)},$I$${JOURNALS_FIRST_ROW}:$I$${JOURNALS_LAST_ROW},$I${row})`,
+        );
+      }
+      expect(formulaAt(journals, `${column}${JOURNALS_YEAR_TOTAL_ROW}`)).toBe(
+        `SUM(${column}${JOURNALS_FIRST_ROW}:${column}${JOURNALS_LAST_ROW})`,
+      );
+      expect(formulaAt(journals, `${column}${JOURNALS_CHECK_ROW}`)).toContain(
+        `SUM(${column}${JOURNALS_FIRST_MONTH_ROW}:${column}${LAST_MONTH_ROW})`,
+      );
+    }
+    for (let row = JOURNALS_FIRST_MONTH_ROW; row <= LAST_MONTH_ROW; row++) {
+      expect(journals).toContain(`<row r="${row}" hidden="1" outlineLevel="1">`);
+    }
+  });
+
+  it("feeds every journal row of the trial balance in each month's journal column, by the code in column A", async () => {
+    const { trialBalance, sharedStrings } = await templateSheets();
+    const totals = `Journals!$L$${JOURNALS_FIRST_MONTH_ROW}:$${lastColumn}$${LAST_MONTH_ROW}`;
+    const codes = `Journals!$L$${JOURNALS_CODE_ROW}:$${lastColumn}$${JOURNALS_CODE_ROW}`;
+    for (const [row, [first, ...rest]] of codesByRow) {
+      expect(readCellValue(trialBalance, `A${row}`, sharedStrings)).toBe(first.code);
       MONTH_CLOSINGS.forEach((closing, index) => {
+        const lookup = (key) => `INDEX(${totals},${index + 1},MATCH(${key},${codes},0))`;
         expect(formulaAt(trialBalance, `${columnBefore(closing)}${row}`)).toBe(
-          `SUMIFS(${range("J")},${range("H")},${row},${range("I")},${index + 1})`,
+          [lookup(`$A${row}`), ...rest.map(({ code }) => lookup(`"${code}"`))].join("+"),
         );
       });
     }
+    expect([...codesByRow.values()].filter((codes) => codes.length > 1).map((codes) => codes.map(({ code }) => code))).toEqual([
+      ["DR", "DDP"],
+      ["WD", "PN"],
+      ["LP", "INT"],
+    ]);
+  });
+
+  it("carries exchange gains and losses from their journals to the profit and loss accounts", async () => {
+    const { trialBalance, monthlyProfitAndLoss, publishedProfitAndLoss } = await templateSheets();
+    expect(formulaAt(trialBalance, "O63")).toBe("SUM(D63:N63)");
+    expect(formulaAt(trialBalance, "EF63")).toBe("SUM(DU63:EE63)");
+    expect(formulaAt(trialBalance, "EJ63")).toBe("SUM(EF63:EH63)");
+    expect(formulaAt(monthlyProfitAndLoss, "C36")).toBe("TrialBalance!O83+TrialBalance!O88+TrialBalance!O89+TrialBalance!O63-0");
+    expect(formulaAt(publishedProfitAndLoss, "E39")).toBe("TrialBalance!EJ83+TrialBalance!EJ88+TrialBalance!EJ89+TrialBalance!EJ63");
   });
 
   it("carries rows 21 and 27 from the opening balances to the year end", async () => {
@@ -170,9 +204,14 @@ describe("the package writer", () => {
     const at = (column, index) => sheet[`${JOURNALS_COLUMNS[column]}${JOURNALS_FIRST_ROW + index}`];
     // 31 March 2026 and 1 April 2026 as Excel serials.
     expect([at("date", 0), at("reverseOn", 0)]).toEqual([46112, 46113]);
-    expect([at("account", 1), at("debit", 1), at("credit", 1), at("reference", 1)]).toEqual([2350, undefined, 1500, "JNL-ACC-001"]);
+    expect([at("account", 1), at("debit", 1), at("credit", 1), at("reference", 1)]).toEqual(["AC", undefined, 1500, "JNL-ACC-001"]);
     expect(at("reason", 3)).toBe("Accountancy fee for the year, invoiced after the year end");
     expect(Object.keys(sheet).some((ref) => ref.endsWith(String(JOURNALS_FIRST_ROW + 6)))).toBe(false);
+  });
+
+  it("refuses a journal on an account that has no code", () => {
+    const uncoded = { ...scenario.journals[0], account: "5900" };
+    expect(() => cellWrites({ ...scenario, journals: [uncoded] }, 2025, 3)).toThrow("Account 5900 has no journal code");
   });
 
   it("moves the dates with the period of a package whose year ends in another month", () => {
@@ -197,57 +236,42 @@ describe("a package with journals, read back by the package reader", () => {
   }, 60000);
 });
 
-// The sheet with its headings fourteen rows further down, as the monthly
-// totals above them push it, and column C giving short codes for the numbers.
-async function withShortCodes(packageZip) {
+// The sheet as packages wrote it before it had a column for each code: the
+// headings on row 4, the entries under them and the account numbers in C.
+async function withAccountNumbers(packageZip) {
   const outer = await JSZip.loadAsync(packageZip);
   const path = Object.keys(outer.files).find((name) => name.endsWith("Financialaccounts.xlsx"));
   const zip = await JSZip.loadAsync(await outer.file(path).async("uint8array"));
   const sheet = (await buildSheetMap(zip)).get(JOURNALS_SHEET);
-  const codeOf = new Map(JOURNAL_CODES.map(({ code, account }) => [account, code]));
-  const down = (row) => (Number(row) < JOURNALS_FIRST_ROW - 1 ? row : Number(row) + 14);
+  const up = (row) => Number(row) - 14;
   const xml = (await zip.file(sheet).async("string"))
-    .replace(/<c r="C(\d+)"[^>]*?><v>(\d+)<\/v><\/c>/g, (cell, row, account) =>
-      Number(row) < JOURNALS_FIRST_ROW ? cell : `<c r="C${row}" t="inlineStr"><is><t>${codeOf.get(account)}</t></is></c>`,
+    .replace(/<row r="([3-9]|1[0-7])".*?<\/row>/gs, "")
+    .replace(
+      /<c r="C(\d+)"[^>]*? t="inlineStr"[^>]*><is><t[^>]*>([A-Z]+)<\/t><\/is><\/c>/g,
+      (_, row, code) => `<c r="C${row}"><v>${accountOfJournalCell(code)}</v></c>`,
     )
-    .replace(/<row r="(\d+)"/g, (_, row) => `<row r="${down(row)}"`)
-    .replace(/<c r="([A-Z]+)(\d+)"/g, (_, column, row) => `<c r="${column}${down(row)}"`);
+    .replace(/<row r="(\d{2,})"/g, (_, row) => `<row r="${up(row)}"`)
+    .replace(/<c r="([A-Z]+)(\d{2,})"/g, (_, column, row) => `<c r="${column}${up(row)}"`);
   zip.file(sheet, xml);
   outer.file(path, await zip.generateAsync({ type: "uint8array" }));
   return { zip: await outer.generateAsync({ type: "uint8array" }), xml };
 }
 
-describe("a Journals sheet that names each account by its short code, under headings further down", () => {
-  it("reads as the same lines as the sheet that names them by number, one journal on every account", async () => {
-    const { book, lines } = loadDiyaGlData(ACCRUALS_DIR);
-    const numbered = JOURNAL_CODES.filter(({ account }) => /^\d+$/.test(account) && !LOAN_JOURNAL_ACCOUNTS.slice(1).includes(account));
-    const accounts = { ...book.accounts, sales: { ...book.accounts.sales }, purchases: { ...book.accounts.purchases } };
-    const entries = numbered.flatMap(({ account, name }, index) => {
-      const table = Object.keys(LTD_SALES_CODE_MAP).includes(account) || account === "4900" ? "sales" : "purchases";
-      if (!Object.values(accounts).some((declared) => declared[account])) accounts[table][account] = { accountMainDescription: name };
-      const line = (accountMainID, debitCreditCode) => ({
-        entryNumber: `EVERY-${index}`,
-        sourceJournalID: "journal",
-        postingDate: "2025-06-30",
-        accountMainID,
-        debitCreditCode,
-        amount: 10 + index,
-        documentReference: `JNL-EVERY-${index}`,
-        detailComment: name,
-        documentType: "journal",
-        taxCode: "OS",
-        taxRate: 0,
-      });
-      return [line(account, "D"), line(account === "1350" ? "2350" : "1350", "C")];
-    });
-    expect(entries).toHaveLength(94);
-    const { zip, filename } = await savePackageZip({ ...book, accounts }, [...lines, ...entries]);
-    const later = await withShortCodes(zip);
-    expect(later.xml).toContain("<t>PRV</t>");
-    const today = await readBookSource(zip, filename, { products: PRODUCTS });
-    const read = await readBookSource(later.zip, filename, { products: PRODUCTS });
-    expect(inYearJournalRows(today.lines)).toHaveLength(100);
-    expect(read.lines).toEqual(today.lines);
+describe("a book with a journal on every code, read back by the package reader", () => {
+  it("gives the same lines from the codes and from the account numbers of an earlier package", async () => {
+    const { book, lines } = everyCodeBook();
+    const { zip, filename } = await savePackageZip(book, lines);
+    const read = await readBookSource(zip, filename, { products: PRODUCTS });
+    const journalsOf = (of) => {
+      const { journals } = diyaGlToScenario(of.book, of.lines, "ltd");
+      return journals.map(({ date, reference, account, debit, credit, reason }) => ({ date, reference, account, debit, credit, reason }));
+    };
+    const written = journalsOf({ book, lines });
+    expect(journalsOf(read)).toEqual(written);
+    expect(new Set(written.map(({ account }) => account))).toEqual(new Set(JOURNAL_CODES.map(({ account }) => account)));
+    const earlier = await withAccountNumbers(zip);
+    expect(earlier.xml).toContain('<c r="C5"><v>1350</v></c>');
+    expect((await readBookSource(earlier.zip, filename, { products: PRODUCTS })).lines).toEqual(read.lines);
   }, 60000);
 
   it("is refused by the row for a text that is no journal code", async () => {
@@ -259,7 +283,7 @@ describe("a Journals sheet that names each account by its short code, under head
     const sheet = (await buildSheetMap(inner)).get(JOURNALS_SHEET);
     const xml = await inner.file(sheet).async("string");
     const cell = `C${JOURNALS_FIRST_ROW}`;
-    const pasted = xml.replace(new RegExp(`<c r="${cell}"[^>]*?><v>\\d+</v></c>`), `<c r="${cell}" t="inlineStr"><is><t>ZZ</t></is></c>`);
+    const pasted = xml.replace(new RegExp(`<c r="${cell}"[^>]*?>.*?</c>`), `<c r="${cell}" t="inlineStr"><is><t>ZZ</t></is></c>`);
     expect(pasted).not.toBe(xml);
     inner.file(sheet, pasted);
     outer.file(path, await inner.generateAsync({ type: "uint8array" }));
@@ -268,6 +292,43 @@ describe("a Journals sheet that names each account by its short code, under head
       `Journals row ${JOURNALS_FIRST_ROW} names "ZZ", which is not a journal code`,
     );
   }, 60000);
+});
+
+describe("the figures a written package stores for its Journals sheet", () => {
+  const { book, lines } = loadDiyaGlData(ACCRUALS_DIR);
+  const storedCheck = async (codes) => {
+    const { files } = await saveWorkbookFiles(book, lines);
+    const zip = await JSZip.loadAsync(files.find(({ name }) => name === "Financialaccounts.xlsx").bytes);
+    const path = (await buildSheetMap(zip)).get(JOURNALS_SHEET);
+    let xml = await zip.file(path).async("string");
+    for (const [ref, code] of Object.entries(codes)) {
+      const cell = new RegExp(`<c r="${ref}"[^>]*?>.*?</c>`);
+      expect(xml).toMatch(cell);
+      xml = xml.replace(cell, code);
+    }
+    zip.file(path, xml);
+    const { bytes } = await analyseCachedValues(null, await zip.generateAsync({ type: "uint8array" }), { today: 46400 });
+    const stored = await JSZip.loadAsync(bytes);
+    return readCellValue(await stored.file(path).async("string"), `J${JOURNALS_CHECK_ROW}`, await loadSharedStrings(stored));
+  };
+  const text = (ref, code) => `<c r="${ref}" t="inlineStr"><is><t>${code}</t></is></c>`;
+
+  it("are nil in the check of the lines for a book's own journals", async () => {
+    expect(await storedCheck({})).toBe(0);
+  }, 60000);
+
+  // The prepayment: 900 on row 19 against 900 on row 21.
+  it.each([
+    ["under codes outside the list", { C19: text("C19", "ZZ"), C21: text("C21", "YY") }],
+    ["under account numbers", { C19: '<c r="C19"><v>1350</v></c>', C21: '<c r="C21"><v>5700</v></c>' }],
+    ["with no code", { C19: '<c r="C19"/>', C21: '<c r="C21"/>' }],
+  ])(
+    "show both sides of a balanced journal %s",
+    async (_name, codes) => {
+      expect(await storedCheck(codes)).toBe(1800);
+    },
+    60000,
+  );
 });
 
 describe("a journal dated outside the accounting period", () => {

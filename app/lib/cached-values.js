@@ -1501,6 +1501,10 @@ const FUNCTIONS = {
     if (d === 0) return ERRORS.div0;
     return n - d * Math.floor(n / d);
   },
+  ABS(args, ctx) {
+    const n = this.argNumber(args[0], ctx);
+    return isError(n) ? n : Math.abs(n);
+  },
   INT(args, ctx) {
     const n = this.argNumber(args[0], ctx);
     return isError(n) ? n : Math.floor(n);
@@ -1657,6 +1661,39 @@ const FUNCTIONS = {
     const found = keys.find(({ value }) => typeof value === kind && compareValues(value, wanted) === 0);
     if (!found) return ERRORS.na;
     return this.cellValue(table.sheet, table.r1 + found.offset, resultColumn, ctx.depth) ?? 0;
+  },
+  // An exact match along one row or column; an approximate one is not worked out.
+  MATCH(args, ctx) {
+    const wanted = this.scalar(this.evaluate(args[0], ctx), ctx);
+    if (isError(wanted)) return wanted;
+    const range = this.evaluate(args[1], ctx);
+    if (isError(range)) return range;
+    if (!(range instanceof Ref)) throw new Unevaluable("MATCH over an array");
+    const type = args.length > 2 ? this.argNumber(args[2], ctx) : 1;
+    if (isError(type)) return type;
+    if (type !== 0) throw new Unevaluable("MATCH for an approximate match");
+    if (typeof wanted === "string" && /[*?~]/.test(wanted)) throw new Unevaluable("MATCH wildcard");
+    if (range.r1 !== range.r2 && range.c1 !== range.c2) return ERRORS.na;
+    if (wanted === null) return ERRORS.na;
+    const kind = typeof wanted;
+    const found = this.vector(range, ctx).find(({ value }) => typeof value === kind && compareValues(value, wanted) === 0);
+    return found ? found.offset + 1 : ERRORS.na;
+  },
+  // One cell of a table, by its row and column.
+  INDEX(args, ctx) {
+    const table = this.evaluate(args[0], ctx);
+    if (isError(table)) return table;
+    if (!(table instanceof Ref)) throw new Unevaluable("INDEX over an array");
+    if (args.length !== 3) throw new Unevaluable("INDEX without both a row and a column");
+    const row = this.argNumber(args[1], ctx);
+    if (isError(row)) return row;
+    const column = this.argNumber(args[2], ctx);
+    if (isError(column)) return column;
+    if (row < 0 || column < 0) return ERRORS.value;
+    if (row < 1 || column < 1) throw new Unevaluable("INDEX of a whole row or column");
+    const [r, c] = [table.r1 + Math.trunc(row) - 1, table.c1 + Math.trunc(column) - 1];
+    if (r > table.r2 || c > table.c2) return ERRORS.ref;
+    return this.cellValue(table.sheet, r, c, ctx.depth) ?? 0;
   },
   SUMIF(args, ctx) {
     const range = this.evaluate(args[0], ctx);

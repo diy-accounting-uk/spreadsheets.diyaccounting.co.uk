@@ -69,8 +69,8 @@ import { registerOfficers } from "../scenario-loader.js";
 import { pairDisposalsWithAssets } from "../asset-disposals.js";
 import { isDirectorsPayslip, payslipLines } from "../product-sheets/payslips.js";
 import { registerNominalValue } from "../share-nominal.js";
-import { LTD_PURCHASE_CODE_MAP, LTD_SALES_CODE_MAP } from "../scenario-extractor.js";
 import { isPriorPeriodAdjustment, postsAsInYearJournal } from "../journal-accounts.js";
+import { JOURNAL_CODES } from "../journal-codes.js";
 import { leaseAt, leaseAtCommencement, paymentMonthsBetween } from "../leases.js";
 import { withLoanYearEndLines } from "../loans.js";
 import { attributionWriter, entriesOf, entryOf, fieldEntriesOf, unionOf } from "../entry-attribution.js";
@@ -114,63 +114,8 @@ export const PURCHASE_ANALYSIS_COLUMNS = {
 const SALES_CIS_COLUMN = "V";
 const PURCHASES_CIS_COLUMN = "AK";
 
-// The trial balance row each analysis column fills, which is the row an
-// in-year journal on that column's account posts to. The fixed asset columns
-// (Sales U, Purchases AI) are the asset schedule's, which takes no journal.
-const SALES_COLUMN_ROWS = { O: 53, P: 54, Q: 55, R: 56, S: 57, T: 81 };
-const PURCHASE_COLUMN_ROWS = {
-  O: 60,
-  P: 61,
-  Q: 62,
-  R: 66,
-  S: 65,
-  T: 68,
-  U: 69,
-  V: 70,
-  W: 71,
-  X: 72,
-  Y: 73,
-  Z: 74,
-  AA: 75,
-  AB: 76,
-  AC: 77,
-  AD: 78,
-  AE: 79,
-  AF: 80,
-  AG: 84,
-  AH: 85,
-  AJ: 90,
-};
-
-// The trial balance row of each account an in-year journal can post to that
-// no sales or purchases column takes: the row that already takes the account,
-// rows 21 and 27 for prepayments and accrued income (1350) and accruals and
-// deferred income (2350), and row 63 for exchange gains and losses (4900),
-// which no workbook feeds. Pension contributions due (2170) shares row 30 with
-// deductions from wages due (2160).
-const BALANCE_SHEET_JOURNAL_ROWS = {
-  "1300": 20,
-  "1310": 20,
-  "1350": 21,
-  "2350": 27,
-  "2100": 28,
-  "2700": 38,
-  "2150": 29,
-  "2160": 30,
-  "2170": 30,
-  "3200": 31,
-  "2410": 32,
-  "2200": 33,
-  "2400": 34,
-  "1400": 37,
-  "2500": 39,
-  "2600": 40,
-  "2610": 41,
-  "3100": 43,
-  "3300": 44,
-  "4900": 63,
-  "bank-interest-paid": 82,
-};
+// The trial balance row of each account an in-year journal can post to.
+const JOURNAL_ROWS = new Map(JOURNAL_CODES.map(({ account, trialBalanceRow }) => [account, trialBalanceRow]));
 
 // The last balance sheet row of the trial balance; the profit and loss rows
 // follow it.
@@ -183,11 +128,7 @@ const LAST_BALANCE_SHEET_ROW = 44;
  * @returns {number|undefined}
  */
 export function journalTrialBalanceRow(account) {
-  const id = String(account);
-  if (BALANCE_SHEET_JOURNAL_ROWS[id] !== undefined) return BALANCE_SHEET_JOURNAL_ROWS[id];
-  if (LTD_SALES_CODE_MAP[id] !== undefined) return SALES_COLUMN_ROWS[SALES_ANALYSIS_COLUMNS[LTD_SALES_CODE_MAP[id]]];
-  if (LTD_PURCHASE_CODE_MAP[id] !== undefined) return PURCHASE_COLUMN_ROWS[PURCHASE_ANALYSIS_COLUMNS[LTD_PURCHASE_CODE_MAP[id]]];
-  return undefined;
+  return JOURNAL_ROWS.get(String(account));
 }
 
 // The two ledgers each journal workbook keeps beside its twelve month tabs,
@@ -2519,8 +2460,8 @@ function trialBalanceReads(tb) {
 
 // Column B is the year and columns C to N the twelve months. A month column
 // is that month's own movement on the trial balance row the line reads. Where
-// column B takes a year-end figure no month saw (row 11 the closing stock,
-// row 36 trial balance row 63), the months leave it out.
+// column B takes a year-end figure no month saw (row 11 the closing stock),
+// the months leave it out.
 function buildMonthlyProfitAndLoss(tb, tabs) {
   const pl = {};
   const setMonths = (row, values) => {
@@ -2581,7 +2522,7 @@ function buildMonthlyProfitAndLoss(tb, tabs) {
   pl.B35 = tb.EJ82;
   setMonths(
     36,
-    byMonth((index) => tb.monthly[83][index] + tb.monthly[88][index] + tb.monthly[89][index]),
+    byMonth((index) => tb.monthly[83][index] + tb.monthly[88][index] + tb.monthly[89][index] + tb.monthly[63][index]),
   );
   pl.B36 = tb.EJ83 + tb.EJ88 + tb.EJ89 + tb.EJ63;
   setRow(37, tb.monthly[84]);
@@ -2637,7 +2578,7 @@ const PUBLISHED_ADMIN_EXPENSE_ROWS = [
   [36, [80], 69],
   [37, [81], 70],
   [38, [82], 71],
-  [39, [83, 88, 89], 72],
+  [39, [83, 88, 89, 63], 72],
   [40, [84], 73],
   [41, [85], 74],
   [42, [86], 75],
@@ -3496,7 +3437,7 @@ function attributeLtdResults(attribution, context) {
   setRow(SALES_BAD_DEBT_ROW, tbMonthly[81]);
   setMonths(35, tbMonthly[82]);
   a.set(PL, "B35", EJ(82));
-  setMonths(36, monthsOfRows(83, 88, 89));
+  setMonths(36, monthsOfRows(83, 88, 89, 63));
   a.set(PL, "B36", EJ(83), EJ(88), EJ(89), EJ(63));
   setRow(37, tbMonthly[84]);
   setRow(38, tbMonthly[85]);

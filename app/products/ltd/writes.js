@@ -34,6 +34,7 @@ import {
   writtenVatCell,
 } from "../../lib/product-sheets/vat-rate.js";
 import { parseDate, registerOfficers } from "../../lib/scenario-loader.js";
+import { journalCodeOf } from "../../lib/journal-codes.js";
 import { leaseAtCommencement } from "../../lib/leases.js";
 import { pairDisposalsWithAssets } from "../../lib/asset-disposals.js";
 import { toExcelSerial } from "../../lib/spreadsheet-runner.js";
@@ -409,8 +410,9 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
       const row = JOURNALS_FIRST_ROW + index;
       sheet[`${JOURNALS_COLUMNS.date}${row}`] = serialOf(journal.date);
       if (journal.reference) sheet[`${JOURNALS_COLUMNS.reference}${row}`] = journal.reference;
-      const account = Number(journal.account);
-      sheet[`${JOURNALS_COLUMNS.account}${row}`] = Number.isNaN(account) ? journal.account : account;
+      const code = journalCodeOf(journal.account);
+      if (code === undefined) throw new Error(`Account ${journal.account} has no journal code, so the Journals sheet cannot take its line`);
+      sheet[`${JOURNALS_COLUMNS.account}${row}`] = code;
       if (journal.debit) sheet[`${JOURNALS_COLUMNS.debit}${row}`] = journal.debit;
       if (journal.credit) sheet[`${JOURNALS_COLUMNS.credit}${row}`] = journal.credit;
       if (journal.reason) sheet[`${JOURNALS_COLUMNS.reason}${row}`] = journal.reason;

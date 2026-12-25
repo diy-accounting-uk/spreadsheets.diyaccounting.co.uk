@@ -66,6 +66,17 @@ export const JOURNAL_CODES = ROWS.map(([code, account, trialBalanceRow, name]) =
 const ACCOUNT_OF_CODE = new Map(JOURNAL_CODES.map(({ code, account }) => [code, account]));
 const TEXT_ACCOUNTS = new Set(JOURNAL_CODES.map(({ account }) => account).filter((account) => !/^\d+$/.test(account)));
 
+const CODE_OF_ACCOUNT = new Map(JOURNAL_CODES.map(({ code, account }) => [account, code]));
+
+/**
+ * The short code the Journals sheet takes for an account.
+ * @param {string} account
+ * @returns {string|undefined} undefined for an account that takes no journal
+ */
+export function journalCodeOf(account) {
+  return CODE_OF_ACCOUNT.get(String(account));
+}
+
 /**
  * The Company account a cell of the Journals sheet names. A number is the
  * account's own number. A text is a short code, or the id of an account that

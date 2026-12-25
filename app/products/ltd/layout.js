@@ -195,18 +195,25 @@ export const OPENING_BALANCE_CELLS = {
 };
 
 // ── Financialaccounts.xlsx Journals sheet ──────────────────────────────────
-// One row per in-year journal line from row 5 to row 304. Columns H to K
-// are the sheet's own formulas: the trial balance row the account takes
-// (a lookup on the sheet's table in L:M), the month, debit less credit,
-// which each month's journal column of the trial balance sums, and whether
-// the row's date falls outside the year.
+// One row per in-year journal line from row 19 to row 318, naming its account
+// by journal code. Columns I to K are the sheet's own formulas: the month,
+// debit less credit, and whether the row's date falls outside the year. From
+// column L each journal code has a column of its own, which takes the row's
+// debit less credit under that code. Rows 3 to 14 total each column by month,
+// for the trial balance, row 15 totals the year and row 16 is nil when the
+// column agrees with its months and with the trial balance.
 export const JOURNALS_SHEET = "Journals";
-export const JOURNALS_FIRST_ROW = 5;
-export const JOURNALS_LAST_ROW = 304;
+export const JOURNALS_FIRST_ROW = 19;
+export const JOURNALS_LAST_ROW = 318;
 export const JOURNALS_COLUMNS = { date: "A", reference: "B", account: "C", debit: "D", credit: "E", reason: "F", reverseOn: "G" };
+export const JOURNALS_DEBIT_LESS_CREDIT_COLUMN = "J";
 // Column K marks a row dated outside the year ("Outside the year").
 export const JOURNALS_YEAR_COLUMN = "K";
-export const JOURNALS_TABLE_COLUMNS = { account: "L", row: "M" };
+export const JOURNALS_FIRST_CODE_COLUMN = "L";
+export const JOURNALS_FIRST_MONTH_ROW = 3;
+export const JOURNALS_YEAR_TOTAL_ROW = 15;
+export const JOURNALS_CHECK_ROW = 16;
+export const JOURNALS_CODE_ROW = 18;
 
 export const FIXED_ASSET_BANDS = ["fixed_asset_cost", "fixed_asset_depreciation"];
 

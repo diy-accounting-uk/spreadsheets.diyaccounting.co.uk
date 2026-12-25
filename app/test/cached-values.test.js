@@ -196,7 +196,7 @@ describe("COUNTIF in a refreshed workbook", () => {
   });
 });
 
-describe("VLOOKUP, INT and PV in a refreshed workbook", () => {
+describe("VLOOKUP, INDEX, MATCH, ABS, INT and PV in a refreshed workbook", () => {
   const admin =
     '<row r="1"><c r="A1"><v>1300</v></c><c r="B1"><v>20</v></c></row>' +
     '<row r="2"><c r="A2"><v>1350</v></c><c r="B2"><v>21</v></c></row>' +
@@ -224,6 +224,26 @@ describe("VLOOKUP, INT and PV in a refreshed workbook", () => {
     const { values, unevaluated } = await resultsOf(["VLOOKUP(1340,Admin!$A$1:$B$2,2)"]);
     expect(values).toEqual([99]);
     expect(unevaluated.map(({ reason }) => reason)).toEqual(["VLOOKUP for an approximate match"]);
+  });
+
+  it("finds a cell by its row and by the place of an exact match, along a row or down a column", async () => {
+    const { values, unevaluated } = await resultsOf([
+      "INDEX(Admin!$A$1:$B$3,2,2)",
+      "MATCH(1350,Admin!$A$1:$A$3,0)",
+      "MATCH(20,Admin!$A$1:$B$1,0)",
+      'INDEX(Admin!$B$1:$B$3,MATCH("van",Admin!$A$1:$A$3,0),1)',
+      "IF(ISERROR(MATCH(1351,Admin!$A$1:$A$3,0)),-1,0)",
+      "IF(ISERROR(INDEX(Admin!$A$1:$B$3,4,1)),-1,0)",
+      "ABS(-2.5)",
+    ]);
+    expect(unevaluated).toEqual([]);
+    expect(values).toEqual([21, 2, 2, 7, -1, -1, 2.5]);
+  });
+
+  it("leaves an approximate place as it was, and says so", async () => {
+    const { values, unevaluated } = await resultsOf(["MATCH(1340,Admin!$A$1:$A$2)"]);
+    expect(values).toEqual([99]);
+    expect(unevaluated.map(({ reason }) => reason)).toEqual(["MATCH for an approximate match"]);
   });
 
   it("rounds down, and values payments in arrears, in advance, with a sum at the end and at no interest", async () => {

@@ -9,6 +9,7 @@ import { categoryNetting, journalTotalsByCode, profitBridge } from "../report.js
 import { checkVat } from "./vat.js";
 import { checkFixedAssets } from "./fixed-assets.js";
 import { checkCompanyRegisters } from "./company-registers.js";
+import { checkJournals } from "./journals.js";
 import { checkLedgers } from "./ledgers.js";
 import { checkPayroll } from "./payroll.js";
 import { checkAdminFiling } from "./admin-filing.js";
@@ -264,6 +265,7 @@ export function checkCompliance(results, expected, taxData, calculateExpectedTax
   Object.assign(ctx, checkFixedAssets(ctx));
   Object.assign(ctx, checkCompanyRegisters(ctx));
   Object.assign(ctx, checkLedgers(ctx));
+  checkJournals(ctx);
   checkPayroll(ctx);
   checkAdminFiling(ctx);
 

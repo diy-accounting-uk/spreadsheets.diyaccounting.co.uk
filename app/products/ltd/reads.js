@@ -28,6 +28,10 @@ import {
   DIRECTORS_INTERESTS_ROWS,
   DIRECTOR_SECRETARY_COLUMNS,
   DIRECTOR_SECRETARY_OFFICER_ROWS,
+  JOURNALS_CHECK_ROW,
+  JOURNALS_DEBIT_LESS_CREDIT_COLUMN,
+  JOURNALS_SHEET,
+  JOURNALS_YEAR_TOTAL_ROW,
   PAYSLIPS_CALENDAR_ANCHOR_CELL,
   REGISTER_MEMBER_COLUMNS,
   REGISTER_UNPAID_TOTAL,
@@ -36,6 +40,7 @@ import {
   SHORT_MONTHS,
   VAT_RATE_CELL,
 } from "./layout.js";
+import { journalCodeColumns } from "./journal-columns.js";
 import { getMonthTabNames, payrollMonthStarts } from "./writes.js";
 
 const LEASE_MONTH_TOTALS = [..."IJKLMNOPQRST"].map((letter) => `A${letter}15`);
@@ -348,6 +353,13 @@ export function standardReads() {
   // The loans' part of the long term creditors due within one year at the
   // year start, which the previous year's creditors split reads.
   add("OpenAccounts", "G31");
+
+  // The Journals sheet's own checks and each journal code's year total.
+  add(JOURNALS_SHEET, `${JOURNALS_DEBIT_LESS_CREDIT_COLUMN}${JOURNALS_CHECK_ROW}`);
+  for (const { column } of journalCodeColumns()) {
+    add(JOURNALS_SHEET, `${column}${JOURNALS_YEAR_TOTAL_ROW}`);
+    add(JOURNALS_SHEET, `${column}${JOURNALS_CHECK_ROW}`);
+  }
 
   // Directors wages, which the emoluments note reads.
   add("TrialBalance", "EJ66");

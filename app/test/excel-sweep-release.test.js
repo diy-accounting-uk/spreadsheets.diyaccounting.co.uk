@@ -69,12 +69,12 @@ describe("the diya-gl release waits for a clean Excel sweep", () => {
 });
 
 describe("the fixture packages the sweep opens", () => {
-  it("are written, unzipped, one folder per product", async () => {
+  it("are written, unzipped, one folder per fixture book", async () => {
     const out = mkdtempSync(join(tmpdir(), "sweep-set-"));
     const written = await writeSweepSet(out);
-    const products = [...new Set(written.map((path) => relative(out, path).split("/")[0]))];
-    expect(products).toEqual(Object.keys(SWEEP_BOOKS));
-    expect(written.filter((path) => path.endsWith(".xlsx")).length).toBeGreaterThanOrEqual(products.length);
+    const folders = [...new Set(written.map((path) => relative(out, path).split("/")[0]))];
+    expect(folders).toEqual(Object.keys(SWEEP_BOOKS));
+    expect(written.filter((path) => path.endsWith(".xlsx")).length).toBeGreaterThanOrEqual(folders.length);
     expect(written.every((path) => existsSync(path))).toBe(true);
   }, 120000);
 });
