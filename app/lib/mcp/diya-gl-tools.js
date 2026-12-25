@@ -509,13 +509,19 @@ async function writeDownload(session, params) {
     if (error.code === "EEXIST") throw new Error(`save_workbook: ${target} exists; give a path for a new file, so no file is overwritten`);
     throw new Error(`save_workbook: cannot write ${target}: ${error.message}`);
   }
-  return { filename: saved.filename, format: saved.format, path: target, bytes: bytes.length };
+  return {
+    filename: saved.filename,
+    format: saved.format,
+    path: target,
+    bytes: bytes.length,
+    ...(saved.leftOut && { leftOut: saved.leftOut }),
+  };
 }
 
 async function downloadOf(format, book, lines, held, fileLines) {
   if (format === "zip") {
-    const { zip, filename } = await savePackageZip(book, lines);
-    return { filename, format, base64: Buffer.from(zip).toString("base64") };
+    const { zip, filename, leftOut } = await savePackageZip(book, lines);
+    return { filename, format, base64: Buffer.from(zip).toString("base64"), ...(leftOut && { leftOut }) };
   }
   if (format === "diya-gl-zip") {
     const { results } = await bookChecksFor(book, lines);
@@ -535,8 +541,8 @@ async function downloadOf(format, book, lines, held, fileLines) {
     const json = writeBookJson(book, fileLines);
     return { filename: "book-diya-gl.json", format, base64: Buffer.from(json, "utf8").toString("base64") };
   }
-  const { workbook, filename } = await saveWorkbook(book, lines);
-  return { filename, format, base64: Buffer.from(workbook).toString("base64") };
+  const { workbook, filename, leftOut } = await saveWorkbook(book, lines);
+  return { filename, format, base64: Buffer.from(workbook).toString("base64"), ...(leftOut && { leftOut }) };
 }
 
 // The book and lines a read tool answers over: an explicit pair, or the
@@ -994,7 +1000,7 @@ const TOOL_DEFINITIONS = {
   save_workbook: {
     name: "save_workbook",
     description:
-      "Write the session's currently loaded book into a DIY Accounting workbook or package zip, a diya-gl zip (book.toml, lines.jsonl, report.json, bookchecks.json), or a single diya-gl JSON file, returned as base64 alongside its filename. Format xlsx is refused by name for a product whose package is more than one workbook. With path, the file is written to that path on this computer and the answer gives the path and size in place of the base64: a workbook, or the package zip for a product of several workbooks. A path that exists is refused, so a workbook open in Excel is never overwritten: write a new file beside it.",
+      "Write the session's currently loaded book into a DIY Accounting workbook or package zip, a diya-gl zip (book.toml, lines.jsonl, report.json, bookchecks.json), or a single diya-gl JSON file, returned as base64 alongside its filename. Format xlsx is refused by name for a product whose package is more than one workbook. With path, the file is written to that path on this computer and the answer gives the path and size in place of the base64: a workbook, or the package zip for a product of several workbooks. A path that exists is refused, so a workbook open in Excel is never overwritten: write a new file beside it. leftOut, when the workbook does not hold every line of the book, gives each such line with its account, amount and reason: tell the person.",
     inputSchema: {
       type: "object",
       properties: {

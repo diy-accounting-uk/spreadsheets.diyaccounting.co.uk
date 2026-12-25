@@ -33,6 +33,7 @@ import { LINK_ORDER, refreshWorkbookLinkCaches, resultsReader, withoutAbsolutePa
 import { withoutStaleCalcChainEntries } from "./calc-chain.js";
 import { calculateLinkCells } from "./diya-gl-calculator.js";
 import { diyaGlToScenario } from "./diya-gl-loader.js";
+import { linesWithoutAPlace } from "./lines-without-a-place.js";
 import { linesOutsideYear } from "./year-lines.js";
 import { SALES_CODE_MAP } from "./scenario-extractor.js";
 import { nodeResourceLoader } from "./app-resources.js";
@@ -258,12 +259,13 @@ export async function resolveInputs(book, lines, options = {}) {
     scenario,
     writes,
     today,
-    leftOut,
+    leftOut: [...leftOut, ...linesWithoutAPlace(book, lines, product)],
   };
 }
 
 // The lines that the written workbook does not hold, because their dates are
-// outside the book's year (linesOutsideYear), for the caller to name.
+// outside the book's year (linesOutsideYear) or the workbook has no place for
+// them (linesWithoutAPlace), for the caller to name.
 function notWritten({ leftOut }) {
   return leftOut.length > 0 ? { leftOut } : {};
 }

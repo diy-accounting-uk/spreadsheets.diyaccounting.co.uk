@@ -27,7 +27,7 @@ import { SCHEDULE_ASSET_CLASSES } from "../products/ltd/layout.js";
 import { buildOpeningBalance, toV2OpeningBalances, isOpeningBalanceLine, OPENING_BALANCE_LINES } from "./scenario-extractor.js";
 import { taxTablesForProduct, productIdOf } from "./xlsx-exporter.js";
 import { accountClasses } from "./account-classes.js";
-import { accountOfLongCode, accountOrderOf } from "./account-codes.js";
+import { accountOfLongCode, accountOrderOf, withAccountsInKeyOrder } from "./account-codes.js";
 import { migrateToV5 } from "./diya-gl-v5.js";
 import { trialBalance } from "./book-queries.js";
 import { COMPANY_ACCOUNT_NAMES } from "./posting-rules.js";
@@ -885,7 +885,7 @@ export function rollForward(book, lines, rateData, deps = {}) {
     delete rolled.openingBalances;
   }
 
-  return migrateToV5(withDayDates(rolled), rolledLines);
+  return migrateToV5(withAccountsInKeyOrder(withDayDates(rolled)), rolledLines);
 }
 
 // Each partner still in the business at the year end opens the next year on

@@ -424,7 +424,7 @@ export function readDiyaGlFiles(bookToml, linesRaw, offset) {
   return { book, lines };
 }
 
-const PRODUCT_FILTERS = {
+export const PRODUCT_FILTERS = {
   bst: filterBst,
   taxi: filterTaxi,
   se: filterAdvanced,
