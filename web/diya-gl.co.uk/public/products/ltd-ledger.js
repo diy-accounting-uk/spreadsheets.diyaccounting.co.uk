@@ -371,6 +371,14 @@
     return amount ? helpers.fmtMoney(amount) : "";
   }
 
+  // Where a line comes from, in the page's words: "fixedAssets register" reads "Fixed assets register".
+  function sourceWords(source) {
+    var words = source.replace(/([a-z])([A-Z])(?=[a-z])/g, function (_, before, capital) {
+      return before + " " + capital.toLowerCase();
+    });
+    return words.charAt(0).toUpperCase() + words.slice(1);
+  }
+
   // An account's lines, in a row of their own directly under the account.
   // They end with their own total and the account's balance, on the side
   // the trial balance shows it.
@@ -383,7 +391,7 @@
               "<tr><td>" +
               helpers.esc(helpers.fmtDate(row.postingDate)) +
               "</td><td>" +
-              helpers.esc(row.source) +
+              helpers.esc(sourceWords(row.source)) +
               "</td><td>" +
               helpers.esc(row.description) +
               '</td><td class="num">' +
@@ -478,7 +486,7 @@
       : "";
     return (
       "<h2>Trial balance</h2>" +
-      "<p class=\"view-lede\">Every account's balance from the book's lines and its registers, " +
+      '<p class="view-lede">Every account\'s balance from the lines and registers in your records, ' +
       helpers.esc(report.label) +
       ".</p>" +
       trialBalancePicker(report, view, helpers, snap.book) +

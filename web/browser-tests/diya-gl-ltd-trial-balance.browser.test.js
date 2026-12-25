@@ -232,6 +232,22 @@ test.describe("DIYA-GL Ltd page: an account's lines in the Trial balance", () =>
     await expect(accountButton(page, "current-account")).toBeFocused();
   });
 
+  test("say in words where each line comes from, with the day and the month together on a phone", async ({ page }) => {
+    test.setTimeout(120_000);
+    await openFromLink(page, { width: 320, height: 640 });
+    await openLines(page, "computer-equipment-depreciation");
+    const rows = page.locator("#trial-balance-lines-table tbody tr");
+    await expect(rows.locator("td:nth-child(2)")).toHaveText([/^Line \S+$/, "Fixed assets register"]);
+    const linesOfDate = await rows.locator("td:first-child").evaluateAll((cells) =>
+      cells.map((cell) => {
+        const range = document.createRange();
+        range.selectNodeContents(cell);
+        return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
+      }),
+    );
+    expect(linesOfDate).toEqual([2, 2]);
+  });
+
   test("end with a total equal to the account's balance", async ({ page }) => {
     test.setTimeout(120_000);
     await openFromLink(page, { width: 1440, height: 900 });

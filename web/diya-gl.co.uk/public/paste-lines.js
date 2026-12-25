@@ -249,9 +249,9 @@
             ? ""
             : '<tr class="is-refused"><td></td><td colspan="' +
               columns.length +
-              '">Left out. ' +
+              '"><span class="paste-reason">Left out. ' +
               esc(row.problems.join(" ")) +
-              "</td></tr>";
+              "</span></td></tr>";
           return (
             '<tr data-pasted-row="' +
             row.number +

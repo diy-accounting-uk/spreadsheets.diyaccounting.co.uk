@@ -166,6 +166,20 @@ test("a wrong date and a wrong amount are left out with their reasons, and the r
   expect((await lastLines(page, 1))[0]).toMatchObject({ detailComment: "Acme", amount: 10 });
 });
 
+test("on a phone the reason a row is left out shows whole, and stays in view as the rows scroll", async ({ page }) => {
+  await openEntries(page, "bst", "bst-scenario-basic", "sales", { width: 320 });
+  await page.locator("[data-open-add]").click();
+  await paste(page, addBox(page, "date"), "16/04/2025\t9999\t\tFinch\t\t60\n17/04/2025\tsales-product-a\tINV-9\tGray and Sons\t\t70");
+  const rows = preview(page).getByRole("region", { name: "The pasted rows" });
+  const reason = rows.getByText("Left out. “9999” is not a choice of account here.");
+  for (const scrolled of [0, 200]) {
+    await rows.evaluate((box, left) => (box.scrollLeft = left), scrolled);
+    const [box, words] = [await rows.boundingBox(), await reason.boundingBox()];
+    expect(words.x, `scrolled ${scrolled}`).toBeGreaterThanOrEqual(box.x);
+    expect(words.x + words.width, `scrolled ${scrolled}`).toBeLessThanOrEqual(box.x + box.width);
+  }
+});
+
 test("an account typed as its number is the account of that number", async ({ page }) => {
   await openEntries(page, "bst", "bst-scenario-basic", "sales");
   const before = await lineCount(page);

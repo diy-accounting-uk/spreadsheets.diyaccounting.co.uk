@@ -1980,11 +1980,11 @@
         ["Sales turnover", "sales", true],
         ["Gross profit", "grossProfit"],
         ["Administrative expenses", "totalExpenses"],
-        ["Profit before Tax", "netProfit"],
+        ["Profit before tax", "netProfit"],
       ],
       sticky: [
         ["Sales turnover", "sales"],
-        ["Profit before Tax", "netProfit"],
+        ["Profit before tax", "netProfit"],
       ],
       card: {
         headline: "netProfit",
