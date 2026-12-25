@@ -3751,7 +3751,7 @@
       .catch(function (error) {
         settleCommit();
         console.error("That edit did not apply:", error);
-        showToast(refusalText(error), lockedEntryReversal(error) || readRefusal(error));
+        showToast(refusalText(error), lockedEntryReversal(error));
       });
   }
 
@@ -3778,13 +3778,7 @@
     if (/is the reversal of /.test(message)) return "This entry reverses another. Add the corrected entry as a new one.";
     if (/opening bank balance line/.test(message)) return "This is the account's opening balance, so its direction and code stay.";
     if (error && error.name === "LockedPeriodError") return "This entry is in a period a filing has closed, so it stays as filed.";
-    if (error && error.inPlainWords) return "Your records are unchanged, because the book would not open again. " + error.inPlainWords;
     return "That edit did not apply, so your records are unchanged.";
-  }
-
-  // A refusal that says what to do first stays until it is read.
-  function readRefusal(error) {
-    return error && error.inPlainWords ? { label: "OK", onClick: function () {} } : null;
   }
 
   // A line a filing locks is corrected by reversing it in a period still
@@ -3888,7 +3882,7 @@
       .catch(function (error) {
         settleCommit();
         console.error("That edit did not apply:", error);
-        showToast(refusalText(error), readRefusal(error));
+        showToast(refusalText(error));
       });
   }
 

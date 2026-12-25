@@ -21,7 +21,7 @@ import { startEmbeddedServer } from "./serve.js";
 import { signInToSubmit } from "./submit-session.js";
 import { applyNamedEdit } from "./r-sources.js";
 import { addSaleLine, changeLineQuantity } from "../../app/lib/diya-gl-edits.js";
-import { checksTab, yearTab, downloadFromBookTab, openView, openKeptWithMoreLines } from "./diya-gl-views.js";
+import { checksTab, yearTab, downloadFromBookTab, openView } from "./diya-gl-views.js";
 
 const ROOT = process.cwd();
 
@@ -435,16 +435,20 @@ test.describe("DIYA-GL Taxi books page — E2: an out-of-chart account reposts t
     await openBook(page, "taxi-scenario-basic");
     await expect(await bookCheck(page, "book-accounts-in-chart")).toHaveClass(/pass/);
 
-    const imported = {
-      entryNumber: "E2-OFF-CHART",
-      sourceJournalID: "purchases",
-      postingDate: "2025-07-10",
-      accountMainID: "other-direct-costs",
-      amount: 60,
-      documentType: "invoice",
-      detailComment: "Posted against an account of another chart",
-    };
-    await openKeptWithMoreLines(page, [imported]);
+    await page.evaluate(async () => {
+      const snapshot = window.DIYA_GL_SNAPSHOT;
+      const imported = {
+        entryNumber: "E2-OFF-CHART",
+        sourceJournalID: "purchases",
+        postingDate: "2025-07-10",
+        accountMainID: "other-direct-costs",
+        amount: 60,
+        documentType: "invoice",
+        detailComment: "Posted against an account of another chart",
+      };
+      await window.DiyaGlPage.setLines(snapshot.lines.concat([imported]), "test: an out-of-chart account");
+    });
+    await page.waitForFunction(() => window.DIYA_GL_SNAPSHOT.edited === true);
 
     const check = await bookCheck(page, "book-accounts-in-chart");
     await expect(check).toHaveClass(/fail/);

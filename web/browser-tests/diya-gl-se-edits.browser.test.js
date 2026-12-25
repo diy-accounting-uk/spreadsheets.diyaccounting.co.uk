@@ -30,7 +30,7 @@ import { applyNamedEdit, parseFigure } from "./r-sources.js";
 import { loadDiyaGlData } from "../../app/lib/diya-gl-loader.js";
 import { changeLineAmount } from "../../app/lib/diya-gl-edits.js";
 import { loadTaxDataForBook } from "../../app/lib/product-workbook.js";
-import { checksTab, yearTab, downloadFromBookTab, openView, lineName, openKeptWithMoreLines } from "./diya-gl-views.js";
+import { checksTab, yearTab, downloadFromBookTab, openView, lineName } from "./diya-gl-views.js";
 
 const ROOT = process.cwd();
 
@@ -581,7 +581,6 @@ test.describe("DIYA-GL Self Employed page — E1: a line added through the grid'
 // crafts these same ten changes against; every mutation below is that same
 // change, applied here through the page's own setLines seam so the DOM's
 // inspector proves what the Node suite already proved of the pure functions.
-// A line that shuts the saved book is refused there, so it comes with a kept book.
 
 test.describe("DIYA-GL Self Employed page — E2: each rule flips on its own crafted change", () => {
   test("book-bank-account-has-workbook: a bank line on an account the package keeps no workbook for", async ({ page }) => {
@@ -589,7 +588,7 @@ test.describe("DIYA-GL Self Employed page — E2: each rule flips on its own cra
     const id = "book-bank-account-has-workbook";
     const before = await ruleStates(page);
 
-    await openKeptWithMoreLines(page, [
+    await appendLines(page, [
       {
         "entryNumber": "BREAK-BANK-ACCOUNT",
         "sourceJournalID": "bank",
@@ -615,6 +614,9 @@ test.describe("DIYA-GL Self Employed page — E2: each rule flips on its own cra
     await check.locator("[data-helper-apply]").click();
     await expect.poll(() => ruleState(page, id)).toBe("pass");
     await allChecksPass(page);
+
+    await undo(page);
+    await expect.poll(() => ruleState(page, id)).toBe("fail");
   });
 
   test("book-bank-code-analysed: a receipt coded Q, which no Bank.xlsx column analyses", async ({ page }) => {
@@ -622,7 +624,7 @@ test.describe("DIYA-GL Self Employed page — E2: each rule flips on its own cra
     const id = "book-bank-code-analysed";
     const before = await ruleStates(page);
 
-    await openKeptWithMoreLines(page, [
+    await appendLines(page, [
       {
         "entryNumber": "BREAK-BANK-CODE",
         "sourceJournalID": "bank",
@@ -642,6 +644,9 @@ test.describe("DIYA-GL Self Employed page — E2: each rule flips on its own cra
     await expect.poll(() => ruleState(page, id)).toBe("fail");
     assertOnlyThisRuleFlips(before, await ruleStates(page), id);
     await expect((await bookCheck(page, id)).locator("[data-helper-preview]")).toHaveCount(0);
+
+    await undo(page);
+    await expect.poll(() => ruleState(page, id)).toBe("pass");
   });
 
   test("book-bank-line-has-side: a bank entry that is neither a receipt nor a payment", async ({ page }) => {
@@ -649,7 +654,7 @@ test.describe("DIYA-GL Self Employed page — E2: each rule flips on its own cra
     const id = "book-bank-line-has-side";
     const before = await ruleStates(page);
 
-    await openKeptWithMoreLines(page, [
+    await appendLines(page, [
       {
         "entryNumber": "BREAK-BANK-SIDE",
         "sourceJournalID": "bank",
@@ -668,6 +673,9 @@ test.describe("DIYA-GL Self Employed page — E2: each rule flips on its own cra
     ]);
     await expect.poll(() => ruleState(page, id)).toBe("fail");
     assertOnlyThisRuleFlips(before, await ruleStates(page), id);
+
+    await undo(page);
+    await expect.poll(() => ruleState(page, id)).toBe("pass");
   });
 
   test("book-cash-never-overdrawn: a cash payment larger than any cash the book ever held", async ({ page }) => {
@@ -675,7 +683,7 @@ test.describe("DIYA-GL Self Employed page — E2: each rule flips on its own cra
     const id = "book-cash-never-overdrawn";
     const before = await ruleStates(page);
 
-    await openKeptWithMoreLines(page, [
+    await appendLines(page, [
       {
         "entryNumber": "BREAK-CASH-OVERDRAWN",
         "sourceJournalID": "bank",
@@ -694,6 +702,9 @@ test.describe("DIYA-GL Self Employed page — E2: each rule flips on its own cra
     ]);
     await expect.poll(() => ruleState(page, id)).toBe("warn");
     assertOnlyThisRuleFlips(before, await ruleStates(page), id);
+
+    await undo(page);
+    await expect.poll(() => ruleState(page, id)).toBe("pass");
   });
 
   test("book-bank-overdrawn: a bank payment larger than the account's balance", async ({ page }) => {

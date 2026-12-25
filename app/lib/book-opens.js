@@ -59,8 +59,6 @@ export class BookWouldNotOpenError extends Error {
     super(`${op} is refused, because the saved book would not open again: ${named}${more}. ${advice.join(" ")}`);
     this.name = "BookWouldNotOpenError";
     this.faults = faults;
-    // The first fault and what to do, without the names of fields and edits, for a page to show.
-    this.inPlainWords = `${faults[0].replace(/^diya-gl:\w+: /, "")}. ${advice.join(" ").replace(/ \(\w+\)/g, "")}`;
   }
 }
 

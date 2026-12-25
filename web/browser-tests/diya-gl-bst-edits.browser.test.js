@@ -29,7 +29,7 @@ import {
   changeLineAccount,
 } from "../../app/lib/diya-gl-edits.js";
 import { applyHelper } from "../../app/lib/book-checks.js";
-import { checksTab, yearTab, downloadFromBookTab, openView, lineName, openKeptWithMoreLines } from "./diya-gl-views.js";
+import { checksTab, yearTab, downloadFromBookTab, openView, lineName } from "./diya-gl-views.js";
 
 const screenshotsDir = path.join(process.cwd(), "reports/screenshots");
 fs.mkdirSync(screenshotsDir, { recursive: true });
@@ -776,18 +776,22 @@ test.describe("DIYA-GL page — the rung: helpers fix a deliberately broken book
     const profitBefore = await yearTotal(page, "netProfit");
 
     // The add-entry row only offers accounts the book's own chart carries,
-    // and the page refuses a change that the saved book would not open
-    // after, so this defect arrives with a book kept before that.
-    const imported = {
-      entryNumber: "IMPORT-0001",
-      sourceJournalID: "purchases",
-      postingDate: "2025-04-18",
-      accountMainID: "5999",
-      amount: 700,
-      documentType: "invoice",
-      detailComment: "Imported against a code this book has no account for",
-    };
-    await openKeptWithMoreLines(page, [imported]);
+    // so this defect cannot be typed in -- it arrives with the data. The
+    // line is installed the way a book from another surface would land,
+    // through the page's own setLines seam.
+    await page.evaluate(async () => {
+      const snapshot = window.DIYA_GL_SNAPSHOT;
+      const imported = {
+        entryNumber: "IMPORT-0001",
+        sourceJournalID: "purchases",
+        postingDate: "2025-04-18",
+        accountMainID: "5999",
+        amount: 700,
+        documentType: "invoice",
+        detailComment: "Imported against a code this book has no account for",
+      };
+      await window.DiyaGlPage.setLines(snapshot.lines.concat([imported]), "import a line");
+    });
 
     // The amount reached no total: the money is simply not in the book.
     expect(await yearTotal(page, "netProfit")).toBe(profitBefore);

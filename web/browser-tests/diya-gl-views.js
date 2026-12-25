@@ -66,28 +66,6 @@ export async function downloadFromBookTab(page, name) {
   return download;
 }
 
-// Opens a copy of the book on the page with other lines, as this browser kept it. A copy kept before
-// the page refused a change that shuts the book opens here with what is wrong in it.
-export async function openKeptWithLines(page, lines) {
-  await page.evaluate(async (lines) => {
-    const { book } = window.DiyaGlPage.currentBook();
-    const bookId = "kept-with-other-lines";
-    await window.DiyaGlAutosave.saveBook({
-      bookId,
-      savedAt: new Date().toISOString(),
-      book,
-      lines,
-      source: { label: "kept", kind: "test" },
-    });
-    await window.DiyaGlPage.openSavedBook(bookId);
-  }, lines);
-}
-
-export async function openKeptWithMoreLines(page, more) {
-  const { lines } = await page.evaluate(() => ({ lines: window.DiyaGlPage.currentBook().lines }));
-  await openKeptWithLines(page, lines.concat(more));
-}
-
 // What a save link from diya-gl.co.uk to Submit's /accounting/ carries: its address, and the
 // { bookId, product, book } in its #book= fragment, where book is the JSON download's document.
 export function readSaveLink(href) {
