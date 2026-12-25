@@ -22,6 +22,8 @@ import { bstAssetsWrittenDown } from "./calculators/bst.js";
 import { taxiAssetsWrittenDown } from "./calculators/taxi.js";
 import { BANK_ACCOUNT_FILES, BANK_TRANSFER_CODES, PRIOR_YEAR_PROFIT_AND_LOSS_ROWS, isLtdOpeningBankLine } from "./ltd-layout.js";
 import { averageEmployees } from "./accounts-facts.js";
+import { accountingPeriodEnds, companyTaxOfPeriods } from "./derivations/company-tax.js";
+import { SCHEDULE_ASSET_CLASSES } from "../products/ltd/layout.js";
 import { buildOpeningBalance, toV2OpeningBalances, isOpeningBalanceLine, OPENING_BALANCE_LINES } from "./scenario-extractor.js";
 import { taxTablesForProduct, productIdOf } from "./xlsx-exporter.js";
 import { accountClasses } from "./account-classes.js";
@@ -99,6 +101,34 @@ function closingPosition(book, lines, product, yearFiles) {
   return { taxData, scenario, results };
 }
 
+// Accounts already filed state their own tax, which the book was made to
+// close on, so none of its figures moves.
+const NO_DIFFERENCE = { difference: 0 };
+const AS_CALCULATED = {
+  accounts: {
+    corporationTaxCreditor: NO_DIFFERENCE,
+    deferredTaxProvision: NO_DIFFERENCE,
+    taxOnProfit: NO_DIFFERENCE,
+  },
+};
+
+// The company tax the year's accounts charge. A year over twelve months is two
+// accounting periods, and the first can fall in an earlier tax year, whose own
+// file then gives its rates.
+function companyTaxOf(book, lines, { taxData, results }, { firstPeriodYearFiles, isFiled } = {}) {
+  if (isFiled) return AS_CALCULATED;
+  const periodTaxData = accountingPeriodEnds(book).map((end, index, ends) =>
+    index === ends.length - 1 ? taxData : earlierPeriodTaxData(book, end, firstPeriodYearFiles),
+  );
+  return companyTaxOfPeriods(book, lines, periodTaxData, results);
+}
+
+// The book states its own year's rates, so an earlier period's come off the file alone.
+function earlierPeriodTaxData(book, periodCoveredEnd, yearFiles) {
+  const { tax, ...rest } = book;
+  return extractTaxDataFromBook({ ...rest, documentInfo: { ...book.documentInfo, periodCoveredEnd } }, "ltd", yearFiles);
+}
+
 // ── The fixed asset register ───────────────────────────────────────────────
 
 const ASSET_CLASS_OF_SCHEDULE_CATEGORY = {
@@ -152,33 +182,85 @@ function carriedAsset(asset, { cost, accumulatedDepreciation, taxWrittenDownValu
 }
 
 // Ltd: one register entry per Schedule row still held at the year end, with
-// that row's cost, depreciation carried forward and pool carried forward.
-function ltdFixedAssets(book, linesByEntry, taxData, scenario) {
-  const assets = [];
-  for (const row of ltdScheduleRows(book, taxData, scenario)) {
-    if (row.disposed || !(row.cost > 0)) continue;
-    // A leased asset carries its pool: none for a lease with no allowances,
-    // the claimed balance for a long funding lease.
-    if (row.leaseID !== undefined) {
-      assets.push(
-        carriedAsset(leasedAsset(row, book), {
-          cost: row.cost,
-          accumulatedDepreciation: row.depreciationCarriedForward,
-          taxWrittenDownValue: row.poolCarriedForward,
-        }),
-      );
-      continue;
-    }
-    const source = row.acquiredInYear ? assetBoughtBy(row.entryNumber, book, linesByEntry, row.assetClass) : bookAssetOf(row.openingAsset);
-    assets.push(
-      carriedAsset(source, {
-        cost: row.cost,
-        accumulatedDepreciation: row.depreciationCarriedForward,
-        taxWrittenDownValue: row.poolCarriedForward,
-      }),
-    );
+// that row's cost, its depreciation carried forward and its share of the pool
+// that the tax computation carries forward, then one for what each pool holds
+// of assets no longer owned.
+function ltdFixedAssets(book, linesByEntry, taxData, scenario, companyTax) {
+  const rows = ltdScheduleRows(book, taxData, scenario).map((row) => ({ ...row, source: assetOnRow(row, book, linesByEntry) }));
+  const shares = companyTax.poolsCarriedForward ? POOLS.map((pool) => ({ pool, ...poolShares(rows, pool, companyTax) })) : [];
+  const assets = rows.filter(isStillOwned).map((row) =>
+    carriedAsset(row.source, {
+      cost: row.cost,
+      accumulatedDepreciation: row.depreciationCarriedForward,
+      taxWrittenDownValue: shares.find(({ valueOf }) => valueOf.has(row))?.valueOf.get(row) ?? row.poolCarriedForward,
+    }),
+  );
+  for (const { pool, ofAssetsSold } of shares) {
+    if (ofAssetsSold < PENNY) continue;
+    const { figure, ...entry } = pool;
+    assets.push({ ...entry, class: classWithFreeRow(assets), cost: 0, accumulatedDepreciation: 0, taxWrittenDownValue: ofAssetsSold });
   }
   return assets;
+}
+
+const isStillOwned = (row) => !row.disposed && row.cost > 0;
+
+function assetOnRow(row, book, linesByEntry) {
+  if (row.leaseID !== undefined) return leasedAsset(row, book);
+  return row.acquiredInYear ? assetBoughtBy(row.entryNumber, book, linesByEntry, row.assetClass) : bookAssetOf(row.openingAsset);
+}
+
+// What a pool holds of the assets sold has no asset to stand on, so it is an
+// entry of no cost: the accounts have nothing of it and the pool has it all.
+const POOLS = [
+  { figure: "mainPool", assetID: "FA-MAIN-POOL", description: "Main pool, from assets sold" },
+  {
+    figure: "specialRatePool",
+    assetID: "FA-SPECIAL-RATE-POOL",
+    description: "Special rate pool, from assets sold",
+    capitalAllowancePool: "special",
+  },
+];
+
+// How the pool that the tax computation carries forward divides between the
+// assets still owned and the ones that are not. A pool is one sum (CAA 2001
+// s.55), so each part is in proportion to what went into it: an asset held
+// when the year began its written-down value, one bought in the year what the
+// annual investment allowance left of its cost, and the assets sold what their
+// proceeds left. Proceeds above that come off the assets still owned.
+function poolShares(rows, pool, { accountingPeriods, poolsCarriedForward }) {
+  const inPool = rows.filter((row) => row.claimsAllowances && isInPool(row.source, pool));
+  const movements = accountingPeriods.map((period) => period.capitalAllowances[pool.figure]);
+  const sumOf = (items, value) => items.reduce((total, item) => total + value(item), 0);
+  const qualifying = sumOf(
+    inPool.filter((row) => row.acquiredInYear && !row.car),
+    (row) => row.cost,
+  );
+  const claimed = qualifying > 0 ? sumOf(movements, (movement) => movement.annualInvestmentAllowance) / qualifying : 0;
+  const putIn = (row) => (row.acquiredInYear ? row.cost * (row.car ? 1 : 1 - claimed) : row.taxWrittenDownValue);
+
+  const owned = inPool.filter(isStillOwned);
+  const ofOwned = sumOf(owned, putIn);
+  const leftIn = movements[0].broughtForward + sumOf(movements, (movement) => movement.additions - movement.disposalReceipts);
+  const carriedForward = poolsCarriedForward[pool.figure];
+  const divided = Math.max(leftIn, ofOwned);
+  const valueOf = new Map(owned.map((row) => [row, divided > 0 ? roundPence((putIn(row) * carriedForward) / divided) : 0]));
+  const rest = roundPence(carriedForward - sumOf([...valueOf.values()], (value) => value));
+  if (leftIn - ofOwned >= PENNY) return { valueOf, ofAssetsSold: rest };
+  // Rounding each share can leave a penny or two of the pool, and the largest takes it.
+  const largest = owned.toSorted((a, b) => putIn(b) - putIn(a))[0];
+  if (largest && rest !== 0) valueOf.set(largest, roundPence(valueOf.get(largest) + rest));
+  return { valueOf, ofAssetsSold: 0 };
+}
+
+const isInPool = (asset, pool) => (asset.capitalAllowancePool === "special") === (pool.capitalAllowancePool === "special");
+
+// The class whose block of the Schedule has a row left for it, plant first.
+function classWithFreeRow(assets) {
+  const used = (assetClass) => assets.filter((asset) => asset.class === assetClass && !asset.car).length;
+  const blocks = Object.entries(ASSET_CLASS_OF_SCHEDULE_CATEGORY).filter(([category]) => category !== "land");
+  const free = blocks.find(([category, assetClass]) => used(assetClass) < SCHEDULE_ASSET_CLASSES[category].existingRows.length);
+  return (free ?? blocks[0])[1];
 }
 
 // The register entry for the asset a lease brought onto the balance sheet in
@@ -381,7 +463,7 @@ function postedClosing(book, lines, account) {
   return row ? row.debit - row.credit : 0;
 }
 
-function ltdOpeningEntries({ book, results, lines, fixedAssets, periodStart, priorOpening }) {
+function ltdOpeningEntries({ book, results, lines, fixedAssets, periodStart, priorOpening, companyTax }) {
   const tb = results.TrialBalance || {};
   const pub = results.PubBalSht || {};
   const balances = {};
@@ -409,7 +491,7 @@ function ltdOpeningEntries({ book, results, lines, fixedAssets, periodStart, pri
   set("cis_due", -(tb.EJ32 || 0));
   set("vat_due", -(tb.EJ33 || 0));
   set("paye_due", -(tb.EJ34 || 0));
-  set("corporation_tax", -(tb.EJ35 || 0));
+  set("corporation_tax", -(tb.EJ35 || 0) + companyTax.accounts.corporationTaxCreditor.difference);
   set("directors_loan", -(tb.EJ39 || 0));
   // Row 40 holds the long term creditors and the lease liabilities after the
   // year's move of the parts due within one year to row 41; the next year
@@ -428,7 +510,7 @@ function ltdOpeningEntries({ book, results, lines, fixedAssets, periodStart, pri
   );
   set("share_capital_not_paid", tb.EJ36 || 0);
   set("provisions_for_liabilities", -(tb.EJ38 || 0));
-  set("deferred_tax", -(tb.EJ45 || 0));
+  set("deferred_tax", -(tb.EJ45 || 0) + companyTax.accounts.deferredTaxProvision.difference);
   set("share_capital", pub.F36 || 0);
   set("capital_reserves", priorOpening.capital_reserves || 0);
 
@@ -441,6 +523,8 @@ function ltdOpeningEntries({ book, results, lines, fixedAssets, periodStart, pri
     depreciationByClass[account] = (depreciationByClass[account] || 0) + (asset.accumulatedDepreciation || 0);
   }
   for (const account of Object.keys(costByClass).sort()) {
+    // An entry for a pool alone has no cost, and an account with no balance opens on nothing.
+    if (Math.abs(costByClass[account]) < PENNY) continue;
     entries.push({ journal: "journal", ...journalLine(account, costByClass[account], "D", `${COMPANY_ACCOUNT_NAMES[account]} cost`) });
     if (Math.abs(depreciationByClass[account]) >= PENNY) {
       entries.push({
@@ -650,9 +734,10 @@ function ensureAccounts(accounts, codes, product) {
 // profit and loss lines and its average number of employees, which is the
 // figure filed with its accounts when the book records that filing, and
 // otherwise the average of the people on its payroll month by month.
-function rolledPriorYear(book, lines, taxData, scenario, periodStart, periodEnd) {
+function rolledPriorYear(book, lines, { taxData, scenario }, companyTax, periodStart, periodEnd) {
   const { trialBalance: closed } = calculateLtdTrialBalance(book, lines, taxData, scenario);
   const published = ltdProfitAndLossLines(closed);
+  published.corporationTax += companyTax.accounts.taxOnProfit.difference;
   const profitAndLoss = {};
   for (const key of Object.keys(PRIOR_YEAR_PROFIT_AND_LOSS_ROWS)) {
     profitAndLoss[key] = Math.round((published[key] || 0) * 1e6) / 1e6 + 0;
@@ -684,11 +769,16 @@ function setOrDelete(target, key, value) {
  * @param {Object} rateData - the parsed app/data/<year>.toml the next year end falls in
  * @param {Object} [deps]
  * @param {Object} [deps.yearFiles] - the book's own year's tax-year files from loadTaxYearFilesFor; absent, they are read from app/data
+ * @param {Object} [deps.firstPeriodYearFiles] - for a Company year over twelve months, the same for the year that its first accounting
+ *   period ends in (accountingPeriodEnds); absent, they are read from app/data
+ * @param {boolean} [deps.isFiled] - the book stands for a Company's filed accounts, and opens the next year on the tax they state
  * @returns {{book: Object, lines: Array}}
  */
 export function rollForward(book, lines, rateData, deps = {}) {
   const product = productOfBook(book);
-  const { taxData, scenario, results } = closingPosition(book, lines, product, deps.yearFiles);
+  const position = closingPosition(book, lines, product, deps.yearFiles);
+  const { taxData, scenario, results } = position;
+  const companyTax = product === "ltd" ? companyTaxOf(book, lines, position, deps) : undefined;
   const priorStart = new Date(isoDay(book.documentInfo.periodCoveredStart));
   const priorEnd = isoDay(book.documentInfo.periodCoveredEnd);
   // The next year opens on the day after this one ends, so that no day is in neither.
@@ -720,7 +810,7 @@ export function rollForward(book, lines, rateData, deps = {}) {
   if (isPartnershipBook(book)) rolled.partners = rolledPartners(book, results);
 
   let fixedAssets;
-  if (product === "ltd") fixedAssets = ltdFixedAssets(book, linesByEntry, taxData, scenario);
+  if (product === "ltd") fixedAssets = ltdFixedAssets(book, linesByEntry, taxData, scenario, companyTax);
   else if (product === "se") fixedAssets = seFixedAssets(book, linesByEntry, taxData, scenario);
   else fixedAssets = soleTraderFixedAssets(book, linesByEntry, SOLE_TRADER_ASSETS_WRITTEN_DOWN[product](scenario, taxData));
   setOrDelete(rolled, "fixedAssets", fixedAssets.length > 0 ? fixedAssets : undefined);
@@ -729,7 +819,9 @@ export function rollForward(book, lines, rateData, deps = {}) {
   setOrDelete(
     rolled,
     "diya-gl:priorYear",
-    product === "ltd" ? rolledPriorYear(book, lines, taxData, scenario, isoDay(book.documentInfo.periodCoveredStart), priorEnd) : undefined,
+    product === "ltd"
+      ? rolledPriorYear(book, lines, position, companyTax, isoDay(book.documentInfo.periodCoveredStart), priorEnd)
+      : undefined,
   );
 
   let closingStock;
@@ -754,6 +846,7 @@ export function rollForward(book, lines, rateData, deps = {}) {
       fixedAssets,
       periodStart: priorStart,
       priorOpening,
+      companyTax,
     });
     const reversals = reversalsFallingIn(book, lines, period);
     rolledLines = [...linesFrom(entries, period.start), ...reversals];
@@ -818,7 +911,7 @@ const TB = "section/trial-balance/";
 // the wages and dividends still owed, which the opening sheet keeps on rows
 // of their own outside its printed figures, and the published shareholders'
 // funds carry the capital reserves.
-function ltdPairs(prior, rolled, priorLines) {
+function ltdPairs(prior, rolled, priorLines, { accounts }) {
   const at = (map, key) => map.get(key) ?? 0;
   const reserves = buildOpeningBalance(priorLines.filter(isOpeningBalanceLine)).capital_reserves || 0;
   return [
@@ -840,13 +933,13 @@ function ltdPairs(prior, rolled, priorLines) {
         at(prior, `${TB}final-other-deductions-from-wages`) +
         at(prior, `${TB}final-dividends-creditor`),
     ],
-    [`${OBS}corporation-tax`, at(prior, `${PBS}corporation-tax`)],
+    [`${OBS}corporation-tax`, at(prior, `${PBS}corporation-tax`) + accounts.corporationTaxCreditor.difference],
     [`${OBS}taxation-and-social-security`, at(prior, `${PBS}taxation-and-social-security`)],
     [`${OBS}directors-loan-account`, at(prior, `${PBS}directors-loan`)],
     [`${OBS}called-up-share-capital`, at(prior, `${PBS}called-up-share-capital`)],
     [
       `${OBS}retained-profit-and-loss-account`,
-      at(prior, `${PBS}shareholders-funds`) - at(prior, `${PBS}called-up-share-capital`) - reserves,
+      at(prior, `${PBS}shareholders-funds`) + accounts.shareholdersFunds.difference - at(prior, `${PBS}called-up-share-capital`) - reserves,
     ],
     [`${OBS}accuracy-check`, 0],
   ].map(([key, expected]) => [key, expected, at(rolled, key)]);
@@ -859,13 +952,14 @@ const PPL = "section/published-p-l/";
 // profit and loss reserve: the reserve it opened on, the profit after tax
 // and the dividends the board declared, none of them read off the closing
 // balance sheet.
-function retainedEarningsPair(prior, priorBook, priorLines, rolledLines) {
+function retainedEarningsPair(prior, priorBook, priorLines, rolledLines, { accounts }) {
   const opening = buildOpeningBalance(priorLines.filter(isOpeningBalanceLine)).retained_earnings || 0;
   const declared = (priorBook.dividends || []).reduce((total, dividend) => total + (dividend.amount || 0), 0);
   const broughtForward = rolledLines
     .filter((line) => isOpeningBalanceLine(line) && line.accountMainID === "3100")
     .reduce((total, line) => total + (line.debitCreditCode === "D" ? -line.amount : line.amount), 0);
-  return ["openingJournal.3100", opening + (prior.get(`${PPL}profit-after-tax`) ?? 0) - declared, broughtForward];
+  const profitAfterTax = (prior.get(`${PPL}profit-after-tax`) ?? 0) + accounts.profitAfterTax.difference;
+  return ["openingJournal.3100", opening + profitAfterTax - declared, broughtForward];
 }
 
 // The opening balances of called up share capital not paid (1500, trial
@@ -873,16 +967,16 @@ function retainedEarningsPair(prior, priorBook, priorLines, rolledLines) {
 // (2710, row 45) and intangible assets (0050, rows 4 and 5, cost less
 // amortisation) against the year's closing rows, debit less credit, for each
 // that either side holds.
-function registerAccountPairs(prior, rolledLines) {
+function registerAccountPairs(prior, rolledLines, { accounts }) {
   return [
-    ["1500", ["EJ36"]],
-    ["2700", ["EJ38"]],
-    ["2710", ["EJ45"]],
-    ["0050", ["EJ4", "EJ5"]],
+    ["1500", ["EJ36"], 0],
+    ["2700", ["EJ38"], 0],
+    ["2710", ["EJ45"], -accounts.deferredTaxProvision.difference],
+    ["0050", ["EJ4", "EJ5"], 0],
   ]
-    .map(([account, cells]) => [
+    .map(([account, cells, difference]) => [
       `openingJournal.${account}`,
-      cells.reduce((total, cell) => total + (prior.get(`cell/Financialaccounts.xlsx!TrialBalance!${cell}`) ?? 0), 0),
+      cells.reduce((total, cell) => total + (prior.get(`cell/Financialaccounts.xlsx!TrialBalance!${cell}`) ?? 0), difference),
       openingOn(rolledLines, account),
     ])
     .filter(([, expected, actual]) => Math.abs(expected) >= PENNY || Math.abs(actual) >= PENNY);
@@ -1010,11 +1104,16 @@ const PRIOR_YEAR_COLUMNS = [
   ["B54", "F54"],
 ];
 
-function priorYearPairs(prior, rolled) {
+function priorYearPairs(prior, rolled, { accounts }) {
   const cell = (address) => `cell/Financialaccounts.xlsx!PubP&L!${address}`;
+  const difference = {
+    F50: accounts.taxOnProfit.difference,
+    F51: accounts.profitAfterTax.difference,
+    F54: accounts.retainedProfitForTheYear.difference,
+  };
   return PRIOR_YEAR_COLUMNS.map(([rolledCell, priorCell]) => [
     cell(rolledCell),
-    prior.get(cell(priorCell)) ?? 0,
+    (prior.get(cell(priorCell)) ?? 0) + (difference[priorCell] ?? 0),
     rolled.get(cell(rolledCell)) ?? 0,
   ]);
 }
@@ -1025,11 +1124,12 @@ export function rollForwardChecks({ priorBook, priorLines, priorReport, rolledBo
   const rolled = valuesOf(rolledReport);
   let pairs = [];
   if (product === "ltd") {
-    pairs = ltdPairs(prior, rolled, priorLines);
-    if (rolledLines) pairs.push(retainedEarningsPair(prior, priorBook, priorLines, rolledLines));
-    if (rolledLines) pairs.push(...registerAccountPairs(prior, rolledLines));
+    const companyTax = companyTaxOf(priorBook, priorLines, closingPosition(priorBook, priorLines, product));
+    pairs = ltdPairs(prior, rolled, priorLines, companyTax);
+    if (rolledLines) pairs.push(retainedEarningsPair(prior, priorBook, priorLines, rolledLines, companyTax));
+    if (rolledLines) pairs.push(...registerAccountPairs(prior, rolledLines, companyTax));
     if (rolledLines) pairs.push(...accrualPairs(priorBook, priorLines, rolledLines));
-    if (rolledBook?.["diya-gl:priorYear"]?.profitAndLoss) pairs.push(...priorYearPairs(prior, rolled));
+    if (rolledBook?.["diya-gl:priorYear"]?.profitAndLoss) pairs.push(...priorYearPairs(prior, rolled, companyTax));
   } else if (product === "se") {
     pairs = sePairs(prior, rolled);
     if (rolledBook && isPartnershipBook(priorBook)) pairs.push(...partnerPairs(prior, rolledBook));

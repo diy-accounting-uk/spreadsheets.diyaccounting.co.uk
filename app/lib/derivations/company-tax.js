@@ -600,7 +600,38 @@ function associatedCompaniesParam(value) {
  */
 export async function companyTaxFromResults(book, lines, taxData, results, params = {}) {
   refuseOtherProducts(book);
-  const { claimLossAgainstTotalProfits = false, tradeCeased = false, resources } = params;
+  const { resources, ...answers } = params;
+  const names = accountingPeriodEnds(book).map((end) => taxYearFileName(parseDate(end), "ltd"));
+  const periodTaxData = await Promise.all(
+    names.map((taxYearName) => (taxYearName === names.at(-1) ? taxData : loadTaxDataForBook(book, { resources, taxYearName }))),
+  );
+  return companyTaxOfPeriods(book, lines, periodTaxData, results, answers);
+}
+
+/**
+ * The last day of each accounting period of the book's year: one for a year
+ * of twelve months or less, and two for a longer one.
+ * @param {Object} book - parsed book.toml
+ * @returns {string[]} YYYY-MM-DD, in order
+ */
+export function accountingPeriodEnds(book) {
+  return accountingPeriodsOf(book).map((period) => isoDay(period.end));
+}
+
+/**
+ * companyTaxFromResults for a caller that holds the tax data of every
+ * accounting period, and so has nothing to load.
+ * @param {Object} book - parsed book.toml
+ * @param {Array} lines - parsed lines.jsonl entries
+ * @param {Object[]} periodTaxData - the tax year data of each of accountingPeriodEnds(book); the last is the book's own
+ * @param {Object} results - calculateFromDiyaGl output for the book and lines
+ * @param {Object} [params] - as deriveCompanyTax takes them, without resources
+ * @returns {Object} what deriveCompanyTax resolves to
+ */
+export function companyTaxOfPeriods(book, lines, periodTaxData, results, params = {}) {
+  refuseOtherProducts(book);
+  const taxData = periodTaxData.at(-1);
+  const { claimLossAgainstTotalProfits = false, tradeCeased = false } = params;
   const lossesBroughtForward = lossesParam(params.lossesBroughtForward);
   const bookAssociates = results.CT600.Y118 ?? 0;
   const associatedCompanies = associatedCompaniesParam(params.associatedCompanies ?? bookAssociates);
@@ -651,12 +682,8 @@ export async function companyTaxFromResults(book, lines, taxData, results, param
   const accountingPeriods = [];
   for (const [index, period] of spans.entries()) {
     const isLast = index === spans.length - 1;
-    const periodTaxData =
-      taxYearFileName(period.end, "ltd") === taxYearFileName(spans[spans.length - 1].end, "ltd")
-        ? taxData
-        : await loadTaxDataForBook(book, { resources, taxYearName: taxYearFileName(period.end, "ltd") });
     const answer = periodAnswer(accounts, rows, period, carried, {
-      taxData: periodTaxData,
+      taxData: periodTaxData[index],
       associatedCompanies,
       claimLossAgainstTotalProfits,
       position: { isFirst: index === 0, isLast, isFinal: isLast && tradeCeased, stillOwned },

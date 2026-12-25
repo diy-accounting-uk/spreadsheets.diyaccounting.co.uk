@@ -22,6 +22,7 @@ import { trialBalance } from "../lib/book-queries.js";
 import { yearEndPostings } from "../lib/posting-rules.js";
 import { runBookChecks } from "../lib/book-checks.js";
 import { rollForward } from "../lib/diya-gl-roll-forward.js";
+import { deriveCompanyTax } from "../lib/derivations/index.js";
 import { presentValue, leaseAtCommencement, everyLeaseOnBalanceSheet } from "../lib/leases.js";
 import { savePackageZip } from "../lib/product-workbook.js";
 import { readBookSource } from "../lib/diya-gl-interchange.js";
@@ -218,15 +219,19 @@ describe("the lessee's tax relief and the depreciation period", () => {
     expect(plain.ct.K41).toBeCloseTo(schedule.K1 - schedule.AI1 - schedule.S1, 2);
   });
 
-  it("puts a long funding lease's asset in the pool and adds its depreciation back", () => {
+  it("puts a long funding lease's asset in the pool and adds its depreciation back", async () => {
     const funded = relief({ longFunding: true });
     expect(funded.row.investmentAllowance).toBe(0);
     expect(funded.row.poolCarriedForward).toBeCloseTo(funded.row.cost - funded.row.writingDownAllowance, 2);
     expect(funded.ct.I8).toBeCloseTo(funded.tb.EJ87, 2);
     expect(funded.results["Fixedassets.xlsx!Schedule"].AF1).toBe(0);
-    const rolled = rollForward(bookWith([{ ...PRINTER, longFunding: true }]), lines, rateData);
-    const asset = rolled.book.fixedAssets.find((a) => a.leaseID === PRINTER.leaseID);
-    expect(asset.taxWrittenDownValue).toBeCloseTo(funded.row.poolCarriedForward, 2);
+    const book = bookWith([{ ...PRINTER, longFunding: true }]);
+    const { book: next } = rollForward(book, lines, rateData);
+    // The tax computation gives the leased asset the annual investment allowance, so none of its cost is left.
+    const { poolsCarriedForward } = await deriveCompanyTax(book, lines);
+    expect(next.fixedAssets.find((asset) => asset.leaseID === PRINTER.leaseID).taxWrittenDownValue).toBe(0);
+    const pool = next.fixedAssets.reduce((sum, asset) => sum + (asset.taxWrittenDownValue || 0), 0);
+    expect(pool).toBeCloseTo(poolsCarriedForward.mainPool, 2);
   });
 
   it("treats a brought-forward leased asset by its lease", () => {
