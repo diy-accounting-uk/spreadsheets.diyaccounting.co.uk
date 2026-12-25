@@ -163,8 +163,7 @@ describe("the tax a Company's next year opens on", () => {
         { ...PRESS, assetID: "A-1" },
         { ...LATHE, assetID: "A-2", taxWrittenDownValue: 1000 },
       ],
-      [sell("A-1", 500)],
-      { start: "2025-01-01" },
+      [sell("A-1", 6000)],
     );
     prior.book.entityInformation["diya-gl:accountsFramework"] = "frs102-section-1a";
     const { accounts } = await deriveCompanyTax(prior.book, prior.lines);
@@ -191,7 +190,7 @@ describe("the tax a Company's next year opens on", () => {
   });
 
   it("keeps the tax that filed accounts state", async () => {
-    const { book, lines } = company([{ ...PRESS, assetID: "A-1" }], [sell("A-1", 500)], { start: "2025-01-01" });
+    const { book, lines } = company([{ ...PRESS, assetID: "A-1" }], [sell("A-1", 6000)]);
     const { accounts } = await deriveCompanyTax(book, lines);
     expect(accounts.corporationTaxCreditor.difference).not.toBe(0);
     const rolled = rollForward(book, lines, ratesOf(2026), { isFiled: true });

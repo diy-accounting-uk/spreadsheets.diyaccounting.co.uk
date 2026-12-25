@@ -14,6 +14,7 @@ import { linesTheYearCounts } from "./year-lines.js";
 import { postingAccountNames, postingsOf, reasonApart, yearEndPostings } from "./posting-rules.js";
 import { accountClasses } from "./account-classes.js";
 import { accountEntriesOf, accountOrderOf, withAccountsInKeyOrder } from "./account-codes.js";
+import { refuseUnknownAccounts } from "./unknown-account.js";
 import { provisionalTotal } from "./posting-status.js";
 
 function isoDate(value) {
@@ -100,6 +101,7 @@ const byText = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
  * @param {string} [filters.groupBy] - one of LINE_GROUPINGS
  * @param {number} [filters.top] - at most this many groups (or lines)
  * @returns {Object}
+ * @throws {UnknownAccountError} for an accountMainID the book does not have
  */
 export function queryLines(book, lines, filters = {}) {
   const { journal, accountMainID, from, to, text, documentReference, groupBy, top } = filters;
@@ -109,6 +111,7 @@ export function queryLines(book, lines, filters = {}) {
   if (top !== undefined && (!Number.isInteger(top) || top < 1)) throw new Error(`top must be a whole number above zero, got "${top}"`);
   const journals = asSet(journal);
   const accounts = asSet(accountMainID);
+  if (accounts) refuseUnknownAccounts(book, lines, [...accounts]);
   const needle = text ? String(text).toLowerCase() : null;
   const reference = documentReference ? String(documentReference).toLowerCase() : null;
 
@@ -452,6 +455,7 @@ export function trialBalanceRange(book, { period, month, from, to } = {}) {
  * @param {Object} taxData - the book's tax year data, for the year-end postings
  * @param {Object} [selection] - see trialBalanceRange, plus `account`
  * @returns {Object}
+ * @throws {UnknownAccountError} for an account that neither the book nor the trial balance has
  */
 export function trialBalanceReport(book, lines, taxData, selection = {}) {
   const range = trialBalanceRange(book, selection);
@@ -466,6 +470,8 @@ export function trialBalanceReport(book, lines, taxData, selection = {}) {
     periods: trialBalancePeriods(book),
   };
   if (selection.account !== undefined && selection.account !== null && selection.account !== "") {
+    const isInAnswer = balance.accounts.some((row) => row.account === String(selection.account));
+    if (!isInAnswer) refuseUnknownAccounts(book, lines, [selection.account]);
     const accountLines = trialBalanceAccountLines(book, lines, String(selection.account), { ...range, yearEndPostings: yearEnd });
     report.accountLines = { ...accountLines, rows: accountLines.rows.map(sidesToPenny), totals: sidesToPenny(accountLines.totals) };
   }

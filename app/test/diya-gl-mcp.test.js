@@ -1103,6 +1103,7 @@ describe("diya-gl MCP server: reading every detail of the book", () => {
     for (const line of byReference.lines) expect(line.documentReference.toLowerCase()).toContain(reference.toLowerCase());
 
     const rent = await tools.call("lines", { accountMainID: ["rent-and-rates"] });
+    expect(rent.count).toBeGreaterThan(0);
     expect(rent.count).toBe(lines.filter((line) => line.accountMainID === "rent-and-rates").length);
 
     const largest = await tools.call("lines", { journal: "purchases", top: 5 });

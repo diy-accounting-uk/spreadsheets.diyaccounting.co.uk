@@ -19,6 +19,7 @@
 // themselves and cover every product.
 
 import { exactOf, poundsOf, toPenny, signedPence, trialBalance } from "./book-queries.js";
+import { refuseUnknownAccounts, refuseUnknownBankAccount } from "./unknown-account.js";
 import { isOpeningBalanceLine, isStraddlingLine } from "./scenario-extractor.js";
 import { takesOff } from "./line-direction.js";
 import { isPosted } from "./posting-status.js";
@@ -101,6 +102,7 @@ const byDateThenOrder = (a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 
  * @param {string} [range.to] - YYYY-MM-DD, inclusive
  * @param {Array} [range.yearEndPostings] - yearEndPostings(book, lines, taxData)
  * @returns {Object}
+ * @throws {UnknownAccountError} for an account that neither the book nor its postings have
  */
 export function nominalLedger(book, lines, account, { from, to, yearEndPostings: yearEnd = [] } = {}) {
   if (!isCompany(book)) {
@@ -154,6 +156,7 @@ export function nominalLedger(book, lines, account, { from, to, yearEndPostings:
       });
     }
   }
+  if (entries.length === 0) refuseUnknownAccounts(book, lines, [id]);
   entries.sort(byDateThenOrder);
 
   let running = entries.filter((entry) => entry.opening || (from && entry.date < from)).reduce((sum, entry) => sum + entry.exact, 0);
@@ -226,6 +229,7 @@ const signedPounds = (line) => (line.debitCreditCode === "C" ? -1 : 1) * (Number
 function cashBook(book, lines, { from, to, bankAccountID }) {
   const names = postingAccountNames(book);
   const wanted = bankAccountID === undefined || bankAccountID === null || bankAccountID === "" ? null : String(bankAccountID);
+  if (wanted) refuseUnknownBankAccount(book, lines, wanted);
   const apart = [];
   const openings = new Map();
   const movements = [];

@@ -111,13 +111,11 @@ describe("the nominal ledger against figures read off the example's own lines", 
     expect(nominalLedger(book, changed, "current-account", { yearEndPostings: yearEnd }).closingBalance).toBeCloseTo(29624.7, 2);
   });
 
-  it("refuses a book that is not a Company book, and an account the book never posts to returns no rows", () => {
+  it("refuses a book that is not a Company book, and an account the book does not have", () => {
     const { book, lines } = loadDiyaGlData(resolve(ROOT, "examples", "brickwork-pro/bst-nonvat"));
     expect(() => nominalLedger(book, lines, "current-account")).toThrow("Company");
     const company = loaded("brickwork-pro/ltd-vat");
-    const empty = nominalLedger(company.book, company.lines, "9999", {});
-    expect(empty.rows).toEqual([]);
-    expect(empty.closingBalance).toBe(0);
+    expect(() => nominalLedger(company.book, company.lines, "9999", {})).toThrow('The book has no account "9999"');
   });
 });
 

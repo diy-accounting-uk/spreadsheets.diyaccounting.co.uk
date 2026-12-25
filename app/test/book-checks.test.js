@@ -622,9 +622,7 @@ describe("the fix-it helpers", () => {
     const preview = previewHelper(fixture, "book-accounts-in-chart");
     expect(preview.title).toBe("Repost these entries to the chart");
     expect(preview.summary).toBe("This will change 1 line. Nothing else in the book moves.");
-    expect(preview.changes).toEqual([
-      { entryNumber: "BREAK-ACCOUNT", was: "9999", becomes: "Stock", amount: 15.0, what: "account" },
-    ]);
+    expect(preview.changes).toEqual([{ entryNumber: "BREAK-ACCOUNT", was: "9999", becomes: "Stock", amount: 15.0, what: "account" }]);
 
     const applied = applyHelper(fixture, "book-accounts-in-chart");
     const fixedLine = applied.find((l) => l.entryNumber === "BREAK-ACCOUNT");

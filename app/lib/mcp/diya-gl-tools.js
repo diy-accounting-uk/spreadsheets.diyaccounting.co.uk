@@ -80,6 +80,7 @@ import { recordFiling, closePeriod, reopenPeriod, isoDay } from "../diya-gl-fili
 import { recordPayment } from "../diya-gl-deadlines.js";
 import { recordedEdit, historyOf, yearEndAdjustments, lastChange, undoLastChange } from "../diya-gl-history.js";
 import { runBookChecks, bookChecksJson } from "../book-checks.js";
+import { UnknownAccountError } from "../unknown-account.js";
 import { queryLines, chartOfAccounts, bookProfile, checksWithEntries, trialBalanceReport, LINE_GROUPINGS } from "../book-queries.js";
 import { ledgerReport } from "../ledger-reports.js";
 import { buildNewBook } from "../diya-gl-new-book.js";
@@ -547,9 +548,20 @@ function bookAndLines(session, params) {
   return { book, lines };
 }
 
+// An unknown account is refused in the words of these tools, whose chart tool
+// lists the accounts.
+async function namingTheChartTool(answer) {
+  try {
+    return await answer();
+  } catch (error) {
+    if (!(error instanceof UnknownAccountError)) throw error;
+    throw new UnknownAccountError(error.unknown, "The chart tool lists the accounts it has.");
+  }
+}
+
 function lines(session, params = {}) {
   const { book, lines: bookLines } = bookAndLines(session, params);
-  return queryLines(book, bookLines, params);
+  return namingTheChartTool(() => queryLines(book, bookLines, params));
 }
 
 function history(session, params = {}) {
@@ -668,6 +680,7 @@ async function checks(session, params = {}) {
 async function trialBalanceOf(session, params = {}) {
   const { book, lines: bookLines } = bookAndLines(session, params);
   const taxData = await loadTaxDataForBook(book);
+  const reportOf = (its, itsLines, selection) => namingTheChartTool(() => trialBalanceReport(its, itsLines, taxData, selection));
   if (params.asAt) {
     const asAt = bookAsAt(book, bookLines, params.asAt);
     const from = String(
@@ -675,7 +688,7 @@ async function trialBalanceOf(session, params = {}) {
         ? book.documentInfo.periodCoveredStart.toISOString()
         : book.documentInfo.periodCoveredStart,
     ).slice(0, 10);
-    const { periods, ...report } = trialBalanceReport(asAt.book, asAt.lines, taxData, { ...params, period: "custom", from, to: asAt.asAt });
+    const { periods, ...report } = await reportOf(asAt.book, asAt.lines, { ...params, period: "custom", from, to: asAt.asAt });
     const marks = provisionalByAccount(asAt);
     return {
       ...report,
@@ -683,14 +696,14 @@ async function trialBalanceOf(session, params = {}) {
       asAt: { date: asAt.asAt, provisional: asAt.provisional },
     };
   }
-  const { periods, ...report } = trialBalanceReport(book, bookLines, taxData, params);
+  const { periods, ...report } = await reportOf(book, bookLines, params);
   return report;
 }
 
 async function ledger(session, params = {}) {
   const { book, lines: bookLines } = bookAndLines(session, params);
   const taxData = params.report === "nominal" ? await loadTaxDataForBook(book) : null;
-  return ledgerReport(book, bookLines, taxData, params);
+  return namingTheChartTool(() => ledgerReport(book, bookLines, taxData, params));
 }
 
 function cisReturns(session, params = {}) {
