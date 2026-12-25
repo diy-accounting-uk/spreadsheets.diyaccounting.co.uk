@@ -678,7 +678,11 @@ share register). Such an entry already in a book is listed apart in the trial ba
 warning `book-journal-account-takes-journals` names it.
 
 A package written from the book carries the same lines on the Journals sheet of
-`Financialaccounts.xlsx`, and the workbook's trial balance takes each in its month.
+`Financialaccounts.xlsx`, one row a line from row 19. Column C names the account by a short code:
+`PA` is prepayments and accrued income (1350), `AC` accruals and deferred income (2350). Each code has
+a column of its own, and the workbook's trial balance takes that column's total for each month. A
+package that names the accounts by number reads back too. `app/lib/journal-codes.js` holds every code
+with its account and its name.
 
 ### `reverseEntry(book, lines, { entryNumber, reason })`
 

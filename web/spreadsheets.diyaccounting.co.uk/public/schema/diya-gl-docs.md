@@ -1485,7 +1485,16 @@ An in-year journal line posts its own debit or credit to its own account, in the
 `postingDate`, on the trial balance row that account already feeds. Prepayments and accrued
 income (1350) and accruals and deferred income (2350) are the accounts an accrual or a
 prepayment posts to; the published balance sheet shows them at PubBalSht E14 and F32. A
-package carries the lines on the Journals sheet of `Financialaccounts.xlsx`. A register gives some accounts their figure: the fixed asset accounts,
+package carries the lines on the Journals sheet of `Financialaccounts.xlsx`, one row a line from
+row 19, with a short code for the account in column C: `PA` is 1350, `AC` is 2350, `LP` is legal and
+professional fees (5800) and `INT` is interest payable (5803). Each code has a column of its own, from
+column L, and rows 3 to 14 of it hold the total of each month, which the `TrialBalance` sheet takes by
+the code in its column A. A row with no code, or with one that is not in the list, reaches no
+column. `Journals!J16` adds the debits and the credits of those rows together, and is 0 when there are
+none. Reading a package takes a short code or an account number in column C and refuses any other text.
+The Company manual lists every code with its name.
+
+A register gives some accounts their figure: the fixed asset accounts,
 fixed asset purchases (5900) and sales (4006) from the asset schedule, stock (1100) from the
 stock count, the bank accounts from their own statements, corporation tax (2300) from the
 computation, and share capital (3000) and called up share capital not paid (1500) from the

@@ -540,22 +540,96 @@ During the year the sheet can estimate the stock each month from the share of ea
 
 ### Journals {#ltd-journals}
 
-Enter year-end adjustments on the Journals sheet, one row per account: the date, a reference, the account number, the debit or the credit, the reason, and the date it reverses on if it does. Each entry's debits must equal its credits. The sheet works out the trial balance row and the month, and the trial balance takes each row in that month.
+Where: `Financialaccounts.xlsx`, tab `Journals`, from row 19. There is room for 300 rows.
 
-Use account 1350 for a prepayment (an expense paid ahead, such as insurance for next year) and 2350 for an accrual (a cost incurred but not yet invoiced, such as the accountant's fee). The published balance sheet shows prepayments and accrued income on its own line under current assets, and accruals and deferred income on their own line after the creditors due after more than one year.
+![Journals tab in step L7: six rows from row 19, each with its date, reference, code, debit or credit, reason and the date it reverses on. The code cell has a drop-down list](screenshots/journals.png)
 
-L7 closes its year with three journals, each dated 31/03/27 and reversed on 01/04/27, from `Journals!A5`:
+Do: enter each year-end adjustment as two or more rows, one for each account. Each entry's debits must equal its credits.
 
-| Reference | Account | Debit | Credit | Reason |
-|---|---|---:|---:|---|
-| JNL-ACC-001 | 5800 | 1,500 | | Accounts and Company Tax Return, invoiced after the year end |
-| JNL-ACC-001 | 2350 | | 1,500 | |
-| JNL-ACC-002 | 5100 | 354 | | Class 1A NI on the directors' car and van benefits |
-| JNL-ACC-002 | 2350 | | 354 | |
-| JNL-PRE-001 | 1350 | 540 | | Six months of the van insurance belong to next year |
-| JNL-PRE-001 | 5700 | | 540 | |
+| Column | What to enter |
+|---|---|
+| A | The date, inside the year |
+| B | A reference, the same on every row of one entry |
+| C | The account's code, picked from the drop-down list |
+| D | The debit, or leave it empty |
+| E | The credit, or leave it empty |
+| F | The reason |
+| G | The date the entry reverses on, if it does |
 
-The Year column reads "Outside the year" for a row dated before the first day or after the last day of the year: move it into the year, or enter it in the year it belongs to. The table at the right lists every account the sheet accepts.
+The sheet works out the rest. Each code has its own column to the right of your entries, and each amount appears in the column of its code. Above the entries, row 17 gives the name of each code's account and row 15 its total for the year. Rows 3 to 14 hold the total of each month and are closed: click the plus sign at the left of the sheet to open them. The trial balance takes each account's total month by month.
+
+![Journals tab in step L7, columns I to O: the year totals of 540.00 for prepayments and -1,854.00 for accruals, the checks of 0.00 below them, and each amount in the column of its code](screenshots/journals-codes.png)
+
+Use code PA for a prepayment (an expense paid ahead, such as insurance for next year) and AC for an accrual (a cost you have had but not yet been invoiced for, such as the accountant's fee). The published balance sheet shows prepayments and accrued income on its own line under current assets, and accruals and deferred income on their own line after the creditors due after more than one year.
+
+L7 closes its year with three journals, JNL-ACC-001, JNL-ACC-002 and JNL-PRE-001, two rows each from `Journals!A19`. Each is dated 31/03/27 and reversed on 01/04/27:
+
+| Code | Debit | Credit | Reason |
+|---|---:|---:|---|
+| LP | 1,500 | | Accountant's fee, invoiced next year |
+| AC | | 1,500 | Accountant's fee, invoiced next year |
+| DW | 354 | | Class 1A NI on the car and the van |
+| AC | | 354 | Class 1A NI on the car and the van |
+| PA | 540 | | Van insurance for next year |
+| IN | | 540 | Van insurance for next year |
+
+These are the codes in the list. They belong to the Journals sheet: the sales and purchases tabs have codes of their own, and net wages due is NW here and W in the bank workbooks.
+
+| Code | Account |
+|---|---|
+| DR | Trade debtors |
+| DDP | Doubtful debts provision |
+| PA | Prepayments and accrued income |
+| AC | Accruals and deferred income |
+| CR | Trade creditors |
+| NW | Net wages due |
+| WD | Deductions from wages due |
+| PN | Pension contributions due |
+| DV | Dividends |
+| RC | CIS liability |
+| RV | VAT liability |
+| RP | PAYE and NI liability |
+| LDR | Long term debtors |
+| PRV | Provisions for liabilities |
+| DL | Directors loan account |
+| LCR | Long term creditors |
+| LN | Loans due within one year |
+| RE | Retained earnings |
+| CAP | Capital reserves |
+| SA | Sales product A |
+| SB | Sales product B |
+| SC | Sales product C |
+| OI | Other income |
+| IG | Investment grants received |
+| STK | Purchases of stock and materials |
+| SUB | Subcontractors |
+| ODC | Other direct costs |
+| FX | Exchange gains and losses |
+| CW | Casual wages (non-PAYE) |
+| DW | Directors wages |
+| RR | Rent and rates |
+| LH | Light and heat |
+| TR | Distribution and transport |
+| EH | Equipment, tools and plant hire |
+| RM | Repairs and maintenance |
+| CM | Consumable materials |
+| AD | Advertising and promotion |
+| TPS | Telephone, postage and stationery |
+| TH | Travel and hotels |
+| MV | Motor vehicle expenses |
+| IN | Insurance |
+| LE | Leasing charges |
+| LP | Legal and professional fees |
+| INT | Interest payable |
+| BW | Bad debts written off |
+| J | Bank interest paid |
+| DON | Charitable donations |
+| GW | Goodwill written off |
+| ENT | Business entertainment |
+
+Check: row 16 reads 0 in every column. A figure in `Journals!J16` comes from rows with no code, or with a code that is not in the list, such as one pasted in from elsewhere. It adds their debits and credits together, so an entry of 900 with both codes wrong shows 1,800. Those rows reach no column, so the trial balance leaves them out: pick each code from the list.
+
+The Year column reads "Outside the year" for a row dated before the first day or after the last day of the year: move it into the year, or enter it in the year it belongs to.
 
 ### Closing debtors and creditors {#ltd-closing-debtors-creditors}
 

@@ -1308,14 +1308,61 @@
 <p>Do: count the stock on the last day of the year and type its value at cost in <code>Stock!AB30</code>. In L5 that is 6,200.</p>
 <p>During the year the sheet can estimate the stock each month from the share of each product’s sales that is materials. Type that percentage in <code>Stock!H4</code> for product A, <code>Stock!N4</code> for B and <code>Stock!T4</code> for C. At 0 the sheet makes no estimate.</p>
 <h4 id="ltd-journals">Journals</h4>
-<p>Enter year-end adjustments on the Journals sheet, one row per account: the date, a reference, the account number, the debit or the credit, the reason, and the date it reverses on if it does. Each entry’s debits must equal its credits. The sheet works out the trial balance row and the month, and the trial balance takes each row in that month.</p>
-<p>Use account 1350 for a prepayment (an expense paid ahead, such as insurance for next year) and 2350 for an accrual (a cost incurred but not yet invoiced, such as the accountant’s fee). The published balance sheet shows prepayments and accrued income on its own line under current assets, and accruals and deferred income on their own line after the creditors due after more than one year.</p>
-<p>L7 closes its year with three journals, each dated 31/03/27 and reversed on 01/04/27, from <code>Journals!A5</code>:</p>
+<p class="cell-strip"><strong>Where:</strong> <span class="strip-file">Financialaccounts.xlsx</span>, tab <code class="strip-tab">Journals</code>, from row 19. There is room for 300 rows.</p>
+<figure>
+<a class="full-size" href="ltd/screenshots/journals.png"><img src="ltd/screenshots/journals.png" alt="Journals tab in step L7: six rows from row 19, each with its date, reference, code, debit or credit, reason and the date it reverses on. The code cell has a drop-down list" width="1758" height="248" loading="lazy" /><span class="full-size-cue">Open this picture at full size</span></a>
+<figcaption aria-hidden="true">Journals tab in step L7: six rows from row 19, each with its date, reference, code, debit or credit, reason and the date it reverses on. The code cell has a drop-down list</figcaption>
+</figure>
+<p>Do: enter each year-end adjustment as two or more rows, one for each account. Each entry’s debits must equal its credits.</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
 <tr class="header">
-<th>Reference</th>
-<th>Account</th>
+<th>Column</th>
+<th>What to enter</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>A</td>
+<td>The <span class="nobr">date,</span> inside the year</td>
+</tr>
+<tr class="even">
+<td>B</td>
+<td>A <span class="nobr">reference,</span> the same on every row of one entry</td>
+</tr>
+<tr class="odd">
+<td>C</td>
+<td>The <span class="nobr">account’s</span> <span class="nobr">code,</span> picked from the <span class="nobr">drop-down</span> list</td>
+</tr>
+<tr class="even">
+<td>D</td>
+<td>The <span class="nobr">debit,</span> or leave it empty</td>
+</tr>
+<tr class="odd">
+<td>E</td>
+<td>The <span class="nobr">credit,</span> or leave it empty</td>
+</tr>
+<tr class="even">
+<td>F</td>
+<td>The reason</td>
+</tr>
+<tr class="odd">
+<td>G</td>
+<td>The date the entry reverses <span class="nobr">on,</span> if it does</td>
+</tr>
+</tbody>
+</table></div>
+<p>The sheet works out the rest. Each code has its own column to the right of your entries, and each amount appears in the column of its code. Above the entries, row 17 gives the name of each code’s account and row 15 its total for the year. Rows 3 to 14 hold the total of each month and are closed: click the plus sign at the left of the sheet to open them. The trial balance takes each account’s total month by month.</p>
+<figure>
+<a class="full-size" href="ltd/screenshots/journals-codes.png"><img src="ltd/screenshots/journals-codes.png" alt="Journals tab in step L7, columns I to O: the year totals of 540.00 for prepayments and -1,854.00 for accruals, the checks of 0.00 below them, and each amount in the column of its code" width="1567" height="415" loading="lazy" /><span class="full-size-cue">Open this picture at full size</span></a>
+<figcaption aria-hidden="true">Journals tab in step L7, columns I to O: the year totals of 540.00 for prepayments and -1,854.00 for accruals, the checks of 0.00 below them, and each amount in the column of its code</figcaption>
+</figure>
+<p>Use code PA for a prepayment (an expense paid ahead, such as insurance for next year) and AC for an accrual (a cost you have had but not yet been invoiced for, such as the accountant’s fee). The published balance sheet shows prepayments and accrued income on its own line under current assets, and accruals and deferred income on their own line after the creditors due after more than one year.</p>
+<p>L7 closes its year with three journals, JNL-ACC-001, JNL-ACC-002 and JNL-PRE-001, two rows each from <code>Journals!A19</code>. Each is dated 31/03/27 and reversed on 01/04/27:</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
+<thead>
+<tr class="header">
+<th>Code</th>
 <th style="text-align: right;">Debit</th>
 <th style="text-align: right;">Credit</th>
 <th>Reason</th>
@@ -1323,50 +1370,252 @@
 </thead>
 <tbody>
 <tr class="odd">
-<td><span class="nobr">JNL-ACC-001</span></td>
-<td><span class="nobr">5800</span></td>
+<td>LP</td>
 <td style="text-align: right;"><span class="nobr">1,500</span></td>
 <td style="text-align: right;"></td>
-<td>Accounts and Company Tax <span class="nobr">Return,</span> invoiced after the year end</td>
+<td><span class="nobr">Accountant’s</span> <span class="nobr">fee,</span> invoiced next year</td>
 </tr>
 <tr class="even">
-<td><span class="nobr">JNL-ACC-001</span></td>
-<td><span class="nobr">2350</span></td>
+<td>AC</td>
 <td style="text-align: right;"></td>
 <td style="text-align: right;"><span class="nobr">1,500</span></td>
-<td></td>
+<td><span class="nobr">Accountant’s</span> <span class="nobr">fee,</span> invoiced next year</td>
 </tr>
 <tr class="odd">
-<td><span class="nobr">JNL-ACC-002</span></td>
-<td><span class="nobr">5100</span></td>
+<td>DW</td>
 <td style="text-align: right;"><span class="nobr">354</span></td>
 <td style="text-align: right;"></td>
-<td>Class <span class="nobr">1A</span> NI on the <span class="nobr">directors’</span> car and van benefits</td>
+<td>Class <span class="nobr">1A</span> NI on the car and the van</td>
 </tr>
 <tr class="even">
-<td><span class="nobr">JNL-ACC-002</span></td>
-<td><span class="nobr">2350</span></td>
+<td>AC</td>
 <td style="text-align: right;"></td>
 <td style="text-align: right;"><span class="nobr">354</span></td>
-<td></td>
+<td>Class <span class="nobr">1A</span> NI on the car and the van</td>
 </tr>
 <tr class="odd">
-<td><span class="nobr">JNL-PRE-001</span></td>
-<td><span class="nobr">1350</span></td>
+<td>PA</td>
 <td style="text-align: right;"><span class="nobr">540</span></td>
 <td style="text-align: right;"></td>
-<td>Six months of the van insurance belong to next year</td>
+<td>Van insurance for next year</td>
 </tr>
 <tr class="even">
-<td><span class="nobr">JNL-PRE-001</span></td>
-<td><span class="nobr">5700</span></td>
+<td>IN</td>
 <td style="text-align: right;"></td>
 <td style="text-align: right;"><span class="nobr">540</span></td>
-<td></td>
+<td>Van insurance for next year</td>
 </tr>
 </tbody>
 </table></div>
-<p>The Year column reads “Outside the year” for a row dated before the first day or after the last day of the year: move it into the year, or enter it in the year it belongs to. The table at the right lists every account the sheet accepts.</p>
+<p>These are the codes in the list. They belong to the Journals sheet: the sales and purchases tabs have codes of their own, and net wages due is NW here and W in the bank workbooks.</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
+<thead>
+<tr class="header">
+<th>Code</th>
+<th>Account</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>DR</td>
+<td>Trade debtors</td>
+</tr>
+<tr class="even">
+<td>DDP</td>
+<td>Doubtful debts provision</td>
+</tr>
+<tr class="odd">
+<td>PA</td>
+<td>Prepayments and accrued income</td>
+</tr>
+<tr class="even">
+<td>AC</td>
+<td>Accruals and deferred income</td>
+</tr>
+<tr class="odd">
+<td>CR</td>
+<td>Trade creditors</td>
+</tr>
+<tr class="even">
+<td>NW</td>
+<td>Net wages due</td>
+</tr>
+<tr class="odd">
+<td>WD</td>
+<td>Deductions from wages due</td>
+</tr>
+<tr class="even">
+<td>PN</td>
+<td>Pension contributions due</td>
+</tr>
+<tr class="odd">
+<td>DV</td>
+<td>Dividends</td>
+</tr>
+<tr class="even">
+<td>RC</td>
+<td>CIS liability</td>
+</tr>
+<tr class="odd">
+<td>RV</td>
+<td>VAT liability</td>
+</tr>
+<tr class="even">
+<td>RP</td>
+<td>PAYE and NI liability</td>
+</tr>
+<tr class="odd">
+<td>LDR</td>
+<td>Long term debtors</td>
+</tr>
+<tr class="even">
+<td>PRV</td>
+<td>Provisions for liabilities</td>
+</tr>
+<tr class="odd">
+<td>DL</td>
+<td>Directors loan account</td>
+</tr>
+<tr class="even">
+<td>LCR</td>
+<td>Long term creditors</td>
+</tr>
+<tr class="odd">
+<td>LN</td>
+<td>Loans due within one year</td>
+</tr>
+<tr class="even">
+<td>RE</td>
+<td>Retained earnings</td>
+</tr>
+<tr class="odd">
+<td>CAP</td>
+<td>Capital reserves</td>
+</tr>
+<tr class="even">
+<td>SA</td>
+<td>Sales product A</td>
+</tr>
+<tr class="odd">
+<td>SB</td>
+<td>Sales product B</td>
+</tr>
+<tr class="even">
+<td>SC</td>
+<td>Sales product C</td>
+</tr>
+<tr class="odd">
+<td>OI</td>
+<td>Other income</td>
+</tr>
+<tr class="even">
+<td>IG</td>
+<td>Investment grants received</td>
+</tr>
+<tr class="odd">
+<td>STK</td>
+<td>Purchases of stock and materials</td>
+</tr>
+<tr class="even">
+<td>SUB</td>
+<td>Subcontractors</td>
+</tr>
+<tr class="odd">
+<td>ODC</td>
+<td>Other direct costs</td>
+</tr>
+<tr class="even">
+<td>FX</td>
+<td>Exchange gains and losses</td>
+</tr>
+<tr class="odd">
+<td>CW</td>
+<td>Casual wages <span class="nobr">(non-PAYE)</span></td>
+</tr>
+<tr class="even">
+<td>DW</td>
+<td>Directors wages</td>
+</tr>
+<tr class="odd">
+<td>RR</td>
+<td>Rent and rates</td>
+</tr>
+<tr class="even">
+<td>LH</td>
+<td>Light and heat</td>
+</tr>
+<tr class="odd">
+<td>TR</td>
+<td>Distribution and transport</td>
+</tr>
+<tr class="even">
+<td>EH</td>
+<td><span class="nobr">Equipment,</span> tools and plant hire</td>
+</tr>
+<tr class="odd">
+<td>RM</td>
+<td>Repairs and maintenance</td>
+</tr>
+<tr class="even">
+<td>CM</td>
+<td>Consumable materials</td>
+</tr>
+<tr class="odd">
+<td>AD</td>
+<td>Advertising and promotion</td>
+</tr>
+<tr class="even">
+<td>TPS</td>
+<td><span class="nobr">Telephone,</span> postage and stationery</td>
+</tr>
+<tr class="odd">
+<td>TH</td>
+<td>Travel and hotels</td>
+</tr>
+<tr class="even">
+<td>MV</td>
+<td>Motor vehicle expenses</td>
+</tr>
+<tr class="odd">
+<td>IN</td>
+<td>Insurance</td>
+</tr>
+<tr class="even">
+<td>LE</td>
+<td>Leasing charges</td>
+</tr>
+<tr class="odd">
+<td>LP</td>
+<td>Legal and professional fees</td>
+</tr>
+<tr class="even">
+<td>INT</td>
+<td>Interest payable</td>
+</tr>
+<tr class="odd">
+<td>BW</td>
+<td>Bad debts written off</td>
+</tr>
+<tr class="even">
+<td>J</td>
+<td>Bank interest paid</td>
+</tr>
+<tr class="odd">
+<td>DON</td>
+<td>Charitable donations</td>
+</tr>
+<tr class="even">
+<td>GW</td>
+<td>Goodwill written off</td>
+</tr>
+<tr class="odd">
+<td>ENT</td>
+<td>Business entertainment</td>
+</tr>
+</tbody>
+</table></div>
+<p>Check: row 16 reads 0 in every column. A figure in <code>Journals!J16</code> comes from rows with no code, or with a code that is not in the list, such as one pasted in from elsewhere. It adds their debits and credits together, so an entry of 900 with both codes wrong shows 1,800. Those rows reach no column, so the trial balance leaves them out: pick each code from the list.</p>
+<p>The Year column reads “Outside the year” for a row dated before the first day or after the last day of the year: move it into the year, or enter it in the year it belongs to.</p>
 <h4 id="ltd-closing-debtors-creditors">Closing debtors and creditors</h4>
 <p>On the <code>ClosingDebtors</code> tab of <code>Sales.xlsx</code> and the <code>ClosingCreditors</code> tab of <code>Purchases.xlsx</code>, list each invoice still unpaid at the year end. Next year’s package takes them as its opening debtors and creditors: see <a href="#ltd-next-year">Start Next Year’s Workbook</a>.</p>
 <h4 id="ltd-trial-balance">The trial balance check</h4>
