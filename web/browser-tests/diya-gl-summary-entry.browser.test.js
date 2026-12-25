@@ -156,10 +156,10 @@ test.describe("the VAT quick entry", () => {
     expect(
       byEntry(kept.lines).map((line) => [line.accountMainID, line.taxCode, line.amount, line.taxAmount, line["diya-gl:vatTreatment"]]),
     ).toEqual([
-      ["4000", "S", 23870.4, 3978.4, undefined],
-      ["4001", "Z", 1200, undefined, undefined],
-      ["5000", "S", 6518.48, 1023.08, undefined],
-      ["5000", "RC", 1200, 240, "postponed-import"],
+      ["sales-product-a", "S", 23870.4, 3978.4, undefined],
+      ["sales-product-b", "Z", 1200, undefined, undefined],
+      ["stock-and-materials", "S", 6518.48, 1023.08, undefined],
+      ["stock-and-materials", "RC", 1200, 240, "postponed-import"],
     ]);
     expect(kept.lines.every((line) => line["diya-gl:summary"] === true && line.postingDate === "2026-06-30")).toBe(true);
 

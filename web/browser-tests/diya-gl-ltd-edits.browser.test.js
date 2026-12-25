@@ -310,7 +310,7 @@ test.describe("DIYA-GL Ltd page — E1: an edit moves the figure it should", () 
       entryNumber: "NEW-0001",
       sourceJournalID: "sales",
       postingDate: "2025-04-20",
-      accountMainID: "4000",
+      accountMainID: "sales-product-a",
       amount: 400,
       documentType: "invoice",
       detailComment: "Extra Product A licence",
@@ -363,7 +363,7 @@ test.describe("DIYA-GL Ltd page — E1: an edit moves the figure it should", () 
       entryNumber: "NEW-0001",
       sourceJournalID: "purchases",
       postingDate: "2025-04-15",
-      accountMainID: "5500",
+      accountMainID: "advertising",
       amount: 250,
       documentType: "invoice",
       detailComment: "Extra advertising",
@@ -387,14 +387,14 @@ test.describe("DIYA-GL Ltd page — E1: an edit moves the figure it should", () 
     expect(browserReport).toBe(nodeReport.text);
   });
 
-  // TXN-0044: an Acme Corp receipt on the current account (1200) in April,
+  // TXN-0044: an Acme Corp receipt on the current account in April,
   // coded DR. Bumping a banked receipt's own amount raises the cash
   // received without touching the invoice it settles, so the calculated
   // trade debtors (invoiced less received) moves away from book.debtors'
   // own static closing figure by the same amount -- the one check this
   // edit is expected to move (the same asymmetry settlement-helpers-ltd.test.js's
   // "sale-from-receipt" and "receipt-for-sale" cases document).
-  test("a bank receipt's amount (DR on 1200) moves the current account's own trial balance echo", async ({ page }) => {
+  test("a bank receipt's amount (coded DR) moves the current account's own trial balance echo", async ({ page }) => {
     await openFull(page);
     await openAprilEntries(page);
     await switchJournal(page, "bank");
@@ -424,9 +424,9 @@ test.describe("DIYA-GL Ltd page — E1: an edit moves the figure it should", () 
     expect(browserReport).toBe(nodeReport.text);
   });
 
-  // TXN-0026: a WorkSpace Ltd payment on the current account (1200) in
+  // TXN-0026: a WorkSpace Ltd payment on the current account in
   // April, coded CR.
-  test("a bank payment's amount (CR on 1200) moves the current account's own trial balance echo the other way", async ({ page }) => {
+  test("a bank payment's amount (coded CR) moves the current account's own trial balance echo the other way", async ({ page }) => {
     await openFull(page);
     await openAprilEntries(page);
     await switchJournal(page, "bank");
@@ -462,7 +462,7 @@ test.describe("DIYA-GL Ltd page — E1: an edit moves the figure it should", () 
   // Payroll view exists yet (LT-T8), so this reaches the book the way the
   // BST and SE suites already reach an edit with no dedicated grid
   // affordance: the page's own setLines seam. TXN-0074: Alice Johnson's
-  // April salary, £3,500 gross, coded to 5101 (PAYE wages, MnthP&L!B18).
+  // April salary, £3,500 gross, coded to casual-wages (PAYE wages, MnthP&L!B18).
   test("changePayrollLine through setLines: browser and Node agree, and PAYE wages moves by the gross increase", async ({ page }) => {
     await openFull(page);
 
@@ -544,7 +544,7 @@ test.describe("DIYA-GL Ltd page — E1: the settlement helper previews then appl
         "entryNumber": "BREAK-SETTLE-SALE",
         "sourceJournalID": "bank",
         "postingDate": "2025-07-20",
-        "accountMainID": "1200",
+        "accountMainID": "current-account",
         "debitCreditCode": "D",
         "amount": 480,
         "documentType": "bank-statement",
@@ -553,7 +553,7 @@ test.describe("DIYA-GL Ltd page — E1: the settlement helper previews then appl
         "taxCode": "OS",
         "taxRate": 0,
         "diya-gl:bankCode": "DR",
-        "diya-gl:bankAccountID": "1200",
+        "diya-gl:bankAccountID": "current-account",
       };
       await window.DiyaGlPage.setLines(snapshot.lines.concat([newLine]), "test: append a crafted receipt");
     });
@@ -564,7 +564,7 @@ test.describe("DIYA-GL Ltd page — E1: the settlement helper previews then appl
 
     // Preview alone changes nothing on the book.
     await page.locator(`[data-settlement-preview="${id}"]`).click();
-    await expect(page.locator(".helper-changes li")).toContainText("sale 4000 — Sales Product A — £480.00 on 20 Jul 2025");
+    await expect(page.locator(".helper-changes li")).toContainText("sale Sales Product A — £480.00 on 20 Jul 2025");
     expect(await page.evaluate(() => window.DIYA_GL_SNAPSHOT.lines.length)).toBe(before);
 
     // Apply is the one undoable step.
@@ -724,8 +724,8 @@ test.describe("DIYA-GL Ltd page — the bank add row's direction and code contro
     await switchJournal(page, "bank");
 
     const row = page.locator('.entry-add-row[data-add-journal="bank"]');
-    await row.locator('[data-add-field="account"]').selectOption("1210");
-    const layout = bankLayout(BANK_ACCOUNT_FILES["1210"]);
+    await row.locator('[data-add-field="account"]').selectOption("savings-account");
+    const layout = bankLayout(BANK_ACCOUNT_FILES["savings-account"]);
 
     const codeValues = () => row.locator('[data-add-field="code"] option').evaluateAll((options) => options.map((o) => o.value));
 
@@ -758,7 +758,7 @@ test.describe("DIYA-GL Ltd page — the bank add row's direction and code contro
       }
     }
     await row.locator('[data-add-field="direction"]').selectOption("C");
-    await row.locator('[data-add-field="account"]').selectOption("1200");
+    await row.locator('[data-add-field="account"]').selectOption("current-account");
     await expect(row.locator('[data-add-field="code"] option[value="B"]')).toHaveText("Bank charges paid (B)");
     await expect(row.locator('[data-add-field="code"] option[value="RP"]')).toHaveText("HMRC PAYE payments (RP)");
   });
@@ -794,7 +794,7 @@ test.describe("DIYA-GL Ltd page — the sales and purchases add rows in a VAT-re
     ]);
     const offendersBefore = await standardRatedOffenders(page);
 
-    await addEntry(page, "sales", { date: "2025-04-20", account: "4000", detail: "Extra Product A licence", amount: 1200 });
+    await addEntry(page, "sales", { date: "2025-04-20", account: "sales-product-a", detail: "Extra Product A licence", amount: 1200 });
     await expect(page.locator("#toast")).toContainText("Added a sales entry of £1,200.00");
 
     const line = await addedLine(page, "NEW-0001");
@@ -809,7 +809,7 @@ test.describe("DIYA-GL Ltd page — the sales and purchases add rows in a VAT-re
     await switchJournal(page, "sales");
     const offendersBefore = await standardRatedOffenders(page);
 
-    await addEntry(page, "sales", { date: "2025-04-20", account: "4000", vatCode: "Z", detail: "Export licence", amount: 1200 });
+    await addEntry(page, "sales", { date: "2025-04-20", account: "sales-product-a", vatCode: "Z", detail: "Export licence", amount: 1200 });
 
     const line = await addedLine(page, "NEW-0001");
     expect(line.taxCode).toBe("Z");
@@ -823,7 +823,7 @@ test.describe("DIYA-GL Ltd page — the sales and purchases add rows in a VAT-re
     await switchJournal(page, "sales");
     const offendersBefore = await standardRatedOffenders(page);
 
-    await addEntry(page, "sales", { date: "2025-04-20", account: "4000", vatCode: "R", detail: "Domestic fuel", amount: 1200 });
+    await addEntry(page, "sales", { date: "2025-04-20", account: "sales-product-a", vatCode: "R", detail: "Domestic fuel", amount: 1200 });
 
     const line = await addedLine(page, "NEW-0001");
     expect(line.taxCode).toBe("R");
@@ -838,7 +838,7 @@ test.describe("DIYA-GL Ltd page — the sales and purchases add rows in a VAT-re
 
     await addEntry(page, "purchases", {
       date: "2025-04-15",
-      account: "5500",
+      account: "advertising",
       documentReference: "PO-0417",
       detail: "Extra advertising",
       amount: 250,
@@ -879,7 +879,7 @@ test.describe("DIYA-GL Ltd page — the bank journal's Add button posts through 
 
     await addEntry(page, "bank", {
       date: "2025-04-18",
-      account: "1200",
+      account: "current-account",
       direction: "D",
       code: "DR",
       detail: "Ad hoc receipt",
@@ -889,7 +889,7 @@ test.describe("DIYA-GL Ltd page — the bank journal's Add button posts through 
     await expect.poll(() => page.evaluate(() => window.DIYA_GL_SNAPSHOT.lines.length)).toBe(before + 1);
 
     const row = page.locator('.entries-table[data-journal="bank"] tr.entry-row[data-entry="NEW-0001"]');
-    await expect(row.locator(".entry-account-select option:checked")).toHaveText("1200 — Current account");
+    await expect(row.locator(".entry-account-select option:checked")).toHaveText("Current account");
     await expect(row.locator(".entry-detail")).toHaveValue("Ad hoc receipt");
     await expect(row.locator(".entry-amount-input")).toHaveValue("£245.60");
 
@@ -898,13 +898,13 @@ test.describe("DIYA-GL Ltd page — the bank journal's Add button posts through 
       "entryNumber": "NEW-0001",
       "sourceJournalID": "bank",
       "postingDate": "2025-04-18",
-      "accountMainID": "1200",
+      "accountMainID": "current-account",
       "debitCreditCode": "D",
       "amount": 245.6,
       "documentType": "bank-statement",
       "detailComment": "Ad hoc receipt",
       "diya-gl:bankCode": "DR",
-      "diya-gl:bankAccountID": "1200",
+      "diya-gl:bankAccountID": "current-account",
     };
     const nodeReport = applyNamedEdit(LTD_FULL_DIR, (book, lines) => addBankLine(book, lines, { line }), "ltd", await ltdTaxData());
     expect(browserReport).toBe(nodeReport.text);
@@ -919,7 +919,7 @@ test.describe("DIYA-GL Ltd page — the bank journal's Add button posts through 
 
     await addEntry(page, "bank", {
       date: "2025-04-19",
-      account: "1230",
+      account: "credit-card-account",
       direction: "C",
       code: "CR",
       detail: "Ad hoc payment",
@@ -945,7 +945,7 @@ test.describe("DIYA-GL Ltd page — the entries grid", () => {
     await openFull(page);
     await openAprilEntries(page);
     await switchJournal(page, "sales");
-    await addEntry(page, "sales", { date: "2025-04-20", account: "4000", detail: "Extra Product A licence", amount: 1200 });
+    await addEntry(page, "sales", { date: "2025-04-20", account: "sales-product-a", detail: "Extra Product A licence", amount: 1200 });
     await expect(page.locator("#toast")).toContainText("Added a sales entry of £1,200.00");
     return page.locator('.entries-table[data-journal="sales"] tr.entry-row[data-entry="NEW-0001"]');
   }
@@ -989,10 +989,10 @@ test.describe("DIYA-GL Ltd page — the entries grid", () => {
     await expect(row.locator("[data-vat-gross-entry]")).toHaveValue("£1,200.00");
   });
 
-  test("the account cell is one select whose option names the code and the account", async ({ page }) => {
+  test("the account cell is one select whose option names the account", async ({ page }) => {
     const row = await addSale(page);
-    await expect(row.locator(".entry-account-name, .entry-account-code")).toHaveCount(0);
-    await expect(row.locator(".entry-account-select option:checked")).toHaveText(/^4000 — /);
+    await expect(row.locator(".entry-account-name")).toHaveCount(0);
+    await expect(row.locator(".entry-account-select option:checked")).toHaveText("Sales Product A");
   });
 });
 
@@ -1015,7 +1015,7 @@ test.describe("DIYA-GL Ltd page — a transfer entered on both accounts", () => 
 
     await addEntry(page, "bank", {
       date: "2025-04-22",
-      account: "1210",
+      account: "savings-account",
       direction: "D",
       code: "BB",
       detail: "Transfer from Current account",
@@ -1025,7 +1025,7 @@ test.describe("DIYA-GL Ltd page — a transfer entered on both accounts", () => 
 
     await addEntry(page, "bank", {
       date: "2025-04-22",
-      account: "1200",
+      account: "current-account",
       direction: "C",
       code: "BS",
       detail: "Transfer to Savings account",
@@ -1051,7 +1051,7 @@ test.describe("DIYA-GL Ltd page — a second payslip for one employee in a month
 
     await addEntry(page, "payroll", {
       date: "2025-04-28",
-      account: "5101",
+      account: "casual-wages",
       employee: "EMP002",
       amount: 500,
     });

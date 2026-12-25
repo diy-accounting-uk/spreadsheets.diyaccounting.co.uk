@@ -234,8 +234,8 @@ describe("each Ltd rule is breakable by one crafted change, and only that rule f
   it("ltd-bank-code-analysed: a cash receipt coded RV, which only the statement books analyse", () => {
     const fixture = baseline();
     const line = lineIn(fixture, "TXN-0026");
-    line.accountMainID = "1220";
-    line["diya-gl:bankAccountID"] = "1220";
+    line.accountMainID = "cash-account";
+    line["diya-gl:bankAccountID"] = "cash-account";
     line["diya-gl:bankCode"] = "RV";
     line.debitCreditCode = "D";
     assertOnlyTheseRulesFlip(fixture, ["book-ltd-bank-code-analysed"], "fail");
@@ -281,20 +281,20 @@ describe("each Ltd rule is breakable by one crafted change, and only that rule f
 
   it("ltd-cis-on-subcontractor-line: a CIS deduction on a materials purchase", () => {
     const fixture = baseline();
-    const materials = fixture.lines.find((l) => l.sourceJournalID === "purchases" && l.accountMainID === "5000");
+    const materials = fixture.lines.find((l) => l.sourceJournalID === "purchases" && l.accountMainID === "stock-and-materials");
     materials["diya-gl:cisDeduction"] = 100.0;
     assertOnlyTheseRulesFlip(fixture, ["book-ltd-cis-on-subcontractor-line"], "warn");
   });
 
   it("ltd-fixed-asset-rows-fit-schedule: nine assets bought in a year with eight new-asset rows", () => {
     const fixture = baseline();
-    const existing = fixture.lines.filter((l) => l.sourceJournalID === "purchases" && l.accountMainID === "5900").length;
+    const existing = fixture.lines.filter((l) => l.sourceJournalID === "purchases" && l.accountMainID === "fixed-asset-purchases").length;
     for (let i = existing; i < 9; i++) {
       fixture.lines.push({
         entryNumber: `BREAK-FA-${i}`,
         sourceJournalID: "purchases",
         postingDate: "2025-09-1" + (i % 10),
-        accountMainID: "5900",
+        accountMainID: "fixed-asset-purchases",
         amount: 1200.0 + i,
         detailComment: "Toolshed Ltd asset " + i,
         taxCode: "S",
@@ -326,7 +326,7 @@ describe("each Ltd rule is breakable by one crafted change, and only that rule f
         sourceJournalID: "sales",
         documentReference: "INV-BREAK",
         postingDate: "2025-10-1" + (i % 10),
-        accountMainID: "4006",
+        accountMainID: "fixed-asset-sales",
         amount: 500.0 + i,
         detailComment: "Asset sold to buyer " + i,
         taxCode: "S",
@@ -410,8 +410,8 @@ describe("the bank code rule and the writer agree", () => {
   it("a code the rule rejects is a code cellWrites refuses to lay a column out for", () => {
     const fixture = baseline();
     const line = lineIn(fixture, "TXN-0026");
-    line.accountMainID = "1220";
-    line["diya-gl:bankAccountID"] = "1220";
+    line.accountMainID = "cash-account";
+    line["diya-gl:bankAccountID"] = "cash-account";
     line["diya-gl:bankCode"] = "RV";
     line.debitCreditCode = "D";
 
@@ -445,7 +445,7 @@ describe("the Schedule rows rule and the writer agree", () => {
         entryNumber,
         "sourceJournalID": "purchases",
         "postingDate": "2025-10-1" + i,
-        "accountMainID": "5900",
+        "accountMainID": "fixed-asset-purchases",
         "amount": 1200.0 + i,
         "detailComment": "Toolshed Ltd",
         "taxCode": "S",
@@ -512,7 +512,7 @@ describe("the engine checks a book field can fail", () => {
     // to clear that: a one-pound change lands on the tolerance itself and
     // turns on the last bit of the residue.
     const lines = clone(FULL.lines);
-    lines.find((l) => l.documentReference === "OB-001" && l.accountMainID === "1100").amount = 10010;
+    lines.find((l) => l.documentReference === "OB-001" && l.accountMainID === "stock").amount = 10010;
     expect(engineChecksFailing(lines)).toEqual([
       "Opening balance sheet: accuracy check (E37)",
       "Published balance sheet: net assets (F33) = shareholders' funds (F39)",

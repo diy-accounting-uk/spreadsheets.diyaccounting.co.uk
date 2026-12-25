@@ -90,8 +90,8 @@ describe("book-large-unapproved", () => {
     reason: "Staff bonus accrued at the year end",
     entryType: "adjusting",
     lines: [
-      { entryNumber: "TXN-9201", postingDate: "2026-03-31", accountMainID: "5101", debitCreditCode: "D", amount: 6000 },
-      { entryNumber: "TXN-9202", postingDate: "2026-03-31", accountMainID: "2100", debitCreditCode: "C", amount: 6000 },
+      { entryNumber: "TXN-9201", postingDate: "2026-03-31", accountMainID: "casual-wages", debitCreditCode: "D", amount: 6000 },
+      { entryNumber: "TXN-9202", postingDate: "2026-03-31", accountMainID: "trade-creditors", debitCreditCode: "C", amount: 6000 },
     ],
   };
   const withEntry = addJournalEntry(book, lines, entry);

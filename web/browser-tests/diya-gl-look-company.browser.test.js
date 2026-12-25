@@ -95,9 +95,9 @@ test("the line under a table's row is one line, from its heading to its last fig
 });
 
 const ADD_ASSET = `
-  lines.push({ entryNumber: "LOOK-1", sourceJournalID: "purchases", postingDate: "2025-04-10", accountMainID: "5900", amount: 1080,
+  lines.push({ entryNumber: "LOOK-1", sourceJournalID: "purchases", postingDate: "2025-04-10", accountMainID: "fixed-asset-purchases", amount: 1080,
     documentType: "invoice", detailComment: "Bandsaw", taxCode: "S", taxRate: 0.2 });
-  lines.push({ entryNumber: "LOOK-2", sourceJournalID: "sales", postingDate: "2025-04-11", accountMainID: "4000", amount: 12000,
+  lines.push({ entryNumber: "LOOK-2", sourceJournalID: "sales", postingDate: "2025-04-11", accountMainID: "sales-product-a", amount: 12000,
     documentType: "invoice", detailComment: "Mrs Patel", taxCode: "S", taxRate: 0.2 });`;
 
 async function changeLines(page, change) {
@@ -113,7 +113,9 @@ test("the trial balance shows an account by its code and name, and never by a na
   await changeLines(page, ADD_ASSET);
   await openView(page, "trial-balance");
   const accounts = page.locator(".trial-balance-account-btn");
-  await expect(accounts.filter({ hasText: "Accumulated depreciation, plant and machinery" })).toHaveText(/^0010\s+Accumulated/);
+  await expect(accounts.filter({ hasText: "Accumulated depreciation, plant and machinery" })).toHaveText(
+    /^plant-and-machinery-depreciation\s+Accumulated/,
+  );
   await expect(accounts.filter({ hasText: "Corporation tax charge" })).toHaveText(/^\s*Corporation tax charge$/);
   for (const words of await accounts.allInnerTexts()) expect(words).not.toMatch(/[a-z]-[a-z]+-?[a-z]*\s|\d-dep/);
   await accounts.filter({ hasText: "Corporation tax charge" }).click();
@@ -141,7 +143,7 @@ test("on the Flat Rate Scheme an asset under £2,000 keeps its VAT in its cost, 
       entryNumber: `ASSET-${number}`,
       sourceJournalID: "purchases",
       postingDate: "2025-08-12",
-      accountMainID: "5900",
+      accountMainID: "fixed-asset-purchases",
       amount,
       documentType: "invoice",
       detailComment,

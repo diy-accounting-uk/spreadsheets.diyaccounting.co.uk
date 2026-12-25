@@ -62,5 +62,30 @@
     return words.charAt(0).toUpperCase() + words.slice(1);
   }
 
-  global.DiyaGlWords = { sentenceCase: sentenceCase };
+  /**
+   * The words for each account that a book declares: its name, with the code in brackets where two
+   * accounts have one name. An account with no name goes by its code.
+   * @param {Object} tables - the book's accounts, a table for each journal, keyed by code
+   * @returns {Object<string, string>} the words by code
+   */
+  function accountNames(tables) {
+    var names = {};
+    var codesOfName = {};
+    Object.keys(tables || {}).forEach(function (table) {
+      Object.keys(tables[table] || {}).forEach(function (code) {
+        var name = String((tables[table][code] || {}).accountMainDescription || "").trim();
+        names[code] = name;
+        if (!codesOfName[name]) codesOfName[name] = {};
+        codesOfName[name][code] = true;
+      });
+    });
+    Object.keys(names).forEach(function (code) {
+      var name = names[code];
+      if (!name) names[code] = code;
+      else if (Object.keys(codesOfName[name]).length > 1) names[code] = name + " (" + code + ")";
+    });
+    return names;
+  }
+
+  global.DiyaGlWords = { sentenceCase: sentenceCase, accountNames: accountNames };
 })(typeof window !== "undefined" ? window : globalThis);

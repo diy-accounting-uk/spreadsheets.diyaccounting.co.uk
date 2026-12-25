@@ -48,13 +48,6 @@
   border-bottom-color: var(--rule);
 }
 
-.account-switch-code {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  font-weight: 400;
-  margin-left: 0.3rem;
-}
-
 /* Where the year is cards the month opens inside its card, and the journal switch runs
    edge to edge of that card so its rule reads as the card's own tab row. */
 @container app (width < 720px) {

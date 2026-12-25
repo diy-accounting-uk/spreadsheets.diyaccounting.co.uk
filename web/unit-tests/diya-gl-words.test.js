@@ -50,6 +50,43 @@ describe("sentenceCase", () => {
   });
 });
 
+describe("accountNames", () => {
+  const named = (tables) => JSON.parse(JSON.stringify(words.accountNames(tables)));
+
+  it("gives each account the name that the book does, across its tables", () => {
+    const tables = {
+      sales: { "sales-product-a": { accountMainDescription: "Cheese" } },
+      bank: { "current-account": { accountMainDescription: "Bank" } },
+    };
+    expect(named(tables)).toEqual({ "sales-product-a": "Cheese", "current-account": "Bank" });
+  });
+
+  it("puts the code in brackets for two accounts with one name, and for no other", () => {
+    const tables = {
+      sales: {
+        "sales-product-a": { accountMainDescription: "Cheese" },
+        "sales-product-b": { accountMainDescription: " Cheese " },
+        "other-income": { accountMainDescription: "Other income" },
+      },
+    };
+    expect(named(tables)).toEqual({
+      "sales-product-a": "Cheese (sales-product-a)",
+      "sales-product-b": "Cheese (sales-product-b)",
+      "other-income": "Other income",
+    });
+  });
+
+  it("does not call one account that two tables hold two accounts", () => {
+    const declared = { "current-account": { accountMainDescription: "Bank" } };
+    expect(named({ bank: declared, assets: declared })).toEqual({ "current-account": "Bank" });
+  });
+
+  it("gives an account with no name its code, also when several have none", () => {
+    expect(named({ sales: { 4000: {}, 4001: { accountMainDescription: "" } } })).toEqual({ 4000: "4000", 4001: "4001" });
+    expect(named(undefined)).toEqual({});
+  });
+});
+
 describe("the accounting period after one date changes", () => {
   const shown = (iso) => iso;
   const taxYear = { start: "2025-04-06", end: "2026-04-05" };

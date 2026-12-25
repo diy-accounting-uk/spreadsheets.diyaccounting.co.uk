@@ -88,7 +88,9 @@ for (const product of ["ltd", "se"]) {
     await expect(dialog.locator("[data-statement-row]")).toHaveCount(3);
     await dialog.getByLabel("Code for 30 Jun 2025, Account fee").selectOption("B");
     await dialog.getByRole("button", { name: "Add 3 lines" }).click();
-    await expect(page.locator("#toast")).toContainText("Added 3 lines to 1200 — Current account from june.csv.", { timeout: 30_000 });
+    await expect(page.locator("#toast")).toContainText("Added 3 lines to Current account from june.csv.", {
+      timeout: 30_000,
+    });
     await expect(page.locator('[aria-controls="tab-group-records"]')).toBeFocused();
 
     const added = await lines(page);
@@ -102,7 +104,7 @@ for (const product of ["ltd", "se"]) {
     const withImport = await book(page);
     expect(withImport["diya-gl:importLog"]).toHaveLength(1);
     expect(withImport["diya-gl:importLog"][0].entryNumbers).toEqual(added.map((line) => line.entryNumber));
-    expect(withImport["diya-gl:statementBalances"]).toEqual({ 1200: [{ date: "2025-06-30", balance: 954.5 }] });
+    expect(withImport["diya-gl:statementBalances"]).toEqual({ "current-account": [{ date: "2025-06-30", balance: 954.5 }] });
     await expectNoCheckFails(page);
 
     await chooseStatement(page);
@@ -151,7 +153,7 @@ test("imported lines stand in the sorted grid, a search finds them, and Ctrl+Z t
   await page.keyboard.press("ControlOrMeta+Shift+z");
   await expect(page.locator("#toast")).toContainText("Redid: ", { timeout: 30_000 });
   expect(await lines(page)).toHaveLength(3);
-  expect((await book(page))["diya-gl:statementBalances"]).toEqual({ 1200: [{ date: "2025-06-30", balance: 954.5 }] });
+  expect((await book(page))["diya-gl:statementBalances"]).toEqual({ "current-account": [{ date: "2025-06-30", balance: 954.5 }] });
 });
 
 test("an import and a journal keep a change that is still being worked out when they are added", async ({ page }) => {
@@ -161,7 +163,13 @@ test("an import and a journal keep a change that is still being worked out when 
     page.evaluate(
       ([button, entryNumber]) => {
         const held = window.DiyaGlPage.currentBook().lines;
-        const sale = { sourceJournalID: "sales", postingDate: "2025-07-01", accountMainID: "4000", amount: 60, detailComment: "Under way" };
+        const sale = {
+          sourceJournalID: "sales",
+          postingDate: "2025-07-01",
+          accountMainID: "sales-product-a",
+          amount: 60,
+          detailComment: "Under way",
+        };
         window.DiyaGlPage.setLines([...held, { ...sale, entryNumber, documentReference: entryNumber }], "a change under way");
         document.getElementById(button).click();
       },
@@ -179,8 +187,8 @@ test("an import and a journal keep a change that is still being worked out when 
   await fromRecords(page, "Add a journal");
   await fillJournal(page, {
     rows: [
-      ["5601", "300", ""],
-      ["5401", "", "300"],
+      ["motor-expenses", "300", ""],
+      ["consumable-materials", "", "300"],
     ],
   });
   const post = dialogOf(page).getByRole("button", { name: "Add the journal" });
@@ -229,7 +237,7 @@ async function withSaleTo(page, customer) {
             entryNumber: "S-1",
             sourceJournalID: "sales",
             postingDate: "2025-05-20",
-            accountMainID: "4000",
+            accountMainID: "sales-product-a",
             amount: 1200,
             documentType: "invoice",
             documentReference: "INV-1",
@@ -424,12 +432,14 @@ test("ltd: a journal of two lines enters when it balances, moves the accounts, a
   await expect(page.locator("#journal-date")).toBeFocused();
   await expect(page.locator("#journal-reference")).toHaveValue("JNL-0001");
   // The bank, the fixed assets and the other accounts that a register keeps take no journal.
-  await expect(page.locator('#journal-account-1 option[value="1200"], #journal-account-1 option[value="5900"]')).toHaveCount(0);
+  await expect(
+    page.locator('#journal-account-1 option[value="current-account"], #journal-account-1 option[value="fixed-asset-purchases"]'),
+  ).toHaveCount(0);
 
   await fillJournal(page, {
     rows: [
-      ["5601", "300", ""],
-      ["5401", "", "250"],
+      ["motor-expenses", "300", ""],
+      ["consumable-materials", "", "250"],
     ],
   });
   await expect(dialog.locator("#journal-total")).toHaveText("Debits £300.00, credits £250.00. £50.00 apart.");
@@ -442,8 +452,8 @@ test("ltd: a journal of two lines enters when it balances, moves the accounts, a
   await dialog.getByRole("button", { name: "Add the journal" }).click();
   await expect(page.locator("#toast")).toContainText("Added journal JNL-0001 of £300.00.", { timeout: 30_000 });
   expect((await lines(page)).map((line) => [line.sourceJournalID, line.accountMainID, line.debitCreditCode, line.amount])).toEqual([
-    ["journal", "5601", "D", 300],
-    ["journal", "5401", "C", 300],
+    ["journal", "motor-expenses", "D", 300],
+    ["journal", "consumable-materials", "C", 300],
   ]);
   const profitAndLoss = () => page.evaluate(() => window.DIYA_GL_SNAPSHOT.results["MnthP&L"]);
   expect(await profitAndLoss()).toMatchObject({ B30: 300, B26: -300 });
@@ -489,8 +499,8 @@ test("a period that filed accounts have closed takes neither, and each says why"
   await fillJournal(page, {
     date: "1 June 2025",
     rows: [
-      ["5601", "10", ""],
-      ["5401", "", "10"],
+      ["motor-expenses", "10", ""],
+      ["consumable-materials", "", "10"],
     ],
   });
   await dialog.getByRole("button", { name: "Add the journal" }).click();

@@ -112,7 +112,7 @@ test.describe("DIYA-GL page — entry date editing", () => {
     const aprilProfitBefore = await monthCell(page, "2025-04", "netProfit");
     const mayProfitBefore = await monthCell(page, "2025-05", "netProfit");
 
-    // TXN-0020: a purchases line dated 2025-04-01, £45.00, account 5002.
+    // TXN-0020: a purchases line dated 2025-04-01, £45.00, account other-expenses.
     // The box prints the date and takes the stored form while it is edited;
     // Enter commits it.
     const dateField = page.locator('[data-date-entry="TXN-0020"]');
@@ -198,12 +198,12 @@ test.describe("DIYA-GL page — entry account editing", () => {
     const generalAdminBefore = await monthCell(page, "2025-04", "generalAdmin");
     const advertisingBefore = await monthCell(page, "2025-04", "advertising");
 
-    // TXN-0018: a purchases line dated 2025-04-01, £30.00, posted to 5501
-    // (General admin). 5500 is Advertising, in the same book's own chart.
+    // TXN-0018: a purchases line dated 2025-04-01, £30.00, posted to
+    // general-admin.
     const accountSelect = page.locator('[data-account-entry="TXN-0018"]');
-    await expect(accountSelect).toHaveValue("5501");
-    await accountSelect.selectOption("5500");
-    await expect(page.locator("#toast")).toContainText("Changed “Microsoft”'s account to 5500");
+    await expect(accountSelect).toHaveValue("general-admin");
+    await accountSelect.selectOption("advertising");
+    await expect(page.locator("#toast")).toContainText("Changed “Microsoft”'s account to advertising");
 
     await expect.poll(() => monthCell(page, "2025-04", "generalAdmin")).toBe(generalAdminBefore - 30);
     await expect.poll(() => monthCell(page, "2025-04", "advertising")).toBe(advertisingBefore + 30);
@@ -216,7 +216,7 @@ test.describe("DIYA-GL page — entry account editing", () => {
 
     const accountSelect = page.locator('[data-account-entry="TXN-0018"]');
     const values = await accountSelect.locator("option").evaluateAll((options) => options.map((o) => o.value));
-    expect(values).toContain("5501");
+    expect(values).toContain("general-admin");
     expect(values).not.toContain("9999");
   });
 
@@ -227,13 +227,13 @@ test.describe("DIYA-GL page — entry account editing", () => {
 
     const generalAdminBefore = await monthCell(page, "2025-04", "generalAdmin");
 
-    await page.locator('[data-account-entry="TXN-0019"]').selectOption("5500");
-    await expect(page.locator("#toast")).toContainText("Changed “Slack”'s account to 5500");
+    await page.locator('[data-account-entry="TXN-0019"]').selectOption("advertising");
+    await expect(page.locator("#toast")).toContainText("Changed “Slack”'s account to advertising");
     await expect.poll(() => monthCell(page, "2025-04", "generalAdmin")).not.toBe(generalAdminBefore);
 
     await undo(page);
     await expect.poll(() => monthCell(page, "2025-04", "generalAdmin")).toBe(generalAdminBefore);
-    await expect(page.locator('[data-account-entry="TXN-0019"]')).toHaveValue("5501");
+    await expect(page.locator('[data-account-entry="TXN-0019"]')).toHaveValue("general-admin");
   });
 });
 
@@ -663,7 +663,7 @@ test.describe("DIYA-GL page — correcting a whole line", () => {
     ["the reference", BST, type("reference", "INV-900"), { documentReference: "INV-900" }],
     ["the paid state", BST, choose("payment", "cash"), { paymentMethod: "cash" }],
     ["the date", BST, type("date", "13/4/25"), { postingDate: "2025-04-13" }],
-    ["the account", BST, choose("account", "4003"), { accountMainID: "4003" }],
+    ["the account", BST, choose("account", "other-income"), { accountMainID: "other-income" }],
     ["the amount", BST, type("amount", "321.09"), { amount: 321.09 }],
     ["the VAT code", VAT, choose("vat-code", "Z"), { taxCode: "Z" }],
     ["the net", VAT, type("vat-net", "700"), { amount: 840 }],

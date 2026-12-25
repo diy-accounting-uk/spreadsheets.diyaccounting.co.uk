@@ -134,8 +134,8 @@ describe("the three example books", () => {
 const BASE_BOOK = {
   documentInfo: { periodCoveredStart: "2025-04-01", periodCoveredEnd: "2026-03-31" },
   accounts: {
-    sales: { 4000: { accountMainDescription: "Sales" } },
-    purchases: { 5000: { accountMainDescription: "Stock" }, 5501: { accountMainDescription: "General admin" } },
+    sales: { "sales-product-a": { accountMainDescription: "Sales" } },
+    purchases: { "stock-and-materials": { accountMainDescription: "Stock" }, "general-admin": { accountMainDescription: "General admin" } },
   },
 };
 
@@ -144,7 +144,7 @@ const BASE_LINES = [
     entryNumber: "BASE-01",
     sourceJournalID: "sales",
     postingDate: "2025-04-05",
-    accountMainID: "4000",
+    accountMainID: "sales-product-a",
     amount: 1000.0,
     detailComment: "Acme Ltd invoice 1",
     documentReference: "INV-1",
@@ -153,7 +153,7 @@ const BASE_LINES = [
     entryNumber: "BASE-02",
     sourceJournalID: "purchases",
     postingDate: "2025-05-05",
-    accountMainID: "5000",
+    accountMainID: "stock-and-materials",
     amount: 100.0,
     detailComment: "Supplier A",
   },
@@ -161,7 +161,7 @@ const BASE_LINES = [
     entryNumber: "BASE-03",
     sourceJournalID: "purchases",
     postingDate: "2025-06-05",
-    accountMainID: "5501",
+    accountMainID: "general-admin",
     amount: 20.0,
     detailComment: "Office costs June",
   },
@@ -169,7 +169,7 @@ const BASE_LINES = [
     entryNumber: "BASE-04",
     sourceJournalID: "purchases",
     postingDate: "2025-07-05",
-    accountMainID: "5000",
+    accountMainID: "stock-and-materials",
     amount: 150.0,
     detailComment: "Supplier B",
   },
@@ -177,7 +177,7 @@ const BASE_LINES = [
     entryNumber: "BASE-05",
     sourceJournalID: "purchases",
     postingDate: "2025-08-05",
-    accountMainID: "5501",
+    accountMainID: "general-admin",
     amount: 25.0,
     detailComment: "Office costs Aug",
   },
@@ -185,7 +185,7 @@ const BASE_LINES = [
     entryNumber: "BASE-06",
     sourceJournalID: "purchases",
     postingDate: "2025-09-05",
-    accountMainID: "5000",
+    accountMainID: "stock-and-materials",
     amount: 175.0,
     detailComment: "Supplier C",
   },
@@ -193,7 +193,7 @@ const BASE_LINES = [
     entryNumber: "BASE-07",
     sourceJournalID: "sales",
     postingDate: "2025-10-05",
-    accountMainID: "4000",
+    accountMainID: "sales-product-a",
     amount: 2000.0,
     detailComment: "Acme Ltd invoice 2",
     documentReference: "INV-2",
@@ -202,7 +202,7 @@ const BASE_LINES = [
     entryNumber: "BASE-08",
     sourceJournalID: "purchases",
     postingDate: "2025-11-05",
-    accountMainID: "5501",
+    accountMainID: "general-admin",
     amount: 30.0,
     detailComment: "Office costs Nov",
   },
@@ -210,7 +210,7 @@ const BASE_LINES = [
     entryNumber: "BASE-09",
     sourceJournalID: "purchases",
     postingDate: "2025-12-05",
-    accountMainID: "5000",
+    accountMainID: "stock-and-materials",
     amount: 200.0,
     detailComment: "Supplier D",
   },
@@ -218,7 +218,7 @@ const BASE_LINES = [
     entryNumber: "BASE-10",
     sourceJournalID: "purchases",
     postingDate: "2026-01-05",
-    accountMainID: "5501",
+    accountMainID: "general-admin",
     amount: 35.0,
     detailComment: "Office costs Jan",
   },
@@ -226,7 +226,7 @@ const BASE_LINES = [
     entryNumber: "BASE-11",
     sourceJournalID: "purchases",
     postingDate: "2026-02-05",
-    accountMainID: "5000",
+    accountMainID: "stock-and-materials",
     amount: 225.0,
     detailComment: "Supplier E",
   },
@@ -234,7 +234,7 @@ const BASE_LINES = [
     entryNumber: "BASE-12",
     sourceJournalID: "purchases",
     postingDate: "2026-03-05",
-    accountMainID: "5501",
+    accountMainID: "general-admin",
     amount: 40.0,
     detailComment: "Office costs Mar",
   },
@@ -278,7 +278,7 @@ describe("each rule is breakable by one crafted change, and only that rule flips
       entryNumber: "BREAK-DATE",
       sourceJournalID: "purchases",
       postingDate: "2026-04-15",
-      accountMainID: "5000",
+      accountMainID: "stock-and-materials",
       amount: 60.0,
       detailComment: "Late invoice",
     });
@@ -304,7 +304,7 @@ describe("each rule is breakable by one crafted change, and only that rule flips
       entryNumber: "BREAK-PENCE",
       sourceJournalID: "purchases",
       postingDate: "2025-05-21",
-      accountMainID: "5000",
+      accountMainID: "stock-and-materials",
       amount: 12.345,
       detailComment: "Sub-penny item",
     });
@@ -331,7 +331,7 @@ describe("each rule is breakable by one crafted change, and only that rule flips
       "entryNumber": "BREAK-SUMMARY",
       "sourceJournalID": "purchases",
       "postingDate": "2025-06-30",
-      "accountMainID": "5000",
+      "accountMainID": "stock-and-materials",
       "amount": 120.0,
       "taxAmount": 20.0,
       "detailComment": "All UK costs",
@@ -357,7 +357,7 @@ describe("each rule is breakable by one crafted change, and only that rule flips
       entryNumber: "BREAK-DUPLICATE",
       sourceJournalID: "purchases",
       postingDate: "2025-05-05",
-      accountMainID: "5000",
+      accountMainID: "stock-and-materials",
       amount: 100.0,
       detailComment: "Supplier A",
     });
@@ -371,7 +371,7 @@ describe("each rule is breakable by one crafted change, and only that rule flips
         entryNumber: "BREAK-JOURNAL-D",
         sourceJournalID: "purchases",
         postingDate: "2025-05-06",
-        accountMainID: "5000",
+        accountMainID: "stock-and-materials",
         debitCreditCode: "D",
         amount: 250.0,
         detailComment: "Opening stock correction",
@@ -380,7 +380,7 @@ describe("each rule is breakable by one crafted change, and only that rule flips
         entryNumber: "BREAK-JOURNAL-C",
         sourceJournalID: "purchases",
         postingDate: "2025-05-06",
-        accountMainID: "5501",
+        accountMainID: "general-admin",
         debitCreditCode: "C",
         amount: 250.0,
         detailComment: "Opening stock correction",
@@ -395,7 +395,7 @@ describe("each rule is breakable by one crafted change, and only that rule flips
       entryNumber: "BREAK-DETAIL",
       sourceJournalID: "purchases",
       postingDate: "2025-05-22",
-      accountMainID: "5000",
+      accountMainID: "stock-and-materials",
       amount: 45.0,
       detailComment: "   ",
     });
@@ -408,7 +408,7 @@ describe("each rule is breakable by one crafted change, and only that rule flips
       entryNumber: "BREAK-DOCUMENT-REFERENCE",
       sourceJournalID: "sales",
       postingDate: "2025-05-24",
-      accountMainID: "4000",
+      accountMainID: "sales-product-a",
       amount: 80.0,
       detailComment: "Walk-in customer",
       documentReference: "  ",
@@ -422,7 +422,7 @@ describe("each rule is breakable by one crafted change, and only that rule flips
       entryNumber: "BREAK-NEGATIVE",
       sourceJournalID: "purchases",
       postingDate: "2025-05-23",
-      accountMainID: "5000",
+      accountMainID: "stock-and-materials",
       amount: -75.0,
       detailComment: "Refund from supplier",
     });
@@ -446,7 +446,7 @@ describe("each rule is breakable by one crafted change, and only that rule flips
       entryNumber: "BREAK-YEAR",
       sourceJournalID: "sales",
       postingDate: "2031-06-15",
-      accountMainID: "4000",
+      accountMainID: "sales-product-a",
       amount: 60,
       documentReference: "INV-BREAK-YEAR",
       detailComment: "Typed the wrong year",
@@ -536,7 +536,7 @@ describe("book-vat-threshold nets a credit note against turnover", () => {
         entryNumber: "CN-01",
         sourceJournalID: "sales",
         postingDate: "2025-04-10",
-        accountMainID: "4000",
+        accountMainID: "sales-product-a",
         amount: 500,
         detailComment: "Acme Ltd invoice 3",
       },
@@ -544,7 +544,7 @@ describe("book-vat-threshold nets a credit note against turnover", () => {
         entryNumber: "CN-02",
         sourceJournalID: "sales",
         postingDate: "2025-04-10",
-        accountMainID: "4000",
+        accountMainID: "sales-product-a",
         amount: 500,
         detailComment: "Acme Ltd refund",
         documentType: "credit-note",
@@ -561,7 +561,7 @@ describe("book-vat-threshold nets a credit note against turnover", () => {
         entryNumber: "CN-03",
         sourceJournalID: "sales",
         postingDate: "2025-04-10",
-        accountMainID: "4000",
+        accountMainID: "sales-product-a",
         amount: 500,
         detailComment: "Acme Ltd invoice 3",
       },
@@ -569,7 +569,7 @@ describe("book-vat-threshold nets a credit note against turnover", () => {
         entryNumber: "CN-04",
         sourceJournalID: "sales",
         postingDate: "2025-06-15",
-        accountMainID: "4000",
+        accountMainID: "sales-product-a",
         amount: 500,
         detailComment: "Acme Ltd refund",
         documentType: "credit-note",
@@ -589,7 +589,7 @@ describe("the fix-it helpers", () => {
       entryNumber: "BREAK-DATE",
       sourceJournalID: "purchases",
       postingDate: "2026-04-15",
-      accountMainID: "5000",
+      accountMainID: "stock-and-materials",
       amount: 60.0,
       detailComment: "Late invoice",
     });
@@ -622,12 +622,12 @@ describe("the fix-it helpers", () => {
     expect(preview.title).toBe("Repost these entries to the chart");
     expect(preview.summary).toBe("This will change 1 line. Nothing else in the book moves.");
     expect(preview.changes).toEqual([
-      { entryNumber: "BREAK-ACCOUNT", was: "9999", becomes: "5000 — Stock", amount: 15.0, what: "account" },
+      { entryNumber: "BREAK-ACCOUNT", was: "9999", becomes: "General admin", amount: 15.0, what: "account" },
     ]);
 
     const applied = applyHelper(fixture, "book-accounts-in-chart");
     const fixedLine = applied.find((l) => l.entryNumber === "BREAK-ACCOUNT");
-    expect(fixedLine.accountMainID).toBe("5000");
+    expect(fixedLine.accountMainID).toBe("general-admin");
   });
 
   it("book-amounts-whole-pence: preview text matches the page's own wording, and applying it rounds the amount", () => {
@@ -636,7 +636,7 @@ describe("the fix-it helpers", () => {
       entryNumber: "BREAK-PENCE",
       sourceJournalID: "purchases",
       postingDate: "2025-05-21",
-      accountMainID: "5000",
+      accountMainID: "stock-and-materials",
       amount: 12.345,
       detailComment: "Sub-penny item",
     });
@@ -662,37 +662,37 @@ describe("the fix-it helpers", () => {
 // ============================== the reposting account follows the book's product ==============================
 
 describe("the reposting account follows the book's product", () => {
-  it("a Taxi book reposts to 6200", () => {
+  it("a Taxi book reposts to its other expenses", () => {
     const { book, lines } = loadDiyaGlData(resolve(REPO_ROOT, "examples", "basic-taxi-driver", "taxi"));
     const offender = lines.find((l) => l.sourceJournalID === "purchases");
     offender.accountMainID = "9999";
 
     const preview = previewHelper({ book, lines }, "book-accounts-in-chart");
     expect(preview.changes).toHaveLength(1);
-    expect(preview.changes[0].becomes).toBe("6200 — " + book.accounts.purchases["6200"].accountMainDescription);
+    expect(preview.changes[0].becomes).toBe(book.accounts.purchases["other-expenses"].accountMainDescription);
 
     const applied = applyHelper({ book, lines }, "book-accounts-in-chart");
     const fixedLine = applied.find((l) => l.entryNumber === offender.entryNumber);
-    expect(fixedLine.accountMainID).toBe("6200");
+    expect(fixedLine.accountMainID).toBe("other-expenses");
   });
 
-  it("a Taxi book whose chart drops 6200 falls to its first account", () => {
+  it("a Taxi book whose chart drops its other expenses falls to its first account", () => {
     const { book, lines } = loadDiyaGlData(resolve(REPO_ROOT, "examples", "basic-taxi-driver", "taxi"));
     const offender = lines.find((l) => l.sourceJournalID === "purchases");
     offender.accountMainID = "9999";
-    delete book.accounts.purchases["6200"];
+    delete book.accounts.purchases["other-expenses"];
 
     const preview = previewHelper({ book, lines }, "book-accounts-in-chart");
-    expect(preview.changes[0].becomes.startsWith("5100")).toBe(true);
+    expect(preview.changes[0].becomes).toBe(book.accounts.purchases["fuel"].accountMainDescription);
   });
 
-  it("a BST book still prefers 5002", () => {
+  it("a BST book still prefers its other expenses", () => {
     const { book, lines } = loadDiyaGlData(resolve(REPO_ROOT, "examples", "precision-code-ltd", "bst"));
     const offender = lines.find((l) => l.sourceJournalID === "purchases");
     offender.accountMainID = "9999";
 
     const preview = previewHelper({ book, lines }, "book-accounts-in-chart");
-    expect(preview.changes[0].becomes.startsWith("5002")).toBe(true);
+    expect(preview.changes[0].becomes).toBe(book.accounts.purchases["other-expenses"].accountMainDescription);
   });
 });
 
@@ -722,7 +722,7 @@ describe("bookChecksJson", () => {
         entryNumber: "BREAK-A",
         sourceJournalID: "purchases",
         postingDate: "2026-04-15",
-        accountMainID: "5000",
+        accountMainID: "stock-and-materials",
         amount: 60.0,
         detailComment: "Late invoice",
       },
@@ -730,7 +730,7 @@ describe("bookChecksJson", () => {
         entryNumber: "BREAK-B",
         sourceJournalID: "purchases",
         postingDate: "2026-05-15",
-        accountMainID: "5000",
+        accountMainID: "stock-and-materials",
         amount: 61.0,
         detailComment: "Later invoice",
       },
@@ -742,7 +742,7 @@ describe("bookChecksJson", () => {
         entryNumber: "BREAK-B",
         sourceJournalID: "purchases",
         postingDate: "2026-05-15",
-        accountMainID: "5000",
+        accountMainID: "stock-and-materials",
         amount: 61.0,
         detailComment: "Later invoice",
       },
@@ -750,7 +750,7 @@ describe("bookChecksJson", () => {
         entryNumber: "BREAK-A",
         sourceJournalID: "purchases",
         postingDate: "2026-04-15",
-        accountMainID: "5000",
+        accountMainID: "stock-and-materials",
         amount: 60.0,
         detailComment: "Late invoice",
       },
@@ -785,10 +785,10 @@ describe("book-vat-threshold counts property income by its VAT code", () => {
     if (vatRegistered) book.entityInformation["diya-gl:vatRegistered"] = true;
     return resultFor(runBookChecks({ book, lines, taxData }).results, "book-vat-threshold");
   };
-  const trade = sale("T-1", "4000", 60000, "NA");
+  const trade = sale("T-1", "sales-product-a", 60000, "NA");
 
   it("exempt rent over the threshold beside a trade under it is no reason to register", () => {
-    const vat = vatCheck([trade, sale("P-1", "4100", 95000, "E")]);
+    const vat = vatCheck([trade, sale("P-1", "uk-property-total-rent", 95000, "E")]);
     expect(vat).toMatchObject({ result: "pass", actual: 60000, consequence: null });
     expect(vat.label).toBe(
       "Turnover for the year is £60,000.00, without £95,000.00 of property income that is not taxable for VAT, against a £90,000.00 VAT registration threshold.",
@@ -796,12 +796,12 @@ describe("book-vat-threshold counts property income by its VAT code", () => {
   });
 
   it("the rent of a holiday let counts, and takes the trade over the threshold", () => {
-    const vat = vatCheck([trade, sale("P-1", "4100", 30000, "S"), sale("P-2", "4100", 95000, "E")]);
+    const vat = vatCheck([trade, sale("P-1", "uk-property-total-rent", 30000, "S"), sale("P-2", "uk-property-total-rent", 95000, "E")]);
     expect(vat).toMatchObject({ result: "warn", actual: 90000 });
     expect(vat.consequence).toBe(
       "Once a business's turnover passes the VAT registration threshold, it must register for VAT with HMRC within 30 days.",
     );
-    expect(vatCheck([trade, sale("P-1", "4100", 29999.99, "S")])).toMatchObject({ result: "pass", actual: 89999.99 });
+    expect(vatCheck([trade, sale("P-1", "uk-property-total-rent", 29999.99, "S")])).toMatchObject({ result: "pass", actual: 89999.99 });
   });
 
   it.each([
@@ -813,36 +813,45 @@ describe("book-vat-threshold counts property income by its VAT code", () => {
     ["OS", 0],
     ["NA", 0],
   ])("a property sale coded %s counts £%i", (taxCode, counted) => {
-    expect(vatCheck([sale("P-1", "4103", 1000, taxCode)]).actual).toBe(counted);
-    expect(vatCheck([sale("P-1", "4150", 1000, taxCode)]).actual).toBe(counted);
+    expect(vatCheck([sale("P-1", "uk-property-other-income", 1000, taxCode)]).actual).toBe(counted);
+    expect(vatCheck([sale("P-1", "foreign-property-rents-and-other-receipts", 1000, taxCode)]).actual).toBe(counted);
   });
 
   it("a property sale with no code counts, and the warning asks for the code of an exempt rent", () => {
-    const vat = vatCheck([trade, sale("P-1", "4100", 50000)]);
+    const vat = vatCheck([trade, sale("P-1", "uk-property-total-rent", 50000)]);
     expect(vat).toMatchObject({ result: "warn", actual: 110000 });
     expect(vat.consequence).toContain("The turnover counts 1 property entry that states no VAT code.");
     expect(vat.consequence).toContain("an exempt rent takes the code E");
   });
 
   it("a trade line counts whatever its code, and an account that holds no sale never counts", () => {
-    expect(vatCheck([sale("T-1", "4000", 1000, "E"), sale("T-2", "4000", 500)]).actual).toBe(1500);
-    const noSales = ["4104", "4106", "4107", "4153", "4154"].map((account) => sale(account, account, 1000, "S"));
+    expect(vatCheck([sale("T-1", "sales-product-a", 1000, "E"), sale("T-2", "sales-product-a", 500)]).actual).toBe(1500);
+    const noSales = [
+      "uk-property-tax-taken-off-rent",
+      "uk-property-private-use-adjustment",
+      "uk-property-balancing-charge",
+      "foreign-property-foreign-tax-taken-off-or-paid",
+      "foreign-property-uk-tax-taken-off-rent",
+    ].map((account) => sale(account, account, 1000, "S"));
     expect(vatCheck(noSales).actual).toBe(0);
   });
 
   it.each(["proposed", "cancelled"])("a %s property line never counts", (postingStatus) => {
-    const vat = vatCheck([sale("P-1", "4100", 1000, "S"), sale("P-2", "4100", 400, "S", { postingStatus })]);
+    const vat = vatCheck([
+      sale("P-1", "uk-property-total-rent", 1000, "S"),
+      sale("P-2", "uk-property-total-rent", 400, "S", { postingStatus }),
+    ]);
     expect(vat.actual).toBe(1000);
   });
 
   it("a registered book counts each property sale net of the VAT at its own rate", () => {
     const vat = vatCheck(
       [
-        sale("T-1", "4000", 1200, "S"),
-        sale("P-1", "4100", 1200, "S"),
-        sale("P-2", "4100", 105, "R"),
-        sale("P-3", "4100", 70, "Z"),
-        sale("P-4", "4100", 900, "E", { taxRate: 0 }),
+        sale("T-1", "sales-product-a", 1200, "S"),
+        sale("P-1", "uk-property-total-rent", 1200, "S"),
+        sale("P-2", "uk-property-total-rent", 105, "R"),
+        sale("P-3", "uk-property-total-rent", 70, "Z"),
+        sale("P-4", "uk-property-total-rent", 900, "E", { taxRate: 0 }),
       ],
       true,
     );
@@ -863,12 +872,15 @@ describe("book-empty-month reads the trade's lines alone", () => {
     documentReference: `${accountMainID}-${postingDate}`,
   });
   const check = (lines) => resultFor(runBookChecks({ book, lines }).results, "book-empty-month");
-  const trade = ["2025-09-10", "2025-10-10", "2025-11-10"].map((date) => line(date, "4000"));
+  const trade = ["2025-09-10", "2025-10-10", "2025-11-10"].map((date) => line(date, "sales-product-a"));
 
   it("a rent before the trade starts opens no gap, and one in a gap closes none", () => {
-    expect(check([line("2025-06-01", "4100"), ...trade])).toMatchObject({ result: "pass", actual: 0 });
-    expect(check([trade[0], line("2025-10-10", "4100"), trade[2]])).toMatchObject({ result: "warn", actual: 1 });
-    expect(check([line("2025-05-01", "4100"), line("2025-12-01", "4100")])).toMatchObject({ result: "pass", actual: 0 });
+    expect(check([line("2025-06-01", "uk-property-total-rent"), ...trade])).toMatchObject({ result: "pass", actual: 0 });
+    expect(check([trade[0], line("2025-10-10", "uk-property-total-rent"), trade[2]])).toMatchObject({ result: "warn", actual: 1 });
+    expect(check([line("2025-05-01", "uk-property-total-rent"), line("2025-12-01", "uk-property-total-rent")])).toMatchObject({
+      result: "pass",
+      actual: 0,
+    });
   });
 });
 
@@ -889,9 +901,9 @@ describe("a landlord's property accounts", () => {
       ...extra,
     });
     const lines = [
-      line("P-1", "sales", "4100"),
-      line("P-2", "sales", "4150", { "diya-gl:propertyRef": "gite" }),
-      line("P-3", "purchases", "6551", { "diya-gl:propertyRef": "gite" }),
+      line("P-1", "sales", "uk-property-total-rent"),
+      line("P-2", "sales", "foreign-property-rents-and-other-receipts", { "diya-gl:propertyRef": "gite" }),
+      line("P-3", "purchases", "foreign-property-repairs-and-maintenance", { "diya-gl:propertyRef": "gite" }),
     ];
     return { book, lines };
   };
@@ -907,10 +919,10 @@ describe("a landlord's property accounts", () => {
 
   it.each(["diya-gl:ukPropertyField", "diya-gl:foreignPropertyField"])("a trade account with %s fails the tag check alone", (tag) => {
     const { book, lines } = landlord();
-    book.accounts.sales[4000][tag] = "income.premiumsOfLeaseGrant";
+    book.accounts.sales["sales-product-a"][tag] = "income.premiumsOfLeaseGrant";
     const { results } = runBookChecks({ book, lines });
     expect(results.filter((result) => result.result === "fail").map((result) => result.id)).toEqual([TAG]);
-    expect(resultFor(results, TAG).offenders.map((offender) => offender.accountMainID)).toEqual(["4000"]);
+    expect(resultFor(results, TAG).offenders.map((offender) => offender.accountMainID)).toEqual(["sales-product-a"]);
   });
 
   it("a foreign entry with no property fails its check alone, and a UK entry needs none", () => {
@@ -931,7 +943,7 @@ describe("a book that sends its self-employment expenses as one total", () => {
     const book = structuredClone(BASE_BOOK);
     book.entityInformation = { "diya-gl:vatRegistered": vatRegistered };
     if (asked) book.tax = { selfEmployment: { consolidatedExpenses: true } };
-    const sale = { sourceJournalID: "sales", postingDate: "2025-05-05", accountMainID: "4000", amount };
+    const sale = { sourceJournalID: "sales", postingDate: "2025-05-05", accountMainID: "sales-product-a", amount };
     return resultFor(runBookChecks({ book, lines: [sale, ...extraLines], taxData }).results, ID);
   };
 
@@ -943,7 +955,7 @@ describe("a book that sends its self-employment expenses as one total", () => {
   });
 
   it("measures the trade's turnover: rent stays out, and so does the VAT a registered business charges", () => {
-    const rent = { sourceJournalID: "sales", postingDate: "2025-05-05", accountMainID: "4100", amount: 50000 };
+    const rent = { sourceJournalID: "sales", postingDate: "2025-05-05", accountMainID: "uk-property-total-rent", amount: 50000 };
     expect(checked(60000, { extraLines: [rent] })).toMatchObject({ result: "pass", actual: 60000 });
     expect(checked(96000, { vatRegistered: true })).toMatchObject({ result: "pass", actual: 80000 });
   });

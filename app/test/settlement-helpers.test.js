@@ -93,12 +93,15 @@ function withAcmePaidUp(book, lines) {
     amount: 300,
   };
   const steps = [
-    (all) => addSaleLine(book, all, { line: { ...invoice, entryNumber: "TEST-SALE-0", sourceJournalID: "sales", accountMainID: "4000" } }),
+    (all) =>
+      addSaleLine(book, all, {
+        line: { ...invoice, entryNumber: "TEST-SALE-0", sourceJournalID: "sales", accountMainID: "sales-product-a" },
+      }),
     (all) =>
       addBankLine(book, all, { line: unexplainedReceipt({ entryNumber: "TEST-RECEIPT-0", postingDate: "2025-05-20", amount: 300 }) }),
     (all) =>
       addPurchaseLine(book, all, {
-        line: { ...invoice, entryNumber: "TEST-PURCHASE-0", sourceJournalID: "purchases", accountMainID: "5000" },
+        line: { ...invoice, entryNumber: "TEST-PURCHASE-0", sourceJournalID: "purchases", accountMainID: "stock-and-materials" },
       }),
     (all) =>
       addBankLine(book, all, { line: unexplainedPayment({ entryNumber: "TEST-PAYMENT-0", postingDate: "2025-05-20", amount: 300 }) }),
@@ -112,7 +115,7 @@ function unexplainedReceipt(overrides = {}) {
     "entryNumber": "TEST-RECEIPT-1",
     "sourceJournalID": "bank",
     "postingDate": "2025-06-15",
-    "accountMainID": "1200",
+    "accountMainID": "current-account",
     "amount": 480,
     "debitCreditCode": "D",
     "documentType": "bank-statement",
@@ -122,7 +125,7 @@ function unexplainedReceipt(overrides = {}) {
     "taxCode": "OS",
     "taxRate": 0,
     "diya-gl:bankCode": "DR",
-    "diya-gl:bankAccountID": "1200",
+    "diya-gl:bankAccountID": "current-account",
     ...overrides,
   };
 }
@@ -132,7 +135,7 @@ function unexplainedPayment(overrides = {}) {
     "entryNumber": "TEST-PAYMENT-1",
     "sourceJournalID": "bank",
     "postingDate": "2025-06-16",
-    "accountMainID": "1200",
+    "accountMainID": "current-account",
     "amount": 480,
     "debitCreditCode": "C",
     "documentType": "bank-statement",
@@ -142,7 +145,7 @@ function unexplainedPayment(overrides = {}) {
     "taxCode": "OS",
     "taxRate": 0,
     "diya-gl:bankCode": "CR",
-    "diya-gl:bankAccountID": "1200",
+    "diya-gl:bankAccountID": "current-account",
     ...overrides,
   };
 }
@@ -197,7 +200,7 @@ describe("the example books, whose sales and purchases are all in the book", () 
       // entries leave, so no receipt is without its sale.
       expect(debtorsByControlAccount(book, lines)).toBe(listed(book.debtors, "closing"));
       if (book.entityInformation["diya-gl:product"] === "Company") {
-        const row = trialBalance(book, lines).accounts.find((account) => account.account === "1300");
+        const row = trialBalance(book, lines).accounts.find((account) => account.account === "trade-debtors");
         expect(pence(row.debit - row.credit)).toBe(listed(book.debtors, "closing"));
       }
 
@@ -242,9 +245,9 @@ function smallBook({ debtors = [], creditors = [], openingBalances } = {}) {
     entityInformation: { "diya-gl:product": "SelfEmployed" },
     documentInfo: { periodCoveredStart: "2025-04-06", periodCoveredEnd: "2026-04-05" },
     accounts: {
-      sales: { 4000: { accountMainDescription: "Sales" } },
-      purchases: { 5002: { accountMainDescription: "Other costs" } },
-      bank: { 1200: { accountMainDescription: "Current account" } },
+      sales: { "sales-product-a": { accountMainDescription: "Sales" } },
+      purchases: { "other-direct-costs": { accountMainDescription: "Other costs" } },
+      bank: { "current-account": { accountMainDescription: "Current account" } },
     },
     debtors,
     creditors,
@@ -259,7 +262,7 @@ function trade(journal, postingDate, detailComment, amount, overrides = {}) {
     entryNumber: `T-${nextEntry}`,
     sourceJournalID: journal,
     postingDate,
-    accountMainID: journal === "sales" ? "4000" : "5002",
+    accountMainID: journal === "sales" ? "sales-product-a" : "other-direct-costs",
     amount,
     documentType: "invoice",
     detailComment,
@@ -488,7 +491,7 @@ describe("making a sale from a receipt", () => {
       changes: [
         {
           what: "sale",
-          becomes: "4000 — Building work",
+          becomes: "Building work",
           amount: 480,
           of: 480,
           postingDate: "2025-06-15",
@@ -511,7 +514,7 @@ describe("making a sale from a receipt", () => {
       entryNumber: "SET-0001",
       sourceJournalID: "sales",
       postingDate: "2025-06-15",
-      accountMainID: "4000",
+      accountMainID: "sales-product-a",
       amount: 480,
       detailComment: "Acme Builders",
       taxCode: "NA",
@@ -572,7 +575,7 @@ describe("making a purchase from a payment", () => {
       changes: [
         {
           what: "purchase",
-          becomes: "5000 — Building materials",
+          becomes: "Building materials",
           amount: 480,
           of: 480,
           postingDate: "2025-06-16",
@@ -593,7 +596,7 @@ describe("making a purchase from a payment", () => {
     expect(settled[settled.length - 1]).toMatchObject({
       entryNumber: "SET-0001",
       sourceJournalID: "purchases",
-      accountMainID: "5000",
+      accountMainID: "stock-and-materials",
       amount: 480,
       detailComment: "Acme Builders",
     });
@@ -636,12 +639,12 @@ describe("the purchase-from-payment repost account on the SE advanced book", () 
       (candidate) => candidate.id === "purchase-from-payment:TEST-PAYMENT-SE-1",
     );
 
-    expect(suggestion.changes[0].becomes).toBe("5002 — " + book.accounts.purchases["5002"].accountMainDescription);
+    expect(suggestion.changes[0].becomes).toBe(book.accounts.purchases["other-direct-costs"].accountMainDescription);
   });
 
   it("falls back to the chart's first account once 5002 is gone", () => {
     const { book, lines } = advancedBook();
-    delete book.accounts.purchases["5002"];
+    delete book.accounts.purchases["other-direct-costs"];
     const withPayment = addBankLine(book, lines, {
       line: unexplainedPayment({ entryNumber: "TEST-PAYMENT-SE-2", amount: 244.02 }),
     });
@@ -650,7 +653,7 @@ describe("the purchase-from-payment repost account on the SE advanced book", () 
       (candidate) => candidate.id === "purchase-from-payment:TEST-PAYMENT-SE-2",
     );
 
-    expect(suggestion.changes[0].becomes.startsWith("5000")).toBe(true);
+    expect(suggestion.changes[0].becomes).toBe(book.accounts.purchases["stock-and-materials"].accountMainDescription);
   });
 });
 
@@ -666,7 +669,7 @@ describe("recording the money that pays an unpaid invoice", () => {
     expect(suggestion.title).toBe("Record the receipt for this sale");
     expect(suggestion.changes[0]).toEqual({
       what: "receipt",
-      becomes: "1200 — Current account",
+      becomes: "Current account",
       amount: sale.amount,
       of: sale.amount,
       postingDate: sale.postingDate,
@@ -678,7 +681,7 @@ describe("recording the money that pays an unpaid invoice", () => {
       "sourceJournalID": "bank",
       "debitCreditCode": "D",
       "diya-gl:bankCode": "DR",
-      "diya-gl:bankAccountID": "1200",
+      "diya-gl:bankAccountID": "current-account",
       "amount": sale.amount,
       "postingDate": sale.postingDate,
     });
@@ -738,8 +741,8 @@ describe("addBankLine", () => {
     expect(() => addBankLine(book, lines, { line: unexplainedReceipt({ debitCreditCode: undefined }) })).toThrow(
       'addBankLine expects debitCreditCode "D" or "C", got "undefined"',
     );
-    expect(() => addBankLine(book, lines, { line: unexplainedReceipt({ "diya-gl:bankAccountID": "1220" }) })).toThrow(
-      'addBankLine expects a diya-gl:bankAccountID declared in the book\'s own chart, got "1220"',
+    expect(() => addBankLine(book, lines, { line: unexplainedReceipt({ "diya-gl:bankAccountID": "cash-account" }) })).toThrow(
+      'addBankLine expects a diya-gl:bankAccountID declared in the book\'s own chart, got "cash-account"',
     );
     expect(() => addBankLine(book, lines, { line: unexplainedReceipt({ "diya-gl:bankCode": "" }) })).toThrow(
       "addBankLine expects a diya-gl:bankCode naming the column the entry is analysed under",
@@ -815,7 +818,9 @@ describe("edit_lines carrying addBankLine", () => {
     const call = toolLayer(book, lines);
 
     await expect(
-      call("edit_lines", { edits: [{ edit: "addBankLine", params: { line: unexplainedReceipt({ "diya-gl:bankAccountID": "1220" }) } }] }),
-    ).rejects.toThrow('addBankLine expects a diya-gl:bankAccountID declared in the book\'s own chart, got "1220"');
+      call("edit_lines", {
+        edits: [{ edit: "addBankLine", params: { line: unexplainedReceipt({ "diya-gl:bankAccountID": "cash-account" }) } }],
+      }),
+    ).rejects.toThrow('addBankLine expects a diya-gl:bankAccountID declared in the book\'s own chart, got "cash-account"');
   });
 });

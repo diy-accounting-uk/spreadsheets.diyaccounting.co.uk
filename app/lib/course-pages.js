@@ -53,15 +53,13 @@ function sampleBookWords(lesson) {
   return { business, step, copy };
 }
 
-const COMPANY_DELIVERIES = "Delivery (5001)";
-
 // An entry's words, with the workbook's own name for the company's delivery
 // account: its chart calls the account Delivery, and the workbook that the
 // lesson's video works in heads the same figures Purchases Sub Contractors.
 function entryWords(lesson, entry) {
   const { accounts } = LADDER_BOOKS[lesson.scenario].book;
   if (accounts.purchases.subcontractors?.accountMainDescription !== "Delivery") return entry.words;
-  return entry.words.replace(COMPANY_DELIVERIES, `${COMPANY_DELIVERIES}, which the workbook calls Purchases Sub Contractors`);
+  return entry.words.replace(" to Delivery,", " to Delivery, which the workbook calls Purchases Sub Contractors,");
 }
 
 function videoOf(videos, id) {

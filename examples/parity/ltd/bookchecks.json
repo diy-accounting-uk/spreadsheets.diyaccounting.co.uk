@@ -401,7 +401,7 @@
     "label": "Every goodwill purchase is on the intangible asset register",
     "result": "warn",
     "actual": 1,
-    "consequence": "A purchase on goodwill-written-off names no intangible asset on the register, so its cost is written off in the year it is bought. Goodwill and other intangible assets are capitalised and amortised over their useful life, ten years when it cannot be estimated reliably (FRS 105 13.15, FRS 102 18.20).",
+    "consequence": "A purchase on the account Goodwill names no intangible asset on the register, so its cost is written off in the year it is bought. Goodwill and other intangible assets are capitalised and amortised over their useful life, ten years when it cannot be estimated reliably (FRS 105 13.15, FRS 102 18.20).",
     "offenders": [
       {
         "entryNumber": "PUR-0104",
@@ -487,7 +487,7 @@
   {
     "id": "book-ltd-loan-interest-in-administrative-expenses",
     "tier": "warning",
-    "label": "No line is coded as loan interest (interest-payable)",
+    "label": "No line is coded as loan interest",
     "result": "warn",
     "actual": 750,
     "consequence": "The published profit and loss shows loan interest of £750.00 in administrative expenses and not in interest payable, so interest payable is understated by that amount.",
@@ -534,7 +534,7 @@
   {
     "id": "book-ltd-long-term-debtor-credit",
     "tier": "warning",
-    "label": "Long-term debtors (long-term-debtors) close in debit or at nil",
+    "label": "Long-term debtors close in debit or at nil",
     "result": "pass",
     "actual": 0,
     "consequence": null,
@@ -561,7 +561,7 @@
   {
     "id": "book-ltd-provision-debit-balance",
     "tier": "warning",
-    "label": "Provisions for liabilities (provisions-for-liabilities) close in credit or at nil",
+    "label": "Provisions for liabilities close in credit or at nil",
     "result": "pass",
     "actual": 0,
     "consequence": null,

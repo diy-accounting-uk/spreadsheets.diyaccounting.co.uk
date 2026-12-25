@@ -73,9 +73,10 @@ const lastLines = (page, count) => page.evaluate((many) => window.DiyaGlPage.cur
 // Excel ends every row with CR LF, Google Sheets leaves the last row without a line end, and
 // Numbers writes a date with its time. Each quotes a cell that holds a line end or a quote.
 const CLIPBOARDS = {
-  "Excel": '13/04/2025\t4000\tINV-1\t"Acme\nLtd"\tBank\t"£1,200.00"\r\n14-Apr-25\t4001\tINV-2\tBell\tCash\t 35.50 \r\n',
-  "Google Sheets": "13/04/2025\t4000\tINV-1\tAcme Ltd\tBank\t£1,200.00\n14/04/2025\t4001\tINV-2\tBell\tCash\t35.5",
-  "Numbers": "13/04/2025 00:00:00\t4000\tINV-1\tAcme Ltd\tBank\t1200\n14 Apr 2025\t4001\tINV-2\tBell\tCash\t35.5\n",
+  "Excel":
+    '13/04/2025\tsales-product-a\tINV-1\t"Acme\nLtd"\tBank\t"£1,200.00"\r\n14-Apr-25\tsales-product-b\tINV-2\tBell\tCash\t 35.50 \r\n',
+  "Google Sheets": "13/04/2025\tsales-product-a\tINV-1\tAcme Ltd\tBank\t£1,200.00\n14/04/2025\tsales-product-b\tINV-2\tBell\tCash\t35.5",
+  "Numbers": "13/04/2025 00:00:00\tsales-product-a\tINV-1\tAcme Ltd\tBank\t1200\n14 Apr 2025\tsales-product-b\tINV-2\tBell\tCash\t35.5\n",
 };
 
 for (const [spreadsheet, text] of Object.entries(CLIPBOARDS)) {
@@ -89,8 +90,8 @@ for (const [spreadsheet, text] of Object.entries(CLIPBOARDS)) {
       .locator("[data-pasted-row]")
       .evaluateAll((rows) => rows.map((row) => [...row.children].map((cell) => cell.textContent)));
     expect(cells).toEqual([
-      ["1", "13 Apr 2025", expect.stringMatching(/^4000 — /), "INV-1", "Acme Ltd", "Bank", "£1,200.00"],
-      ["2", "14 Apr 2025", expect.stringMatching(/^4001 — /), "INV-2", "Bell", "Cash", "£35.50"],
+      ["1", "13 Apr 2025", "Product A - Consultancy", "INV-1", "Acme Ltd", "Bank", "£1,200.00"],
+      ["2", "14 Apr 2025", "Product B - Software licences", "INV-2", "Bell", "Cash", "£35.50"],
     ]);
     expect(await lineCount(page)).toBe(before);
 
@@ -101,13 +102,13 @@ for (const [spreadsheet, text] of Object.entries(CLIPBOARDS)) {
     expect(await lastLines(page, 2)).toMatchObject([
       {
         postingDate: "2025-04-13",
-        accountMainID: "4000",
+        accountMainID: "sales-product-a",
         documentReference: "INV-1",
         detailComment: "Acme Ltd",
         paymentMethod: "bank-transfer",
         amount: 1200,
       },
-      { postingDate: "2025-04-14", accountMainID: "4001", detailComment: "Bell", paymentMethod: "cash", amount: 35.5 },
+      { postingDate: "2025-04-14", accountMainID: "sales-product-b", detailComment: "Bell", paymentMethod: "cash", amount: 35.5 },
     ]);
     await expect(page.locator("#toast")).toContainText("Added 2 lines to Sales.");
 
@@ -120,15 +121,15 @@ for (const [spreadsheet, text] of Object.entries(CLIPBOARDS)) {
 test("a heading row is matched by name, and a column left out takes the add row's choice", async ({ page }) => {
   await openEntries(page, "bst", "bst-scenario-basic", "sales");
   const before = await lineCount(page);
-  await addBox(page, "account").selectOption("4003");
+  await addBox(page, "account").selectOption("other-income");
   await paste(page, addBox(page, "amount"), "Total\tCustomer\tNotes\tDate\n10\tAcme\tlate\t3 Apr\n20\tBell\t\t4 May 2025");
   await expect(preview(page)).toContainText("The columns are matched by their headings.");
   await expect(preview(page)).toContainText("Not used: Notes.");
   await preview(page).getByRole("button", { name: "Add 2 lines" }).click();
   await expect.poll(() => lineCount(page)).toBe(before + 2);
   expect(await lastLines(page, 2)).toMatchObject([
-    { postingDate: "2025-04-03", accountMainID: "4003", detailComment: "Acme", amount: 10 },
-    { postingDate: "2025-05-04", accountMainID: "4003", detailComment: "Bell", amount: 20 },
+    { postingDate: "2025-04-03", accountMainID: "other-income", detailComment: "Acme", amount: 10 },
+    { postingDate: "2025-05-04", accountMainID: "other-income", detailComment: "Bell", amount: 20 },
   ]);
   await expect(page.locator("#toast")).toContainText("Added 2 lines to Sales, 1 of them in other months.");
 });
@@ -140,13 +141,13 @@ test("a wrong date and a wrong amount are left out with their reasons, and the r
     page,
     addBox(page, "date"),
     [
-      "13/04/2025\t4000\t\tAcme\t\t10",
-      "31/04/2025\t4000\t\tBell\t\t20",
-      "14/04/2025\t4000\t\tCrane\t\tten",
-      "10/05/2027\t4000\t\tDunn\t\t40",
-      "15/04/2025\t4000\t\tEllis\t\t12.345",
+      "13/04/2025\tsales-product-a\t\tAcme\t\t10",
+      "31/04/2025\tsales-product-a\t\tBell\t\t20",
+      "14/04/2025\tsales-product-a\t\tCrane\t\tten",
+      "10/05/2027\tsales-product-a\t\tDunn\t\t40",
+      "15/04/2025\tsales-product-a\t\tEllis\t\t12.345",
       "16/04/2025\t9999\t\tFinch\t\t60",
-      "17/04/2025\t4000\t\tGray\t\t0",
+      "17/04/2025\tsales-product-a\t\tGray\t\t0",
     ].join("\n"),
   );
   const dialog = preview(page);
@@ -163,6 +164,16 @@ test("a wrong date and a wrong amount are left out with their reasons, and the r
   await dialog.getByRole("button", { name: "Add 1 line", exact: true }).click();
   await expect.poll(() => lineCount(page)).toBe(before + 1);
   expect((await lastLines(page, 1))[0]).toMatchObject({ detailComment: "Acme", amount: 10 });
+});
+
+test("an account typed as its number is the account of that number", async ({ page }) => {
+  await openEntries(page, "bst", "bst-scenario-basic", "sales");
+  const before = await lineCount(page);
+  await paste(page, addBox(page, "date"), "13/04/2025\t4001\t\tAcme\t\t10\n14/04/2025\tsales-product-b\t\tBell\t\t20");
+  await expect(preview(page).locator(".is-refused")).toHaveCount(0);
+  await preview(page).getByRole("button", { name: "Add 2 lines", exact: true }).click();
+  await expect.poll(() => lineCount(page)).toBe(before + 2);
+  expect((await lastLines(page, 2)).map((line) => line.accountMainID)).toEqual(["sales-product-b", "sales-product-b"]);
 });
 
 test("rows that all fail offer no Add, and Escape goes back to the add row with nothing changed", async ({ page }) => {
@@ -205,7 +216,7 @@ test("a VAT-registered book's rows take the VAT code as a rate and work out the 
 test("bank rows take a direction and a code by name, and a payroll row its employee", async ({ page }) => {
   await openEntries(page, "ltd", "ltd-scenario-full", "bank");
   const before = await lineCount(page);
-  await paste(page, addBox(page, "date", "bank"), "13/4/25\t1200\tPayment\tBank charges paid\tB-1\tCard fee\t4.20");
+  await paste(page, addBox(page, "date", "bank"), "13/4/25\tcurrent-account\tPayment\tBank charges paid\tB-1\tCard fee\t4.20");
   await preview(page).getByRole("button", { name: "Add 1 line", exact: true }).click();
   await expect.poll(() => lineCount(page)).toBe(before + 1);
   expect((await lastLines(page, 1))[0]).toMatchObject({ "debitCreditCode": "C", "diya-gl:bankCode": "B", "amount": 4.2 });
@@ -236,7 +247,7 @@ test("a row dated in a closed period is left out", async ({ page }) => {
     const close = { periodStart: "2025-04-01", periodEnd: "2025-04-30", closedDate: "2025-05-15", reason: "April is final" };
     await window.DiyaGlPage.helpers.commitBook(engine.closePeriod(book, lines, close), "close April");
   });
-  await paste(page, addBox(page, "date"), "13/4/25\t4000\t\tAcme\t\t10\n13/5/25\t4000\t\tBell\t\t20");
+  await paste(page, addBox(page, "date"), "13/4/25\tsales-product-a\t\tAcme\t\t10\n13/5/25\tsales-product-a\t\tBell\t\t20");
   await expect(preview(page).locator(".is-refused")).toHaveText("Left out. 13 Apr 2025 is in a closed period.");
   await expect(preview(page).getByRole("button", { name: "Add 1 line", exact: true })).toBeVisible();
 });

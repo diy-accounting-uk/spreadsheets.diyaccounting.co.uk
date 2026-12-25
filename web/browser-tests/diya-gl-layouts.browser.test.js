@@ -370,7 +370,7 @@ test.describe("DIYA-GL page — a month's lines on a phone", () => {
         .locator("[data-account-entry]")
         .evaluate((select) => (select.options[select.selectedIndex].text += " with a long name for it"));
       await sheet.locator("[data-account-entry]").evaluate((select) => select.closest(".line-sheet").dispatchEvent(new Event("change")));
-      await expect(sheet.locator(".line-sheet-whole").first()).toHaveText("1200 — Current account with a long name for it");
+      await expect(sheet.locator(".line-sheet-whole").first()).toHaveText("Current account with a long name for it");
       await expect(sheet.locator("td", { has: page.locator("[data-direction-entry]") }).locator(".line-sheet-whole")).toHaveCount(0);
 
       const before = await lineCount(page);

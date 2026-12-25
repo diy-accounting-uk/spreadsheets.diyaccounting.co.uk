@@ -94,7 +94,7 @@
             '" aria-pressed="' +
             (candidate.id === account.id ? "true" : "false") +
             '">' +
-            helpers.esc(candidate.label + " — " + candidate.id) +
+            helpers.esc(candidate.label) +
             "</button>"
           );
         })
@@ -374,7 +374,7 @@
   // An account's lines, in a row of their own directly under the account.
   // They end with their own total and the account's balance, on the side
   // the trial balance shows it.
-  function trialBalanceAccountLinesRow(report, helpers) {
+  function trialBalanceAccountLinesRow(report, helpers, names) {
     var detail = report.accountLines;
     var rows = detail.rows.length
       ? detail.rows
@@ -400,7 +400,7 @@
       '<tr class="lines-panel-row"><td colspan="3">' +
       global.DiyaGlFigureLines.panelHtml(helpers, {
         id: "trial-balance-lines",
-        heading: "Lines for " + [accountCode(detail.account), detail.name || detail.account].join(" ").trim() + ", " + report.label,
+        heading: "Lines for " + (names[detail.account] || detail.name || detail.account) + ", " + report.label,
         columns: [
           { label: "Date" },
           { label: "Source" },
@@ -420,20 +420,27 @@
           (net < 0 ? helpers.fmtMoney(-net) : "") +
           "</td></tr>",
         closeAttr: "data-trial-balance-close",
-        closeLabel: "Close the lines for " + (accountCode(detail.account) || detail.name),
+        closeLabel: "Close the lines for " + (names[detail.account] || detail.name || detail.account),
       }) +
       "</td></tr>"
     );
   }
 
-  // An account that depreciates another shows the other's code.
-  function accountCode(account) {
-    return String(account).replace(/-(depreciation|amortisation)$/, "");
+  // An account's name, with its code under it. An account with no name shows its code alone.
+  function accountWords(row, helpers) {
+    return (
+      '<span class="trial-balance-words"><span class="trial-balance-name">' +
+      helpers.esc(row.name || row.account) +
+      "</span>" +
+      (row.name ? '<span class="trial-balance-code">' + helpers.esc(row.account) + "</span>" : "") +
+      "</span>"
+    );
   }
 
   function renderTrialBalance(snap, state, helpers) {
     var view = trialBalanceViewState(helpers);
     var report = snap.context.engine.trialBalanceReport(snap.book, snap.lines, snap.context.taxData, trialBalanceSelection(view));
+    var names = global.DiyaGlWords.accountNames(snap.book.accounts);
     var rows = report.accounts
       .map(function (row) {
         var open = view.account === row.account;
@@ -443,16 +450,14 @@
           '" aria-expanded="' +
           (open ? "true" : "false") +
           (open ? '" aria-controls="trial-balance-lines' : "") +
-          '"><span class="trial-balance-code">' +
-          helpers.esc(accountCode(row.account)) +
-          '</span> <span class="trial-balance-name">' +
-          helpers.esc(row.name || row.account) +
-          '</span><span class="trial-balance-chevron" aria-hidden="true"></span></button></th><td class="num">' +
+          '">' +
+          accountWords(row, helpers) +
+          '<span class="trial-balance-chevron" aria-hidden="true"></span></button></th><td class="num">' +
           trialBalanceSide(helpers, row.debit) +
           '</td><td class="num">' +
           trialBalanceSide(helpers, row.credit) +
           "</td></tr>" +
-          (open && report.accountLines ? trialBalanceAccountLinesRow(report, helpers) : "")
+          (open && report.accountLines ? trialBalanceAccountLinesRow(report, helpers, names) : "")
         );
       })
       .join("");

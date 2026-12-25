@@ -105,7 +105,9 @@ function aprilBankLineCount() {
     .map((line) => JSON.parse(line))
     .filter(
       (line) =>
-        line.sourceJournalID === "bank" && String(line["diya-gl:bankAccountID"]) === "1200" && line.postingDate.startsWith(OPEN_MONTH),
+        line.sourceJournalID === "bank" &&
+        String(line["diya-gl:bankAccountID"]) === "current-account" &&
+        line.postingDate.startsWith(OPEN_MONTH),
     ).length;
 }
 
@@ -118,7 +120,7 @@ function aprilLinesOn(journal) {
     .filter((line) => line.postingDate.startsWith(OPEN_MONTH))
     .filter(
       journal === "cash"
-        ? (line) => line.sourceJournalID === "bank" && String(line["diya-gl:bankAccountID"]) === "1220"
+        ? (line) => line.sourceJournalID === "bank" && String(line["diya-gl:bankAccountID"]) === "cash-account"
         : (line) => line.sourceJournalID === journal,
     );
 }
@@ -248,7 +250,7 @@ test.describe("DIYA-GL books — the Self Employed page", () => {
       await expect(bankAdd.locator(`[data-add-field="${field}"]`), field).toHaveCount(1);
     }
     // The account field defaults to the bank grid's first chart account
-    // (1200, Bank.xlsx) and the direction to Receipt, so the code select's
+    // (current-account, Bank.xlsx) and the direction to Receipt, so the code select's
     // initial options are Bank.xlsx's own receipt codes.
     await expect(bankAdd.locator('[data-add-field="code"] option')).toHaveCount(BANK_LAYOUTS["Bank.xlsx"].receiptCodes.size);
 
@@ -288,7 +290,7 @@ test.describe("DIYA-GL books — the Self Employed page", () => {
     await expect(cell).toHaveCount(1);
     expect(Math.abs(money(await cell.innerText()) - reportFigure(BANK_CLOSING_KEY)) < 0.005).toBe(true);
 
-    await page.locator('[data-account="1220"]').click();
+    await page.locator('[data-account="cash-account"]').click();
     await expect(page.locator(`#view-root [data-r-key*="cell/Cash.xlsx!Mar!A2"]`)).toHaveCount(1);
   });
 
@@ -308,7 +310,7 @@ test.describe("DIYA-GL books — the Self Employed page", () => {
     const balances = page.locator("#view-root .register-table").first();
     expect(await balances.locator("tbody tr").count()).toBe(12);
 
-    await page.locator('[data-account="1220"]').click();
+    await page.locator('[data-account="cash-account"]').click();
     const cashOpening = page.locator(`#view-root [data-r-key*="${CASH_OPENING_KEY}"]`);
     await expect(cashOpening).toHaveCount(1);
     expect(Math.abs(money(await cashOpening.innerText()) - reportFigure(CASH_OPENING_KEY)) < 0.005).toBe(true);

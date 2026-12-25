@@ -25,6 +25,7 @@ import {
   settleLineSide,
 } from "./diya-gl-edits.js";
 import { accountOfLongCode, accountOrderOf } from "./account-codes.js";
+import { accountNameOf } from "./book-checks/account-names.js";
 import { LTD_PRODUCT_RULES } from "./book-checks/ltd.js";
 import { hasUnclearSide, takesOff } from "./line-direction.js";
 import { TAXI_PRODUCT_RULES } from "./book-checks/taxi.js";
@@ -288,8 +289,8 @@ const CHECK_SPECS = [
         if (!account) return null;
         changes.push({
           entryNumber: line.entryNumber,
-          was: line.accountMainID,
-          becomes: account.code + " — " + account.description,
+          was: accountNameOf(ctx.book, line.accountMainID),
+          becomes: account.description,
           amount: line.amount,
           what: "account",
         });
@@ -2002,7 +2003,7 @@ function suggestionOf({ spec, source, amount, account }) {
     changes: [
       {
         what: spec.what,
-        becomes: account.code + " — " + account.description,
+        becomes: account.description,
         amount: amount,
         of: round2(source.amount),
         postingDate: source.postingDate,

@@ -127,7 +127,7 @@ describe("book-journal-balances", () => {
         entryNumber: "TXN-9001",
         sourceJournalID: "journal",
         postingDate: "2025-06-30",
-        accountMainID: "5000",
+        accountMainID: "stock-and-materials",
         debitCreditCode: "D",
         amount: 100,
         documentReference: "JNL-900",
@@ -137,7 +137,7 @@ describe("book-journal-balances", () => {
         entryNumber: "TXN-9002",
         sourceJournalID: "journal",
         postingDate: "2025-06-30",
-        accountMainID: "1100",
+        accountMainID: "stock",
         debitCreditCode: "C",
         amount: 90,
         documentReference: "JNL-900",
@@ -196,36 +196,36 @@ describe("book-journal-account-takes-journals", () => {
     const base = fresh();
     base.lines.push(
       ...journalEntry("JNL-901", "2025-06-30", [
-        ["TXN-9003", "5000", "D"],
-        ["TXN-9004", "2100", "C"],
+        ["TXN-9003", "stock-and-materials", "D"],
+        ["TXN-9004", "trade-creditors", "C"],
       ]),
     );
     const corrupted = fresh();
     corrupted.lines.push(
       ...journalEntry("JNL-901", "2025-06-30", [
-        ["TXN-9003", "5000", "D"],
-        ["TXN-9004", "1100", "C"],
+        ["TXN-9003", "stock-and-materials", "D"],
+        ["TXN-9004", "stock", "C"],
       ]),
     );
     const after = assertOnlyThisWarningMoves(base, corrupted, "book-journal-account-takes-journals");
     expect(offendersOf(after, "book-journal-account-takes-journals")).toEqual(["TXN-9003", "TXN-9004"]);
     const consequence = resultFor(after.results, "book-journal-account-takes-journals").consequence;
-    expect(consequence).toContain("account 1100 (the stock count)");
-    expect(consequence).toContain("Under JNL-901 (TXN-9004 on account 1100), the line TXN-9003 is left out with it.");
+    expect(consequence).toContain("account stock (the stock count)");
+    expect(consequence).toContain("Under JNL-901 (TXN-9004 on account stock), the line TXN-9003 is left out with it.");
     expect(after.figures).toEqual(run(fresh()).figures);
     expect(run(base).figures.TrialBalance.EJ28).toBeCloseTo(run(fresh()).figures.TrialBalance.EJ28 - 120, 6);
   });
 });
 
 const reversalLegs = [
-  ["TXN-9005-R1", "5800", "C", { "diya-gl:reversesEntry": "TXN-9005" }],
-  ["TXN-9006-R1", "2100", "D", { "diya-gl:reversesEntry": "TXN-9006" }],
+  ["TXN-9005-R1", "legal-and-professional", "C", { "diya-gl:reversesEntry": "TXN-9005" }],
+  ["TXN-9006-R1", "trade-creditors", "D", { "diya-gl:reversesEntry": "TXN-9006" }],
 ];
 
 describe("book-journal-reverse-date", () => {
   const legs = (first, second) => [
-    ["TXN-9005", "5800", "D", { "diya-gl:reverseOn": first }],
-    ["TXN-9006", "2100", "C", { "diya-gl:reverseOn": second }],
+    ["TXN-9005", "legal-and-professional", "D", { "diya-gl:reverseOn": first }],
+    ["TXN-9006", "trade-creditors", "C", { "diya-gl:reverseOn": second }],
   ];
   const withEntry = (first, second) => {
     const fixture = fresh();
@@ -266,8 +266,8 @@ describe("book-ltd-holiday-accrual-reverses", () => {
     const extra = reverseOn === undefined ? {} : { "diya-gl:reverseOn": reverseOn };
     fixture.lines.push(
       ...journalEntry("JNL-904", "2026-03-31", [
-        ["TXN-9007", "5101", "D", extra],
-        ["TXN-9008", "2350", "C", extra],
+        ["TXN-9007", "casual-wages", "D", extra],
+        ["TXN-9008", "accruals-and-deferred-income", "C", extra],
       ]),
     );
     return fixture;
@@ -281,8 +281,8 @@ describe("book-ltd-holiday-accrual-reverses", () => {
 
 describe("book-journal-reversal-written", () => {
   const legs = (reverseOn) => [
-    ["TXN-9005", "5800", "D", { "diya-gl:reverseOn": reverseOn }],
-    ["TXN-9006", "2100", "C", { "diya-gl:reverseOn": reverseOn }],
+    ["TXN-9005", "legal-and-professional", "D", { "diya-gl:reverseOn": reverseOn }],
+    ["TXN-9006", "trade-creditors", "C", { "diya-gl:reverseOn": reverseOn }],
   ];
   const withEntry = (reverseOn, reversals) => {
     const fixture = fresh();
@@ -376,13 +376,13 @@ describe("book-ltd-long-term-debtor-credit", () => {
     entryNumber,
     "sourceJournalID": "bank",
     "postingDate": "2025-06-30",
-    "accountMainID": "1200",
+    "accountMainID": "current-account",
     debitCreditCode,
     amount,
     "documentReference": `BNK-${entryNumber}`,
     "detailComment": "Loan to a connected company",
     "diya-gl:bankCode": "LDR",
-    "diya-gl:bankAccountID": "1200",
+    "diya-gl:bankAccountID": "current-account",
   });
 
   it("passes a loan made under LDR, which the published balance sheet carries on its debtors after one year line", () => {
@@ -415,13 +415,13 @@ describe("book-ltd-directors-loan-always-long-term", () => {
       "entryNumber": "TXN-9005",
       "sourceJournalID": "bank",
       "postingDate": "2025-06-30",
-      "accountMainID": "1200",
+      "accountMainID": "current-account",
       "debitCreditCode": "D",
       "amount": 2000,
       "documentReference": "BNK-DL-900",
       "detailComment": "Director",
       "diya-gl:bankCode": "DL",
-      "diya-gl:bankAccountID": "1200",
+      "diya-gl:bankAccountID": "current-account",
     });
     const after = assertOnlyThisWarningWarns(fixture, "book-ltd-directors-loan-always-long-term");
     expect(resultFor(after.results, "book-ltd-directors-loan-always-long-term").actual).toBe(2000);
@@ -433,7 +433,7 @@ describe("book-ltd-loan-interest-in-administrative-expenses", () => {
   it("warns with the total of the lines coded 5803", () => {
     const fixture = fresh();
     const purchase = fixture.lines.find((l) => l.sourceJournalID === "purchases");
-    purchase.accountMainID = "5803";
+    purchase.accountMainID = "interest-payable";
     const after = run(fixture);
     const result = resultFor(after.results, "book-ltd-loan-interest-in-administrative-expenses");
     expect(result.result).toBe("warn");
@@ -445,14 +445,14 @@ describe("book-ltd-loan-interest-in-administrative-expenses", () => {
 describe("book-bank-statement-differs", () => {
   // The current account's balance at the end of 30 September, from the lines.
   function booksBalance(fixture, date) {
-    const row = trialBalance(fixture.book, fixture.lines, { to: date }).accounts.find((entry) => entry.account === "1200");
+    const row = trialBalance(fixture.book, fixture.lines, { to: date }).accounts.find((entry) => entry.account === "current-account");
     return Math.round((row.debit - row.credit) * 100) / 100;
   }
 
   it("passes a statement balance that agrees with the books", () => {
     const fixture = fresh();
     fixture.book = setStatementBalance(fixture.book, fixture.lines, {
-      account: "1200",
+      account: "current-account",
       date: "2025-09-30",
       balance: booksBalance(fixture, "2025-09-30"),
     });
@@ -464,7 +464,7 @@ describe("book-bank-statement-differs", () => {
     fixture.book = {
       ...fixture.book,
       "diya-gl:statementBalances": {
-        1200: [{ date: new Date("2025-09-30T00:00:00Z"), balance: booksBalance(fixture, "2025-09-30") }],
+        "current-account": [{ date: new Date("2025-09-30T00:00:00Z"), balance: booksBalance(fixture, "2025-09-30") }],
       },
     };
     expect(resultFor(run(fixture).results, "book-bank-statement-differs").result).toBe("pass");
@@ -473,11 +473,17 @@ describe("book-bank-statement-differs", () => {
   it("warns, alone, when the statement differs from the books by a penny, naming the account, day and both balances", () => {
     const fixture = fresh();
     const books = booksBalance(fixture, "2025-09-30");
-    fixture.book = setStatementBalance(fixture.book, fixture.lines, { account: "1200", date: "2025-09-30", balance: books + 0.01 });
+    fixture.book = setStatementBalance(fixture.book, fixture.lines, {
+      account: "current-account",
+      date: "2025-09-30",
+      balance: books + 0.01,
+    });
     const after = assertOnlyThisWarningWarns(fixture, "book-bank-statement-differs");
     const result = resultFor(after.results, "book-bank-statement-differs");
-    expect(result.offenders).toEqual([{ account: "1200", date: "2025-09-30", statement: books + 0.01, books, difference: 0.01 }]);
-    expect(result.consequence).toMatch(/On 2025-09-30 account 1200's statement shows/);
+    expect(result.offenders).toEqual([
+      { account: "current-account", date: "2025-09-30", statement: books + 0.01, books, difference: 0.01 },
+    ]);
+    expect(result.consequence).toMatch(/On 2025-09-30 the statement of [^.]+ shows/);
   });
 });
 
@@ -496,13 +502,13 @@ describe("book-control-accounts-at-zero", () => {
       detailComment: "March wages",
     };
     fixture.lines.push(
-      { ...leg, entryNumber: "TXN-9501", accountMainID: "5101", debitCreditCode: "D" },
-      { ...leg, entryNumber: "TXN-9502", accountMainID: "2150", debitCreditCode: "C" },
+      { ...leg, entryNumber: "TXN-9501", accountMainID: "casual-wages", debitCreditCode: "D" },
+      { ...leg, entryNumber: "TXN-9502", accountMainID: "net-wages-due", debitCreditCode: "C" },
     );
     const after = run(fixture);
     const result = resultFor(after.results, "book-control-accounts-at-zero");
     expect(result.result).toBe("warn");
-    expect(result.offenders).toEqual([{ account: "2150", role: "net wages", balance: -250 }]);
-    expect(result.consequence).toMatch(/^Account 2150 \(net wages\) holds /);
+    expect(result.offenders).toEqual([{ account: "net-wages-due", role: "net wages", balance: -250 }]);
+    expect(result.consequence).toMatch(/^Net wages due \(net wages\) holds /);
   });
 });

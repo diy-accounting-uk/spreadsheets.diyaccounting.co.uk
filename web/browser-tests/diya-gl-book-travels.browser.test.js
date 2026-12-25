@@ -49,7 +49,7 @@ function bookDocument(businessName, saleAmount) {
       entryNumber: "S-0001",
       sourceJournalID: "sales",
       postingDate: "2026-05-10",
-      accountMainID: "4000",
+      accountMainID: "sales-product-a",
       amount: saleAmount,
       documentType: "invoice",
       documentReference: "101",

@@ -143,7 +143,7 @@ describe("the rows", () => {
       const invoice = {
         entryNumber: "S-1",
         sourceJournalID: "sales",
-        accountMainID: "4000",
+        accountMainID: product === "taxi" ? "fares" : "sales-product-a",
         amount: 50,
         postingDate: "2026-07-05",
         taxCode: "NA",
@@ -241,8 +241,15 @@ describe("the two forms", () => {
 it("what the book holds comes from the engine's periods: a quarter with no figures is empty", async () => {
   const book = newBook("bst");
   const lines = [
-    { entryNumber: "1", sourceJournalID: "sales", accountMainID: "4000", amount: 300, postingDate: "2026-05-01", taxCode: "NA" },
-    { entryNumber: "2", sourceJournalID: "purchases", accountMainID: "5200", amount: 120, postingDate: "2026-06-01", taxCode: "NA" },
+    { entryNumber: "1", sourceJournalID: "sales", accountMainID: "sales-product-a", amount: 300, postingDate: "2026-05-01", taxCode: "NA" },
+    {
+      entryNumber: "2",
+      sourceJournalID: "purchases",
+      accountMainID: "premises-costs",
+      amount: 120,
+      postingDate: "2026-06-01",
+      taxCode: "NA",
+    },
   ];
   const held = plain(entry.heldFigures(await deriveItsaQuarterlyUpdate(book, lines), entry.columnsOf(PERIOD)));
   expect(held[0]["periodIncome.turnover"]).toBe(300);

@@ -224,8 +224,8 @@ test("the next quarter's visit shows the first quarter's totals to correct, and 
 test("a quarter that the book holds shows its lines and asks for nothing, and an empty one asks for its figures", async ({ page }) => {
   const book = buildNewBook({ product: "bst", businessName: BUSINESS, yearEnd: "2027-04-05" });
   const own = [
-    { sourceJournalID: "sales", accountMainID: "4000", amount: 640, postingDate: "2026-08-03", detailComment: "Wedding album" },
-    { sourceJournalID: "purchases", accountMainID: "5200", amount: 140, postingDate: "2026-09-01", detailComment: "Studio rent" },
+    { sourceJournalID: "sales", accountMainID: "sales-product-a", amount: 640, postingDate: "2026-08-03", detailComment: "Wedding album" },
+    { sourceJournalID: "purchases", accountMainID: "premises-costs", amount: 140, postingDate: "2026-09-01", detailComment: "Studio rent" },
   ].map((line, index) => ({ entryNumber: `OWN-${index}`, documentType: "invoice", taxCode: "NA", ...line }));
   await keepOwnBook(page, "bst", book, own);
 

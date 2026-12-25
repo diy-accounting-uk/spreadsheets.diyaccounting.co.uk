@@ -117,7 +117,7 @@ function sp60CleanBaseline() {
   const fixture = loadTaxi("examples/sp-sixty-driving/taxi");
   for (const line of fixture.lines) {
     const isFareGap =
-      line.sourceJournalID === "sales" && line.accountMainID === "4000" && line.amount > 0 && line.measurableUnitOfMeasure !== "miles";
+      line.sourceJournalID === "sales" && line.accountMainID === "fares" && line.amount > 0 && line.measurableUnitOfMeasure !== "miles";
     if (isFareGap) {
       line.measurableQuantity = 100;
       line.measurableUnitOfMeasure = "miles";
@@ -158,7 +158,7 @@ describe("each Taxi rule is breakable by one crafted change, and only that rule 
 
     const after = checksWithResults(mutated);
     expect(resultFor(after, "book-taxi-fare-miles").offenders).toEqual([
-      { entryNumber: "TXN-0001", postingDate: "2025-04-07", accountMainID: "4000", detail: "Daily fares", amount: 174 },
+      { entryNumber: "TXN-0001", postingDate: "2025-04-07", accountMainID: "fares", detail: "Daily fares", amount: 174 },
     ]);
     // The helper takes the reader to the offending day's miles input, so it
     // names the field as well as the entry.
@@ -179,7 +179,7 @@ describe("each Taxi rule is breakable by one crafted change, and only that rule 
 
     const after = runBookChecks(mutated).results;
     expect(resultFor(after, "book-taxi-vehicle-register").offenders).toEqual([
-      { entryNumber: "TXN-0037", postingDate: "2025-06-01", accountMainID: "7000", detail: "Car Dealer", amount: 8000 },
+      { entryNumber: "TXN-0037", postingDate: "2025-06-01", accountMainID: "fixed-asset-purchases", detail: "Car Dealer", amount: 8000 },
     ]);
   });
 
@@ -190,7 +190,7 @@ describe("each Taxi rule is breakable by one crafted change, and only that rule 
       entryNumber: "BREAK-MILES",
       sourceJournalID: "purchases",
       postingDate: "2026-03-31",
-      accountMainID: "5100",
+      accountMainID: "fuel",
       amount: 4590.0,
       documentType: "mileage-log",
       detailComment: "Mileage claim",
@@ -251,7 +251,7 @@ describe("the fare-miles warning is raised only on the mileage route", () => {
       entryNumber: "ADDED-FARE",
       sourceJournalID: "sales",
       postingDate: "2025-04-07",
-      accountMainID: "4000",
+      accountMainID: "fares",
       amount: 250,
       detailComment: "Airport run",
       measurableQuantity: 10,

@@ -9,6 +9,7 @@
 // completes the step and the book on its startsAsOf does not. The material
 // is DIY Accounting's own; AAT's assessments are taken through AAT.
 
+import { accountNameOf } from "./book-checks/account-names.js";
 import { LADDER_BOOKS } from "./diya-gl-sample-ladder.js";
 
 const SITE = "https://spreadsheets.diyaccounting.co.uk";
@@ -74,17 +75,10 @@ function vatWords(line) {
   return "no VAT";
 }
 
-function accountName(book, id) {
-  for (const table of Object.values(book.accounts || {})) {
-    if (table[id]?.accountMainDescription) return `${table[id].accountMainDescription} (${id})`;
-  }
-  return `account ${id}`;
-}
-
 // The words that ask for a line, from the line itself.
 function entryWords(book, line) {
   const on = dayWords(line.postingDate);
-  const account = accountName(book, line.accountMainID);
+  const account = accountNameOf(book, line.accountMainID);
   const reference = line.documentReference ? ` ${line.documentReference}` : "";
   const item = line.lineItemComment ? `, ${line.lineItemComment.charAt(0).toLowerCase()}${line.lineItemComment.slice(1)}` : "";
   switch (line.sourceJournalID) {

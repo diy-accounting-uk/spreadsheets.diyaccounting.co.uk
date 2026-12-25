@@ -235,13 +235,23 @@
   text-decoration: underline;
 }
 
-.trial-balance-code {
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
+.trial-balance-words {
+  min-width: 0;
 }
 
 .trial-balance-name {
+  display: block;
   font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.trial-balance-code {
+  display: block;
+  color: var(--hint);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 400;
+  overflow-wrap: anywhere;
 }
 
 .trial-balance-chevron::before {

@@ -423,7 +423,7 @@ test.describe("DIYA-GL Self Employed page — E1: a line added through the grid'
     await switchJournal(page, "bank");
     const before = await lineCount(page);
 
-    await fillAddRow(page, "bank", { date: "2025-04-15", account: "1200", direction: "D" });
+    await fillAddRow(page, "bank", { date: "2025-04-15", account: "current-account", direction: "D" });
     await fillAddRow(page, "bank", { code: "DR", detail: "Recruit-a-Coder plc", amount: "120.00" });
     await clickAdd(page, "bank");
     await expect(page.locator("#toast")).toContainText("Added a bank entry of £120.00");
@@ -431,15 +431,15 @@ test.describe("DIYA-GL Self Employed page — E1: a line added through the grid'
     await expect.poll(() => lineCount(page)).toBe(before + 1);
     const newRow = page.locator('.entries-table[data-journal="bank"] tr.entry-row[data-entry="NEW-0001"]');
     await expect(newRow.locator(".entry-amount-input")).toHaveValue("£120.00");
-    await expect(newRow.locator(".entry-account-select")).toHaveValue("1200");
+    await expect(newRow.locator(".entry-account-select")).toHaveValue("current-account");
     await expect(newRow.locator(".entry-detail")).toHaveValue("Recruit-a-Coder plc");
 
     const line = await newestLine(page);
     expect(line).toMatchObject({
       "entryNumber": "NEW-0001",
       "sourceJournalID": "bank",
-      "accountMainID": "1200",
-      "diya-gl:bankAccountID": "1200",
+      "accountMainID": "current-account",
+      "diya-gl:bankAccountID": "current-account",
       "debitCreditCode": "D",
       "diya-gl:bankCode": "DR",
       "amount": 120,
@@ -466,14 +466,14 @@ test.describe("DIYA-GL Self Employed page — E1: a line added through the grid'
     await expect(page.locator('.entries-table[data-journal="cash"] tr.entry-row')).toHaveCount(cashLinesBefore + 1);
     const newRow = page.locator('.entries-table[data-journal="cash"] tr.entry-row[data-entry="NEW-0001"]');
     await expect(newRow.locator(".entry-amount-input")).toHaveValue("£15.00");
-    await expect(newRow.locator(".entry-account-select")).toHaveValue("1220");
+    await expect(newRow.locator(".entry-account-select")).toHaveValue("cash-account");
 
     const line = await newestLine(page);
     expect(line).toMatchObject({
       "entryNumber": "NEW-0001",
       "sourceJournalID": "bank",
-      "accountMainID": "1220",
-      "diya-gl:bankAccountID": "1220",
+      "accountMainID": "cash-account",
+      "diya-gl:bankAccountID": "cash-account",
       "debitCreditCode": "C",
       "diya-gl:bankCode": "CR",
       "amount": 15,
@@ -494,7 +494,7 @@ test.describe("DIYA-GL Self Employed page — E1: a line added through the grid'
     const incomeTax = 150;
     const employeeNI = 80;
     const employerNI = 95;
-    await fillAddRow(page, "payroll", { date: "2025-04-25", account: "5101", employee: "EMP001" });
+    await fillAddRow(page, "payroll", { date: "2025-04-25", account: "wages-and-salaries", employee: "EMP001" });
     await fillAddRow(page, "payroll", {
       incomeTax: String(incomeTax),
       employeeNI: String(employeeNI),
@@ -509,14 +509,14 @@ test.describe("DIYA-GL Self Employed page — E1: a line added through the grid'
     await expect(newRow.locator(".entry-amount-input")).toHaveValue(
       `£${gross.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
     );
-    await expect(newRow.locator(".entry-account-select")).toHaveValue("5101");
+    await expect(newRow.locator(".entry-account-select")).toHaveValue("wages-and-salaries");
     await expect(newRow.locator(".entry-detail")).toHaveText("Alice Johnson");
 
     const line = await newestLine(page);
     expect(line).toMatchObject({
       "entryNumber": "NEW-0001",
       "sourceJournalID": "payroll",
-      "accountMainID": "5101",
+      "accountMainID": "wages-and-salaries",
       "diya-gl:employeeID": "EMP001",
       "diya-gl:grossPay": gross,
       "diya-gl:incomeTax": incomeTax,
@@ -535,7 +535,7 @@ test.describe("DIYA-GL Self Employed page — E1: a line added through the grid'
     await switchJournal(page, "bank");
     const before = await lineCount(page);
 
-    await fillAddRow(page, "bank", { date: "2025-04-16", account: "1200", direction: "D" });
+    await fillAddRow(page, "bank", { date: "2025-04-16", account: "current-account", direction: "D" });
     await fillAddRow(page, "bank", { code: "DR", detail: "Undo proof receipt", amount: "75.00" });
     await clickAdd(page, "bank");
     await expect.poll(() => lineCount(page)).toBe(before + 1);
@@ -552,27 +552,27 @@ test.describe("DIYA-GL Self Employed page — E1: a line added through the grid'
     await openMonthEntries(page, "2025-04");
     await switchJournal(page, "bank");
 
-    const entryNumber = "TXN-0059"; // a receipt on 1200 in April.
+    const entryNumber = "TXN-0059"; // a receipt on the current account in April.
     const select = page.locator(`.entry-account-select[data-account-entry="${entryNumber}"]`);
-    await expect(select).toHaveValue("1200");
+    await expect(select).toHaveValue("current-account");
 
-    await select.selectOption("1220");
-    await expect(page.locator("#toast")).toContainText("Changed " + (await lineName(page, entryNumber)) + "'s account to 1220");
+    await select.selectOption("cash-account");
+    await expect(page.locator("#toast")).toContainText("Changed " + (await lineName(page, entryNumber)) + "'s account to cash-account");
 
     const line = await page.evaluate(
       (entryNumber) => window.DIYA_GL_SNAPSHOT.lines.find((line) => line.entryNumber === entryNumber),
       entryNumber,
     );
-    expect(line.accountMainID).toBe("1220");
-    expect(line["diya-gl:bankAccountID"]).toBe("1220");
+    expect(line.accountMainID).toBe("cash-account");
+    expect(line["diya-gl:bankAccountID"]).toBe("cash-account");
 
     await undo(page);
     const restored = await page.evaluate(
       (entryNumber) => window.DIYA_GL_SNAPSHOT.lines.find((line) => line.entryNumber === entryNumber),
       entryNumber,
     );
-    expect(restored.accountMainID).toBe("1200");
-    expect(restored["diya-gl:bankAccountID"]).toBe("1200");
+    expect(restored.accountMainID).toBe("current-account");
+    expect(restored["diya-gl:bankAccountID"]).toBe("current-account");
   });
 });
 
@@ -593,7 +593,7 @@ test.describe("DIYA-GL Self Employed page — E2: each rule flips on its own cra
         "entryNumber": "BREAK-BANK-ACCOUNT",
         "sourceJournalID": "bank",
         "postingDate": "2025-07-15",
-        "accountMainID": "1210",
+        "accountMainID": "savings-account",
         "debitCreditCode": "D",
         "amount": 500,
         "documentType": "bank-statement",
@@ -602,7 +602,7 @@ test.describe("DIYA-GL Self Employed page — E2: each rule flips on its own cra
         "taxCode": "OS",
         "taxRate": 0,
         "diya-gl:bankCode": "DR",
-        "diya-gl:bankAccountID": "1210",
+        "diya-gl:bankAccountID": "savings-account",
       },
     ]);
     await expect.poll(() => ruleState(page, id)).toBe("fail");
@@ -610,7 +610,7 @@ test.describe("DIYA-GL Self Employed page — E2: each rule flips on its own cra
 
     const check = await bookCheck(page, id);
     await check.locator("[data-helper-preview]").click();
-    await expect(check.locator(".helper-changes li")).toContainText("account 1210 → 1200 — Current account");
+    await expect(check.locator(".helper-changes li")).toContainText("account Savings account → Current account");
     await check.locator("[data-helper-apply]").click();
     await expect.poll(() => ruleState(page, id)).toBe("pass");
     await allChecksPass(page);
@@ -629,7 +629,7 @@ test.describe("DIYA-GL Self Employed page — E2: each rule flips on its own cra
         "entryNumber": "BREAK-BANK-CODE",
         "sourceJournalID": "bank",
         "postingDate": "2025-07-16",
-        "accountMainID": "1200",
+        "accountMainID": "current-account",
         "debitCreditCode": "D",
         "amount": 500,
         "documentType": "bank-statement",
@@ -638,7 +638,7 @@ test.describe("DIYA-GL Self Employed page — E2: each rule flips on its own cra
         "taxCode": "OS",
         "taxRate": 0,
         "diya-gl:bankCode": "Q",
-        "diya-gl:bankAccountID": "1200",
+        "diya-gl:bankAccountID": "current-account",
       },
     ]);
     await expect.poll(() => ruleState(page, id)).toBe("fail");
@@ -659,7 +659,7 @@ test.describe("DIYA-GL Self Employed page — E2: each rule flips on its own cra
         "entryNumber": "BREAK-BANK-SIDE",
         "sourceJournalID": "bank",
         "postingDate": "2025-07-17",
-        "accountMainID": "1200",
+        "accountMainID": "current-account",
         "debitCreditCode": "X",
         "amount": 500,
         "documentType": "bank-statement",
@@ -668,7 +668,7 @@ test.describe("DIYA-GL Self Employed page — E2: each rule flips on its own cra
         "taxCode": "OS",
         "taxRate": 0,
         "diya-gl:bankCode": "DR",
-        "diya-gl:bankAccountID": "1200",
+        "diya-gl:bankAccountID": "current-account",
       },
     ]);
     await expect.poll(() => ruleState(page, id)).toBe("fail");
@@ -688,7 +688,7 @@ test.describe("DIYA-GL Self Employed page — E2: each rule flips on its own cra
         "entryNumber": "BREAK-CASH-OVERDRAWN",
         "sourceJournalID": "bank",
         "postingDate": "2025-04-20",
-        "accountMainID": "1220",
+        "accountMainID": "cash-account",
         "debitCreditCode": "C",
         "amount": 1000000,
         "documentType": "bank-statement",
@@ -697,7 +697,7 @@ test.describe("DIYA-GL Self Employed page — E2: each rule flips on its own cra
         "taxCode": "OS",
         "taxRate": 0,
         "diya-gl:bankCode": "CR",
-        "diya-gl:bankAccountID": "1220",
+        "diya-gl:bankAccountID": "cash-account",
       },
     ]);
     await expect.poll(() => ruleState(page, id)).toBe("warn");
@@ -717,7 +717,7 @@ test.describe("DIYA-GL Self Employed page — E2: each rule flips on its own cra
         "entryNumber": "BREAK-BANK-OVERDRAWN",
         "sourceJournalID": "bank",
         "postingDate": "2025-04-20",
-        "accountMainID": "1200",
+        "accountMainID": "current-account",
         "debitCreditCode": "C",
         "amount": 1000000,
         "documentType": "bank-statement",
@@ -726,7 +726,7 @@ test.describe("DIYA-GL Self Employed page — E2: each rule flips on its own cra
         "taxCode": "OS",
         "taxRate": 0,
         "diya-gl:bankCode": "CR",
-        "diya-gl:bankAccountID": "1200",
+        "diya-gl:bankAccountID": "current-account",
       },
     ]);
     await expect.poll(() => ruleState(page, id)).toBe("warn");
@@ -746,7 +746,7 @@ test.describe("DIYA-GL Self Employed page — E2: each rule flips on its own cra
         "entryNumber": "BREAK-PAYSLIP",
         "sourceJournalID": "payroll",
         "postingDate": "2025-07-28",
-        "accountMainID": "5101",
+        "accountMainID": "wages-and-salaries",
         "amount": 1500,
         "documentType": "payslip",
         "documentReference": "PAY-BREAK-1",
@@ -798,7 +798,7 @@ test.describe("DIYA-GL Self Employed page — E2: each rule flips on its own cra
         entryNumber: "BREAK-FA-" + (index + 1),
         sourceJournalID: "purchases",
         postingDate,
-        accountMainID: "5900",
+        accountMainID: "fixed-asset-purchases",
         amount,
         documentType: "invoice",
         documentReference: "PUR-BREAK-" + (index + 1),
@@ -824,7 +824,7 @@ test.describe("DIYA-GL Self Employed page — E2: each rule flips on its own cra
         entryNumber: "BREAK-TURNOVER",
         sourceJournalID: "sales",
         postingDate: "2026-03-20",
-        accountMainID: "4000",
+        accountMainID: "sales-product-a",
         amount: 50000,
         documentType: "invoice",
         documentReference: "INV-BREAK-1",
@@ -850,7 +850,7 @@ test.describe("DIYA-GL Self Employed page — E2: each rule flips on its own cra
         entryNumber: "BREAK-STRADDLE",
         sourceJournalID: "sales",
         postingDate: "2026-04-15",
-        accountMainID: "4000",
+        accountMainID: "sales-product-a",
         amount: 1000,
         documentType: "invoice",
         documentReference: "INV-BREAK-2",
@@ -886,7 +886,7 @@ async function settleTestBook(page, businessName) {
       "entryNumber": "BREAK-SETTLE-SALE",
       "sourceJournalID": "bank",
       "postingDate": "2025-07-20",
-      "accountMainID": "1200",
+      "accountMainID": "current-account",
       "debitCreditCode": "D",
       "amount": 480,
       "documentType": "bank-statement",
@@ -895,13 +895,13 @@ async function settleTestBook(page, businessName) {
       "taxCode": "OS",
       "taxRate": 0,
       "diya-gl:bankCode": "DR",
-      "diya-gl:bankAccountID": "1200",
+      "diya-gl:bankAccountID": "current-account",
     },
     {
       "entryNumber": "BREAK-SETTLE-PURCHASE",
       "sourceJournalID": "bank",
       "postingDate": "2025-07-21",
-      "accountMainID": "1200",
+      "accountMainID": "current-account",
       "debitCreditCode": "C",
       "amount": 320,
       "documentType": "bank-statement",
@@ -910,7 +910,7 @@ async function settleTestBook(page, businessName) {
       "taxCode": "OS",
       "taxRate": 0,
       "diya-gl:bankCode": "CR",
-      "diya-gl:bankAccountID": "1200",
+      "diya-gl:bankAccountID": "current-account",
     },
     {
       // Large enough that applying purchase-from-payment's own settlement
@@ -925,7 +925,7 @@ async function settleTestBook(page, businessName) {
       entryNumber: "BREAK-SETTLE-RECEIPT",
       sourceJournalID: "sales",
       postingDate: "2025-07-22",
-      accountMainID: "4000",
+      accountMainID: "sales-product-a",
       amount: 900,
       documentType: "invoice",
       documentReference: "INV-SETTLE-1",
@@ -937,7 +937,7 @@ async function settleTestBook(page, businessName) {
       entryNumber: "BREAK-SETTLE-PAYMENT",
       sourceJournalID: "purchases",
       postingDate: "2025-07-23",
-      accountMainID: "5000",
+      accountMainID: "stock-and-materials",
       amount: 275,
       documentType: "invoice",
       documentReference: "INV-SETTLE-2",
@@ -959,7 +959,7 @@ test.describe("DIYA-GL Self Employed page — E2: each settlement helper's previ
     const id = "sale-from-receipt:BREAK-SETTLE-SALE";
 
     await page.locator(`[data-settlement-preview="${id}"]`).click();
-    await expect(page.locator(".helper-changes li")).toContainText("sale 4000 — Sales Product A — £480.00 on 20 Jul 2025");
+    await expect(page.locator(".helper-changes li")).toContainText("sale Sales Product A — £480.00 on 20 Jul 2025");
 
     const before = await lineCount(page);
     await page.locator(`[data-settlement-apply="${id}"]`).click();
@@ -979,7 +979,7 @@ test.describe("DIYA-GL Self Employed page — E2: each settlement helper's previ
     const id = "purchase-from-payment:BREAK-SETTLE-PURCHASE";
 
     await page.locator(`[data-settlement-preview="${id}"]`).click();
-    await expect(page.locator(".helper-changes li")).toContainText("purchase 5002 — Other Direct Cost of Sales — £320.00 on 21 Jul 2025");
+    await expect(page.locator(".helper-changes li")).toContainText("purchase Other Direct Cost of Sales — £320.00 on 21 Jul 2025");
 
     const before = await lineCount(page);
     await page.locator(`[data-settlement-apply="${id}"]`).click();
@@ -999,7 +999,7 @@ test.describe("DIYA-GL Self Employed page — E2: each settlement helper's previ
     const id = "receipt-for-sale:BREAK-SETTLE-RECEIPT";
 
     await page.locator(`[data-settlement-preview="${id}"]`).click();
-    await expect(page.locator(".helper-changes li")).toContainText("receipt 1200 — Current account — £900.00 on 22 Jul 2025");
+    await expect(page.locator(".helper-changes li")).toContainText("receipt Current account — £900.00 on 22 Jul 2025");
 
     const before = await lineCount(page);
     await page.locator(`[data-settlement-apply="${id}"]`).click();
@@ -1019,7 +1019,7 @@ test.describe("DIYA-GL Self Employed page — E2: each settlement helper's previ
     const id = "payment-for-purchase:BREAK-SETTLE-PAYMENT";
 
     await page.locator(`[data-settlement-preview="${id}"]`).click();
-    await expect(page.locator(".helper-changes li")).toContainText("payment 1200 — Current account — £275.00 on 23 Jul 2025");
+    await expect(page.locator(".helper-changes li")).toContainText("payment Current account — £275.00 on 23 Jul 2025");
 
     const before = await lineCount(page);
     await page.locator(`[data-settlement-apply="${id}"]`).click();

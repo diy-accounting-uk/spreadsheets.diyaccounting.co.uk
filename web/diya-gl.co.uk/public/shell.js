@@ -2386,6 +2386,14 @@
           return loaded.engine;
         });
       },
+      // The accounts of one of the book's tables, in the chart's order, each with its words.
+      accountsOf: function (table) {
+        return Object.keys(state.book.accounts[table] || {})
+          .sort(SNAPSHOT.context.engine.accountOrderOf(state.book))
+          .map(function (code) {
+            return { code: code, name: accountName(code) };
+          });
+      },
       bankCodes: function (account, direction) {
         return active.months.journals.reduce(function (codes, journal) {
           return codes.length || !journal.add || journal.add.kind !== "bank" ? codes : journal.add.codes(SNAPSHOT, account, direction);
@@ -4707,16 +4715,18 @@
     return all;
   }
 
-  // Every word typed is in the line's name, reference or account, or starts one of its amounts.
-  function matchesSearch(line, words) {
+  // Every word typed is in the line's name, reference or account, starts one of its amounts, or is
+  // its account's number in an earlier format.
+  function matchesSearch(line, words, accountsAsked) {
     var r = line.r;
-    var text = [r.label, r.detail, r.account, accountDescription(line.journal.id, r.account) || ""].join(" ").toLowerCase();
+    var text = [r.label, r.detail, r.account, accountName(r.account)].join(" ").toLowerCase();
     var amounts = [Math.abs(r.amount).toFixed(2)];
     if (vatLineColumns(line.journal.id)) amounts.push(Math.abs(window.DiyaGlLineVat.figuresOf(r).net).toFixed(2));
-    return words.every(function (word) {
+    return words.every(function (word, index) {
       var figure = word.replace(/[£,]/g, "");
       return (
         text.indexOf(word) !== -1 ||
+        accountsAsked[index] === r.account ||
         (/^\d+(\.\d*)?$/.test(figure) &&
           amounts.some(function (amount) {
             return amount.indexOf(figure) === 0;
@@ -4728,8 +4738,9 @@
   function foundLinesHtml() {
     var words = yearState().search.toLowerCase().split(/\s+/).filter(Boolean);
     if (!words.length) return "";
+    var accountsAsked = words.map(accountWords);
     var found = linesOfYear().filter(function (line) {
-      return matchesSearch(line, words);
+      return matchesSearch(line, words, accountsAsked);
     });
     var said = found.length === 0 ? "No line of the year matches." : window.DiyaGlPasteLines.linesWord(found.length) + " found.";
     if (found.length > MOST_FOUND) said += " The first " + MOST_FOUND + " are here; type more to narrow them.";
@@ -4742,7 +4753,7 @@
         .slice(0, MOST_FOUND)
         .map(function (line) {
           var r = line.r;
-          var account = accountDescription(line.journal.id, r.account) || r.account;
+          var account = accountName(r.account);
           return (
             '<li><button type="button" class="line-press is-found" data-found-line="' +
             esc(line.key) +
@@ -4833,7 +4844,7 @@
     function options(column, values) {
       if (column.id === "account") {
         return ((SNAPSHOT.chart && SNAPSHOT.chart[journal]) || []).map(function (account) {
-          return { value: account.code, label: account.code + " — " + account.description };
+          return { value: account.code, label: accountName(account.code) };
         });
       }
       if (column.id === "vatCode") return window.DiyaGlEdits.vatChoices;
@@ -4865,6 +4876,7 @@
         if (column.id === "employee") return null;
         return choices.length ? choices[0].value : null;
       },
+      accountWords: accountWords,
       vatWords: function (text) {
         var rate = /^(\d+)(\.0+)?\s*%?$/.exec(text);
         var choice =
@@ -4989,7 +5001,7 @@
       '"><span class="line-press-date">' +
       esc(fmtDate(r.date).replace(/ \d{4}$/, "")) +
       '</span><span class="line-press-name">' +
-      esc(r.label || accountDescription(journal, r.account) || r.account) +
+      esc(r.label || accountName(r.account)) +
       entryStandingMark(r) +
       (r.posted ? "" : ' <span class="entry-flag">no account</span>') +
       '</span><span class="line-press-amount">' +
@@ -5216,26 +5228,36 @@
     return [date, account, reference, detail].concat(own(false), figures);
   }
 
-  // The name of the account a code posts to, from the book's own chart. A
-  // code the chart does not carry has no name to give.
-  function accountDescription(journal, code) {
-    var accounts = (SNAPSHOT.chart && SNAPSHOT.chart[journal]) || [];
-    for (var i = 0; i < accounts.length; i++) {
-      if (accounts[i].code === code) return accounts[i].description;
+  // The words for an account: the name that the book gives it, as words.js has it, and the code
+  // of an account that the book does not declare.
+  var namedBook = null;
+  var accountNames = {};
+  function accountName(code) {
+    if (namedBook !== SNAPSHOT.book) {
+      namedBook = SNAPSHOT.book;
+      accountNames = window.DiyaGlWords.accountNames(namedBook.accounts);
     }
-    return null;
+    return accountNames[code] || String(code);
   }
 
-  // A line that can be changed shows one control, the select, whose option
-  // reads "5500 — Advertising". A line the edit functions cannot name on its
-  // own (see entryAmountCell), and either line of a reversal pair, shows the
-  // name and code as text, with no picker.
+  // The long code of an account that a person names by its number in an earlier format, alone or
+  // before its name as in "4000 — Sales". Any other words stay as they are.
+  function accountWords(text) {
+    var number = /^\s*(\d+)\s*(?:[—–-]\s.*)?$/.exec(text);
+    if (!number) return text;
+    var book = SNAPSHOT.book;
+    var chart = { documentInfo: book.documentInfo, entityInformation: book.entityInformation, accounts: book.accounts };
+    var account = SNAPSHOT.context.engine.migrateToV5(chart, [{ accountMainID: number[1] }]).lines[0].accountMainID;
+    return account === number[1] ? text : account;
+  }
+
+  // A line that can be changed shows one control, the select, whose options are the accounts'
+  // names. A line the edit functions cannot name on its own (see entryAmountCell), and either
+  // line of a reversal pair, shows the name as text, with no picker.
   function entryAccountCell(r, journal) {
-    var description = accountDescription(journal, r.account);
     var display =
-      (description ? '<span class="entry-account-name">' + esc(description) + "</span>" : "") +
-      '<span class="entry-account-code">' +
-      esc(r.account) +
+      '<span class="entry-account-name">' +
+      esc(accountName(r.account)) +
       "</span>" +
       (r.posted
         ? ""
@@ -5251,7 +5273,7 @@
     // as the select's first option, so opening the picker never silently
     // reassigns it to whichever account sorts first.
     var options =
-      (inChart ? "" : '<option value="' + esc(r.account) + '" selected>' + esc(r.account) + " — outside chart</option>") +
+      (inChart ? "" : '<option value="' + esc(r.account) + '" selected>' + esc(accountName(r.account)) + " — outside chart</option>") +
       accounts
         .map(function (account) {
           return (
@@ -5260,7 +5282,7 @@
             '"' +
             (inChart && String(r.account) === account.code ? " selected" : "") +
             ">" +
-            esc(account.code + " — " + account.description) +
+            esc(accountName(account.code)) +
             "</option>"
           );
         })
@@ -5856,7 +5878,7 @@
       if (column.id === "date") return textBox(column, "entry-add-date", fmtDate(date), ' data-stored="' + esc(date) + '"');
       if (column.id === "account") {
         var options = accounts.map(function (account) {
-          return { value: account.code, label: account.code + " — " + account.description };
+          return { value: account.code, label: accountName(account.code) };
         });
         return select(column, options, draft.account);
       }
@@ -7443,13 +7465,13 @@
       return "Tax month " + o.taxMonth + " · " + fmtMoney(o.paidByDueDay) + " of " + fmtMoney(o.due) + " paid by " + o.dueDay;
     }
     if (o.entryNumber !== undefined) {
-      return [o.entryNumber, fmtDate(o.postingDate), o.accountMainID, fmtMoney(o.amount)]
+      return [o.entryNumber, fmtDate(o.postingDate), o.accountMainID === "" ? "" : accountName(o.accountMainID), fmtMoney(o.amount)]
         .filter(function (part) {
           return part !== "";
         })
         .join(" · ");
     }
-    if (o.role !== undefined) return o.account + " " + o.role + " · " + fmtMoney(o.balance);
+    if (o.role !== undefined) return accountName(o.account) + " · " + o.role + " · " + fmtMoney(o.balance);
     if (o.listing !== undefined) return "Listed " + fmtMoney(o.listing) + " · ledger " + fmtMoney(o.ledger);
     if (o.seq !== undefined) return "Event " + o.seq + " · " + o.op + " · " + o.problem;
     if (o.partners !== undefined) {

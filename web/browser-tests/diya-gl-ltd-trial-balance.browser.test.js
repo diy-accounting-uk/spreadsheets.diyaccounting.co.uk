@@ -121,7 +121,7 @@ test.describe("DIYA-GL Ltd page: the Trial balance view", () => {
     await openTrialBalance(page);
     await expect(page.locator("#trial-balance-lines")).toHaveCount(0);
 
-    const row = page.locator('#trial-balance-table tbody tr:has([data-trial-balance-account="1300"])');
+    const row = page.locator('#trial-balance-table tbody tr:has([data-trial-balance-account="trade-debtors"])');
     await expect(row).toBeVisible();
     const balance = money(await row.locator("td").nth(0).innerText()) - money(await row.locator("td").nth(1).innerText());
     await row.locator("[data-trial-balance-account]").click();
@@ -135,7 +135,7 @@ test.describe("DIYA-GL Ltd page: the Trial balance view", () => {
     const net = lines.reduce((sum, [d, c]) => sum + Number(d.replace(/[£,\s]/g, "") || 0) - Number(c.replace(/[£,\s]/g, "") || 0), 0);
     expect(Math.round(net * 100)).toBe(Math.round(balance * 100));
 
-    await panel.getByRole("button", { name: "Close the lines for 1300" }).click();
+    await panel.getByRole("button", { name: "Close the lines for Trade Debtors" }).click();
     await expect(page.locator("#trial-balance-lines")).toHaveCount(0);
   });
 
@@ -181,12 +181,12 @@ test.describe("DIYA-GL Ltd page: an account's lines in the Trial balance", () =>
   test("open in the row directly after the account's row", async ({ page }) => {
     test.setTimeout(120_000);
     await openFromLink(page, { width: 1440, height: 900 });
-    const button = accountButton(page, "1200");
+    const button = accountButton(page, "current-account");
     await expect(button).toHaveAttribute("aria-expanded", "false");
     await button.click();
     await expect(button).toHaveAttribute("aria-expanded", "true");
     const placement = await page.evaluate(() => {
-      const accountRow = document.querySelector('[data-trial-balance-account="1200"]').closest("tr");
+      const accountRow = document.querySelector('[data-trial-balance-account="current-account"]').closest("tr");
       const next = accountRow.nextElementSibling;
       return {
         nextHoldsLines: Boolean(next && next.querySelector("#trial-balance-lines")),
@@ -203,7 +203,7 @@ test.describe("DIYA-GL Ltd page: an account's lines in the Trial balance", () =>
     test(`focus the lines heading, in view below the sticky header, at ${viewport.width} wide`, async ({ page }) => {
       test.setTimeout(120_000);
       await openFromLink(page, viewport);
-      await openLines(page, "1200");
+      await openLines(page, "current-account");
       const heading = page.locator("#trial-balance-lines-heading");
       await expect(heading).toBeFocused();
       await expect
@@ -219,28 +219,28 @@ test.describe("DIYA-GL Ltd page: an account's lines in the Trial balance", () =>
   test("close on Escape and on the Close button, with focus back on the account", async ({ page }) => {
     test.setTimeout(120_000);
     await openFromLink(page, { width: 1440, height: 900 });
-    await openLines(page, "1200");
+    await openLines(page, "current-account");
     await expect(page.locator("#trial-balance-lines-heading")).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(page.locator("#trial-balance-lines")).toHaveCount(0);
-    await expect(accountButton(page, "1200")).toBeFocused();
-    await expect(accountButton(page, "1200")).toHaveAttribute("aria-expanded", "false");
+    await expect(accountButton(page, "current-account")).toBeFocused();
+    await expect(accountButton(page, "current-account")).toHaveAttribute("aria-expanded", "false");
 
-    await openLines(page, "1200");
-    await page.getByRole("button", { name: "Close the lines for 1200" }).click();
+    await openLines(page, "current-account");
+    await page.getByRole("button", { name: "Close the lines for Current account" }).click();
     await expect(page.locator("#trial-balance-lines")).toHaveCount(0);
-    await expect(accountButton(page, "1200")).toBeFocused();
+    await expect(accountButton(page, "current-account")).toBeFocused();
   });
 
   test("end with a total equal to the account's balance", async ({ page }) => {
     test.setTimeout(120_000);
     await openFromLink(page, { width: 1440, height: 900 });
     const row = page.locator("#trial-balance-table tbody tr.trial-balance-account", {
-      has: page.locator('[data-trial-balance-account="1200"]'),
+      has: page.locator('[data-trial-balance-account="current-account"]'),
     });
     const balance = money(await row.locator("td").nth(0).innerText()) - money(await row.locator("td").nth(1).innerText());
     expect(balance).not.toBe(0);
-    await openLines(page, "1200");
+    await openLines(page, "current-account");
     const shown = page.locator("#trial-balance-lines-balance td");
     const shownBalance = money(await shown.nth(0).innerText()) - money(await shown.nth(1).innerText());
     expect(Math.round(shownBalance * 100)).toBe(Math.round(balance * 100));
@@ -259,7 +259,7 @@ test.describe("DIYA-GL Ltd page: an account's lines in the Trial balance", () =>
     test(`pass axe at WCAG 2.2 AA with the lines open at ${viewport.width} wide`, async ({ page }, testInfo) => {
       test.setTimeout(120_000);
       await openFromLink(page, viewport);
-      await openLines(page, "1200");
+      await openLines(page, "current-account");
       await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => {}))));
       await waitForSettledToast(page);
       const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
@@ -277,7 +277,7 @@ test.describe("DIYA-GL Ltd page: an account's lines in the Trial balance", () =>
     test(`keep the document from scrolling sideways at ${width} wide with the lines open`, async ({ page }) => {
       test.setTimeout(120_000);
       await openFromLink(page, { width, height: 800 });
-      await openLines(page, "1200");
+      await openLines(page, "current-account");
       const sizes = await page.evaluate(() => ({
         scrollWidth: document.documentElement.scrollWidth,
         clientWidth: document.documentElement.clientWidth,

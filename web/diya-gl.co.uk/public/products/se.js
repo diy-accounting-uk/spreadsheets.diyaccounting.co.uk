@@ -598,7 +598,7 @@
       })
       .map(function (code) {
         var account = section[code];
-        return { code: code, description: account.accountMainDescription || "Account " + code };
+        return { code: code, description: account.accountMainDescription || code };
       });
   }
 
@@ -1253,9 +1253,7 @@
             (candidate.id === account.id ? "true" : "false") +
             '">' +
             helpers.esc(candidate.label) +
-            ' <span class="account-switch-code">' +
-            helpers.esc(candidate.id) +
-            "</span></button>"
+            "</button>"
           );
         })
         .join("") +

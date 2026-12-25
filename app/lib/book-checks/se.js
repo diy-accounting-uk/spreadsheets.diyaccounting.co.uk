@@ -17,6 +17,7 @@
 // up from the book's own entityInformation["diya-gl:product"].
 
 import { accountOfLongCode } from "../account-codes.js";
+import { accountNameOf } from "./account-names.js";
 import { changeLineBankAccount } from "../diya-gl-edits.js";
 import { SE_PURCHASE_CODE_MAP, LTD_SALES_CODE_MAP } from "../scenario-extractor.js";
 import {
@@ -252,7 +253,7 @@ function bankLinesOffTheTwoWorkbooks(ctx) {
 function currentAccount(book) {
   const declared = ((book && book.accounts && book.accounts.bank) || {})[CURRENT_ACCOUNT];
   if (!declared) return null;
-  return { code: CURRENT_ACCOUNT, description: declared.accountMainDescription || "Account " + CURRENT_ACCOUNT };
+  return { code: CURRENT_ACCOUNT, description: accountNameOf(book, CURRENT_ACCOUNT) };
 }
 
 function unanalysedBankLines(ctx) {
@@ -346,9 +347,7 @@ export const SE_CHECK_SPECS = [
       return (
         "A Self Employed package carries two bank workbooks, " +
         Object.values(BANK_ACCOUNT_FILES).join(" and ") +
-        ", for accounts " +
-        Object.keys(BANK_ACCOUNT_FILES).join(" and ") +
-        ". An entry on any other account reaches neither of them, so its amount leaves the bank book and the year's closing balance altogether."
+        ", for the current account and the cash account. An entry on any other account reaches neither of them, so its amount leaves the bank book and the year's closing balance altogether."
       );
     },
     buildHelper: function (ctx, offenders) {
@@ -360,8 +359,8 @@ export const SE_CHECK_SPECS = [
         changes: offenders.map(function (line) {
           return {
             entryNumber: line.entryNumber,
-            was: line["diya-gl:bankAccountID"],
-            becomes: account.code + " — " + account.description,
+            was: accountNameOf(ctx.book, line["diya-gl:bankAccountID"]),
+            becomes: account.description,
             amount: line.amount,
             what: "account",
           };

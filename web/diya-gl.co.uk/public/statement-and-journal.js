@@ -92,12 +92,9 @@
     pressed.dismiss.addEventListener("click", dialog.close);
     pressed.act.disabled = true;
 
-    var accounts = host.book().accounts.bank;
-    Object.keys(accounts)
-      .sort()
-      .forEach(function (code) {
-        ui.add(account, "option", code + " \u2014 " + accounts[code].accountMainDescription, { value: code });
-      });
+    host.accountsOf("bank").forEach(function (one) {
+      ui.add(account, "option", one.name, { value: one.code });
+    });
     ui.add(bank, "option", "Another bank, or not sure", { value: "" });
 
     var input = null;
@@ -485,16 +482,13 @@
       var account = ui.field(row, "Account", "journal-account-" + number, "select");
       ui.add(account, "option", "Choose an account", { value: "" });
       ACCOUNT_GROUPS.forEach(function (group) {
-        var accounts = host.book().accounts[group[0]] || {};
-        var codes = Object.keys(accounts)
-          .filter(function (code) {
-            return !registers[code];
-          })
-          .sort();
-        if (!codes.length) return;
+        var accounts = host.accountsOf(group[0]).filter(function (one) {
+          return !registers[one.code];
+        });
+        if (!accounts.length) return;
         var under = ui.add(account, "optgroup", "", { label: group[1] });
-        codes.forEach(function (code) {
-          ui.add(under, "option", code + " \u2014 " + accounts[code].accountMainDescription, { value: code });
+        accounts.forEach(function (one) {
+          ui.add(under, "option", one.name, { value: one.code });
         });
       });
       var one = {

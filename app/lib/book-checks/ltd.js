@@ -14,6 +14,7 @@
 // up from the book's own entityInformation["diya-gl:product"].
 
 import { accountOfLongCode, accountOrderOf } from "../account-codes.js";
+import { accountNameOf } from "./account-names.js";
 import { changeLinePostingDate } from "../diya-gl-edits.js";
 import {
   LTD_PURCHASE_CODE_MAP,
@@ -73,8 +74,6 @@ const HP_AGREEMENT_ROWS = [8, 10];
 // construction work, which the Company chart files here and nowhere else.
 const SUBCONTRACTOR_ACCOUNT = accountOfLongCode("ltd", "subcontractors");
 
-const LEASING_CHARGES_ACCOUNT = accountOfLongCode("ltd", "leasing-charges");
-const LONG_TERM_CREDITORS_ACCOUNT = accountOfLongCode("ltd", "long-term-creditors");
 const DIRECTORS_LOAN_ACCOUNT = accountOfLongCode("ltd", "directors-loan-account");
 const INTEREST_PAYABLE_ACCOUNT = accountOfLongCode("ltd", "interest-payable");
 
@@ -465,8 +464,8 @@ function cisAccountWarning(ctx) {
     result: warn ? "warn" : "pass",
     actual: offenders.length,
     consequence: warn
-      ? "A CIS deduction is what a contractor withholds from a sub-contractor's labour, so it belongs on account " +
-        SUBCONTRACTOR_ACCOUNT +
+      ? "A CIS deduction is what a contractor withholds from a sub-contractor's labour, so it belongs on the account " +
+        accountNameOf(ctx.book, SUBCONTRACTOR_ACCOUNT) +
         ". On any other account the deduction is still totalled into what is owed to HMRC while the spend it came from is analysed somewhere the CIS return never looks."
       : null,
     offenders: offenders.map(offenderOf),
@@ -548,7 +547,7 @@ function longTermDebtorCreditWarning(ctx) {
   return {
     id: "book-ltd-long-term-debtor-credit",
     tier: "warning",
-    label: "Long-term debtors (" + LONG_TERM_DEBTORS_ACCOUNT + ") close in debit or at nil",
+    label: "Long-term debtors close in debit or at nil",
     result: warn ? "warn" : "pass",
     actual: Math.round(closing * 100) / 100,
     consequence: warn
@@ -577,7 +576,7 @@ function provisionDebitBalanceWarning(ctx) {
   return {
     id: "book-ltd-provision-debit-balance",
     tier: "warning",
-    label: "Provisions for liabilities (" + PROVISIONS_ACCOUNT + ") close in credit or at nil",
+    label: "Provisions for liabilities close in credit or at nil",
     result: warn ? "warn" : "pass",
     actual: Math.round(closing * 100) / 100,
     consequence: warn
@@ -662,9 +661,7 @@ function holidayAccrualReversesWarning(ctx) {
     result: warn ? "warn" : "pass",
     actual: offenders.length,
     consequence: warn
-      ? "A journal that accrues wages to " +
-        ACCRUALS_ACCOUNT +
-        " at the year end and names no reversal day stays in accruals, so the next year's pay is charged twice: once by the accrual and again when it is paid."
+      ? "A journal that accrues wages at the year end and names no reversal day stays in accruals, so the next year's pay is charged twice: once by the accrual and again when it is paid."
       : null,
     offenders: offenders.slice().sort(byEntryNumber).map(offenderOf),
   };
@@ -691,9 +688,7 @@ function deferredTaxFrs105Warning(ctx) {
     result: warn ? "warn" : "pass",
     actual: offenders.length,
     consequence: warn
-      ? "The book follows FRS 105, which does not recognise deferred tax, yet opens with a deferred tax balance on " +
-        DEFERRED_TAX_ACCOUNT +
-        ": the year's charge releases it."
+      ? "The book follows FRS 105, which does not recognise deferred tax, yet opens with a deferred tax balance: the year's charge releases it."
       : null,
     offenders: offenders.slice().sort(byEntryNumber).map(offenderOf),
   };
@@ -830,8 +825,8 @@ function goodwillExpensedWarning(ctx) {
     result: warn ? "warn" : "pass",
     actual: offenders.length,
     consequence: warn
-      ? "A purchase on " +
-        GOODWILL_WRITTEN_OFF +
+      ? "A purchase on the account " +
+        accountNameOf(ctx.book, GOODWILL_WRITTEN_OFF) +
         " names no intangible asset on the register, so its cost is written off in the year it is bought. " +
         "Goodwill and other intangible assets are capitalised and amortised over their useful life, ten years when it cannot be estimated reliably (FRS 105 13.15, FRS 102 18.20)."
       : null,
@@ -1005,9 +1000,7 @@ function leasePaymentsNamedWarning(ctx) {
           })
           .join(", ") +
         " runs in the year and no purchase line names it with diya-gl:leaseID. " +
-        "The year end still takes its payments off leasing charges (" +
-        LEASING_CHARGES_ACCOUNT +
-        ") as interest and capital, so a payment entered without the name is counted twice."
+        "The year end still takes its payments off leasing charges as interest and capital, so a payment entered without the name is counted twice."
       : null,
     offenders: offenders,
   };
@@ -1118,10 +1111,7 @@ function loanMovementsNamedWarning(ctx) {
           .map(function (o) {
             return o.loanID + " " + o.reasons.join("; ") + ".";
           })
-          .join(" ") +
-        " The year end charges interest from the terms, so the difference stays on long-term creditors (" +
-        LONG_TERM_CREDITORS_ACCOUNT +
-        ")."
+          .join(" ") + " The year end charges interest from the terms, so the difference stays on long-term creditors."
       : null,
     offenders: offenders,
   };
@@ -1255,7 +1245,7 @@ function loanInterestInAdministrativeExpensesWarning(ctx) {
   return {
     id: "book-ltd-loan-interest-in-administrative-expenses",
     tier: "warning",
-    label: "No line is coded as loan interest (" + INTEREST_PAYABLE_ACCOUNT + ")",
+    label: "No line is coded as loan interest",
     result: warn ? "warn" : "pass",
     actual: total,
     consequence: warn
@@ -1299,9 +1289,9 @@ function bankStatementDiffersWarning(ctx) {
             return (
               "On " +
               o.date +
-              " account " +
-              o.account +
-              "'s statement shows " +
+              " the statement of " +
+              accountNameOf(ctx.book, o.account) +
+              " shows " +
               formatMoney(o.statement) +
               " and the books " +
               formatMoney(o.books) +
@@ -1343,7 +1333,7 @@ function controlAccountsAtZeroWarning(ctx) {
     result: warn ? "warn" : "pass",
     actual: offenders.length,
     consequence: warn
-      ? offenders.map((o) => `Account ${o.account} (${o.role}) holds ${formatMoney(o.balance)}.`).join(" ") +
+      ? offenders.map((o) => `${accountNameOf(ctx.book, o.account)} (${o.role}) holds ${formatMoney(o.balance)}.`).join(" ") +
         " A payment or posting is missing, or a line is coded to the wrong account."
       : null,
     offenders,

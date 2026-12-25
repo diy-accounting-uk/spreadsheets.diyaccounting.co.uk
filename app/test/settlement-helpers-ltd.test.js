@@ -75,12 +75,12 @@ const base = resultsFor(lines);
 const trade = { documentType: "invoice", detailComment: "Acme Builders", taxCode: "S", taxRate: VAT_RATE };
 const banked = {
   "sourceJournalID": "bank",
-  "accountMainID": "1200",
+  "accountMainID": "current-account",
   "documentType": "bank-statement",
   "detailComment": "Acme Builders",
   "taxCode": "OS",
   "taxRate": 0,
-  "diya-gl:bankAccountID": "1200",
+  "diya-gl:bankAccountID": "current-account",
 };
 const receiptLine = { ...banked, "debitCreditCode": "D", "diya-gl:bankCode": "DR" };
 const paymentLine = { ...banked, "debitCreditCode": "C", "diya-gl:bankCode": "CR" };
@@ -92,7 +92,7 @@ const paidUp = [
         ...trade,
         entryNumber: "TEST-SALE-0",
         sourceJournalID: "sales",
-        accountMainID: "4000",
+        accountMainID: "sales-product-a",
         postingDate: "2024-04-08",
         amount: 600,
       },
@@ -104,7 +104,7 @@ const paidUp = [
         ...trade,
         entryNumber: "TEST-PURCHASE-0",
         sourceJournalID: "purchases",
-        accountMainID: "5000",
+        accountMainID: "stock-and-materials",
         postingDate: "2024-04-08",
         amount: 600,
       },
@@ -160,7 +160,7 @@ describe("sale-from-receipt: a receipt from a customer that owes nothing", () =>
   it("is found, naming Ltd's own sales account rather than SE's", () => {
     expect(suggestion.changes[0]).toEqual({
       what: "sale",
-      becomes: "4000 — Product A - Consultancy",
+      becomes: "Product A - Consultancy",
       amount: 7200,
       of: 7200,
       postingDate: "2024-04-10",
@@ -175,7 +175,7 @@ describe("sale-from-receipt: a receipt from a customer that owes nothing", () =>
     expect(added).toMatchObject({
       entryNumber: "SET-0001",
       sourceJournalID: "sales",
-      accountMainID: "4000",
+      accountMainID: "sales-product-a",
       amount: suggestion.changes[0].amount,
       taxCode: "S",
       taxRate: VAT_RATE,
@@ -230,7 +230,7 @@ describe("purchase-from-payment: a payment to a supplier that is owed nothing", 
   it("is found, naming Ltd's own purchases account rather than SE's", () => {
     expect(suggestion.changes[0]).toEqual({
       what: "purchase",
-      becomes: "5000 — Direct materials for resale",
+      becomes: "Direct materials for resale",
       amount: 2200 - OPENING_CREDITORS_UNLISTED,
       of: 2200,
       postingDate: "2024-04-10",
@@ -245,7 +245,7 @@ describe("purchase-from-payment: a payment to a supplier that is owed nothing", 
     expect(added).toMatchObject({
       entryNumber: "SET-0001",
       sourceJournalID: "purchases",
-      accountMainID: "5000",
+      accountMainID: "stock-and-materials",
       amount: suggestion.changes[0].amount,
       taxCode: "S",
       taxRate: VAT_RATE,
@@ -288,7 +288,7 @@ describe("receipt-for-sale: the invoice Acme Corp has paid in part", () => {
   it("is found, naming Ltd's own current account rather than SE's", () => {
     expect(suggestion.changes[0]).toEqual({
       what: "receipt",
-      becomes: "1200 — Current account",
+      becomes: "Current account",
       amount: 6100,
       of: 25000,
       postingDate: "2025-03-15",
@@ -305,8 +305,8 @@ describe("receipt-for-sale: the invoice Acme Corp has paid in part", () => {
       "sourceJournalID": "bank",
       "debitCreditCode": "D",
       "diya-gl:bankCode": "DR",
-      "diya-gl:bankAccountID": "1200",
-      "accountMainID": "1200",
+      "diya-gl:bankAccountID": "current-account",
+      "accountMainID": "current-account",
       "amount": suggestion.changes[0].amount,
     });
   });
@@ -340,7 +340,7 @@ describe("payment-for-purchase: the electricity bill still unpaid", () => {
   it("is found, naming Ltd's own current account rather than SE's", () => {
     expect(suggestion.changes[0]).toEqual({
       what: "payment",
-      becomes: "1200 — Current account",
+      becomes: "Current account",
       amount: 360,
       of: 360,
       postingDate: "2025-03-25",
@@ -357,8 +357,8 @@ describe("payment-for-purchase: the electricity bill still unpaid", () => {
       "sourceJournalID": "bank",
       "debitCreditCode": "C",
       "diya-gl:bankCode": "CR",
-      "diya-gl:bankAccountID": "1200",
-      "accountMainID": "1200",
+      "diya-gl:bankAccountID": "current-account",
+      "accountMainID": "current-account",
       "amount": suggestion.changes[0].amount,
     });
   });

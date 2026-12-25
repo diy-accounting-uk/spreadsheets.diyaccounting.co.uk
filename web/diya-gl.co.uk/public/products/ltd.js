@@ -611,7 +611,7 @@
       .sort(byAccount)
       .map(function (code) {
         var account = section[code];
-        return { code: code, description: account.accountMainDescription || "Account " + code };
+        return { code: code, description: account.accountMainDescription || code };
       });
   }
 
@@ -641,7 +641,7 @@
         return purchases[code];
       })
       .map(function (code) {
-        return { code: code, description: purchases[code].accountMainDescription || "Account " + code };
+        return { code: code, description: purchases[code].accountMainDescription || code };
       });
   }
 

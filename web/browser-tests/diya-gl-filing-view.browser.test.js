@@ -444,8 +444,11 @@ function nextYear(product, { yearEnd = "2027-03-31", vatNumber } = {}) {
     taxCode: "S",
     taxRate: 0.2,
   });
-  const lines = [line("T-1", "sales", "2026-04-10", "4000", 1200), line("T-2", "purchases", "2026-04-11", "5000", 60)];
-  lines.push(line("T-3", "sales", "2026-05-10", "4000", 2400));
+  const lines = [
+    line("T-1", "sales", "2026-04-10", "sales-product-a", 1200),
+    line("T-2", "purchases", "2026-04-11", "stock-and-materials", 60),
+  ];
+  lines.push(line("T-3", "sales", "2026-05-10", "sales-product-a", 2400));
   return { name: "next-year.json", mimeType: "application/json", buffer: Buffer.from(writeBookJson(book, lines)) };
 }
 
@@ -525,7 +528,7 @@ test("the lines in no box are named with their amounts, and the ones of the days
       book,
       lines: [
         ...lines,
-        added("Wages in advance", "2026-02-12", 250, { accountMainID: "2100", taxCode: "NA", taxRate: 0 }),
+        added("Wages in advance", "2026-02-12", 250, { accountMainID: "trade-creditors", taxCode: "NA", taxRate: 0 }),
         added("April timber", "2026-04-10", 600),
       ],
     };

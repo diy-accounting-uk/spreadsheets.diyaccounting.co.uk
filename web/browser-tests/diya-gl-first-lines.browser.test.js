@@ -29,17 +29,34 @@ test.afterAll(async () => {
 });
 
 const PRODUCTS = {
-  bst: { yearEnd: "2026-04-05", stock: true, assetsView: "fixed-assets", assetButton: "Add an asset you bought", assetAccount: "5900" },
-  taxi: { yearEnd: "2026-04-05", assetsView: "fixed-assets", assetButton: "Add a vehicle you bought", assetAccount: "7000" },
+  bst: {
+    yearEnd: "2026-04-05",
+    stock: true,
+    assetsView: "fixed-assets",
+    assetButton: "Add an asset you bought",
+    assetAccount: "fixed-asset-purchases",
+  },
+  taxi: {
+    yearEnd: "2026-04-05",
+    assetsView: "fixed-assets",
+    assetButton: "Add a vehicle you bought",
+    assetAccount: "fixed-asset-purchases",
+  },
   se: {
     yearEnd: "2026-04-05",
     stock: true,
-    payroll: "5101",
+    payroll: "wages-and-salaries",
     assetsView: "fixed-assets",
     assetButton: "Add an asset you bought",
-    assetAccount: "5900",
+    assetAccount: "fixed-asset-purchases",
   },
-  ltd: { yearEnd: "2026-03-31", payroll: "5100", assetsView: "fixed-assets", assetButton: "Add an asset you bought", assetAccount: "5900" },
+  ltd: {
+    yearEnd: "2026-03-31",
+    payroll: "directors-wages",
+    assetsView: "fixed-assets",
+    assetButton: "Add an asset you bought",
+    assetAccount: "fixed-asset-purchases",
+  },
 };
 
 async function newBook(page, product, yearEnd = PRODUCTS[product].yearEnd) {
@@ -131,7 +148,7 @@ for (const [product, facts] of Object.entries(PRODUCTS)) {
     if (product !== "taxi") {
       await openView(page, "stock");
       await page.getByRole("button", { name: "Add a stock purchase" }).click();
-      await addPurchase(page, "5000", 80, "First stock");
+      await addPurchase(page, "stock-and-materials", 80, "First stock");
     }
 
     if (facts.payroll) {
@@ -155,7 +172,7 @@ for (const [product, facts] of Object.entries(PRODUCTS)) {
           taxCode: "",
           niCategory: "A",
           startDate: "2025-04-01",
-          isDirector: facts.payroll === "5100",
+          isDirector: facts.payroll === "directors-wages",
         },
       ]);
       await expectNoCheckFails(page);
@@ -174,7 +191,7 @@ test("a payslip in a name the book holds adds no employee, a sixth name is refus
   await openView(page, "payroll");
   await page.getByRole("button", { name: "Add a payslip" }).click();
   const names = ["Ann Lee", "Bo Cole", "Cy Dean", "Di Eves", "Ed Ford"];
-  for (const name of names) await addPayslip(page, { employee: name, gross: 500, account: "5101" });
+  for (const name of names) await addPayslip(page, { employee: name, gross: 500, account: "casual-wages" });
   const held = () => snapshot(page, () => (window.DIYA_GL_SNAPSHOT.book.employees || []).map((employee) => employee.name));
   expect(await held()).toEqual(names);
 
@@ -199,7 +216,7 @@ test("a company's counted closing stock goes in its box, moves the accounts, and
   await newBook(page, "ltd");
   await openView(page, "stock");
   await page.getByRole("button", { name: "Add a stock purchase" }).click();
-  await addPurchase(page, "5000", 800, "Boards");
+  await addPurchase(page, "stock-and-materials", 800, "Boards");
   const costOfSales = () => snapshot(page, () => window.DIYA_GL_SNAPSHOT.results["MnthP&L"].B14);
   expect(await costOfSales()).toBe(800);
 

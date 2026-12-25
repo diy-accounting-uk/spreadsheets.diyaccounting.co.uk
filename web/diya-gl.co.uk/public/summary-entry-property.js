@@ -8,8 +8,8 @@
 //   ?summary=uk-property&taxYear=2026-27&to=2026-07-05
 //   ?summary=foreign-property&taxYear=2026-27&to=2026-07-05
 // summary-entry.js has the three screens and summary-entry-itsa.js the form with a column for each
-// quarter; this file has the rows, on the property accounts of a DIYA-GL book (those
-// whose ids start uk-property- and foreign-property-), which feed no trade. A book without those accounts gets them when it is saved.
+// quarter; this file has the rows, on the property accounts of a DIYA-GL book, which feed
+// no trade. A book without those accounts gets them when it is saved.
 // Rows stand in blocks. UK property is one block, and each property let with someone else is a
 // block of its own, whose costs go each quarter or once a year (the register's expensesAtYearEnd).
 // Property abroad is a block for each property, with its country and, from 2026-27, HMRC's ID of it.
@@ -40,156 +40,121 @@
   // group   income, tax (taken off, and no income), expenses, residential (finance costs, whose tax
   //         relief is apart from the profit) or annual (for the annual submission alone)
 
-  function row(id, journal, account, group, label, hint) {
-    return { id: id, account: account, journal: journal, group: group, label: label, hint: hint };
+  // An account's long code starts with where the property is: "uk" or "foreign".
+  function row(journal, id, location, account, group, label, hint) {
+    return { id: id, account: location + "-property-" + account, journal: journal, group: group, label: label, hint: hint };
+  }
+  function received(id, location, account, group, label, hint) {
+    return row("sales", id, location, account, group, label, hint);
+  }
+  function spent(id, location, account, group, label, hint) {
+    return row("purchases", id, location, account, group, label, hint);
   }
 
   function costRows(location) {
     return [
-      row(
+      spent(
         "premises",
-        "purchases",
-        location + "-property-rent-rates-insurance-and-ground-rents",
+        location,
+        "rent-rates-insurance-and-ground-rents",
         "expenses",
         "Premises",
         "Rent, rates, insurance and ground rents.",
       ),
-      row("repairs", "purchases", location + "-property-repairs-and-maintenance", "expenses", "Repairs", "Repairs and maintenance."),
-      row(
+      spent("repairs", location, "repairs-and-maintenance", "expenses", "Repairs", "Repairs and maintenance."),
+      spent(
         "finance",
-        "purchases",
-        location + "-property-non-residential-finance-costs",
+        location,
+        "non-residential-finance-costs",
         "expenses",
         "Finance costs, not residential",
         "Loan interest on property that is not a home.",
       ),
-      row(
+      spent(
         "professional",
-        "purchases",
-        location + "-property-legal-management-and-other-professional-fees",
+        location,
+        "legal-management-and-other-professional-fees",
         "expenses",
         "Professional fees",
         "Legal, management and agents' fees.",
       ),
-      row(
-        "services",
-        "purchases",
-        location + "-property-costs-of-services",
-        "expenses",
-        "Services",
-        "Services to tenants, wages included.",
-      ),
-      row("travel", "purchases", location + "-property-travel-expenses", "expenses", "Travel", "Journeys for the lettings."),
-      row(
-        "other",
-        "purchases",
-        location + "-property-other-allowable-expenses",
-        "expenses",
-        "Other expenses",
-        "Costs with no row of their own.",
-      ),
+      spent("services", location, "costs-of-services", "expenses", "Services", "Services to tenants, wages included."),
+      spent("travel", location, "travel-expenses", "expenses", "Travel", "Journeys for the lettings."),
+      spent("other", location, "other-allowable-expenses", "expenses", "Other expenses", "Costs with no row of their own."),
     ];
   }
 
   function residentialRow(location) {
-    return row(
+    return spent(
       "residential",
-      "purchases",
-      location + "-property-residential-finance-costs",
+      location,
+      "residential-finance-costs",
       "residential",
       "Residential finance costs",
       "Mortgage interest and loan fees on homes you let.",
     );
   }
 
-  var RENT_A_ROOM = row(
-    "rent-a-room",
-    "sales",
-    "uk-property-rent-a-room",
-    "income",
-    "Rent a room",
-    "Rent for a furnished room in your own home.",
-  );
+  var RENT_A_ROOM = received("rent-a-room", "uk", "rent-a-room", "income", "Rent a room", "Rent for a furnished room in your own home.");
 
   var LOCATIONS = {
     uk: {
       full: [
-        row("rent", "sales", "uk-property-total-rent", "income", "Rent", "Rents received, before any costs."),
-        row(
-          "premiums",
-          "sales",
-          "uk-property-premiums-for-the-grant-of-a-lease",
-          "income",
-          "Lease premiums",
-          "Premiums for the grant of a lease.",
-        ),
-        row(
+        received("rent", "uk", "total-rent", "income", "Rent", "Rents received, before any costs."),
+        received("premiums", "uk", "premiums-for-the-grant-of-a-lease", "income", "Lease premiums", "Premiums for the grant of a lease."),
+        received(
           "reverse-premiums",
-          "sales",
-          "uk-property-reverse-premiums-and-inducements",
+          "uk",
+          "reverse-premiums-and-inducements",
           "income",
           "Reverse premiums",
           "Payments to you to take a lease.",
         ),
-        row(
-          "other-income",
-          "sales",
-          "uk-property-other-income",
-          "income",
-          "Other property income",
-          "Income from property that is not rent.",
-        ),
+        received("other-income", "uk", "other-income", "income", "Other property income", "Income from property that is not rent."),
         RENT_A_ROOM,
-        row("tax", "sales", "uk-property-tax-taken-off-rent", "tax", "Tax taken off rent", "Tax that a tenant or an agent took off."),
+        received("tax", "uk", "tax-taken-off-rent", "tax", "Tax taken off rent", "Tax that a tenant or an agent took off."),
       ]
         .concat(costRows("uk"))
         .concat([
           residentialRow("uk"),
-          row(
+          spent(
             "domestic",
-            "purchases",
-            "uk-property-replacing-domestic-items",
+            "uk",
+            "replacing-domestic-items",
             "annual",
             "Replacing domestic items",
             "For the annual submission: furniture and appliances replaced.",
           ),
-          row(
+          spent(
             "machinery",
-            "purchases",
-            "uk-property-plant-and-machinery",
+            "uk",
+            "plant-and-machinery",
             "annual",
             "Plant and machinery",
             "For the annual submission: equipment for the lettings.",
           ),
-          row(
+          spent(
             "zero-emission",
-            "purchases",
-            "uk-property-zero-emission-cars",
+            "uk",
+            "zero-emission-cars",
             "annual",
             "Zero-emission cars",
             "For the annual submission: cars for the lettings.",
           ),
-          row(
+          received(
             "private-use",
-            "sales",
-            "uk-property-private-use-adjustment",
+            "uk",
+            "private-use-adjustment",
             "annual",
             "Private use adjustment",
             "For the annual submission: your own use of costs claimed.",
           ),
-          row(
-            "balancing",
-            "sales",
-            "uk-property-balancing-charge",
-            "annual",
-            "Balancing charge",
-            "For the annual submission: on equipment sold.",
-          ),
+          received("balancing", "uk", "balancing-charge", "annual", "Balancing charge", "For the annual submission: on equipment sold."),
         ]),
-      total: row(
+      total: spent(
         "expenses",
-        "purchases",
-        "uk-property-expenses-as-one-total",
+        "uk",
+        "expenses-as-one-total",
         "expenses",
         "Expenses",
         "Every expense but residential finance costs, as one total.",
@@ -197,42 +162,42 @@
     },
     foreign: {
       full: [
-        row("rent", "sales", "foreign-property-rents-and-other-receipts", "income", "Rent", "Rents and other receipts, in pounds."),
-        row(
+        received("rent", "foreign", "rents-and-other-receipts", "income", "Rent", "Rents and other receipts, in pounds."),
+        received(
           "premiums",
-          "sales",
-          "foreign-property-premiums-for-the-grant-of-a-lease",
+          "foreign",
+          "premiums-for-the-grant-of-a-lease",
           "income",
           "Lease premiums",
           "Premiums for the grant of a lease.",
         ),
-        row(
+        received(
           "other-income",
-          "sales",
-          "foreign-property-other-income",
+          "foreign",
+          "other-income",
           "income",
           "Other property income",
           "Income from the property that is not rent.",
         ),
-        row("foreign-tax", "sales", "foreign-property-foreign-tax-taken-off-or-paid", "tax", "Foreign tax", "Tax paid abroad on the rent."),
-        row("uk-tax", "sales", "foreign-property-uk-tax-taken-off-rent", "tax", "UK tax taken off", "UK tax taken off the rent."),
+        received("foreign-tax", "foreign", "foreign-tax-taken-off-or-paid", "tax", "Foreign tax", "Tax paid abroad on the rent."),
+        received("uk-tax", "foreign", "uk-tax-taken-off-rent", "tax", "UK tax taken off", "UK tax taken off the rent."),
       ]
         .concat(costRows("foreign"))
         .concat([
           residentialRow("foreign"),
-          row(
+          spent(
             "domestic",
-            "purchases",
-            "foreign-property-replacing-domestic-items",
+            "foreign",
+            "replacing-domestic-items",
             "annual",
             "Replacing domestic items",
             "For the annual submission: furniture and appliances replaced.",
           ),
         ]),
-      total: row(
+      total: spent(
         "expenses",
-        "purchases",
-        "foreign-property-expenses-as-one-total",
+        "foreign",
+        "expenses-as-one-total",
         "expenses",
         "Expenses",
         "Every expense but residential finance costs, as one total.",

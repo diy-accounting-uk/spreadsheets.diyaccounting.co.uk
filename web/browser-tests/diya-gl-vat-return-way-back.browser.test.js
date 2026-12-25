@@ -166,7 +166,7 @@ test.describe("the way back to the VAT return from the DIYA-GL book", () => {
     // The changed totals replaced the first ones: one book in this browser, four summary lines.
     const kept = JSON.parse(zlib.inflateRawSync(Buffer.from(sent.bookDeflated, "base64url")).toString("utf8"));
     expect(kept.lines.filter((line) => line["diya-gl:summary"] === true)).toHaveLength(4);
-    expect(kept.lines.filter((line) => line.accountMainID === "4000").map((line) => [line.amount, line.taxAmount])).toEqual([
+    expect(kept.lines.filter((line) => line.accountMainID === "sales-product-a").map((line) => [line.amount, line.taxAmount])).toEqual([
       [24000, 4000],
     ]);
     await page.goto(`${baseUrl}/se.html`, { waitUntil: "domcontentloaded" });

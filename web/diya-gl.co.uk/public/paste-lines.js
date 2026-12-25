@@ -98,19 +98,24 @@
     return taken.length >= 2 ? headed : null;
   }
 
-  // The choice a cell names: its value, its label, or the words of a label such as
-  // "4000 — Sales" or "Bank charges paid (B)". Null when it names none.
-  function choiceOf(text, options) {
+  // The choices a cell names, by their value or their label, or else by the words of a label with
+  // no code, such as "Bank charges paid" for "Bank charges paid (B)".
+  function choicesOf(text, options) {
     var words = plainWords(text);
-    return (
-      options.filter(function (option) {
-        var label = String(option.label);
-        var names = [String(option.value), label, label.replace(" (" + option.value + ")", "")].concat(label.split(" — "));
-        return names.some(function (name) {
+    function named(namesOf) {
+      return options.filter(function (option) {
+        return namesOf(option).some(function (name) {
           return name !== "" && plainWords(name) === words;
         });
-      })[0] || null
-    );
+      });
+    }
+    var whole = named(function (option) {
+      return [String(option.value), String(option.label)];
+    });
+    if (whole.length) return whole;
+    return named(function (option) {
+      return [String(option.label).replace(" (" + option.value + ")", "")];
+    });
   }
 
   function readCell(column, text, values, readers) {
@@ -125,9 +130,15 @@
       var standing = readers.standing(column, values);
       return standing === null ? { problem: "There is no " + column.head.toLowerCase() + "." } : { value: standing };
     }
-    var choice = choiceOf(column.id === "vatCode" ? readers.vatWords(text) : text, options);
-    return choice
-      ? { value: choice.value }
+    var asked = text;
+    if (column.id === "vatCode") asked = readers.vatWords(text);
+    if (column.id === "account") asked = readers.accountWords(text);
+    var choices = choicesOf(asked, options);
+    if (column.id === "account" && choices.length > 1) {
+      return { problem: "“" + text + "” is the name of " + choices.length + " accounts. Paste the code of one." };
+    }
+    return choices.length
+      ? { value: choices[0].value }
       : { problem: "“" + text + "” is not a choice of " + column.head.toLowerCase().replace(/\bvat\b/g, "VAT") + " here." };
   }
 
@@ -135,7 +146,7 @@
    * What pasted text becomes in one journal's grid.
    * @param {string} text - the clipboard's text
    * @param {Array<{id: string, head: string, figure?: boolean}>} columns - the grid's columns, in order
-   * @param {Object} readers - date, figure, options, standing, vatWords and finish, from the page
+   * @param {Object} readers - date, figure, options, standing, vatWords, accountWords and finish, from the page
    * @returns {{headings: Array|null, unused: string[], rows: Array<{number: number, cells: Object, values: Object, entry: Object|null, problems: string[]}>}}
    */
   function plan(text, columns, readers) {

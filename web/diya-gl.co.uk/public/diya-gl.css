@@ -1532,16 +1532,10 @@ table.entries-table td.entry-amount {
   text-align: right;
   white-space: nowrap;
 }
-/* The account reads as an account: its name, with the code beneath it in
-   the small text a reader only needs when posting. */
+/* The account reads as an account: its name, whole. */
 .entry-account-name {
   display: block;
   line-height: 1.25;
-}
-.entry-account-code {
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  color: var(--hint);
 }
 /* One line, cut with an ellipsis; the whole detail is on the row's title. */
 .entry-detail,
@@ -1553,8 +1547,7 @@ table.entries-table td.entry-amount {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.entry-account-name,
-.entry-account-code {
+.entry-account-name {
   overflow-wrap: anywhere;
 }
 .entry-cell-editable {
