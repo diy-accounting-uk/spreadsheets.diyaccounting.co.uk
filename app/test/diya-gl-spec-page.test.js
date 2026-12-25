@@ -10,6 +10,7 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "fs";
 import { tmpdir } from "os";
 import { join, resolve, dirname } from "path";
 import { fileURLToPath } from "url";
+import { ACCOUNT_CODES } from "../lib/account-codes.js";
 import { buildDiyaGlSpecHtml, writeLibrarySite } from "../bin/build-diya-gl-spec.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -36,15 +37,38 @@ function fieldNames(schemaFile) {
 
 describe("the diya-gl spec page", () => {
   it("names every field the book schema declares", () => {
-    for (const field of fieldNames("diya-gl-book-v2.schema.json")) {
+    for (const field of fieldNames("diya-gl-book-v5.schema.json")) {
       expect(published, `book schema field ${field} is missing from the page`).toContain(`${field}<`);
     }
   });
 
   it("names every field the lines schema declares", () => {
-    for (const field of fieldNames("diya-gl-lines-v2.schema.json")) {
+    for (const field of fieldNames("diya-gl-lines-v5.schema.json")) {
       expect(published, `lines schema field ${field} is missing from the page`).toContain(`${field}<`);
     }
+  });
+
+  it("links to the schemas of the format it states", () => {
+    expect(published).toContain("<code>diya-gl/5</code>");
+    expect(published).toContain('href="schema/diya-gl-book-v5.schema.json"');
+    expect(published).toContain('href="schema/diya-gl-lines-v5.schema.json"');
+  });
+
+  it("gives every account of every product its long code beside the old number", () => {
+    for (const [chart, accounts] of Object.entries(ACCOUNT_CODES)) {
+      for (const { account, longCode } of accounts.filter((entry) => entry.account !== entry.longCode)) {
+        const row = published.split("\n").find((line) => line.trim().startsWith(`<tr><td><code>${account}</code></td>`));
+        expect(row, `${chart} ${account}`).toContain(`<td><code>${longCode}</code></td>`);
+      }
+    }
+  });
+
+  it("names no account by its old number in the check catalogue", () => {
+    const catalogue = published.slice(published.indexOf('<h2 id="checks">'), published.indexOf('<h2 id="zip">'));
+    const numbers = new Set(Object.values(ACCOUNT_CODES).flatMap((accounts) => accounts.map(({ account }) => account)));
+    const fourDigits = [...catalogue.matchAll(/(?<![\d£,])\d{4}(?![\d,])/g)].map(([digits]) => digits);
+    expect(catalogue).toContain("book-ltd-doubtful-debts-within-debtors");
+    expect(fourDigits.filter((digits) => numbers.has(digits))).toEqual([]);
   });
 
   it("names the function and the tool that start a company book from the register", () => {
@@ -57,7 +81,7 @@ describe("the diya-gl spec page", () => {
   });
 
   it("states the wider company number pattern the book schema accepts", () => {
-    const schema = JSON.parse(readFileSync(resolve(PUBLIC_DIR, "schema", "diya-gl-book-v2.schema.json"), "utf8"));
+    const schema = JSON.parse(readFileSync(resolve(PUBLIC_DIR, "schema", "diya-gl-book-v5.schema.json"), "utf8"));
     const property = schema.properties.entityInformation.properties["diya-gl:companyNumber"];
     expect(property.pattern).toBe("^([0-9]{8}|[A-Z]{2}[0-9]{6})?$");
     expect(published).toContain("two letters and six digits");

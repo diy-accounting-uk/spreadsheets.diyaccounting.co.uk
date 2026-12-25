@@ -3,13 +3,15 @@
 // Copyright (C) 2006-2026 DIY Accounting Limited
 //
 // build-diya-gl-spec.js — Build the library reference site: the diya-gl format
-// specification page, the schemas it describes and the files it loads.
+// specification page, the schemas it describes and the files it loads. First it
+// writes the tables of accounts in the format document, diya-gl-docs.md.
 //
 // Usage:
 //   node app/bin/build-diya-gl-spec.js
 //
-// Reads:  web/spreadsheets.diyaccounting.co.uk/public/schema/diya-gl-book-v4.schema.json
-//         web/spreadsheets.diyaccounting.co.uk/public/schema/diya-gl-lines-v4.schema.json
+// Reads:  web/spreadsheets.diyaccounting.co.uk/public/schema/diya-gl-book-v5.schema.json
+//         web/spreadsheets.diyaccounting.co.uk/public/schema/diya-gl-lines-v5.schema.json
+//         app/lib/account-codes.js and app/lib/diya-gl-cost-kinds.js (the long codes)
 //         app/data/hmrc/form-layouts/{bst,taxi,se}.json
 //         app/data/hmrc/sa103-mtd-mapping.json
 //         app/lib/diya-gl-interchange.js (the zip entries and the format version)
@@ -17,7 +19,8 @@
 //         web/spreadsheets.diyaccounting.co.uk/public/reconciliation/*.json
 //         web/spreadsheets.diyaccounting.co.uk/public/schema/ (copied beside the page)
 //         web/diya-gl.co.uk/public/{diya-gl.css,css/,fonts/,theme.js,icon.svg} (copied beside the page)
-// Writes: target/library/, the folder .github/workflows/publish-library.yml puts on GitHub Pages
+// Writes: web/spreadsheets.diyaccounting.co.uk/public/schema/diya-gl-docs.md (between its table markers)
+//         target/library/, the folder .github/workflows/publish-library.yml puts on GitHub Pages
 //
 // The site is served under a path prefix, so every address on the page is
 // relative to the page or absolute with its host.
@@ -32,6 +35,8 @@ import { fileURLToPath } from "url";
 import { loadDiyaGlData, diyaGlToScenario, extractTaxDataFromBook } from "../lib/diya-gl-loader.js";
 import { calculateFromDiyaGl } from "../lib/diya-gl-calculator.js";
 import { runBookChecks } from "../lib/book-checks.js";
+import { ACCOUNT_CODES, longCodeOf } from "../lib/account-codes.js";
+import { COST_KIND_TABLE } from "../lib/diya-gl-cost-kinds.js";
 import { PROPERTY_CHARTS } from "../lib/property-accounts.js";
 import { submitPlacementHref } from "../lib/submit-step.js";
 import { shareTags } from "../lib/share-tags.js";
@@ -43,6 +48,7 @@ const ROOT = resolve(__dirname, "..", "..");
 const PUBLIC_DIR = resolve(ROOT, "web", "spreadsheets.diyaccounting.co.uk", "public");
 const DIYA_GL_DIR = resolve(ROOT, "web", "diya-gl.co.uk", "public");
 const SCHEMA_DIR = resolve(PUBLIC_DIR, "schema");
+const FORMAT_DOCUMENT = join(SCHEMA_DIR, "diya-gl-docs.md");
 const RECONCILIATION_DIR = resolve(PUBLIC_DIR, "reconciliation");
 const HMRC_DIR = resolve(ROOT, "app", "data", "hmrc");
 const EXAMPLES_DIR = resolve(ROOT, "examples");
@@ -148,8 +154,8 @@ function fieldsOf(schema, node, path, inherited, rows) {
 }
 
 function loadSchemas() {
-  const book = JSON.parse(readFileSync(resolve(SCHEMA_DIR, "diya-gl-book-v4.schema.json"), "utf8"));
-  const lines = JSON.parse(readFileSync(resolve(SCHEMA_DIR, "diya-gl-lines-v4.schema.json"), "utf8"));
+  const book = JSON.parse(readFileSync(resolve(SCHEMA_DIR, "diya-gl-book-v5.schema.json"), "utf8"));
+  const lines = JSON.parse(readFileSync(resolve(SCHEMA_DIR, "diya-gl-lines-v5.schema.json"), "utf8"));
   return { book, lines };
 }
 
@@ -185,7 +191,7 @@ function fieldGroups({ book, lines }) {
         },
         {
           heading: "One account",
-          note: "Each four-digit account code in a section holds one of these.",
+          note: "Each account in a section, keyed by its long code, holds one of these.",
           rows: accountDefinition,
         },
       ],
@@ -203,6 +209,84 @@ function fieldGroups({ book, lines }) {
       ],
     },
   ];
+}
+
+// ── The accounts ────────────────────────────────────────────────────────────
+
+const CHART_COLUMNS = [
+  { chart: "ltd", heading: "Company" },
+  { chart: "se", heading: "Self Employed" },
+  { chart: "bst", heading: "Basic Sole Trader" },
+  { chart: "taxi", heading: "Taxi Driver" },
+];
+const PROPERTY_CODE = /^(uk|foreign)-property-/;
+const NO_ACCOUNT = "—";
+
+function numberedAccounts(isWanted) {
+  const numbers = new Set();
+  for (const { chart } of CHART_COLUMNS) {
+    for (const { account, longCode } of ACCOUNT_CODES[chart]) if (account !== longCode && isWanted(longCode)) numbers.add(account);
+  }
+  return [...numbers].sort();
+}
+
+/**
+ * Each old account number with the long code each product gives it. The
+ * accounts for property mean the same in the three sole trader products, so
+ * they are a table of their own with one long code a number.
+ * @returns {{ trade: { headings: string[], rows: string[][] }, property: { headings: string[], rows: string[][] } }}
+ */
+export function accountCodeTables() {
+  const trade = numberedAccounts((longCode) => !PROPERTY_CODE.test(longCode)).map((account) => [
+    account,
+    ...CHART_COLUMNS.map(({ chart }) => longCodeOf(chart, account) ?? NO_ACCOUNT),
+  ]);
+  const property = numberedAccounts((longCode) => PROPERTY_CODE.test(longCode)).map((account) => {
+    const longCodes = new Set(["se", "bst", "taxi"].map((chart) => longCodeOf(chart, account)));
+    if (longCodes.size !== 1) throw new Error(`Property account ${account} has more than one long code: ${[...longCodes].join(", ")}`);
+    return [account, ...longCodes];
+  });
+  return {
+    trade: { headings: ["Old number", ...CHART_COLUMNS.map(({ heading }) => heading)], rows: trade },
+    property: { headings: ["Old number", "Self Employed, Basic Sole Trader and Taxi Driver"], rows: property },
+  };
+}
+
+function costKindTable() {
+  const columns = PRODUCT_ORDER.map((chart) => CHART_COLUMNS.find((column) => column.chart === chart));
+  const cell = (chart, accounts) => accounts.map((account) => `\`${longCodeOf(chart, account) ?? account}\``).join(", ") || NO_ACCOUNT;
+  return markdownTable(
+    ["Cost kind", ...columns.map(({ heading }) => heading)],
+    COST_KIND_TABLE.map(({ costKind, accounts }) => [costKind, ...columns.map(({ chart }) => cell(chart, accounts[chart]))]),
+  );
+}
+
+function markdownTable(headings, rows) {
+  return [headings, headings.map(() => "---"), ...rows].map((cells) => `| ${cells.join(" | ")} |`).join("\n");
+}
+
+function between(text, name, content) {
+  const start = `<!-- ${name}: written by app/bin/build-diya-gl-spec.js -->`;
+  const end = `<!-- end of ${name} -->`;
+  const [from, to] = [text.indexOf(start), text.indexOf(end)];
+  if (from === -1 || to < from) throw new Error(`The format document has no place for its ${name} table.`);
+  return `${text.slice(0, from + start.length)}\n\n${content}\n\n${text.slice(to)}`;
+}
+
+/**
+ * The format document with its tables of accounts written from the library.
+ * @param {string} text - the document as it stands
+ * @returns {string}
+ */
+export function withAccountTables(text) {
+  const { trade, property } = accountCodeTables();
+  const inCode = (rows) => rows.map((cells) => cells.map((cell) => (cell === NO_ACCOUNT ? cell : `\`${cell}\``)));
+  const accounts = [
+    markdownTable(trade.headings, inCode(trade.rows)),
+    "The accounts for income from property:",
+    markdownTable(property.headings, inCode(property.rows)),
+  ].join("\n\n");
+  return between(between(text, "account codes", accounts), "cost kinds", costKindTable());
 }
 
 // ── The SA103S boxes ────────────────────────────────────────────────────────
@@ -330,13 +414,13 @@ const CHECK_DESCRIPTIONS = {
   "book-ltd-vat-code-not-applied":
     "The spreadsheet package's VAT return counts every sale and purchase of a VAT-registered company as the VAT return does: no sale is coded NA and no purchase OS, NA or RC.",
   "book-ltd-impairment-within-carrying-amount": "No fixed asset impairment exceeds the asset's carrying amount before it.",
-  "book-ltd-doubtful-debts-within-debtors": "The doubtful debts provision (1310) is within the trade debtors it is made against.",
+  "book-ltd-doubtful-debts-within-debtors": "The doubtful debts provision is within the trade debtors it is made against.",
   "book-ltd-closing-debtors-listing":
-    "The closing debtors the book lists add up to the trade debtors (1300) the ledger carries at the year end, in-year journals on 1300 aside. Its helper lists the unpaid sales as the closing debtors, newest first.",
+    "The closing debtors the book lists add up to the trade debtors the ledger carries at the year end, in-year journals on trade debtors aside. Its helper lists the unpaid sales as the closing debtors, newest first.",
   "book-ltd-goodwill-expensed":
-    "Every purchase on goodwill written off (5802) names an intangible asset on the register, so its cost is capitalised and amortised.",
+    "Every purchase on goodwill written off names an intangible asset on the register, so its cost is capitalised and amortised.",
   "book-ltd-intangible-register-matches":
-    "Each intangible asset the register acquires in the year is paid for by 5802 purchases naming it, to the penny, and no purchase names an asset the register lacks.",
+    "Each intangible asset the register acquires in the year is paid for, to the penny, by the purchases on goodwill written off that name it, and no purchase names an asset the register lacks.",
   "book-ltd-goodwill-relief-may-apply":
     "No goodwill on the intangible asset register was acquired on or after 1 April 2019, when the 6.5% relief for goodwill bought with qualifying intellectual property may apply.",
   "book-ltd-lease-terms": "Every lease states a term and a payment, and every lease on the balance sheet a discount rate.",
@@ -353,8 +437,8 @@ const CHECK_DESCRIPTIONS = {
   "book-ltd-deferred-tax-asset-unrecognised":
     "No deferred tax asset is left out of FRS 102 accounts: a timing difference below nil is named.",
   "book-ltd-holiday-accrual-reverses":
-    "Every holiday pay accrual (a journal debiting 5100 or 5101 and crediting 2350) names the day it reverses.",
-  "book-ltd-provision-debit-balance": "Provisions for liabilities (2700) close in credit or at nil.",
+    "Every holiday pay accrual (a journal that debits directors' or casual wages and credits accruals and deferred income) names the day it reverses.",
+  "book-ltd-provision-debit-balance": "Provisions for liabilities close in credit or at nil.",
   "book-ltd-share-capital-not-paid": "The amounts unpaid on members' shares are no more than the called up share capital.",
   "book-ltd-long-term-debtor-credit":
     "Long-term debtors close in debit or at nil; the published balance sheet carries them on its debtors due after more than one year line.",
@@ -371,7 +455,7 @@ const CHECK_DESCRIPTIONS = {
   "book-ltd-dividend-within-reserves-on-declaration":
     "Each dividend is within the distributable reserves on the day it was declared (CA 2006 s830).",
   "book-ltd-loan-interest-in-administrative-expenses":
-    "No line is coded as loan interest (5803); the published profit and loss shows it in administrative expenses.",
+    "No line is coded as interest payable, which is the account for loan interest; the published profit and loss shows it in administrative expenses.",
   "book-vat-filed-return-changed": "Each VAT return filed from the book still has the boxes the book derives for its period.",
   "book-vat-control-differs-from-filed":
     "The VAT control account equals the opening balance, plus box 5 of each filed return, less the payments to HMRC.",
@@ -589,8 +673,8 @@ function buildPage() {
       </p>
       <p>
         The schemas themselves are published beside this page:
-        <a href="schema/diya-gl-book-v4.schema.json">diya-gl-book-v4.schema.json</a> and
-        <a href="schema/diya-gl-lines-v4.schema.json">diya-gl-lines-v4.schema.json</a>, both JSON Schema draft 2020-12. A longer commentary
+        <a href="schema/diya-gl-book-v5.schema.json">diya-gl-book-v5.schema.json</a> and
+        <a href="schema/diya-gl-lines-v5.schema.json">diya-gl-lines-v5.schema.json</a>, both JSON Schema draft 2020-12. A longer commentary
         on the mapping is in <a href="schema/diya-gl-docs.md">diya-gl-docs.md</a>.
       </p>
       <p>
@@ -614,6 +698,22 @@ function buildPage() {
       .join("\n");
     sections.push(`      <h3 id="${group.id}">${escapeHtml(group.title)}</h3>\n${body}`);
   }
+
+  const { trade, property } = accountCodeTables();
+  const accountRow = (cells) => cells.map((cell) => (cell === NO_ACCOUNT ? "&mdash;" : code(cell)));
+  sections.push(`      <h3 id="account-codes">Long codes of the accounts</h3>
+      <p>
+        A book names each account by a long code, such as <code>trade-debtors</code>. A long code means one thing in every product. Up to
+        <code>diya-gl/4</code> a book named its accounts by number, and a number could mean two things: 5100 was fuel for a taxi driver and
+        the directors' wages of a company. Find the old number on the left and your product across the top.
+      </p>
+${table("Long codes by old number", trade.headings, trade.rows.map(accountRow))}
+      <p>The accounts for income from property have the same long code in each product that has them.</p>
+${table("Long codes of the property accounts", property.headings, property.rows.map(accountRow))}
+      <p>
+        An account that is in neither table keeps the number it has. Your own name for an account is its
+        <code>accountMainDescription</code>.
+      </p>`);
 
   const boxRow = (row) => [
     code(row.box),
@@ -704,8 +804,10 @@ ${table("Zip entries", ["Entry", "What it holds"], zip.entries.map(zipRow))}
   ];
   sections.push(`      <h2 id="versioning">Versioning and provenance</h2>
       <p>
-        The format is <code>${escapeHtml(zip.format)}</code> version ${escapeHtml(zip.version)}. The two schemas are at v2, and the version is
-        part of each schema's <code>$id</code> URL. A v1 existed but nothing outside this repository ever read it, so v2 replaced it in place.
+        The format is <code>${escapeHtml(zip.format)}</code> version ${escapeHtml(zip.version)}. A book states the version it
+        is written in as <code>diya-gl:formatVersion</code>, <code>diya-gl/5</code> today, and is read against the schemas of that version.
+        The schemas are published as v2 to v5, and the version is part of each schema's <code>$id</code> URL. A book in an older version
+        opens with the same figures, and is written as <code>diya-gl/5</code> when it is saved.
       </p>
       <p>
         Five stamps sit in the book's document info and at the head of <code>report.json</code>. They answer the question a file raises
@@ -981,6 +1083,7 @@ export function writeLibrarySite(outDir) {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
+  writeFileSync(FORMAT_DOCUMENT, withAccountTables(readFileSync(FORMAT_DOCUMENT, "utf8")), "utf8");
   writeLibrarySite(OUT_DIR);
   console.log(`Library reference site: ${OUT_DIR}`);
 }

@@ -169,7 +169,7 @@ Each subcommand is also its own command, if you only want one on your `PATH`:
   copy serves, so only the first run needs the network. `--origin <url>` fetches from
   another site. The book stays in the browser (the part of the address after `#` is never sent
   anywhere). The server stays up until Ctrl-C. The workbook templates come from
-  spreadsheets.diyaccounting.co.uk the first time a page action needs one.
+  diya-gl.co.uk too, the first time a page action needs one.
 - **mcp** runs a stdio [MCP](https://modelcontextprotocol.io) server with twenty-eight tools:
   `extract_book`, `new_book` (the empty book **new-book** writes; a Self Employed book can be a
   partnership's or an LLP's, whose `report` adds the SA800 figures, the partnership statement and
@@ -281,8 +281,9 @@ sales and purchases can be in another book.
 A person has one VAT registration for a trade and for property, so the boxes of a Self Employed
 book take the lines on its property accounts too, each by its tax code. Give a residential rent the
 code E, because a line with no `taxCode` is standard rated. The spreadsheet package has no place
-for property, so `workbookBoxes` leaves those lines out. Tax taken off rent (4104, 4153, 4154), the
-private use adjustment (4106) and the balancing charge (4107) are not supplies and fill no box.
+for property, so `workbookBoxes` leaves those lines out. Tax taken off rent (`uk-property-tax-taken-off-rent`,
+`foreign-property-foreign-tax-taken-off-or-paid` and `foreign-property-uk-tax-taken-off-rent`), the
+private use adjustment and the balancing charge are not supplies and fill no box.
 
 ```js
 import { deriveVatReturn } from "@diy-accounting-uk/diya-gl";
@@ -389,7 +390,7 @@ in no part of the total.
 
 A book can state the share of each expense that is not allowable, under the same
 table (`carVanTravelExpenses = 0.2` for a fifth of it). The answer then carries that part of each
-expense in `periodDisallowableExpenses`. Business entertainment (account 5502) is inside
+expense in `periodDisallowableExpenses`. Business entertainment (`business-entertainment`) is inside
 `advertisingCosts`, and all of it is inside `advertisingCostsDisallowable`, with the share of the
 rest of advertising. The workbook's VitalTax sheet takes that share of the entertainment too, and the
 Basic Sole Trader and Taxi Driver packages have no such column: `workbookDifferences` says so.
@@ -439,9 +440,10 @@ console.log(answer.allowances.annualInvestmentAllowance);
 ### `deriveUkPropertyPeriod(book, lines, { periodStartDate, periodEndDate, residentialFinancialCostsCarriedForward? })`
 
 One period of HMRC's Property Business API (UK property) from a sole trader book. The property
-accounts are 4100 to 4107 in the sales journal and 6500 to 6512 in the purchases journal, and the
+accounts are those whose long code starts `uk-property-`, in the sales and the purchases journals, and the
 book's chart names the HMRC field each one feeds with `diya-gl:ukPropertyField` (for example
-`"income.periodAmount"` on 4100, `"expenses.repairsAndMaintenance"` on 6501). No trade figure reads
+`"income.periodAmount"` on `uk-property-total-rent`, `"expenses.repairsAndMaintenance"` on
+`uk-property-repairs-and-maintenance`). No trade figure reads
 these accounts, so one book can hold a trade and property. A book with the field on any other
 account is refused, because the trade's figures would count the same lines.
 
@@ -469,12 +471,12 @@ amount on it.
   of each period but the one that ends on 5 April (31 March for calendar periods). That period
   takes the whole year's, also when it starts on 6 January.
 - `oneTotal`: `{ offered, incomeForYear, incomeLimit }`. A landlord can send one total of expenses
-  (`expenses.consolidatedExpenses`, account 6508) when the UK property income of the tax year is
-  under £90,000. At the limit `offered` is false, and a line on 6508 adds a warning.
+  (`expenses.consolidatedExpenses`, account `uk-property-expenses-as-one-total`) when the UK property income of the tax year is
+  under £90,000. At the limit `offered` is false, and a line on that account adds a warning.
 
 `residentialFinancialCostsCarriedForward` is the residential finance costs brought forward from last
 year. The book does not hold it, so the caller gives it. HMRC takes the one total beside this
-figure, beside `residentialFinancialCost` (account 6503) and beside both. The function refuses it
+figure, beside `residentialFinancialCost` (account `uk-property-residential-finance-costs`) and beside both. The function refuses it
 beside any other single expense.
 
 ```js
@@ -490,8 +492,9 @@ console.log(answer.income.periodAmount, answer.expenses.repairsAndMaintenance);
 The year's adjustments (`balancingCharge`, `privateUseAdjustment`,
 `businessPremisesRenovationAllowanceBalancingCharges`) and allowances (`annualInvestmentAllowance`,
 `businessPremisesRenovationAllowance`, `otherCapitalAllowance`, `costOfReplacingDomesticItems`,
-`zeroEmissionsCarAllowance`) from the postings on the UK property accounts (4106, 4107 and 6510 to
-6512 in the chart of a new book), for the tax year `taxYear` (as `2025-26`; the default is the year
+`zeroEmissionsCarAllowance`) from the postings on the UK property accounts (in the chart of a new book,
+`uk-property-private-use-adjustment`, `uk-property-balancing-charge`, `uk-property-replacing-domestic-items`,
+`uk-property-plant-and-machinery` and `uk-property-zero-emission-cars`), for the tax year `taxYear` (as `2025-26`; the default is the year
 the book's period end falls in). A book whose year ends on 31 March takes 1 April to 31 March. The
 property income allowance, `nonResidentLandlord` and
 `rentARoom.jointlyLet` are choices and facts about the landlord, not ledger figures; the answer
@@ -561,7 +564,7 @@ balance builds from the lines (it fails naming the first line the posting rules 
 the ties do not run), each balance sheet line against the trial balance of the accounts that feed
 it, the profit for the year against income less expense, and the closing profit and loss reserve
 against the opening reserve, the profit and the dividends declared. `rollchecks.json` from **roll-forward** adds
-`openingJournal.3100`, the retained earnings the new year's opening journal brings forward
+`openingJournal.retained-earnings`, the retained earnings the new year's opening journal brings forward
 against that closing reserve.
 
 ## The engine for a browser
@@ -580,15 +583,15 @@ The engine reads its files through a resource loader with `readText(path)` and
 `readBinary(path)`. A path that starts with `schema/` is a file under `schema/`, and any other
 path is a file under `assets/`. Hand the loader to `loadSchemasFrom(resources)` and
 `loadTaxDataForBook(book, { resources })`. Workbook templates are not included. A save that
-needs one fetches it from spreadsheets.diyaccounting.co.uk.
+needs one fetches it from diya-gl.co.uk.
 
 ## The format
 
 A diya-gl book's fields are drawn from the XBRL Global Ledger Taxonomy Framework 2015 and
 map onto HMRC's SA103S boxes. The two schemas that validate a book are published at
-[`/schema/diya-gl-book-v2.schema.json`](https://spreadsheets.diyaccounting.co.uk/schema/diya-gl-book-v2.schema.json)
+[`/schema/diya-gl-book-v5.schema.json`](https://spreadsheets.diyaccounting.co.uk/schema/diya-gl-book-v5.schema.json)
 and
-[`/schema/diya-gl-lines-v2.schema.json`](https://spreadsheets.diyaccounting.co.uk/schema/diya-gl-lines-v2.schema.json).
+[`/schema/diya-gl-lines-v5.schema.json`](https://spreadsheets.diyaccounting.co.uk/schema/diya-gl-lines-v5.schema.json).
 The full field mapping, the check catalogue and the reconciliation evidence behind them are
 on the [format spec page](https://diy-accounting-uk.github.io/spreadsheets.diyaccounting.co.uk/spec.html).
 
@@ -617,7 +620,7 @@ format text is CC BY 4.0, so you can implement the format in anything with attri
 
 The workbook templates are not part of this package. `write-workbook` and the MCP `save_workbook`
 tool fetch the template they need from
-[spreadsheets.diyaccounting.co.uk](https://spreadsheets.diyaccounting.co.uk) the first time they run,
+[diya-gl.co.uk](https://diya-gl.co.uk) the first time they run,
 print the terms, and cache it for later runs of the same version. Each later run asks the site
 whether the template changed and takes the new one when it did; with no network, the cached copy
 serves. The templates are the company's
@@ -642,22 +645,29 @@ The published schemas allow no field they do not name, so a version of this pack
 - `consolidatedExpenses` (in `tax.selfEmployment`): whether the business sends its self-employment expenses to HMRC as
   one total, which needs a turnover under the VAT registration threshold. Versions 1.2.122 and earlier refuse a book that holds it.
 
-## Reading format version 5
+## Format version 5: accounts by long code
 
-`diya-gl/5` is `diya-gl/4` with each account named by a long code in place of its four-digit number: `trade-debtors` for a
-company's 1300, `fuel` for a taxi driver's 5100. A long code means the same thing on every chart. This version reads a
-`diya-gl/5` book, gives its accounts their numbers and marks it `diya-gl/4`; it writes `diya-gl/4`. A book in a later format is
-refused with a message that names the format and the latest one this version reads.
+This package writes every book as `diya-gl/5`, which names each account by a long code: `trade-debtors` in
+place of a company's 1300, `fuel` in place of a taxi driver's 5100. A long code means the same thing in every
+product. `accountMainDescription` holds the person's own name for the account.
+[Section 9.5 of the format document](https://spreadsheets.diyaccounting.co.uk/schema/diya-gl-docs.md) lists
+every old number with its long code.
 
-## Format version 4, journal entries and reversal
+```jsonl
+{"entryNumber":"TXN-0001","sourceJournalID":"sales","postingDate":"2025-04-14","accountMainID":"sales-product-a","amount":240,"documentReference":"INV-001","detailComment":"Harbour Cafe"}
+```
 
-This package writes every book as `diya-gl/4`. A book saved by an earlier version reads as it
-always did, is checked against the schema of the version it was saved as, and then becomes v4.
-A book saved before v3 first takes v3's changes: each account states its class
-(`diya-gl:accountClass`) and, for a company, the filed accounts concept it feeds
-(`diya-gl:summaryConcept`), and the posting status words `draft` and `voided` read as `proposed`
-and `cancelled`. v4 adds one line field, `diya-gl:reverseOn`. No figure changes. An earlier
-version of this package refuses a book saved as v4.
+A book saved by an earlier version is checked against the schema of the version it was saved as, and then
+becomes `diya-gl/5`: each account number takes its long code, and no figure changes. An account the product's
+chart does not have keeps its number. A book saved before v3 first takes v3's changes: each account states its
+class (`diya-gl:accountClass`) and, for a company, the filed accounts concept it feeds
+(`diya-gl:summaryConcept`), and the posting status words `draft` and `voided` read as `proposed` and
+`cancelled`.
+
+A book in a format later than the ones a version reads is refused with a message that names the format and the
+latest one it reads.
+
+## Journal entries and reversal
 
 ### `addJournalEntry(book, lines, { lines, documentReference, reason, entryType, reverseOn? })`
 
@@ -670,11 +680,11 @@ line carries it as `diya-gl:reverseOn`.
 
 In a company's book an in-year journal line posts its own debit or credit to its own account, in
 the month of its date, and reaches the trial balance, the profit and loss account and the balance
-sheet. Prepayments and accrued income (1350) and accruals and deferred income (2350) take
-accruals and prepayments. `addJournalEntry` refuses a line on an account a register gives its
-figure: the fixed asset accounts, 5900 and 4006 (the asset schedule), stock 1100 (the stock
-count), the bank accounts, corporation tax 2300 (the computation) and share capital 3000 (the
-share register). Such an entry already in a book is listed apart in the trial balance, and the
+sheet. Prepayments go to `prepayments-and-accrued-income` and accruals to
+`accruals-and-deferred-income`. `addJournalEntry` refuses a line on an account a register gives its
+figure: the fixed asset accounts, `fixed-asset-purchases` and `fixed-asset-sales` (the asset schedule),
+`stock` (the stock count), the bank accounts, `corporation-tax-liability` (the computation), and
+`share-capital` and `share-capital-not-paid` (the share register). Such an entry already in a book is listed apart in the trial balance, and the
 warning `book-journal-account-takes-journals` names it.
 
 A package written from the book carries the same lines on the Journals sheet of
@@ -690,7 +700,7 @@ Corrects an entry by reversing it rather than editing it. Each line of the entry
 in the same journal with the opposite sign: a sale or purchase becomes a credit note, a journal or
 bank line takes the other debit or credit code. Each mirror names the entry it reverses in
 `diya-gl:reversesEntry` and carries the reason. The reports and the trial balance go back to their
-values before the entry. It refuses an opening balance line, a bad debt written off (4005), a bank
+values before the entry. It refuses an opening balance line, a bad debt written off (`bad-debts-written-off`), a bank
 line under any code but DR or CR, a purchase of a fixed asset, and a payroll line.
 
 ### `enteredEdit(edit, book, lines, params, { author, today? })`
@@ -753,13 +763,13 @@ entry in that period. The books page offers the reversal when an edit is refused
 
 Two warnings read the filed VAT returns: `book-vat-filed-return-changed` re-derives each one and
 names each box the book no longer gives, and `book-vat-control-differs-from-filed` ties the VAT
-control account (2200) at the end of the latest filed period to the opening balance, plus box 5 of
+control account (`vat-liability`) at the end of the latest filed period to the opening balance, plus box 5 of
 each filed return, less the payments to HMRC coded RV, within a penny per return. The second runs
 only when the filed returns cover every quarter from the book's first day.
 
-### Validation of a `diya-gl/3` or `diya-gl/4` book
+### Validation of a book marked `diya-gl/3` or later
 
-`validateBook` and `validateLines` hold a book marked `diya-gl/3` or `diya-gl/4` to two more rules: a Company
+`validateBook` and `validateLines` hold a book marked `diya-gl/3` or later to two more rules: a Company
 book's journal entries (the journal lines sharing a `documentReference`) balance to the penny, and
 the book's `defaultCurrency` and each line's `amountCurrency` are `GBP`. Each error names the entry,
 the line or the field. A book saved as v2 is checked as before. `reverseEntry` on a journal line
@@ -815,11 +825,11 @@ plan, pension, director's NI method and leaving date a line needs) and `book-pay
 (each summary's reclaim, Employment Allowance and CIS suffered against the book).
 
 In a company's book a payroll line debits wages, the employer's NI and Class 1A, and the employer's
-pension (`employers-pension`), and credits PAYE (2400) with income tax, both NI figures, Class 1A
-and both loans, pension contributions due (2170) with both pension contributions, deductions from
-wages due (2160) with other deductions, and net wages (2150) with net pay. Each Employer Payment
+pension (`employers-pension`), and credits PAYE (`paye-and-ni-liability`) with income tax, both NI figures, Class 1A
+and both loans, `pension-contributions-due` with both pension contributions, `wage-deductions-due`
+with other deductions, and `net-wages-due` with net pay. Each Employer Payment
 Summary posts its increase over the one before it: statutory pay recovered against PAYE and
-`statutory-pay-recovered`, CIS deductions suffered against PAYE and CIS (2410), and, once a
+`statutory-pay-recovered`, CIS deductions suffered against PAYE and CIS (`cis-liability`), and, once a
 summary claims the Employment Allowance, each tax month's employer NI against PAYE until the
 year's allowance is spent. The loans fill the student loan column of the Payslips workbook.
 

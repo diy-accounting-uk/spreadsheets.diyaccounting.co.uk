@@ -326,6 +326,9 @@ language = "en"
 # gl-cor:creationDate — when this book file was created
 creationDate = 2026-04-01
 
+# diya-gl: extension — the format this file is written in (section 9)
+"diya-gl:formatVersion" = "diya-gl/5"
+
 # gl-cor:periodCoveredStart / gl-cor:periodCoveredEnd
 periodCoveredStart = 2025-04-06
 periodCoveredEnd   = 2026-04-05
@@ -356,73 +359,58 @@ taxAuthorityIdentifier = "HMRC"
 
 
 # --- gl-cor:account (chart of accounts) -----------------------------------
-# Each entry maps gl-cor:accountMainID → metadata
-# accountMainDescription is the GL label
-# diya-gl:column is the spreadsheet column mapping (extract/build)
-# gl-cor:accountType from GL enumeration:
+# Each table's key is the gl-cor:accountMainID, a long code of the product's chart (section 9.5)
+# accountMainDescription is the GL label: your own name for the account
+# diya-gl:column is the spreadsheet column mapping (extract/build), optional
+# gl-cor:accountType from GL enumeration, optional:
 #   account | bank | customer | vendor | employee | job |
 #   statistical | measurable | other
 
 # Sales accounts
-[accounts.sales."4000"]
-accountMainDescription = "Sales income"
+[accounts.sales.sales-product-a]
+accountMainDescription = "Web design"
 accountType = "account"
 
 # Purchase / expense accounts
-[accounts.purchases."5000"]
-accountMainDescription = "Cost of sales / materials"
+[accounts.purchases.stock-and-materials]
+accountMainDescription = "Cost of sales"
 accountType = "account"
-"diya-gl:column" = "E"
 
-[accounts.purchases."5100"]
-accountMainDescription = "Motor expenses"
+[accounts.purchases.premises-costs]
+accountMainDescription = "Studio rent"
 accountType = "account"
-"diya-gl:column" = "F"
 
-[accounts.purchases."5200"]
-accountMainDescription = "Travel & subsistence"
+[accounts.purchases.repairs-and-maintenance]
+accountMainDescription = "Repairs and maintenance"
 accountType = "account"
-"diya-gl:column" = "G"
 
-[accounts.purchases."5300"]
-accountMainDescription = "Telephone"
-accountType = "account"
-"diya-gl:column" = "H"
-
-[accounts.purchases."5400"]
-accountMainDescription = "Stationery & postage"
-accountType = "account"
-"diya-gl:column" = "I"
-
-[accounts.purchases."5500"]
+[accounts.purchases.advertising]
 accountMainDescription = "Advertising"
 accountType = "account"
-"diya-gl:column" = "J"
 
-[accounts.purchases."5600"]
-accountMainDescription = "Insurance"
+[accounts.purchases.general-admin]
+accountMainDescription = "Phone, stationery and postage"
 accountType = "account"
-"diya-gl:column" = "K"
 
-[accounts.purchases."5700"]
-accountMainDescription = "Repairs & maintenance"
+[accounts.purchases.travel-and-hotels]
+accountMainDescription = "Travel and subsistence"
 accountType = "account"
-"diya-gl:column" = "L"
 
-[accounts.purchases."5800"]
+[accounts.purchases.motor-expenses]
+accountMainDescription = "Motor expenses"
+accountType = "account"
+
+[accounts.purchases.legal-and-professional]
 accountMainDescription = "Accountancy fees"
 accountType = "account"
-"diya-gl:column" = "M"
 
-[accounts.purchases."5900"]
+[accounts.purchases.other-expenses]
 accountMainDescription = "Other expenses"
 accountType = "account"
-"diya-gl:column" = "N"
 
-[accounts.purchases."7000"]
+[accounts.purchases.fixed-asset-purchases]
 accountMainDescription = "Fixed asset purchases"
 accountType = "account"
-"diya-gl:column" = "O"
 
 
 # --- Tax configuration (from HMRC published rates) -------------------------
@@ -574,14 +562,14 @@ metadata needed for the spreadsheet mapping:
 | `diya-gl:companyNumber`      | Companies House number (8 digits, or two letters and six digits) | book.toml |
 | `diya-gl:vatNumber`          | VAT registration number (9 digits)           | book.toml |
 | `diya-gl:cisRegistered`      | Whether registered under CIS                 | book.toml |
-| `diya-gl:column`             | Excel column letter for this account code    | book.toml |
+| `diya-gl:column`             | Excel column letter for this account         | book.toml |
 | `diya-gl:sa103sBox`          | SA103S box reference (e.g. 'box10')          | book.toml |
 | `diya-gl:ct600Box`           | CT600 box reference                          | book.toml |
 | `diya-gl:vatBox`             | VAT return box number (1-9)                  | book.toml |
 | `diya-gl:ukPropertyField`   | HMRC UK property field this account feeds    | book.toml |
 | `diya-gl:foreignPropertyField` | HMRC foreign property field this account feeds | book.toml |
 | `diya-gl:bankCode`           | Bank receipt/payment code (DR/CR/W/RP/RV...) | .jsonl    |
-| `diya-gl:bankAccountID`      | Bank account code from chart of accounts     | .jsonl    |
+| `diya-gl:bankAccountID`      | The bank account's long code                 | .jsonl    |
 | `diya-gl:employeeID`         | Employee identifier (matches employees[])    | .jsonl    |
 | `diya-gl:grossPay`           | Gross pay for payroll period                 | .jsonl    |
 | `diya-gl:incomeTax`          | PAYE income tax deducted                     | .jsonl    |
@@ -733,8 +721,8 @@ The PAYE a tax month owes is what its payroll lines credit to PAYE (income tax, 
 figures, Class 1A and both loans) less what the summaries set off against PAYE in that month.
 
 Each summary posts its increase over the one before it in the same tax year: statutory
-pay recovered debits PAYE (2400) and credits `statutory-pay-recovered`, and CIS deductions
-suffered debit PAYE and credit CIS (2410). Once a summary claims the Employment Allowance,
+pay recovered debits PAYE (`paye-and-ni-liability`) and credits `statutory-pay-recovered`, and CIS deductions
+suffered debit PAYE and credit CIS (`cis-liability`). Once a summary claims the Employment Allowance,
 each tax month's employer NI debits PAYE and credits `employers-ni` until the year's
 allowance (`tax.nationalInsurance.employmentAllowance`) is spent. A summary whose tax
 month starts before the book's period posts nothing.
@@ -803,7 +791,7 @@ Both Self Employed workbooks have a column for each code on both sides.
   "entryNumber": "TXN-0024",
   "sourceJournalID": "bank",
   "postingDate": "2025-04-01",
-  "accountMainID": "1200",
+  "accountMainID": "current-account",
   "debitCreditCode": "D",
   "amount": 25000.00,
   "documentType": "bank-statement",
@@ -813,11 +801,11 @@ Both Self Employed workbooks have a column for each code on both sides.
   "taxCode": "OS",
   "taxRate": 0.0,
   "diya-gl:bankCode": "BC",
-  "diya-gl:bankAccountID": "1200"
+  "diya-gl:bankAccountID": "current-account"
 }
 ```
 
-This receipt (opening balance, `bankCode` BC) credits account 1200 (current account).
+This receipt (opening balance, `bankCode` BC) debits the current account.
 
 ### 5.9 CIS (Construction Industry Scheme) Fields
 
@@ -853,7 +841,7 @@ construction reverse-charge purchase on the VAT return (tax code RC). A sale lin
   "entryNumber": "TXN-0164",
   "sourceJournalID": "purchases",
   "postingDate": "2025-06-15",
-  "accountMainID": "5001",
+  "accountMainID": "subcontractors",
   "amount": 6000.00,
   "documentType": "invoice",
   "documentReference": "PUR-CIS-001",
@@ -876,7 +864,7 @@ This purchase from a sub-contractor is £5,000 plus £1,000 VAT, with no materia
   "entryNumber": "TXN-0165",
   "sourceJournalID": "sales",
   "postingDate": "2025-06-20",
-  "accountMainID": "4001",
+  "accountMainID": "sales-product-b",
   "amount": 3000.00,
   "documentType": "invoice",
   "documentReference": "SAL-CIS-001",
@@ -900,7 +888,7 @@ payroll breakdown for each pay period:
   "entryNumber": "TXN-0074",
   "sourceJournalID": "payroll",
   "postingDate": "2025-04-30",
-  "accountMainID": "5101",
+  "accountMainID": "wages-and-salaries",
   "amount": 3500.00,
   "documentType": "payslip",
   "documentReference": "PAY-EMP001-2025-04",
@@ -917,7 +905,9 @@ payroll breakdown for each pay period:
 }
 ```
 
-The `amount` field holds the gross pay. Individual deductions are in the `diya-gl:` fields.
+The `amount` field holds the gross pay. Individual deductions are in the `diya-gl:` fields. This line is
+a Self Employed book's; a Company posts an employee's wages to `casual-wages` and a director's to
+`directors-wages`.
 Payroll lines feed into Payslips.xlsx and the WagesInterface sheet in Financialaccounts.xlsx.
 
 A payroll line may also carry the pay-run fields, every one optional and allowed on a
@@ -950,10 +940,10 @@ payroll line only. Amounts are pounds, nil or above:
 | `paye-wages` or `directors-paye-wages` | `grossPay` | |
 | `employers-ni` | `employerNI` + `class1ANI` | |
 | `employers-pension` | `pensionEmployer` | |
-| 2400 PAYE | | `incomeTax` + `employeeNI` + `employerNI` + `class1ANI` + `studentLoan` + `postgraduateLoan` |
-| 2170 pension contributions due | | `pensionEmployee` + `pensionEmployer` |
-| 2160 deductions from wages due | | `otherDeductions` |
-| 2150 net wages | | net pay |
+| `paye-and-ni-liability` | | `incomeTax` + `employeeNI` + `employerNI` + `class1ANI` + `studentLoan` + `postgraduateLoan` |
+| `pension-contributions-due` | | `pensionEmployee` + `pensionEmployer` |
+| `wage-deductions-due` | | `otherDeductions` |
+| `net-wages-due` | | net pay |
 
 The student and postgraduate loans together fill the student loan column of the
 Payslips workbook, which the PAYE schedule adds to what HMRC is paid.
@@ -972,7 +962,7 @@ moves the outstanding balance to creditors falling due after more than one year.
   "entryNumber": "TXN-0904",
   "sourceJournalID": "purchases",
   "postingDate": "2025-06-01",
-  "accountMainID": "5900",
+  "accountMainID": "fixed-asset-purchases",
   "amount": 15600.00,
   "documentType": "invoice",
   "documentReference": "PUR-FA-004",
@@ -986,8 +976,8 @@ moves the outstanding balance to creditors falling due after more than one year.
 
 This purchase of £15,600 is financed through hire purchase agreement HP-2025-01.
 
-At the year end the part of the balance due within one year moves from 2600 to 2610, loans
-and finance leases due within one year (TrialBalance row 41).
+At the year end the part of the balance due within one year moves from `long-term-creditors` to
+`loans-due-within-one-year`, which holds loans and finance leases (TrialBalance row 41).
 
 ### 5.12 Lease Fields (Company Accounts)
 
@@ -996,9 +986,9 @@ workbook's Leases sheet works each one out. Under `frs105`, and under `frs102-se
 period beginning before 1 January 2026, a lease whose `classification` is `finance` is on the
 balance sheet (FRS 105 15.6, 15.10). Under `frs102-section-1a` for a period beginning on or after
 1 January 2026 every lease is, unless it states an `exemption` (FRS 102 20.45, 20.5). The rest
-stay an expense on 5701.
+stay an expense on `leasing-charges`.
 
-A lease on the balance sheet is a liability on 2620 at the present value of its payments at
+A lease on the balance sheet is a liability on `finance-lease-liabilities` at the present value of its payments at
 `discountRate`. In the year it commences, its asset joins the Schedule as a new asset of its
 `assetClass` at that liability plus `initialDirectCosts`. It depreciates at the class rate, or
 over the lease term where that is shorter, unless `ownershipPasses` is true (FRS 102 20.53,
@@ -1007,9 +997,9 @@ depreciation and the finance charge are allowable, so the Corporation Tax comput
 no depreciation on the asset (SP3/91, BLM00010). A lease marked `longFunding` claims the
 allowances and its depreciation is added back (BLM20000); a lease over seven years that is not
 marked warns. A brought-forward leased asset names its lease in `fixedAssets[].leaseID`. The purchase lines that pay it carry `diya-gl:leaseID` and post to
-5701; each payment leaves 5701 in the month it falls due, and at the year end the year's payments
-reach interest (bank interest paid, row 82) and capital (2620), and the part due within one year
-moves from 2620 to 2610.
+`leasing-charges`; each payment leaves that account in the month it falls due, and at the year end the
+year's payments reach interest (`bank-interest-paid`, row 82) and capital (`finance-lease-liabilities`),
+and the part due within one year moves from `finance-lease-liabilities` to `loans-due-within-one-year`.
 
 A lease or a hire purchase agreement's payment is made by a date when it falls due on or before
 that date. A lease in advance pays at `commencementDate` and each payment interval after it, one in
@@ -1017,10 +1007,11 @@ arrears each interval after it; a hire purchase agreement pays monthly in arrear
 `startDate`. A payment falls due on the start's day of the month, or on the last day of a shorter
 month. The liability grows by interest for the whole months from the last payment to the day after
 the date. Each year works out the part due within one year at its end and, for a lease or agreement
-that began before it, at its start: the year opens with that part on 2610 (TrialBalance row 41),
+that began before it, at its start: the year opens with that part on
+`loans-due-within-one-year` (TrialBalance row 41),
 so the previous year's column shows the split the previous year closed with. A hire purchase
 agreement still running at the year end rolls forward into `hpAgreements[]`, and only an agreement
-made in the year moves its amount financed onto 2600.
+made in the year moves its amount financed onto `long-term-creditors`.
 
 ### 5.13 Loan Fields (Company Accounts)
 
@@ -1041,8 +1032,9 @@ sheet takes it gross with a nil VAT cell, it never reaches box 4, and box 7 take
 whatever code the line carries; a fee coded with VAT warns. The Fixedassets workbook's Loans sheet
 holds the register, one loan a row, and reads back into `loans[]`. At the year end the loan register writes journals on the Journals sheet,
 referenced `YE-LOAN-<loanID>` and dated the last day of the year: the fee from its expense account
-onto 2600, the interest charge less the interest paid on J lines from bank interest paid (row 82)
-onto 2600, and the part due within one year from 2600 to 2610. That part is what the lender can
+onto `long-term-creditors`, the interest charge less the interest paid on J lines from
+`bank-interest-paid` (row 82) onto `long-term-creditors`, and the part due within one year from
+`long-term-creditors` to `loans-due-within-one-year`. That part is what the lender can
 require within twelve months of the balance sheet date (Companies Act 2006 small companies
 regulations, Schedule 1 paragraph 85): the principal the payments of those twelve months repay,
 with the interest accrued at the date, never more than the carrying amount. The fee not yet
@@ -1225,31 +1217,28 @@ and the latest one the engine reads. Every other book is read against v2: the ol
 some DIYA-GL books carry no marker.
 
 Every version is closed: every object sets `additionalProperties: false`. A reader that
-holds only v2 refuses a v3 or v4 book, and one that holds only v2 and v3 refuses a v4 book,
-because the older schema declares none of the fields the newer one adds and none takes the
-newer marker.
+holds only the older schemas refuses a newer book, because no older schema takes the newer
+marker or declares the fields that the newer one adds.
 
-The engine reads v2 to v5, and writes v4. Every book becomes v4 when it is read. v5 is v4 with
-one change: an account is named by a long code, such as `trade-debtors`, in place of its
-four-digit number, wherever the book or a line names one. The engine gives each its number.
-A v2 book first takes v3's changes: each account takes its class, and a Company account its
-concept, from the engine's account classes table, and the posting status words `draft` and
-`voided` read as `proposed` and `cancelled`. No figure changes. A book saved again is
-written as v4.
+The engine reads v2 to v5, and writes v5. Every book becomes v5 when it is read: each account
+number takes its long code (section 9.4). A v2 book first takes v3's changes: each account takes
+its class, and a Company account its concept, from the engine's account classes table, and the
+posting status words `draft` and `voided` read as `proposed` and `cancelled`. No figure changes.
+A book saved again is written as v5.
 
 ### 9.2 What v3 adds
 
 | Where | Field | Values |
 | --- | --- | --- |
 | `documentInfo` | `diya-gl:formatVersion` | `diya-gl/3` |
-| each account (`accounts.<section>.<code>`) | `diya-gl:accountClass` | `asset`, `liability`, `equity`, `income`, `expense` (XBRL GL `gl-cor:mainAccountType`) |
+| each account (`accounts.<section>.<account>`) | `diya-gl:accountClass` | `asset`, `liability`, `equity`, `income`, `expense` (XBRL GL `gl-cor:mainAccountType`) |
 | each account | `diya-gl:summaryConcept` | the local name of the FRC taxonomy concept the account feeds, e.g. `TurnoverRevenue` |
 | each account | `diya-gl:labels` | `{ cy = "..." }`: the account's Welsh name; `accountMainDescription` is the English name |
 | book root | `diya-gl:filings` | an array of `{ kind, periodStart, periodEnd, filedDate, reference, figures, revises }`: `kind` is `vat`, `accounts` or `ct600`; `figures` holds numbers keyed by their name on the filing: `box1` to `box9` of a VAT return, the filed regime's lines of accounts (`turnover`, `fixedAssets` and the rest) |
 | each filing | `revises` | `{ filedDate, reference }`: on revised accounts or an amended Company Tax Return, the filing of the same kind and period it revises |
 | `tax.selfEmployment` | `consolidatedExpenses` | `true` when the business sends its self-employment expenses to HMRC as one total, which needs a turnover under the VAT registration threshold |
 | `tax.selfEmployment` | `lossesBroughtForward` | trading losses from earlier years not yet used: Business Details!D50, read by SA103F box 74; the year's loss carried forward (box 80) becomes the next year's figure on roll forward |
-| book root | `diya-gl:statementBalances` | `{ <bank account code> = [{ date, balance }] }`: the balances the bank's own statements show |
+| book root | `diya-gl:statementBalances` | `{ <bank account> = [{ date, balance }] }`: the balances the bank's own statements show |
 | line | `entryType` | `standard`, `adjusting`, `recurring`, `reclassifying`, `other` (XBRL GL `gl-cor:entryType`) |
 | line | `postingStatus` | `posted`, `proposed`, `cancelled` (the XBRL GL words). v2's `draft` is `proposed` in v3, and v2's `voided` is `cancelled` |
 | line | `diya-gl:reversesEntry` | the `entryNumber` of the entry this line reverses |
@@ -1268,10 +1257,10 @@ fields, v3 is v2.
 | payroll line | the pay-run fields (5.10) | the tax period, the tax code operated, loans, pensions, statutory pay, payrolled benefits, Class 1A, other deductions and the year to date as filed |
 | `employees[]` | the register fields of 5.7 | National Insurance number, date of birth, address, gender, leaving date, loans, pension, director's NI method and appointment, hours band, irregular payment, starter declaration, the tax year to date |
 | book | `employerPaymentSummaries[]` | each Employer Payment Summary sent (5.7) |
-| `openingBalances` | `pensionContributionsDue` | the opening balance of pension contributions due (2170) |
+| `openingBalances` | `pensionContributionsDue` | the opening balance of `pension-contributions-due` |
 | book | `leases[]` | the Company lease register (5.12) |
 | `fixedAssets[]` | `leaseID` | the lease a leased asset came from |
-| `openingBalances` | `financeLeaseLiabilities` | the opening lease liabilities (2620) |
+| `openingBalances` | `financeLeaseLiabilities` | the opening balance of `finance-lease-liabilities` |
 | line | `diya-gl:leaseID` | on a purchase line, the lease it pays (5.12) |
 | book | `loans[]` | the Company loan register (5.13) |
 | line | `diya-gl:loanID` | on a bank or purchase line, the loan it draws, repays or pays a fee on (5.13) |
@@ -1308,6 +1297,160 @@ fields, v3 is v2.
 
 Every v4 field is optional, and a book saved before any of them existed reads unchanged.
 Apart from the marker and these fields, v4 is v3.
+
+### 9.4 What v5 changes
+
+| Where | Field | Values |
+| --- | --- | --- |
+| `documentInfo` | `diya-gl:formatVersion` | `diya-gl/5` |
+| wherever the book or a line names an account | the account | a long code, such as `trade-debtors`, in place of a four-digit number |
+
+A book names an account in these places:
+
+- the keys of the tables under `accounts`, of `openingBalances.bankAccounts` and of
+  `diya-gl:statementBalances`
+- `accountMainID` on a line, a `budget` row and a match rule
+- `diya-gl:bankAccountID` on a line, `bankAccountID` in the import log and `account` in a bank
+  reconciliation
+- the lines, paths and values that the history keeps
+
+A long code is lower-case words joined by hyphens. It means one thing in every product, where a
+number did not: 5100 was fuel for a taxi driver and the directors' wages of a company. The code says
+what the account is, and `accountMainDescription` holds your own name for it: `sales-product-a` can
+be "Cheese". An account whose number is in no table below keeps that number, and may stand in a
+`diya-gl/5` book beside the long codes.
+
+An engine that reads only `diya-gl/4` refuses a `diya-gl/5` book. Apart from the marker and the names
+of the accounts, v5 is v4.
+
+### 9.5 The long codes, and the numbers they replace
+
+Find the old number on the left and your product across the top. A Basic Sole Trader book that uses
+the Taxi Driver accounts takes the Taxi Driver codes.
+
+<!-- account codes: written by app/bin/build-diya-gl-spec.js -->
+
+| Old number | Company | Self Employed | Basic Sole Trader | Taxi Driver |
+| --- | --- | --- | --- | --- |
+| `0000` | `land-and-buildings` | `land-and-buildings` | — | — |
+| `0000-depreciation` | `land-and-buildings-depreciation` | — | — | — |
+| `0010` | `plant-and-machinery` | `plant-and-machinery` | — | — |
+| `0010-depreciation` | `plant-and-machinery-depreciation` | — | — | — |
+| `0020` | `fixtures-and-fittings` | `fixtures-and-fittings` | — | — |
+| `0020-depreciation` | `fixtures-and-fittings-depreciation` | — | — | — |
+| `0030` | `computer-equipment` | `computer-equipment` | — | — |
+| `0030-depreciation` | `computer-equipment-depreciation` | — | — | — |
+| `0040` | `motor-vehicles` | `motor-vehicles` | — | — |
+| `0040-depreciation` | `motor-vehicles-depreciation` | — | — | — |
+| `0050` | `intangible-assets` | — | — | — |
+| `0050-amortisation` | `intangible-assets-amortisation` | — | — | — |
+| `1100` | `stock` | — | — | — |
+| `1200` | `current-account` | `current-account` | — | — |
+| `1210` | `savings-account` | — | — | — |
+| `1220` | `cash-account` | `cash-account` | — | — |
+| `1230` | `credit-card-account` | — | — | — |
+| `1300` | `trade-debtors` | — | — | — |
+| `1310` | `doubtful-debts-provision` | — | — | — |
+| `1350` | `prepayments-and-accrued-income` | — | — | — |
+| `1400` | `long-term-debtors` | — | — | — |
+| `1500` | `share-capital-not-paid` | — | — | — |
+| `2100` | `trade-creditors` | — | — | — |
+| `2150` | `net-wages-due` | — | — | — |
+| `2160` | `wage-deductions-due` | — | — | — |
+| `2170` | `pension-contributions-due` | — | — | — |
+| `2200` | `vat-liability` | — | — | — |
+| `2300` | `corporation-tax-liability` | — | — | — |
+| `2350` | `accruals-and-deferred-income` | — | — | — |
+| `2400` | `paye-and-ni-liability` | — | — | — |
+| `2410` | `cis-liability` | — | — | — |
+| `2500` | `directors-loan-account` | — | — | — |
+| `2600` | `long-term-creditors` | — | — | — |
+| `2610` | `loans-due-within-one-year` | — | — | — |
+| `2620` | `finance-lease-liabilities` | — | — | — |
+| `2700` | `provisions-for-liabilities` | — | — | — |
+| `2710` | `deferred-tax` | — | — | — |
+| `3000` | `share-capital` | — | — | — |
+| `3100` | `retained-earnings` | — | — | — |
+| `3200` | `dividends` | — | — | — |
+| `3300` | `capital-reserves` | — | — | — |
+| `4000` | `sales-product-a` | `sales-product-a` | `sales-product-a` | `fares` |
+| `4001` | `sales-product-b` | `sales-product-b` | `sales-product-b` | `other-business-income` |
+| `4002` | `sales-product-c` | `sales-product-c` | `sales-product-c` | `sales-product-c` |
+| `4003` | `other-income` | `other-income` | `other-income` | `other-income` |
+| `4004` | `investment-grants-received` | `investment-grants-received` | `investment-grants-received` | `investment-grants-received` |
+| `4005` | `bad-debts-written-off` | `bad-debts-written-off` | `bad-debts-written-off` | `bad-debts-written-off` |
+| `4006` | `fixed-asset-sales` | `fixed-asset-sales` | — | — |
+| `4900` | `exchange-differences` | — | — | — |
+| `5000` | `stock-and-materials` | `stock-and-materials` | `stock-and-materials` | — |
+| `5001` | `subcontractors` | `subcontractors` | `direct-costs` | — |
+| `5002` | `other-direct-costs` | `other-direct-costs` | `other-expenses` | — |
+| `5100` | `directors-wages` | `directors-wages` | `directors-wages` | `fuel` |
+| `5101` | `casual-wages` | `wages-and-salaries` | `employee-costs` | — |
+| `5200` | `rent-and-rates` | `rent-and-rates` | `premises-costs` | `car-hire` |
+| `5201` | `light-and-heat` | `premises-costs` | `light-and-heat` | — |
+| `5300` | `distribution-and-transport` | `distribution-and-transport` | `distribution-and-transport` | `repairs-and-maintenance` |
+| `5301` | `equipment-hire` | `equipment-hire` | `equipment-hire` | — |
+| `5400` | `repairs-and-maintenance` | `repairs-and-maintenance` | `repairs-and-maintenance` | `road-tax-and-insurance` |
+| `5401` | `consumable-materials` | `consumable-materials` | `consumable-materials` | — |
+| `5500` | `advertising` | `advertising` | `advertising` | `employee-costs` |
+| `5501` | `telephone-postage-and-stationery` | `general-admin` | `general-admin` | — |
+| `5502` | `business-entertainment` | `business-entertainment` | `business-entertainment` | `business-entertainment` |
+| `5600` | `travel-and-hotels` | `travel-and-hotels` | `travel-and-hotels` | `premises-costs` |
+| `5601` | `motor-expenses` | `motor-expenses` | `motor-expenses` | — |
+| `5700` | `insurance` | `insurance` | `insurance` | `general-admin` |
+| `5701` | `leasing-charges` | `leasing-charges` | `leasing-charges` | — |
+| `5800` | `legal-and-professional` | `legal-and-professional` | `legal-and-professional` | `advertising` |
+| `5801` | `charitable-donations` | `other-expenses` | `bad-debts-expense` | — |
+| `5802` | `goodwill-written-off` | `goodwill-written-off` | `goodwill-written-off` | — |
+| `5803` | `interest-payable` | `interest-payable` | `interest-payable` | — |
+| `5900` | `fixed-asset-purchases` | `fixed-asset-purchases` | `fixed-asset-purchases` | `legal-and-professional` |
+| `6000` | — | — | — | `interest-payable` |
+| `6100` | — | — | — | `bank-charges` |
+| `6200` | — | — | — | `other-expenses` |
+| `7000` | — | — | — | `fixed-asset-purchases` |
+| `9999` | `suspense-account` | — | — | — |
+
+The accounts for income from property:
+
+| Old number | Self Employed, Basic Sole Trader and Taxi Driver |
+| --- | --- |
+| `4100` | `uk-property-total-rent` |
+| `4101` | `uk-property-premiums-for-the-grant-of-a-lease` |
+| `4102` | `uk-property-reverse-premiums-and-inducements` |
+| `4103` | `uk-property-other-income` |
+| `4104` | `uk-property-tax-taken-off-rent` |
+| `4105` | `uk-property-rent-a-room` |
+| `4106` | `uk-property-private-use-adjustment` |
+| `4107` | `uk-property-balancing-charge` |
+| `4150` | `foreign-property-rents-and-other-receipts` |
+| `4151` | `foreign-property-premiums-for-the-grant-of-a-lease` |
+| `4152` | `foreign-property-other-income` |
+| `4153` | `foreign-property-foreign-tax-taken-off-or-paid` |
+| `4154` | `foreign-property-uk-tax-taken-off-rent` |
+| `6500` | `uk-property-rent-rates-insurance-and-ground-rents` |
+| `6501` | `uk-property-repairs-and-maintenance` |
+| `6502` | `uk-property-non-residential-finance-costs` |
+| `6503` | `uk-property-residential-finance-costs` |
+| `6504` | `uk-property-legal-management-and-other-professional-fees` |
+| `6505` | `uk-property-costs-of-services` |
+| `6506` | `uk-property-travel-expenses` |
+| `6507` | `uk-property-other-allowable-expenses` |
+| `6508` | `uk-property-expenses-as-one-total` |
+| `6510` | `uk-property-replacing-domestic-items` |
+| `6511` | `uk-property-plant-and-machinery` |
+| `6512` | `uk-property-zero-emission-cars` |
+| `6550` | `foreign-property-rent-rates-insurance-and-ground-rents` |
+| `6551` | `foreign-property-repairs-and-maintenance` |
+| `6552` | `foreign-property-non-residential-finance-costs` |
+| `6553` | `foreign-property-residential-finance-costs` |
+| `6554` | `foreign-property-legal-management-and-other-professional-fees` |
+| `6555` | `foreign-property-costs-of-services` |
+| `6556` | `foreign-property-travel-expenses` |
+| `6557` | `foreign-property-other-allowable-expenses` |
+| `6558` | `foreign-property-expenses-as-one-total` |
+| `6560` | `foreign-property-replacing-domestic-items` |
+
+<!-- end of account codes -->
 
 ---
 
@@ -1363,10 +1506,10 @@ with their transfers.
   number of employees (the figure filed with its accounts when `diya-gl:filings` records it,
   otherwise the people on its payroll averaged month by month). The roll forward's own check
   ties the new year's PubP&L column B to the old year's column F.
-- `hpAgreements`: a Company's balance owed opens on long term creditors (account 2600), so
+- `hpAgreements`: a Company's balance owed opens on `long-term-creditors`, so
   the agreements leave the register; a Self Employed book keeps those still running.
-- `leases`: each lease carries. Its liability opens on 2620 at the Leases sheet's closing
-  figure, the part due within one year folded back in; a leased asset carries in
+- `leases`: each lease carries. Its liability opens on `finance-lease-liabilities` at the Leases
+  sheet's closing figure, the part due within one year folded back in; a leased asset carries in
   `fixedAssets` with its `leaseID` and no tax written-down value.
 - `openingBalances`: restated from the new opening entries.
 
@@ -1374,7 +1517,7 @@ with their transfers.
 
 | Product | Opening lines |
 |---------|---------------|
-| CompanyAccounts | The opening journal (`documentReference` `OB-001`): fixed asset cost and depreciation per class, intangible asset cost and amortisation (0050), stock, debtors, each bank account, every creditor and tax owed, share capital and reserves, with retained earnings as the balancing figure. Plus a `BC` bank line per bank account. An unmatched transfer between two bank accounts opens on the account that missed its leg. |
+| CompanyAccounts | The opening journal (`documentReference` `OB-001`): fixed asset cost and depreciation per class, intangible asset cost and amortisation, stock, debtors, each bank account, every creditor and tax owed, share capital and reserves, with retained earnings as the balancing figure. Plus a `BC` bank line per bank account. An unmatched transfer between two bank accounts opens on the account that missed its leg. |
 | SelfEmployed | A `BC` bank line per bank account. |
 | BasicSoleTrader | None: the opening debtors, creditors and stock are on `openingBalances` and `stock`. |
 | TaxiDriver | None. |
@@ -1424,7 +1567,7 @@ else `dateOfCreation`. It ends on `periodEnd`, else `accountsNextPeriodEnd`.
 
 - With `lastAccounts` and an end equal to `accountsNextPeriodEnd`, the book is the roll
   forward of the filed set, and `lines` holds its opening entries. The opening balance sheet
-  equals the filed closing one, with called up share capital on account `3000`.
+  equals the filed closing one, with called up share capital on `share-capital`.
 - In every other case the book is an empty book for the period and `lines` is `[]`.
 
 `mapIxbrlAccounts` reads a Format 1 profit and loss account (`profitAndLoss.currentYear` and
@@ -1432,8 +1575,9 @@ else `dateOfCreation`. It ends on `periodEnd`, else `accountsNextPeriodEnd`.
 `administrativeExpenses`, `otherOperatingIncomeFormat1`, `operatingProfit`,
 `interestReceivable`, `interestPayable`, `profitBeforeTax`, `tax` and `profit`. It refuses a
 file whose operating profit is not gross profit less distribution costs and administrative
-expenses plus other operating income. A summary book posts distribution costs to `5501` with
-the administrative expenses, and other operating income to `4003`. `averageEmployees` and
+expenses plus other operating income. A summary book posts distribution costs to
+`telephone-postage-and-stationery` with the administrative expenses, and other operating income to
+`other-income`. `averageEmployees` and
 `priorAverageEmployees` are the average number of employees the file states for its own period
 and for the prior period, each `null` when the file does not state it.
 
@@ -1482,23 +1626,23 @@ debit or the credit column, and the two column totals are equal. The tool reads 
 Company DIYA-GL book only.
 
 An in-year journal line posts its own debit or credit to its own account, in the month of its
-`postingDate`, on the trial balance row that account already feeds. Prepayments and accrued
-income (1350) and accruals and deferred income (2350) are the accounts an accrual or a
-prepayment posts to; the published balance sheet shows them at PubBalSht E14 and F32. A
+`postingDate`, on the trial balance row that account already feeds. The accounts
+`prepayments-and-accrued-income` and `accruals-and-deferred-income` are the ones a prepayment and an
+accrual post to; the published balance sheet shows them at PubBalSht E14 and F32. A
 package carries the lines on the Journals sheet of `Financialaccounts.xlsx`, one row a line from
-row 19, with a short code for the account in column C: `PA` is `prepayments-and-accrued-income`, `AC` is
-`accruals-and-deferred-income`, `LP` is `legal-and-professional` and `INT` is `interest-payable`. Each code
-has a column of its own, from column L, and rows 3 to 14 of it hold the total of each month, which the `TrialBalance` sheet takes by
-the code in its column A. A row with no code, or with one that is not in the list, reaches no
-column. `Journals!J16` adds the debits and the credits of those rows together, and is 0 when there are
-none. Reading a package takes a short code or an account number in column C and refuses any other text.
-The Company manual lists every code with its name.
+row 19, with a short code for the account in column C: `PA` is `prepayments-and-accrued-income`, `AC`
+is `accruals-and-deferred-income`, `LP` is `legal-and-professional` and `INT` is `interest-payable`.
+Each code has a column of its own, from column L, and rows 3 to 14 of it hold the total of each
+month, which the `TrialBalance` sheet takes by the code in its column A. A row with no code, or with
+one that is not in the list, reaches no column. `Journals!J16` adds the debits and the credits of
+those rows together, and is 0 when there are none. Reading a package takes a short code, or the
+account number that an older package holds, in column C and refuses any other text. The Company manual
+lists every code with its name.
 
 A register gives some accounts their figure: the fixed asset accounts,
-fixed asset purchases (5900) and sales (4006) from the asset schedule, stock (1100) from the
-stock count, the bank accounts from their own statements, corporation tax (2300) from the
-computation, and share capital (3000) and called up share capital not paid (1500) from the
-share register. A journal entry with a line on
+`fixed-asset-purchases` and `fixed-asset-sales` from the asset schedule, `stock` from the stock
+count, the bank accounts from their own statements, `corporation-tax-liability` from the
+computation, and `share-capital` and `share-capital-not-paid` from the share register. A journal entry with a line on
 one of them is listed under `apart`, every line of it, and `addJournalEntry` refuses to write
 one; the warning `book-journal-account-takes-journals` names each such line. The warning
 `book-journal-reverse-date` names an entry whose lines carry different `diya-gl:reverseOn`
@@ -1509,11 +1653,11 @@ the day falls inside the book's period, `addJournalEntry` writes the reversal wi
 the mirror of each leg through `reverseEntry`, dated that day, naming its leg in
 `diya-gl:reversesEntry`. When it falls after the period end, the roll forward writes the
 reversal into the next year's lines, naming the prior year's entry, and carries the balances of
-1350 and 2350 in the opening journal and in `openingBalances` (`prepaymentsAccruedIncome`,
+`prepayments-and-accrued-income` and `accruals-and-deferred-income` in the opening journal and in `openingBalances` (`prepaymentsAccruedIncome`,
 `accrualsDeferredIncome`); the opening balance nets against the reversal, so the next year's
 invoice lands in full. The warning `book-journal-reversal-written` names each line marked to
 reverse inside the period that no line reverses, and the roll forward's own check ties the
-opening balances of 1350 and 2350 to the closing ones.
+opening balances of the two accounts to the closing ones.
 
 A Company book states its accounts framework in `entityInformation` as
 `diya-gl:accountsFramework`: `frs105` (the default when absent) or `frs102-section-1a`. Under
@@ -1521,7 +1665,7 @@ FRS 102 Section 1A the engine provides deferred tax (FRS 102 29.6): the timing d
 asset schedule's net book value carried forward less its pool carried forward (CorporationTax
 K41), at the year's average rate (K42, the corporation tax over the taxable profit, or the small
 profits rate when there is no taxable profit; 29.12, 29.13); the provision (K43) is never below
-nil (29.7). It sits on deferred tax (2710, trial balance row 45, inside provisions for
+nil (29.7). It sits on `deferred-tax` (trial balance row 45, inside provisions for
 liabilities at PubBalSht F27 and PubNotes note 6), and the charge, the provision less the opening
 balance, on the deferred tax charge (row 50, inside tax on profit at PubP&L F50). Under FRS 105
 nothing is recognised (24.7). A book states the opening provision in `openingBalances` as
@@ -1535,8 +1679,8 @@ comes off the carrying amount first, the year's depreciation is capped at what i
 (I = MIN(E×H, G−AB)), and accumulated depreciation takes both (J = F+I+AB); the trial balance's
 depreciation charge (row 87) and the class's accumulated depreciation (rows 11 to 15) carry it, and
 the published fixed asset note's charge for the year includes it. The roll forward carries it in
-the accumulated depreciation. A doubtful debts provision is a journal from bad and doubtful debts
-(4005) to 1310, which nets against trade debtors on trial balance row 20; a book states its
+the accumulated depreciation. A doubtful debts provision is a journal from
+`bad-debts-written-off` to `doubtful-debts-provision`, which nets against trade debtors on trial balance row 20; a book states its
 opening as `openingBalances.doubtfulDebtsProvision`. The warnings
 `book-ltd-impairment-within-carrying-amount` and `book-ltd-doubtful-debts-within-debtors` name an
 impairment beyond the carrying amount and a provision beyond the debtors.
@@ -1546,18 +1690,20 @@ each with `assetID`, `description`, `kind` (`goodwill` or `other`), `cost`,
 `accumulatedAmortisation` brought forward, `acquiredDate`, `usefulLifeYears`, `disposedDate` and
 `disposalProceeds`. The Fixedassets.xlsx Intangibles sheet takes ten. Each is amortised on a
 straight line over its useful life from the month it is acquired, ten years when `usefulLifeYears`
-is absent (FRS 105 13.15, FRS 102 18.20), and never below nil. The cost sits on intangible assets
-(0050, trial balance row 4), the accumulated amortisation on row 5, and the charge on row 85 with
-goodwill written off (5802), inside administrative expenses ("Amortisation of intangible assets
+is absent (FRS 105 13.15, FRS 102 18.20), and never below nil. The cost sits on
+`intangible-assets` (trial balance row 4), the accumulated amortisation on row 5, and the charge on
+row 85 with `goodwill-written-off`, inside administrative expenses ("Amortisation of intangible assets
 and goodwill", PubP&L line 41). The balance sheet shows the net book value on PubBalSht line 8
 inside fixed assets, and PubNotes note 5 the cost and amortisation movements. A purchase line on
-5802 that names a register entry with `diya-gl:assetID` is its cost: the year's additions leave
+`goodwill-written-off` that names a register entry with `diya-gl:assetID` is its cost: the year's additions leave
 row 85 and reach row 4. A disposal takes the cost and amortisation out; the proceeds are a sale on
-4006, and the loss on disposal reaches row 86. A book states the opening cost and amortisation in
+`fixed-asset-sales`, and the loss on disposal reaches row 86. A book states the opening cost and amortisation in
 `openingBalances` as `intangibleAssetCost` and `intangibleAssetAmortisation` (OpenAccounts L13
-and R13), which the opening journal carries as account 0050 debit and credit. The warnings
-`book-ltd-goodwill-expensed` and `book-ltd-intangible-register-matches` name a 5802 purchase that
-names no register entry, and a register addition its 5802 purchases do not pay for to the penny.
+and R13), which the opening journal carries as a debit and a credit on
+`intangible-assets`. The warnings
+`book-ltd-goodwill-expensed` and `book-ltd-intangible-register-matches` name a
+`goodwill-written-off` purchase that names no register entry, and a register addition that its
+purchases do not pay for to the penny.
 
 The Corporation Tax computation adds back only goodwill's amortisation (CorporationTax I7, row 85
 less Intangibles T15). An entry of `kind` `other`, such as a trademark, software or a licence the
@@ -1589,8 +1735,8 @@ the stock down to it (Z32, entered in AB32), the write-down joins the year-end s
 count or value to test.
 
 Holiday pay earned and not yet taken at the year end is an accrual (FRS 105 23.5, FRS 102 28.6):
-a journal debiting wages (5101) or directors' wages (5100) and crediting accruals and deferred
-income (2350), with `diya-gl:reverseOn` the first day of the next year. The figure is the
+a journal debiting `casual-wages` or `directors-wages` and crediting
+`accruals-and-deferred-income`, with `diya-gl:reverseOn` the first day of the next year. The figure is the
 additional pay expected for the unused entitlement, which the director states; the book holds no
 entitlement or day rate to work it out from. The warning `book-ltd-holiday-accrual-reverses`
 names such an entry that names no reversal day.
@@ -1601,16 +1747,16 @@ of its own (FRS 105, Format 1 items D and J). A small company's accounts show pr
 inside debtors and accruals inside the creditors due within one year (Schedule 1, Section B
 notes (6) and (7)).
 
-Provisions for liabilities (2700) are made by a journal that debits the expense the provision
-is for and credits 2700, and released by one that reverses it; trial balance row 38 carries
+Provisions for liabilities are made by a journal that debits the expense the provision is for and
+credits `provisions-for-liabilities`, and released by one that reverses it; trial balance row 38 carries
 them and the published balance sheet shows them at PubBalSht F27, after total assets less
 current liabilities and before the creditors due after more than one year. Called up share
-capital not paid (1500) is the members' `amountUnpaid` added up: trial balance row 36 reads the
+capital not paid (`share-capital-not-paid`) is the members' `amountUnpaid` added up: trial balance row 36 reads the
 register's total (RegisterofMembers H1) and the published balance sheet shows it at F5, first
 (Format 1 item A); the cash a share issue brings falls by any increase in it. A book states the
 two opening figures in `openingBalances` as `provisionsForLiabilities` and
-`shareCapitalNotPaid`. The warning `book-ltd-provision-debit-balance` names a 2700 that closes in
-debit, and `book-ltd-share-capital-not-paid` a register whose unpaid amounts exceed the called up
+`shareCapitalNotPaid`. The warning `book-ltd-provision-debit-balance` names a
+`provisions-for-liabilities` that closes in debit, and `book-ltd-share-capital-not-paid` a register whose unpaid amounts exceed the called up
 value of the shares.
 
 | Argument | Content |
@@ -1619,7 +1765,7 @@ value of the shares.
 | `month` | `YYYY-MM` of the month, or of the VAT quarter's last month. Needed for `month` and `vatQuarter` |
 | `from` | `YYYY-MM-DD`, the first day of a custom range, inclusive |
 | `to` | `YYYY-MM-DD`, the last day of a custom range, inclusive |
-| `account` | Optional. An account id, e.g. `1300`, to add `accountLines` |
+| `account` | Optional. An account's long code, such as `trade-debtors`, to add `accountLines` |
 | `book`, `lines` | Optional. A book and its lines, in place of the session's loaded book |
 
 A month shows its own movement. The year-end postings fall in the year, and in the month
@@ -1663,13 +1809,13 @@ A Company book corrects accounts already filed in one of two ways (FRS 102 10.21
   that correcting lines name while no revision is recorded against it.
 - **A prior period adjustment.** A journal entry dated the book's first day, every line marked
   `diya-gl:priorPeriodAdjustment` and posting to a balance sheet account (an earlier period's
-  profit through the profit and loss reserve, 3100). The engine adds it to the trial balance's
+  profit through the profit and loss reserve, `retained-earnings`). The engine adds it to the trial balance's
   opening column, which holds the comparatives, so the comparatives and the closing balances are
   restated and the year's profit is not. The earlier period's filing keeps its lock.
 
 Two warnings read the filed VAT returns. `book-vat-filed-return-changed` re-derives each filed
 return and names each box the book no longer gives. `book-vat-control-differs-from-filed` ties the
-VAT control account (2200) at the end of the latest filed period to the opening balance, plus box 5
+VAT control account (`vat-liability`) at the end of the latest filed period to the opening balance, plus box 5
 of each filed return, less the payments to HMRC coded RV, within a penny per return; it runs when
 the filed returns cover every quarter from the book's first day.
 
@@ -1702,16 +1848,16 @@ not there. The trial balance lists it under `apart` as "A proposed line" or "A c
 A line with no `postingStatus`, or marked `posted`, is totalled. The book check
 `book-posting-status-counted` names each line left out.
 
-A `provisional` line (a `diya-gl/4` value) is a bank line the book expects after the last
+A `provisional` line (from `diya-gl/4` on) is a bank line the book expects after the last
 statement: a recurring payment, a Stripe or PayPal payout, or a tax payment on its due day. Like a
 proposed line it reaches no figure. It carries `diya-gl:provisional`, what it was made from:
 
 ```jsonl
-{"entryNumber":"TXN-0920","sourceJournalID":"bank","postingDate":"2026-02-01","accountMainID":"1200","debitCreditCode":"C","amount":1200,"documentType":"other","documentReference":"PRV-2026-02-01-1","detailComment":"WorkSpace Ltd","taxCode":"OS","taxRate":0,"postingStatus":"provisional","diya-gl:bankCode":"CR","diya-gl:bankAccountID":"1200","diya-gl:provisional":{"kind":"recurring","basis":"WorkSpace Ltd is paid £1,200.00 on the 1st of each month: the last on 2026-01-01.","fromEntries":["TXN-0520","TXN-0580"]}}
+{"entryNumber":"TXN-0920","sourceJournalID":"bank","postingDate":"2026-02-01","accountMainID":"current-account","debitCreditCode":"C","amount":1200,"documentType":"other","documentReference":"PRV-2026-02-01-1","detailComment":"WorkSpace Ltd","taxCode":"OS","taxRate":0,"postingStatus":"provisional","diya-gl:bankCode":"CR","diya-gl:bankAccountID":"current-account","diya-gl:provisional":{"kind":"recurring","basis":"WorkSpace Ltd is paid £1,200.00 on the 1st of each month: the last on 2026-01-01.","fromEntries":["TXN-0520","TXN-0580"]}}
 ```
 
 `kind` is `recurring`, `payout` or `tax`; `basis` says why in one sentence; `fromEntries` names the
-lines the pattern was read from. A `diya-gl/4` book refuses a provisional line on any journal but
+lines the pattern was read from. A book marked `diya-gl/4` or later refuses a provisional line on any journal but
 `bank`, one without the record, and the record on a line that is not provisional.
 
 ## 17. Bank Statement Balances
@@ -1729,28 +1875,28 @@ A line's `amount` is always in pounds. A line for a transaction in another curre
 in the XBRL GL multi-currency names, `amountOriginalAmount` and `amountOriginalCurrency` (the
 amount and its ISO 4217 code), `amountOriginalExchangeRate` (pounds per unit of that currency) and
 `amountOriginalExchangeRateDate`, and should state `amountOriginalExchangeRateSource`. A
-`diya-gl/3` or `diya-gl/4` book refuses a line that states some of the first four and not the rest, and a line
+book marked `diya-gl/3` or later refuses a line that states some of the first four and not the rest, and a line
 whose `amountCurrency` is not `GBP`. The book check `book-original-amount-translates` warns when
 `amount` is not the original amount times the rate, rounded to the penny, and
 `book-exchange-rate-has-source` warns when a rate names no source. The workbooks and the
 diya-gl.co.uk forms read `amount` alone, so a package written from such a book is in pounds.
 
-A Company book's exchange differences are pounds journals to account 4900, exchange gains and
-losses, against trade debtors (1300) or trade creditors (2100). A bank line coded `DR` or `CR`
+A Company book's exchange differences are pounds journals to `exchange-differences`,
+exchange gains and losses, against `trade-debtors` or `trade-creditors`. A bank line coded `DR` or `CR`
 settles a foreign sale or purchase when it carries the same `documentReference` and states its own
 original amount in the same currency. The settlement realises the difference between the pounds
 banked and the pounds that share of the invoice was recorded at, on the day it is banked. What is
 still open at the year end retranslates at the closing rate, on the last day of the period (FRS 102
 30.9(a) and 30.10; FRS 105 25.5(a) and 25.6). `exchangeDifferenceEntries(book, lines, { closingRates })`
-works out the entries, each named `FX-` and numbered, for `addJournalEntry` to post. 4900 reaches
-trial balance row 63, and the management profit and loss shows it with bank charges.
+works out the entries, each named `FX-` and numbered, for `addJournalEntry` to post.
+`exchange-differences` reaches trial balance row 63, and the management profit and loss shows it with bank charges.
 
 ## 19. Bank Matches and Match Rules
 
-A bank line records what its money settles in `diya-gl:settlesEntry` (a `diya-gl/4` line):
+A bank line records what its money settles in `diya-gl:settlesEntry` (from `diya-gl/4` on):
 
 ```jsonl
-{"entryNumber":"TXN-0064","sourceJournalID":"bank","postingDate":"2025-04-25","accountMainID":"1200","debitCreditCode":"D","amount":2400,"detailComment":"TechStart Ltd","diya-gl:bankCode":"DR","diya-gl:bankAccountID":"1200","diya-gl:settlesEntry":{"state":"confirmed","entries":[{"entryNumber":"TXN-0053","amount":2400}]}}
+{"entryNumber":"TXN-0064","sourceJournalID":"bank","postingDate":"2025-04-25","accountMainID":"current-account","debitCreditCode":"D","amount":2400,"detailComment":"TechStart Ltd","diya-gl:bankCode":"DR","diya-gl:bankAccountID":"current-account","diya-gl:settlesEntry":{"state":"confirmed","entries":[{"entryNumber":"TXN-0053","amount":2400}]}}
 ```
 
 - `state` is `suggested` until the person agrees the match, then `confirmed`. Only a confirmed
@@ -1768,10 +1914,10 @@ What a bank line can settle, and which way its money goes:
 | sales line | an invoice | a credit note (the refund to the customer) | its amount |
 | purchase line | a credit note (the supplier's refund) | an invoice | its amount |
 | payroll line | | its PAYE to HMRC | `incomeTax`, `employeeNI`, `employerNI`, `class1ANI`, `studentLoan` and `postgraduateLoan` |
-| journal line on 2200 VAT, 2300 Corporation Tax, 2400 PAYE and National Insurance or 2410 CIS | a debit: tax HMRC repays | a credit: tax owed to HMRC | its amount |
+| journal line on `vat-liability`, `corporation-tax-liability`, `paye-and-ni-liability` or `cis-liability` | a debit: tax HMRC repays | a credit: tax owed to HMRC | its amount |
 | filed VAT return (`diya-gl:filings`, section 14) | box 5 below zero: a repayment | box 5 above zero | box 5, without its sign |
 
-A `diya-gl/4` book refuses a match whose entries name nothing a bank line settles, go the wrong way
+A book marked `diya-gl/4` or later refuses a match whose entries name nothing a bank line settles, go the wrong way
 for what they settle, do not add up to the bank line, or settle anything by confirmed matches beyond
 what it owes. Only a bank line carries the field. A match moves no figure in the accounts, so a bank
 line in a filed period can carry one.
@@ -1797,7 +1943,7 @@ ruleID = "R-1"
 contains = "SHELL"
 direction = "out"
 costKind = "Travel and fuel"
-accountMainID = "5300"
+accountMainID = "motor-expenses"
 ```
 
 A bank line whose `detailComment`, `lineItemComment` or `documentReference` contains the rule's
@@ -1919,7 +2065,7 @@ company's registers, or `null`. The
 A business with a grant-funded project or a research and development claim tags each line that
 belongs to it with `diya-gl:projectID`: a sale of the project's output, a purchase for it, a bank
 line, a journal, or a pay-run line for the staff time spent on it. The id names an entry on the
-book's `projects` register, which a `diya-gl/4` book requires of any line carrying one. A register
+book's `projects` register, which a book marked `diya-gl/4` or later requires of any line carrying one. A register
 entry gives the project's `projectID` and `name`, and may give its `kind` (`grant`,
 `research-and-development` or `other`), its `funder`, the funder's `reference` and its
 `startDate` and `endDate`. Each `projectID` is declared once, and a project ends on or after the day
@@ -1944,7 +2090,7 @@ The edits are `setProject` (add a project, or replace the one with its id), `rem
 ## 23. The Directors' Loan Account and Dividends Against Reserves
 
 `directorsLoanStatement(book, lines, taxData)` in `app/lib/directors-loan.js`, and the MCP
-server's `directors_loan` tool, give a Company book's directors' loan account (2500) as a
+server's `directors_loan` tool, give a Company book's `directors-loan-account` as a
 statement: the balance brought forward from the opening entries, each posting in date order with
 the balance after it, and the part of each posting lent to or repaid by the directors. A balance
 is positive when the company owes the directors and negative when the account is overdrawn.
@@ -1980,8 +2126,8 @@ is positive when the company owes the directors and negative when the account is
 dividend in the register against the distributable reserves on the day it was declared: its
 `declaredDate`, or its `boardMeetingDate` when it states none (CA 2006 s830, worked as interim
 accounts would show them under s836 and s838). The reserves are the retained profit brought
-forward on 3100, plus the profit of the year to that day, less the corporation tax on it, less the
-dividends already declared. Capital reserves (3300) are not counted. On the year end the
+forward on `retained-earnings`, plus the profit of the year to that day, less the corporation tax on it, less the
+dividends already declared. `capital-reserves` are not counted. On the year end the
 registers' year-end postings and the book's own corporation tax charge are counted; before it the
 tax is the year's rates on the profit to that day, scaled to a whole year.
 
@@ -2126,17 +2272,22 @@ register.
 
 ## 26. Cost Kinds and Receipts
 
-One list of cost kinds serves the pages, the assistant, a match rule (section 19) and a receipt:
+One list of cost kinds serves the pages, the assistant, a match rule (section 19) and a receipt. A dash
+marks a cost that the product has no account for:
+
+<!-- cost kinds: written by app/bin/build-diya-gl-spec.js -->
 
 | Cost kind | Basic Sole Trader | Taxi Driver | Self Employed | Company |
 | --- | --- | --- | --- | --- |
-| Stock and materials | 5000, 5001 | 6200 | 5000, 5002 | 5000, 5401 |
-| Tools and equipment | 5900 | 7000 | 5900 | 5301, 5900 |
-| Travel and fuel | 5601, 5600 | 5100 | 5601, 5600 | 5601, 5600 |
-| Phone and internet | 5501 | 5700 | 5501 | 5501 |
-| Premises | 5200 | 5600 | 5201, 5200 | 5200 |
-| Professional fees | 5800 | 5900 | 5800 | 5800 |
-| Something else | 5002 | 6200 | 5801 | 5002 |
+| Stock and materials | `stock-and-materials`, `direct-costs` | — | `stock-and-materials`, `other-direct-costs` | `stock-and-materials`, `consumable-materials` |
+| Tools and equipment | `fixed-asset-purchases` | `fixed-asset-purchases` | `fixed-asset-purchases` | `fixed-asset-purchases` |
+| Travel and fuel | `motor-expenses`, `travel-and-hotels` | `fuel` | `motor-expenses`, `travel-and-hotels` | `motor-expenses`, `travel-and-hotels` |
+| Phone and internet | `general-admin` | `general-admin` | `general-admin` | `telephone-postage-and-stationery` |
+| Premises | `premises-costs` | `premises-costs` | `premises-costs`, `rent-and-rates` | `rent-and-rates` |
+| Professional fees | `legal-and-professional` | `legal-and-professional` | `legal-and-professional` | `legal-and-professional` |
+| Something else | `other-expenses` | `other-expenses` | `other-expenses` | `telephone-postage-and-stationery` |
+
+<!-- end of cost kinds -->
 
 A kind posts to the first of its accounts that the book's chart declares under purchases.
 `costKindAccount(book, costKind)` gives it, or undefined when the chart declares none of them, and
@@ -2147,7 +2298,7 @@ A purchase read from a receipt photo is a purchase line whose `postingStatus` is
 no total counts it (section 16), carrying `diya-gl:receiptRead`:
 
 ```jsonl
-{"entryNumber":"RCP-0001","sourceJournalID":"purchases","postingDate":"2025-06-14","accountMainID":"5601","amount":48.2,"documentReference":"SHELL-7781","detailComment":"Shell","postingStatus":"proposed","diya-gl:receiptRead":{"costKind":"Travel and fuel","confidence":{"postingDate":0.97,"amount":0.91,"detailComment":0.99,"documentReference":0.62,"costKind":0.88},"readBy":"assistant"}}
+{"entryNumber":"RCP-0001","sourceJournalID":"purchases","postingDate":"2025-06-14","accountMainID":"motor-expenses","amount":48.2,"documentReference":"SHELL-7781","detailComment":"Shell","postingStatus":"proposed","diya-gl:receiptRead":{"costKind":"Travel and fuel","confidence":{"postingDate":0.97,"amount":0.91,"detailComment":0.99,"documentReference":0.62,"costKind":0.88},"readBy":"assistant"}}
 ```
 
 | Field | Value |
@@ -2172,7 +2323,7 @@ file's SHA-256, a dash, and its own name with every character outside letters, d
 dash and underscore made a dash. The line lists it in `diya-gl:documents`:
 
 ```jsonl
-{"entryNumber":"TXN-0009","sourceJournalID":"purchases","postingDate":"2025-04-01","accountMainID":"5501","amount":60,"documentReference":"PUR-600","diya-gl:documents":[{"file":"documents/3f1c9a7e02b4-vodafone-april.pdf","sha256":"3f1c9a7e02b4…","size":48211,"mediaType":"application/pdf","name":"vodafone-april.pdf","kind":"invoice","attachedDate":"2026-05-01"}]}
+{"entryNumber":"TXN-0009","sourceJournalID":"purchases","postingDate":"2025-04-01","accountMainID":"general-admin","amount":60,"documentReference":"PUR-600","diya-gl:documents":[{"file":"documents/3f1c9a7e02b4-vodafone-april.pdf","sha256":"3f1c9a7e02b450d858e0985ecc7f60418aaf0cc5ab587f42c2570a884095a9e8","size":48211,"mediaType":"application/pdf","name":"vodafone-april.pdf","kind":"invoice","attachedDate":"2026-05-01"}]}
 ```
 
 | Field | Value |
@@ -2232,11 +2383,12 @@ statementBalance })` records the reconciliation at the month's last day in
 (section 24). It refuses a difference left unexplained or a day with no statement balance.
 
 A Company book also gives `vatControlAccount(book, lines)`: for each VAT return in the filings
-register (or the book's year when there is none) the output and input VAT posted to 2200, their
+register (or the book's year when there is none) the output and input VAT posted to
+`vat-liability`, their
 net against the return's box 5, the payments through the bank, and the balance at the period's
 end. `controlAccounts(book, lines, { to })` lists trade debtors and creditors, VAT, PAYE, CIS,
 net wages, wage deductions, pension contributions and any suspense account the chart declares
-(9999, or a name with "suspense"), each with its balance and what it should be. The book check
+(`suspense-account`, or a name with "suspense"), each with its balance and what it should be. The book check
 `book-control-accounts-at-zero` warns when net wages, wage deductions or suspense hold a balance
 at the year end. The MCP `reconciliation` tool gives all three, by `kind` `bank`, `vat` or
 `control`.
@@ -2283,7 +2435,7 @@ in the order they were made:
 [["diya-gl:importLog"]]
 importID = "IMP-0001"
 importedAt = "2026-04-02T09:15:00.000Z"
-bankAccountID = "1200"
+bankAccountID = "current-account"
 fileName = "lloyds-march.csv"
 format = "csv"
 preset = "lloyds"
@@ -2488,12 +2640,12 @@ Each account, month and kind has one row. A rolled book starts without them.
 
 ```toml
 [[budget]]
-accountMainID = "4000"
+accountMainID = "sales-product-a"
 month = "2025-04"
 amount = 28000.00
 
 [[budget]]
-accountMainID = "4000"
+accountMainID = "sales-product-a"
 month = "2025-04"
 amount = 30000.00
 kind = "forecast"
@@ -2607,12 +2759,13 @@ import, and the import names each one. The lines that pass are added `proposed`,
 them (section 16), each carrying `diya-gl:payrollJournal`:
 
 ```json
-{"entryNumber":"TXN-0101","sourceJournalID":"payroll","postingDate":"2025-04-28","accountMainID":"5101","amount":2600,"documentType":"payslip","documentReference":"April 2025-EMP002","detailComment":"Tom Davies","lineItemComment":"Payroll journal April 2025","diya-gl:employeeID":"EMP002","diya-gl:grossPay":2600,"diya-gl:incomeTax":310.5,"diya-gl:employeeNI":124.16,"diya-gl:employerNI":0,"diya-gl:netPay":2062.14,"diya-gl:studentLoan":20,"diya-gl:pensionEmployee":83.2,"diya-gl:pensionEmployer":62.4,"diya-gl:taxMonth":1,"postingStatus":"proposed","diya-gl:payrollJournal":{"provider":"brightpay","reference":"April 2025","row":3}}
+{"entryNumber":"TXN-0101","sourceJournalID":"payroll","postingDate":"2025-04-28","accountMainID":"wages-and-salaries","amount":2600,"documentType":"payslip","documentReference":"April 2025-EMP002","detailComment":"Tom Davies","lineItemComment":"Payroll journal April 2025","diya-gl:employeeID":"EMP002","diya-gl:grossPay":2600,"diya-gl:incomeTax":310.5,"diya-gl:employeeNI":124.16,"diya-gl:employerNI":0,"diya-gl:netPay":2062.14,"diya-gl:studentLoan":20,"diya-gl:pensionEmployee":83.2,"diya-gl:pensionEmployer":62.4,"diya-gl:taxMonth":1,"postingStatus":"proposed","diya-gl:payrollJournal":{"provider":"brightpay","reference":"April 2025","row":3}}
 ```
 
-A director's line goes to the directors' wages account (5100) and anyone else's to the employees'
-wages (5101), whichever of the two the book's chart declares. On the Taxi Driver chart, where 5100 is
-fuel, every line goes to employee costs (5500). The import's `accountMainID` names another. `confirmPayrollLines` posts the proposed lines of one journal (by its `reference`) or the
+A director's line goes to `directors-wages`. Anyone else's goes to the chart's employees' wages:
+`casual-wages` in a Company book, `wages-and-salaries` in a Self Employed book and `employee-costs` in
+the other two. When the book's chart declares only one of the two accounts, every line goes to it. The
+Taxi Driver chart has no `directors-wages`, so there every line goes to `employee-costs`. The import's `accountMainID` names another. `confirmPayrollLines` posts the proposed lines of one journal (by its `reference`) or the
 lines named by `entryNumbers`; the `edit_lines` tool runs it.
 
 ## 40. Answering a Check
