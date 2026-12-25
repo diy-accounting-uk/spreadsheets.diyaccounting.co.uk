@@ -434,10 +434,7 @@ export async function extractBstTransactions(xlsxBuffer, extractionMap) {
   // amount: the workbook prices the miles itself, so the export prices them
   // back the same way, banding each row against the miles the rows before it
   // already claimed (the running total the sheet keeps at C1 and bands at G4).
-  const reversePurchase = {
-    ...buildReverseCodeMap(BST_PURCHASE_CODE_MAP),
-    ...buildReverseCodeMap(Object.fromEntries(accountsOnNamedChart)),
-  };
+  const reversePurchase = buildReverseCodeMap(Object.fromEntries(accountsOnNamedChart));
   const numberedPurchases = [];
   const mileageRates = await adminMileageRates(sheetMap, zip, sharedStrings);
   let milesToDate = 0;
@@ -2645,11 +2642,14 @@ function chartOfAccounts(lines, salesHeadings, purchaseHeadings, product, namedC
   }
 
   // The chart that the workbook names is the book's, so a year with lines only
-  // on accounts of both charts declares the costs that its own chart alone has.
+  // on accounts of both charts declares the accounts that its own chart alone has.
   if (namedChart && chartOfBook({ entityInformation, accounts }) !== namedChart) {
-    for (const [code, { accountMainDescription }] of Object.entries(NEW_BOOK_CHARTS[namedChart].purchases)) {
-      if (isOnChart("bst", code)) continue;
-      declare("purchases", code, { accountMainDescription, "diya-gl:column": purchaseHeadings[purchaseCodes[code]]?.column });
+    for (const section of ["sales", "purchases"]) {
+      for (const [code, { accountMainDescription }] of Object.entries(NEW_BOOK_CHARTS[namedChart][section])) {
+        if (isOnChart("bst", code)) continue;
+        const column = section === "purchases" ? purchaseHeadings[purchaseCodes[code]]?.column : undefined;
+        declare(section, code, { accountMainDescription, ...(column && { "diya-gl:column": column }) });
+      }
     }
   }
 

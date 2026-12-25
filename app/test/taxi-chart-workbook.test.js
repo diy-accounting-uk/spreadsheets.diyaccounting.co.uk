@@ -94,6 +94,27 @@ describe("a Basic Sole Trader book on the taxi chart, saved as a workbook and op
     const back = await read(await zip.generateAsync({ type: "uint8array" }));
     expect(placesOf(back.lines)).toEqual(placesOf(lines));
   });
+
+  it("puts a cost typed with a letter that its chart has no account for in the other expenses", async () => {
+    const { workbook } = await saveWorkbook(taxiChartBook, linesOn({ purchases: ["repairs-and-maintenance", "legal-and-professional"] }));
+    const zip = await JSZip.loadAsync(workbook);
+    for (const name of Object.keys(zip.files).filter((file) => /worksheets\/sheet\d+\.xml$/.test(file))) {
+      const xml = await zip.file(name).async("string");
+      const typed = (row) =>
+        row.includes(">legal-and-professional<")
+          ? row.replace(/(<c r="E\d+"[^>]*><is><t>)[^<]+/, "$1s").replace(new RegExp(`<c r="${ACCOUNT_ID_COLUMN}\\d+".*?</c>`), "")
+          : row;
+      zip.file(name, xml.replace(/<row .*?<\/row>/gs, typed));
+    }
+    const back = await read(await zip.generateAsync({ type: "uint8array" }));
+    expect(back.lines.map(({ accountMainID }) => accountMainID)).toEqual(["repairs-and-maintenance", "other-expenses"]);
+    expect(chartOfBook(back.book)).toBe("taxi");
+  });
+
+  it("takes the first fare when it held costs alone", async () => {
+    const { workbook } = await saveWorkbook(taxiChartBook, linesOn({ purchases: ["legal-and-professional"] }));
+    expect(Object.keys((await read(workbook)).book.accounts.sales)).toContain("fares");
+  });
 });
 
 describe("a workbook that names each account by its number and names no chart", () => {
