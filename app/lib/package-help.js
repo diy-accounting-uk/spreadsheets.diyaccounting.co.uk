@@ -11,7 +11,8 @@ import { join } from "path";
 import { parse as parseTOML } from "smol-toml";
 
 import { packageNaming } from "./generator.js";
-import { HELP_PRODUCTS, manualVideo, readLadder, readVideos, watchUrl } from "./help-page.js";
+import { HELP_PRODUCTS, manualVideo, readLadder, readVideos } from "./help-page.js";
+import { watchUrl } from "./watch-address.js";
 import { HELP_URL } from "./package-builder.js";
 import { SITE_URL } from "./manual.js";
 

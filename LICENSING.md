@@ -66,19 +66,19 @@ The engine layer is drawn by the code, not by directory. The diya-gl package has
 `app/bin/history.js`, `app/bin/view.js`, `app/bin/diya-gl-mcp.js`, `app/lib/derivations/index.js`,
 `app/lib/diya-gl-sample-book.js` and `app/lib/diya-gl-tutorials.js` (`ENTRY_POINTS` in
 `diya-gl/scripts/engine-closure.mjs`). Everything those 14 import, directly or through another
-module, is Apache-2.0. That closure is 151 of the 186 modules in `app/lib` and its folders, all 30
+module, is Apache-2.0. That closure is 151 of the 188 modules in `app/lib` and its folders, all 30
 modules in `app/products` (the four product facades and the modules under them), the runtime data in
 `app/data` and the published schemas.
 
-The 35 `app/lib` modules outside the closure are PolyForm:
+The 37 `app/lib` modules outside the closure are PolyForm:
 
 `atom-feed.js`, `check-units.js`, `cheese-shop-company.js`, `cheese-shop-driver.js`,
-`cheese-shop.js`, `compliance-report.js`, `course-pages.js`, `diya-gl-engine.js`,
+`cheese-shop.js`, `compliance-report.js`, `course-pages.js`, `course-videos.js`, `diya-gl-engine.js`,
 `example-workbooks.js`, `figure-lines.js`, `guide.js`, `headlines.js`, `help-jobs.js`,
 `help-page.js`, `knowledge-base.js`, `ladder-pages.js`, `library-site.js`, `llms-txt.js`,
 `ltd-admin-cell-names.js`, `manual.js`, `package-builder.js`, `package-help.js`, `package-plan.js`, `pinned.js`,
 `product-pages.js`, `references.js`, `report-indicators.js`, `share-tags.js`, `sitemap-builder.js`,
-`structured-data-checks.js`, `submit-step.js`, `tax-rate-update.js`,
+`structured-data-checks.js`, `submit-step.js`, `tax-rate-update.js`, `watch-address.js`,
 `workbook-formula-allow-lists.js`, `workbook-integrity.js`, `workbook-recalc.js`.
 
 The 28 `app/bin` build scripts outside the closure are PolyForm:

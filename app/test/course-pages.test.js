@@ -8,6 +8,7 @@ import { fileURLToPath } from "url";
 
 import { COURSE_UNITS, COURSE_LESSONS } from "../lib/diya-gl-course-definitions.js";
 import { COURSE_DIR, SIDECAR_FILE, courseFiles, manualAnchorTitles, unitPageName, lessonsOf, unitLevel } from "../lib/course-pages.js";
+import { LESSON_VIDEOS, UNIT_VIDEOS } from "../lib/course-videos.js";
 import { stepBookUrls } from "../bin/build-course-pages.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -114,6 +115,62 @@ describe("course unit pages", () => {
       });
     }
   });
+});
+
+describe("the course's videos", () => {
+  const watch = (id) => `https://submit.diyaccounting.co.uk/watch/${id}`;
+
+  it("are one for each unit and one for each lesson, under their own ids, and no other", () => {
+    expect(Object.keys(UNIT_VIDEOS)).toEqual(COURSE_UNITS.map((unit) => unit.id));
+    expect(Object.keys(LESSON_VIDEOS).sort()).toEqual(COURSE_LESSONS.map((lesson) => lesson.id).sort());
+    for (const unit of COURSE_UNITS) expect(UNIT_VIDEOS[unit.id].id).toBe(`course-${unitPageName(unit).replace(".html", "")}`);
+    for (const lesson of COURSE_LESSONS) {
+      expect(LESSON_VIDEOS[lesson.id].title).toContain(`, lesson ${lesson.course.outcome}`);
+    }
+  });
+
+  it.each(COURSE_UNITS.map((unit) => [unit.code, unit]))(
+    "%s: each lesson has its own video and links the unit's full one",
+    (_code, unit) => {
+      const sections = read(unitPageName(unit)).split('<section class="course-lesson" id="').slice(1);
+      expect(sections).toHaveLength(lessonsOf(unit).length);
+      lessonsOf(unit).forEach((lesson, index) => {
+        expect(sections[index].startsWith(`${lesson.id}"`)).toBe(true);
+        expect([...sections[index].matchAll(/data-youtube-id="([^"]+)"/g)].map((match) => match[1])).toEqual([
+          LESSON_VIDEOS[lesson.id].youtubeId,
+        ]);
+        expect(sections[index]).toContain(`data-play="Play the video: ${lesson.title}"`);
+        const links = [...sections[index].matchAll(/<a href="([^"]+)">(Watch [^<]+)<\/a>/g)].map((match) => match.slice(1));
+        expect(links).toEqual([[watch(UNIT_VIDEOS[unit.id].id), `Watch the full ${unit.title} video`]]);
+      });
+    },
+  );
+
+  it("are in the course index, one full video under each unit, and in the sidecar, the unit's under each lesson", () => {
+    const links = [...read("index.html").matchAll(/href="https:\/\/submit\.diyaccounting\.co\.uk\/watch\/([^"]+)"/g)].map(
+      (match) => match[1],
+    );
+    expect(links).toEqual(COURSE_UNITS.map((unit) => UNIT_VIDEOS[unit.id].id));
+    for (const section of sidecar.sections) expect(section.videos).toEqual([UNIT_VIDEOS[section.unit].id]);
+  });
+
+  it("load nothing from YouTube in the page's own markup", () => {
+    for (const unit of COURSE_UNITS) {
+      const page = read(unitPageName(unit));
+      expect(page).not.toMatch(/<iframe|youtube\.com|youtube-nocookie|ytimg/);
+      expect(page).toContain('<script src="../lib/course-video.js" defer></script>');
+    }
+    expect(read("index.html")).not.toContain("course-video.js");
+  });
+});
+
+it("a delivery of the company's book is under the workbook's name for its account", () => {
+  const page = read("h-618-3583.html");
+  expect(page).toContain("£120.00 to Delivery (5001), which the workbook calls Purchases Sub Contractors, no VAT.");
+  expect(sidecar.sections.find((section) => section.anchor === "introduction-to-bookkeeping-5").text).toContain(
+    "Delivery (5001), which the workbook calls Purchases Sub Contractors",
+  );
+  expect(read("y-618-3581.html")).toContain("to Sub contractors (5001), exempt from VAT");
 });
 
 describe("the course index, courses/index.html", () => {

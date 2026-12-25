@@ -9,7 +9,8 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import path from "node:path";
-import { readHelpInputs, readVideos, watchUrl, exampleWorkbookUrl, diyaGlBookUrl, walkthroughPage } from "../../app/lib/help-page.js";
+import { readHelpInputs, readVideos, exampleWorkbookUrl, diyaGlBookUrl, walkthroughPage } from "../../app/lib/help-page.js";
+import { watchUrl } from "../../app/lib/watch-address.js";
 import { startStaticServer } from "./serve.js";
 
 const publicDir = path.join(process.cwd(), "web/spreadsheets.diyaccounting.co.uk/public");

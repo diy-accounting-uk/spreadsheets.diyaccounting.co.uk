@@ -68,8 +68,8 @@ import {
   readManuals,
   readVideos,
   tasksPage,
-  watchUrl,
 } from "../lib/help-page.js";
+import { watchUrl } from "../lib/watch-address.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const TEMPLATES_DIR = resolve(ROOT, "app", "templates");
