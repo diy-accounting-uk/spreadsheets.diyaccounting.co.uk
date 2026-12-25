@@ -142,7 +142,7 @@
     },
     "accountMainID": {
       "type": "string",
-      "description": "gl-cor:accountMainID — Nominal code from the chart of accounts in book.toml. Must name an account the book declares; enforced by the validator, not this schema."
+      "description": "gl-cor:accountMainID — The id of the account, its long code, from the chart of accounts in book.toml. Must name an account the book declares; enforced by the validator, not this schema."
     },
     "accountMainDescription": {
       "type": "string",
@@ -277,7 +277,7 @@
     },
     "diya-gl:bankAccountID": {
       "type": "string",
-      "description": "diya-gl: extension — Bank account code from book.toml accounts.bank (e.g. 1200=current, 1210=savings). Identifies which bank workbook this transaction belongs to."
+      "description": "diya-gl: extension — Bank account code from book.toml accounts.bank (e.g. current-account, savings-account). Identifies which bank workbook this transaction belongs to."
     },
     "diya-gl:employeeID": {
       "type": "string",
@@ -344,22 +344,22 @@
     "diya-gl:studentLoan": {
       "type": "number",
       "minimum": 0,
-      "description": "diya-gl: extension — Student loan repayment deducted, any plan. It is collected with PAYE, so it posts to PAYE (2400). Payroll lines only."
+      "description": "diya-gl: extension — Student loan repayment deducted, any plan. It is collected with PAYE, so it posts to PAYE (paye-and-ni-liability). Payroll lines only."
     },
     "diya-gl:postgraduateLoan": {
       "type": "number",
       "minimum": 0,
-      "description": "diya-gl: extension — Postgraduate loan repayment deducted. It is collected with PAYE, so it posts to PAYE (2400). Payroll lines only."
+      "description": "diya-gl: extension — Postgraduate loan repayment deducted. It is collected with PAYE, so it posts to PAYE (paye-and-ni-liability). Payroll lines only."
     },
     "diya-gl:pensionEmployee": {
       "type": "number",
       "minimum": 0,
-      "description": "diya-gl: extension — The employee's pension contribution deducted from pay. The employees register's pension basis says whether it came off before tax (net pay) or after (relief at source). It posts to pension contributions due (2170). Payroll lines only."
+      "description": "diya-gl: extension — The employee's pension contribution deducted from pay. The employees register's pension basis says whether it came off before tax (net pay) or after (relief at source). It posts to pension contributions due (pension-contributions-due). Payroll lines only."
     },
     "diya-gl:pensionEmployer": {
       "type": "number",
       "minimum": 0,
-      "description": "diya-gl: extension — The employer's pension contribution, including any pay sacrificed into the pension. It posts to the employer's pension expense and to pension contributions due (2170). Payroll lines only."
+      "description": "diya-gl: extension — The employer's pension contribution, including any pay sacrificed into the pension. It posts to the employer's pension expense and to pension contributions due (pension-contributions-due). Payroll lines only."
     },
     "diya-gl:salarySacrifice": {
       "type": "number",
@@ -409,12 +409,12 @@
     "diya-gl:class1ANI": {
       "type": "number",
       "minimum": 0,
-      "description": "diya-gl: extension — Employer's Class 1A National Insurance on payrolled benefits this period. It posts to employer's NI and to PAYE (2400). Payroll lines only."
+      "description": "diya-gl: extension — Employer's Class 1A National Insurance on payrolled benefits this period. It posts to employer's NI and to PAYE (paye-and-ni-liability). Payroll lines only."
     },
     "diya-gl:otherDeductions": {
       "type": "number",
       "minimum": 0,
-      "description": "diya-gl: extension — Deductions from net pay paid to a third party, such as an attachment of earnings. They post to deductions from wages due (2160). Payroll lines only."
+      "description": "diya-gl: extension — Deductions from net pay paid to a third party, such as an attachment of earnings. They post to deductions from wages due (wage-deductions-due). Payroll lines only."
     },
     "diya-gl:yearToDate": {
       "type": "object",
@@ -491,7 +491,7 @@
     },
     "diya-gl:leaseID": {
       "type": "string",
-      "description": "diya-gl: extension — The book.toml leases[] id a purchase line pays. On a lease on the balance sheet the year end moves the payment off 5701 as interest and capital."
+      "description": "diya-gl: extension — The book.toml leases[] id a purchase line pays. On a lease on the balance sheet the year end moves the payment off leasing-charges as interest and capital."
     },
     "diya-gl:propertyRef": {
       "type": "string",
@@ -636,7 +636,7 @@
     },
     "diya-gl:settlesEntry": {
       "type": "object",
-      "description": "diya-gl: extension — On a bank line: what the money settles, and whether the person has confirmed the match or it is only suggested. A receipt (debitCreditCode D) settles sales lines, a supplier's credit note (its refund) or tax HMRC repays; a payment (C) settles purchase lines, a customer's credit note (the refund) or tax paid to HMRC. Tax is a payroll line's PAYE and National Insurance, a journal line on a tax account (2200 VAT, 2300 Corporation Tax, 2400 PAYE and National Insurance, 2410 CIS), or a filed VAT return's box 5. The entries' amounts add up to the bank line's amount.",
+      "description": "diya-gl: extension — On a bank line: what the money settles, and whether the person has confirmed the match or it is only suggested. A receipt (debitCreditCode D) settles sales lines, a supplier's credit note (its refund) or tax HMRC repays; a payment (C) settles purchase lines, a customer's credit note (the refund) or tax paid to HMRC. Tax is a payroll line's PAYE and National Insurance, a journal line on a tax account (vat-liability, corporation-tax-liability, paye-and-ni-liability or cis-liability), or a filed VAT return's box 5. The entries' amounts add up to the bank line's amount.",
       "required": ["state", "entries"],
       "additionalProperties": false,
       "properties": {

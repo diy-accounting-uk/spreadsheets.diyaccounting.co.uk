@@ -1,0 +1,274 @@
+# SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
+# Copyright (C) 2006-2026 DIY Accounting Limited
+[documentInfo]
+entriesType = "journal"
+language = "en"
+periodCoveredStart = 2025-04-06
+periodCoveredEnd = 2026-04-05
+defaultCurrency = "GBP"
+entriesComment = "New book for Wren Street Joinery"
+"diya-gl:formatVersion" = "diya-gl/4"
+
+[entityInformation]
+organizationIdentifier = "Wren Street Joinery"
+"diya-gl:product" = "SelfEmployed"
+"diya-gl:vatRegistered" = false
+"diya-gl:basisOfAccounting" = "cash"
+
+[accounts.sales."4000"]
+accountMainDescription = "Sales Product A"
+"diya-gl:accountClass" = "income"
+
+[accounts.sales."4001"]
+accountMainDescription = "Sales Product B"
+"diya-gl:accountClass" = "income"
+
+[accounts.sales."4002"]
+accountMainDescription = "Sales Product C"
+"diya-gl:accountClass" = "income"
+
+[accounts.sales."4003"]
+accountMainDescription = "Other Income"
+"diya-gl:accountClass" = "income"
+
+[accounts.sales."4004"]
+accountMainDescription = "Investment Grants received"
+"diya-gl:accountClass" = "income"
+
+[accounts.sales."4005"]
+accountMainDescription = "Bad Debts written off"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."5000"]
+accountMainDescription = "Purchases after stock adjustment"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."5001"]
+accountMainDescription = "Sub contractors"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."5002"]
+accountMainDescription = "Other Direct Cost of Sales"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."5101"]
+accountMainDescription = "Wages and Salaries"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."5201"]
+accountMainDescription = "Premises Rent Rates Power"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."5400"]
+accountMainDescription = "Repairs & Maintenance"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."5500"]
+accountMainDescription = "Advertising & Promotion"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."5501"]
+accountMainDescription = "Phone and post"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."5600"]
+accountMainDescription = "Travel Hotel & Subsistence"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."5601"]
+accountMainDescription = "Motor Expenses"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."5800"]
+accountMainDescription = "Legal & Professional Fees"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."5801"]
+accountMainDescription = "Other Expenses"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."5900"]
+accountMainDescription = "Fixed asset purchases"
+"diya-gl:accountClass" = "asset"
+
+[accounts.bank."1200"]
+accountMainDescription = "Current account"
+accountType = "bank"
+"diya-gl:accountClass" = "asset"
+
+[accounts.bank."1220"]
+accountMainDescription = "Cash account"
+accountType = "bank"
+"diya-gl:accountClass" = "asset"
+
+[openingBalances.bankAccounts]
+"1200" = 500.00
+"1220" = 25.00
+
+[["diya-gl:statementBalances"."1200"]]
+date = 2025-05-31
+balance = 1280.00
+
+[[budget]]
+accountMainID = "5201"
+month = "2025-06"
+amount = 80.00
+
+[[budget]]
+accountMainID = "4000"
+month = "2025-06"
+amount = 1000.00
+
+[["diya-gl:matchRules"]]
+ruleID = "rule-1"
+contains = "MILL LANE"
+costKind = "Premises"
+accountMainID = "5201"
+
+[["diya-gl:importLog"]]
+importID = "IMP-0001"
+importedAt = "2025-06-02T10:00:00Z"
+bankAccountID = "1200"
+fileName = "may.csv"
+format = "csv"
+hash = "f7e1cf592fbcd743897bb282d40db82f2eee15455ad29726acacb2ecdd5ce2eb"
+rowCount = 2
+newRowCount = 1
+alreadyInBookCount = 1
+fromDate = 2025-05-09
+toDate = 2025-05-12
+balanceCheck = "agrees"
+openingBalance = 500.00
+closingBalance = 1280.00
+openingSource = "given"
+accepted = true
+entryNumbers = ["TXN-0009"]
+
+[["diya-gl:bankReconciliations"]]
+account = "1200"
+date = 2025-05-31
+statementBalance = 1280.00
+ledgerBalance = 1280.00
+openItems = []
+signedOffBy = "Jo Reader"
+signedOffDate = 2025-06-03
+
+[["diya-gl:periodCloses"]]
+periodStart = 2025-05-01
+periodEnd = 2025-05-31
+closedDate = 2025-06-03
+reason = "Bank reconciliation of 1200 signed off by Jo Reader"
+
+[["diya-gl:history"]]
+seq = 1
+at = "2026-04-20T09:10:00Z"
+by = "Sam Ledger"
+via = "test"
+op = "setBudget"
+book = [{ after = [{ accountMainID = "5201", amount = 100, month = "2025-06" }], path = "/budget" }]
+
+[["diya-gl:history"]]
+seq = 2
+at = "2026-04-20T09:11:00Z"
+by = "Sam Ledger"
+via = "test"
+op = "setBudget"
+book = [{ after = [{ accountMainID = "5201", amount = 100, month = "2025-06" }, { accountMainID = "4000", amount = 1000, month = "2025-06" }], before = [{ accountMainID = "5201", amount = 100, month = "2025-06" }], path = "/budget" }]
+
+[["diya-gl:history"]]
+seq = 3
+at = "2026-04-20T09:12:00Z"
+by = "Sam Ledger"
+via = "test"
+op = "setBudget"
+book = [{ after = [{ accountMainID = "5201", amount = 80, month = "2025-06" }, { accountMainID = "4000", amount = 1000, month = "2025-06" }], before = [{ accountMainID = "5201", amount = 100, month = "2025-06" }, { accountMainID = "4000", amount = 1000, month = "2025-06" }], path = "/budget" }]
+
+[["diya-gl:history"]]
+seq = 4
+at = "2026-04-20T09:13:00Z"
+by = "Sam Ledger"
+via = "test"
+op = "setMatchRule"
+book = [{ after = [{ accountMainID = "5201", contains = "MILL LANE", costKind = "Premises", ruleID = "rule-1" }], path = "/diya-gl:matchRules" }]
+
+[["diya-gl:history"]]
+seq = 5
+at = "2026-04-20T09:14:00Z"
+by = "Sam Ledger"
+via = "test"
+op = "importStatement"
+lines = [{ change = "added", entryNumber = "TXN-0009" }]
+book = [{ after = [{ accepted = true, alreadyInBookCount = 1, balanceCheck = "agrees", bankAccountID = "1200", closingBalance = 1280, entryNumbers = ["TXN-0009"], fileName = "may.csv", format = "csv", fromDate = "2025-05-09", hash = "f7e1cf592fbcd743897bb282d40db82f2eee15455ad29726acacb2ecdd5ce2eb", importID = "IMP-0001", importedAt = "2025-06-02T10:00:00Z", newRowCount = 1, openingBalance = 500, openingSource = "given", rowCount = 2, toDate = "2025-05-12" }], path = "/diya-gl:importLog" }]
+
+[["diya-gl:history"]]
+seq = 6
+at = "2026-04-20T09:15:00Z"
+by = "Sam Ledger"
+via = "test"
+op = "confirmImportedLines"
+lines = [{ after = { postingStatus = "posted" }, before = { postingStatus = "proposed" }, change = "changed", entryNumber = "TXN-0009" }]
+
+[["diya-gl:history"]]
+seq = 7
+at = "2026-04-20T09:16:00Z"
+by = "Sam Ledger"
+via = "test"
+op = "setStatementBalance"
+book = [{ after = { 1200 = [{ balance = 1280, date = "2025-05-31" }] }, path = "/diya-gl:statementBalances" }]
+
+[["diya-gl:history"]]
+seq = 8
+at = "2026-04-20T09:17:00Z"
+by = "Sam Ledger"
+via = "test"
+op = "markCleared"
+lines = [{ after = { "diya-gl:clearedDate" = "2025-05-31", enteredBy = "Sam Ledger", enteredDate = "2026-04-20" }, change = "changed", entryNumber = "TXN-0006" }, { after = { "diya-gl:clearedDate" = "2025-05-31", enteredBy = "Sam Ledger", enteredDate = "2026-04-20" }, change = "changed", entryNumber = "TXN-0009" }]
+
+[["diya-gl:history"]]
+seq = 9
+at = "2026-04-20T09:18:00Z"
+by = "Sam Ledger"
+via = "test"
+op = "signOffBankReconciliation"
+book = [{ after = [{ account = "1200", date = "2025-05-31", ledgerBalance = 1280, openItems = [], signedOffBy = "Jo Reader", signedOffDate = "2025-06-03", statementBalance = 1280 }], path = "/diya-gl:bankReconciliations" }, { after = [{ closedDate = "2025-06-03", periodEnd = "2025-05-31", periodStart = "2025-05-01", reason = "Bank reconciliation of 1200 signed off by Jo Reader" }], path = "/diya-gl:periodCloses" }]
+
+[["diya-gl:history"]]
+seq = 10
+at = "2026-04-20T09:19:00Z"
+by = "Sam Ledger"
+via = "test"
+op = "renameAccount"
+book = [{ after = "Phone and post", before = "General Administrative Expenses", path = "/accounts/purchases/5501/accountMainDescription" }]
+
+[["diya-gl:history"]]
+seq = 11
+at = "2026-04-20T09:20:00Z"
+by = "Sam Ledger"
+via = "test"
+op = "removeLine"
+reason = "Entered twice"
+lines = [{ before = { accountMainID = "4001", amount = 250, detailComment = "Elm Road Surgery", documentReference = "INV-002", documentType = "invoice", entryNumber = "TXN-0004", paymentMethod = "bank-transfer", postingDate = "2025-06-12", postingStatus = "proposed", sourceJournalID = "sales", taxCode = "NA", taxRate = 0 }, change = "removed", entryNumber = "TXN-0004", index = 3 }]
+
+[["diya-gl:history"]]
+seq = 12
+at = "2026-04-20T09:21:00Z"
+by = "Sam Ledger"
+via = "test"
+op = "changeOpeningBalance"
+book = [{ after = 25, path = "/openingBalances/bankAccounts/1220" }]
+
+[["diya-gl:history"]]
+seq = 13
+at = "2026-04-20T09:22:00Z"
+by = "Sam Ledger"
+via = "test"
+op = "changeLineBankAccount"
+lines = [{ after = { accountMainID = "1220", "diya-gl:bankAccountID" = "1220", enteredBy = "Sam Ledger", enteredDate = "2026-04-20" }, before = { accountMainID = "1200", "diya-gl:bankAccountID" = "1200" }, change = "changed", entryNumber = "TXN-0008" }]
+
+[["diya-gl:history"]]
+seq = 14
+at = "2026-04-20T09:23:00Z"
+by = "Sam Ledger"
+via = "test"
+op = "changeLineAccount"
+lines = [{ after = { accountMainID = "5801", enteredBy = "Sam Ledger", enteredDate = "2026-04-20" }, before = { accountMainID = "5201" }, change = "changed", entryNumber = "TXN-0003" }]

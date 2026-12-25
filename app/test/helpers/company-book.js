@@ -9,8 +9,10 @@ import { fileURLToPath } from "url";
 import { parse as parseTOML } from "smol-toml";
 
 import { buildNewBook } from "../../lib/diya-gl-new-book.js";
+import { accountOfLongCode } from "../../lib/account-codes.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
+const account = (longCode) => accountOfLongCode("ltd", longCode);
 
 let entry = 0;
 export const line = (sourceJournalID, postingDate, accountMainID, amount, more) => ({
@@ -26,16 +28,16 @@ export const line = (sourceJournalID, postingDate, accountMainID, amount, more) 
   taxRate: 0,
   ...more,
 });
-export const sale = (day, amount) => line("sales", day, 4000, amount);
+export const sale = (day, amount) => line("sales", day, account("sales-product-a"), amount);
 export const cost = (day, account, amount, more) => line("purchases", day, account, amount, more);
-export const buy = (day, amount, assetID) => cost(day, 5900, amount, { "diya-gl:assetID": assetID });
-export const sell = (day, amount, assetID) => line("sales", day, 4006, amount, { "diya-gl:assetID": assetID });
+export const buy = (day, amount, assetID) => cost(day, account("fixed-asset-purchases"), amount, { "diya-gl:assetID": assetID });
+export const sell = (day, amount, assetID) => line("sales", day, account("fixed-asset-sales"), amount, { "diya-gl:assetID": assetID });
 export const interest = (day, amount) =>
-  line("bank", day, 1200, amount, {
+  line("bank", day, account("current-account"), amount, {
     "debitCreditCode": "D",
     "documentType": "bank-statement",
     "diya-gl:bankCode": "K",
-    "diya-gl:bankAccountID": "1200",
+    "diya-gl:bankAccountID": account("current-account"),
   });
 
 export function company({ start, yearEnd = "2026-03-31", assets, tax, framework } = {}) {
@@ -46,6 +48,6 @@ export function company({ start, yearEnd = "2026-03-31", assets, tax, framework 
   if (assets) book.fixedAssets = assets;
   if (tax) book.tax = { corporationTax: tax };
   if (framework) book.entityInformation["diya-gl:accountsFramework"] = framework;
-  book.accounts.sales["4006"] ??= { accountMainDescription: "Fixed asset disposals" };
+  book.accounts.sales[account("fixed-asset-sales")] ??= { accountMainDescription: "Fixed asset disposals" };
   return book;
 }

@@ -62,7 +62,7 @@ describeCalc(
           saveRecalculatedTo: dir,
         });
       };
-      const exchange = lines.find((line) => line.sourceJournalID === "journal" && line.accountMainID === "4900");
+      const exchange = lines.find((line) => line.sourceJournalID === "journal" && line.accountMainID === "exchange-differences");
       const others = lines.filter((line) => line.entryNumber !== exchange.entryNumber);
       [workbook, withoutExchange, ...miscoded] = await Promise.all([
         recalculate(lines, {}),
@@ -91,7 +91,7 @@ describeCalc(
     });
 
     it("takes a journal on exchange gains and losses to the published profit and loss account", () => {
-      const amount = inputs.scenario.journals.find(({ account }) => account === "4900").debit;
+      const amount = inputs.scenario.journals.find(({ account }) => account === "exchange-differences").debit;
       expect(amount).toBeGreaterThan(0);
       const moved = (sheet, cell) => workbook[sheet][cell] - withoutExchange[sheet][cell];
       expect(moved("MnthP&L", "B36")).toBeCloseTo(amount, 2);

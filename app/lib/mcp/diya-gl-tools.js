@@ -32,7 +32,7 @@ import { resolve as resolvePath, dirname, join } from "path";
 import { readFileSync, readdirSync, statSync, mkdirSync, writeFileSync } from "fs";
 import { extractBookFromFile, buildFileReportDocument, calculatedResultsFor } from "../../bin/export.js";
 import { canonicalBookToml, canonicalLinesJsonl } from "../diya-gl-canonical.js";
-import { stampV4 } from "../diya-gl-v4.js";
+import { stampV5 } from "../diya-gl-v5.js";
 import { writeDiyaGlZip, writeBookJson, documentsOfDiyaGlZip } from "../diya-gl-interchange.js";
 import { saveWorkbook, savePackageZip, loadTaxDataForBook, productOf } from "../product-workbook.js";
 import { productModule } from "../products.js";
@@ -251,8 +251,8 @@ async function extractBook(session, { path, product }) {
   return {
     book,
     lines,
-    bookToml: canonicalBookToml(stampV4(book)),
-    linesJsonl: canonicalLinesJsonl(lines, stampV4(book)),
+    bookToml: canonicalBookToml(stampV5(book)),
+    linesJsonl: canonicalLinesJsonl(lines, stampV5(book)),
     report: document,
     overtyped,
     bookChecks: await bookChecksFor(book, lines),
@@ -308,7 +308,7 @@ async function newBook(session, params = {}) {
   return {
     book,
     lines,
-    bookToml: canonicalBookToml(stampV4(book)),
+    bookToml: canonicalBookToml(stampV5(book)),
     report: reportFor(book, lines),
     bookChecks: await bookChecksFor(book, lines),
   };
@@ -328,7 +328,7 @@ async function newBookFromRegister(session, params = {}) {
     book,
     lines,
     differences,
-    bookToml: canonicalBookToml(stampV4(book)),
+    bookToml: canonicalBookToml(stampV5(book)),
     report: reportFor(book, lines),
     bookChecks: await bookChecksFor(book, lines),
   };
@@ -353,8 +353,8 @@ async function rollForwardBook(session, params = {}) {
   return {
     book,
     lines,
-    bookToml: canonicalBookToml(stampV4(book)),
-    linesJsonl: canonicalLinesJsonl(lines, stampV4(book)),
+    bookToml: canonicalBookToml(stampV5(book)),
+    linesJsonl: canonicalLinesJsonl(lines, stampV5(book)),
     report: rolledReport,
     bookChecks: await bookChecksFor(book, lines),
     rollChecks: rollForwardChecks({
@@ -457,7 +457,7 @@ function editLines(
   return {
     book,
     lines,
-    linesJsonl: canonicalLinesJsonl(lines, stampV4(book)),
+    linesJsonl: canonicalLinesJsonl(lines, stampV5(book)),
     report: after,
     movedFigures: diffFigures(before, after),
   };
@@ -932,7 +932,7 @@ export const TOOLS = {
     description:
       "Apply a batch of named edits from app/lib/diya-gl-edits.js (" +
       EDIT_NAMES.join(", ") +
-      ") in order to the session's currently loaded book and lines, and return the edited book and lines, one recomputed R for the end state, and the figures that moved between before the first edit and after the last. A refusal names the edit's index and name and leaves the session as it was before the batch. Each edit adds one event to the book's history (who, when, the route, the edit, its reason, and the lines and book fields before and after). removeLine needs a reason and reverses a posted line, which stays in the book; a proposed line, or one with no opposite form, is taken out. closePeriod locks a period's lines until reopenPeriod; recordPayment records a tax payment made (kind vat, corporationTax, selfAssessment, paymentOnAccount1 or paymentOnAccount2, periodEnd, paidDate, amount); approveEntry marks a line or journal entry approved; setEntryWorkings keeps the calculation behind a journal entry. addReceiptLine adds a purchase read from a receipt photo, with the cost kind (Stock and materials, Tools and equipment, Travel and fuel, Phone and internet, Premises, Professional fees, Something else) and a confidence from 0 to 1 for each field read; the line stays proposed, out of every total, until confirmReceiptLine posts it with the person's corrections. confirmPayrollLines posts the proposed payroll lines a payroll journal import added, by the journal's reference or by entryNumbers. undoLastChange (no params) puts back the last change from the history and records the undo. A year-end accrual is an addJournalEntry with reverseOn, the first day of the next year: holiday pay earned and not yet taken debits wages (5101) or directors' wages (5100) and credits accruals and deferred income (2350).",
+      ") in order to the session's currently loaded book and lines, and return the edited book and lines, one recomputed R for the end state, and the figures that moved between before the first edit and after the last. A refusal names the edit's index and name and leaves the session as it was before the batch. Each edit adds one event to the book's history (who, when, the route, the edit, its reason, and the lines and book fields before and after). removeLine needs a reason and reverses a posted line, which stays in the book; a proposed line, or one with no opposite form, is taken out. closePeriod locks a period's lines until reopenPeriod; recordPayment records a tax payment made (kind vat, corporationTax, selfAssessment, paymentOnAccount1 or paymentOnAccount2, periodEnd, paidDate, amount); approveEntry marks a line or journal entry approved; setEntryWorkings keeps the calculation behind a journal entry. addReceiptLine adds a purchase read from a receipt photo, with the cost kind (Stock and materials, Tools and equipment, Travel and fuel, Phone and internet, Premises, Professional fees, Something else) and a confidence from 0 to 1 for each field read; the line stays proposed, out of every total, until confirmReceiptLine posts it with the person's corrections. confirmPayrollLines posts the proposed payroll lines a payroll journal import added, by the journal's reference or by entryNumbers. undoLastChange (no params) puts back the last change from the history and records the undo. A year-end accrual is an addJournalEntry with reverseOn, the first day of the next year: holiday pay earned and not yet taken debits wages (5101) or directors' wages (5100) and credits accruals and deferred income.",
     inputSchema: {
       type: "object",
       properties: {
@@ -999,7 +999,7 @@ export const TOOLS = {
       type: "object",
       properties: {
         journal: ONE_OR_MANY("Optional: sourceJournalID to keep, e.g. sales, purchases, bank, payroll, journal"),
-        accountMainID: ONE_OR_MANY("Optional: account ids to keep, e.g. 4000 (see the chart tool)"),
+        accountMainID: ONE_OR_MANY("Optional: account ids to keep, e.g. sales-product-a (see the chart tool)"),
         from: { type: "string", description: "Optional: earliest postingDate kept, YYYY-MM-DD inclusive" },
         to: { type: "string", description: "Optional: latest postingDate kept, YYYY-MM-DD inclusive" },
         text: { type: "string", description: "Optional: case-insensitive text found in detailComment or lineItemComment" },
@@ -1146,7 +1146,7 @@ export const TOOLS = {
   trial_balance: {
     name: "trial_balance",
     description:
-      "The trial balance of the loaded Company book: every account's balance in the debit or the credit column and the two column totals, which are equal, over the year, one month, one VAT quarter or a date range. The balances sum each line's postings and the year-end postings of the registers (fixed assets, stock, hire purchase, dividends, the corporation tax charge), so a month shows its own movement and the year-end postings fall in the year and in the month that holds the year end. `apart` lists the lines that post to nothing, with the reason (an in-year journal entry on an account a register owns, a VAT-straddling line, a provisional line). When the book holds provisional lines (bank lines expected after the last statement), `provisional` gives their count, money in, money out and net, in all and by bank account. Name an account to also get accountLines: each line and register posting behind that account's balance, in date order. Answers: Does my trial balance balance? What is the balance on 1300 debtors at the year end? What moved in the bank account in June? What makes up the VAT quarter's creditors? Company books only.",
+      "The trial balance of the loaded Company book: every account's balance in the debit or the credit column and the two column totals, which are equal, over the year, one month, one VAT quarter or a date range. The balances sum each line's postings and the year-end postings of the registers (fixed assets, stock, hire purchase, dividends, the corporation tax charge), so a month shows its own movement and the year-end postings fall in the year and in the month that holds the year end. `apart` lists the lines that post to nothing, with the reason (an in-year journal entry on an account a register owns, a VAT-straddling line, a provisional line). When the book holds provisional lines (bank lines expected after the last statement), `provisional` gives their count, money in, money out and net, in all and by bank account. Name an account to also get accountLines: each line and register posting behind that account's balance, in date order. Answers: Does my trial balance balance? What is the balance on trade-debtors debtors at the year end? What moved in the bank account in June? What makes up the VAT quarter's creditors? Company books only.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1163,7 +1163,7 @@ export const TOOLS = {
         to: { type: "string", description: "Optional: last day, YYYY-MM-DD inclusive, for a custom range" },
         account: {
           type: "string",
-          description: "Optional: an account id (for example 1300); adds accountLines with that account's postings",
+          description: "Optional: an account id (for example trade-debtors); adds accountLines with that account's postings",
         },
         asAt: {
           type: "string",
@@ -1178,7 +1178,7 @@ export const TOOLS = {
   ledger: {
     name: "ledger",
     description:
-      "The ledger reports of the loaded book, one per `report`. nominal: one account's ledger with a running balance from its opening balance, in date order; its closing balance is the account's trial balance figure (Company books only). dayBook: the sales, purchases, bank (cash book, with receipts, payments and a running balance for each bank account) or journal lines in date order, with totals. statement: one customer's or supplier's invoices, credit notes, CIS withheld and bank receipts or payments under the same name, with a running balance. statements: every customer's or supplier's statement, largest balance first, and the bank lines that match no invoiced name. top: the customers or suppliers with the most invoiced, with a share of the whole. spend: purchases by account, largest net first. aged: aged debtors (customer) or aged creditors (supplier) at a day, in buckets of days past the due date (not yet due, 1 to 30, 31 to 60, 61 to 90, over 90), by counterparty and by invoice; receipts and credit notes settle the oldest due item of the same name, a confirmed match settles the entry it names, and the total is the trade debtors (1300) or trade creditors (2100) balance. project: what each project in the register cost, for a grant or an R&D claim: purchases (gross, VAT, net, by account), staff time (each employee's pay runs, gross pay plus employer's National Insurance), income from tagged sales, the cost, lines dated outside the project's days, and what no project carries. cashFlow: receipts, payments and the closing balance of the bank accounts by month, with the cash runway in months at the pace of the last months. keyFigures (Company books): turnover, cost of sales, gross profit and margin, overheads, and debtor and creditor days worked from the aged balances. budget (Company books): the book's budget or forecast rows against what the lines posted, by account and by month, with the variance and whether it is favourable. Each answer lists in `apart` the lines it leaves out (a proposed or cancelled line, a VAT-straddling line). Answers: What is the running balance on the debtors account? What did I sell and buy in June? What does Acme owe me? Who are my best customers? Where does my money go? Which suppliers do I owe? Who is over 90 days late? What did the grant project cost? How long will the cash last? What is my gross margin? Am I on budget?",
+      "The ledger reports of the loaded book, one per `report`. nominal: one account's ledger with a running balance from its opening balance, in date order; its closing balance is the account's trial balance figure (Company books only). dayBook: the sales, purchases, bank (cash book, with receipts, payments and a running balance for each bank account) or journal lines in date order, with totals. statement: one customer's or supplier's invoices, credit notes, CIS withheld and bank receipts or payments under the same name, with a running balance. statements: every customer's or supplier's statement, largest balance first, and the bank lines that match no invoiced name. top: the customers or suppliers with the most invoiced, with a share of the whole. spend: purchases by account, largest net first. aged: aged debtors (customer) or aged creditors (supplier) at a day, in buckets of days past the due date (not yet due, 1 to 30, 31 to 60, 61 to 90, over 90), by counterparty and by invoice; receipts and credit notes settle the oldest due item of the same name, a confirmed match settles the entry it names, and the total is the trade debtors (trade-debtors) or trade creditors (trade-creditors) balance. project: what each project in the register cost, for a grant or an R&D claim: purchases (gross, VAT, net, by account), staff time (each employee's pay runs, gross pay plus employer's National Insurance), income from tagged sales, the cost, lines dated outside the project's days, and what no project carries. cashFlow: receipts, payments and the closing balance of the bank accounts by month, with the cash runway in months at the pace of the last months. keyFigures (Company books): turnover, cost of sales, gross profit and margin, overheads, and debtor and creditor days worked from the aged balances. budget (Company books): the book's budget or forecast rows against what the lines posted, by account and by month, with the variance and whether it is favourable. Each answer lists in `apart` the lines it leaves out (a proposed or cancelled line, a VAT-straddling line). Answers: What is the running balance on the debtors account? What did I sell and buy in June? What does Acme owe me? Who are my best customers? Where does my money go? Which suppliers do I owe? Who is over 90 days late? What did the grant project cost? How long will the cash last? What is my gross margin? Am I on budget?",
     inputSchema: {
       type: "object",
       properties: {
@@ -1187,9 +1187,12 @@ export const TOOLS = {
           enum: ["nominal", "dayBook", "statement", "statements", "top", "spend", "aged", "project", "cashFlow", "keyFigures", "budget"],
           description: "Which report to run",
         },
-        account: { type: "string", description: "nominal: an account id (for example 1300)" },
+        account: { type: "string", description: "nominal: an account id (for example trade-debtors)" },
         journal: { type: "string", enum: ["sales", "purchases", "bank", "journal"], description: "dayBook: which journal" },
-        bankAccountID: { type: "string", description: "Optional, dayBook of the bank journal: one bank account id (for example 1200)" },
+        bankAccountID: {
+          type: "string",
+          description: "Optional, dayBook of the bank journal: one bank account id (for example current-account)",
+        },
         side: {
           type: "string",
           enum: ["customer", "supplier"],
@@ -1328,7 +1331,7 @@ export const TOOLS = {
   directors_loan: {
     name: "directors_loan",
     description:
-      "The directors' loan account statement of the loaded Company book (account 2500): the balance brought forward, every posting in date order with the balance after it (positive when the company owes the directors, negative when the account is overdrawn) and the part of it lent to or repaid by the directors, the balance carried forward, and the tax it exposes. s455: the loans made in the year still owed at the year end, the CTA 2010 s455 charge on them at the rate for the day each was made (32.5%, 33.75% from 6 April 2022, 35.75% from 6 April 2026), the day by which repaying them stops the charge, the part the book's later lines show repaid by then and the relief it gives (s458), the tax still due and the day it is due; a repayment matched against new loans within 30 days relieves nothing. bedAndBreakfast: repayments of £5,000 or more followed within 30 days by new loans of £5,000 or more (s464ZA(1)). repaidWhile15000Owed: repayments of £5,000 or more made while £15,000 or more was owed and followed more than 30 days later by new loans of £5,000 or more, matched against them if they were arranged when it was repaid (s464ZA(3)). beneficialLoan: for each director (named on a line by detailComment as in the directors register) and each tax year the book touches, the largest balance that director owed, whether it passed £10,000 (ITEPA 2003 s180), and the benefit at the official rate with its Class 1A National Insurance. Answers: How much does the director owe the company? Will the company pay s455 tax? By when must the director repay? Is the director's loan a taxable benefit? Company books only.",
+      "The directors' loan account statement of the loaded Company book: the balance brought forward, every posting in date order with the balance after it (positive when the company owes the directors, negative when the account is overdrawn) and the part of it lent to or repaid by the directors, the balance carried forward, and the tax it exposes. s455: the loans made in the year still owed at the year end, the CTA 2010 s455 charge on them at the rate for the day each was made (32.5%, 33.75% from 6 April 2022, 35.75% from 6 April 2026), the day by which repaying them stops the charge, the part the book's later lines show repaid by then and the relief it gives (s458), the tax still due and the day it is due; a repayment matched against new loans within 30 days relieves nothing. bedAndBreakfast: repayments of £5,000 or more followed within 30 days by new loans of £5,000 or more (s464ZA(1)). repaidWhile15000Owed: repayments of £5,000 or more made while £15,000 or more was owed and followed more than 30 days later by new loans of £5,000 or more, matched against them if they were arranged when it was repaid (s464ZA(3)). beneficialLoan: for each director (named on a line by detailComment as in the directors register) and each tax year the book touches, the largest balance that director owed, whether it passed £10,000 (ITEPA 2003 s180), and the benefit at the official rate with its Class 1A National Insurance. Answers: How much does the director owe the company? Will the company pay s455 tax? By when must the director repay? Is the director's loan a taxable benefit? Company books only.",
     inputSchema: { type: "object", properties: { ...BYPASS_PROPERTIES } },
     handler: directorsLoan,
   },

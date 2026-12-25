@@ -27,6 +27,8 @@ import { parse as parseTOML } from "smol-toml";
 import { readFileSync, writeFileSync, mkdirSync } from "fs";
 import { join, resolve, dirname } from "path";
 import { fileURLToPath } from "url";
+import { accountOfLongCode, accountOnChart } from "../lib/account-codes.js";
+import { bookAsV5, withAccountsRenamed, withLongCodes } from "../lib/diya-gl-v5.js";
 import { canonicalBookToml, canonicalLinesJsonl } from "../lib/diya-gl-canonical.js";
 import { memberNominalValue, registerNominalValue } from "../lib/share-nominal.js";
 import {
@@ -37,7 +39,6 @@ import {
   BST_PURCHASE_CODE_MAP,
   SE_PURCHASE_CODE_MAP,
   TAXI_PURCHASE_CODE_MAP,
-  TAXI_BST_PURCHASE_CODE_MAP,
   assertPurchaseCodesCoverChart,
   filterBst,
   bstStaffWagesAsPurchases,
@@ -88,7 +89,16 @@ function readMaster(name) {
     .split("\n")
     .filter((line) => line.trim().length > 0)
     .map((line) => JSON.parse(line));
-  return { dir, book, lines };
+  return { dir, ...withLongCodes(book, lines) };
+}
+
+// A Company master also gives the subsets of the two sole trader products,
+// whose charts have accounts of their own where the Company's stand.
+const CHART_OF_SUBSET = { SelfEmployed: "se", BasicSoleTrader: "bst" };
+
+function drawnOnto(chart, book, lines) {
+  if (book.entityInformation["diya-gl:product"] !== "Company") return { book, lines };
+  return withAccountsRenamed(book, lines, (id) => accountOnChart("ltd", chart, id) ?? id);
 }
 
 // One product's slice of a master, written where the master keeps it. The
@@ -99,9 +109,11 @@ const extracted = [];
 function writeSubset(masterDir, subsetName, book, subsetSpec, lines) {
   const dir = join(masterDir, subsetName);
   mkdirSync(dir, { recursive: true });
-  const subsetBook = buildSubsetBook(book, { subsetName, ...subsetSpec });
+  const chart = CHART_OF_SUBSET[subsetSpec.entity["diya-gl:product"]];
+  const source = chart ? drawnOnto(chart, book, lines) : { book, lines };
+  const subsetBook = bookAsV5(buildSubsetBook(source.book, { subsetName, ...subsetSpec }));
   writeFileSync(join(dir, "book.toml"), FIXTURE_HEADER + canonicalBookToml(subsetBook));
-  writeFileSync(join(dir, "lines.jsonl"), canonicalLinesJsonl(lines, subsetBook));
+  writeFileSync(join(dir, "lines.jsonl"), canonicalLinesJsonl(source.lines, subsetBook));
   return { dataLines: lines.length };
 }
 
@@ -162,7 +174,7 @@ const VAT_ON = (gross, rate) => Math.round(((gross * rate) / (1 + rate)) * 100) 
 // naming either drops out with the rest of that account's lines once
 // filterAdvanced runs.
 const LTD_BANK_TRANSFER_CODES = new Set(["BB", "BS", "BD", "BC"]);
-const SE_BANK_TRANSFER_CODE = { 1200: "X", 1220: "BB" };
+const SE_BANK_TRANSFER_CODE = { [accountOfLongCode("se", "current-account")]: "X", [accountOfLongCode("se", "cash-account")]: "BB" };
 
 function isLtdOpeningBankLine(line, periodStart) {
   return line["diya-gl:bankCode"] === "BC" && line.postingDate === periodStart;
@@ -432,7 +444,7 @@ function withBstPaymentMethods(lines, yearEnd) {
   );
 }
 
-const bstLines = withBstPaymentMethods(filterBst(bstStaffWagesAsPurchases(allLines)), periodCoveredEnd);
+const bstLines = withBstPaymentMethods(filterBst(bstStaffWagesAsPurchases(drawnOnto("bst", book, allLines).lines)), periodCoveredEnd);
 const bstGrouped = buildGrouped(bstLines, BST_PURCHASE_CODE_MAP, {
   carriesCisDeductions: false,
   carriesPaymentLabels: true,
@@ -595,7 +607,7 @@ const SE_SPECIAL_RATE_CAR_LINES = [
     lineNumber: 4,
     sourceJournalID: "journal",
     postingDate: "2025-04-01",
-    accountMainID: "0040",
+    accountMainID: accountOfLongCode("se", "motor-vehicles"),
     debitCreditCode: "D",
     amount: SE_SPECIAL_RATE_CAR.cost,
     documentType: "journal",
@@ -610,7 +622,7 @@ const SE_SPECIAL_RATE_CAR_LINES = [
     lineNumber: 5,
     sourceJournalID: "journal",
     postingDate: "2025-04-01",
-    accountMainID: "0040",
+    accountMainID: accountOfLongCode("se", "motor-vehicles"),
     debitCreditCode: "C",
     amount: SE_SPECIAL_RATE_CAR.accumulatedDepreciation,
     documentType: "journal",
@@ -628,7 +640,7 @@ const SE_SINGLE_ASSET_POOL_CAR_LINES = [
     lineNumber: 4,
     sourceJournalID: "journal",
     postingDate: "2025-04-01",
-    accountMainID: "0040",
+    accountMainID: accountOfLongCode("se", "motor-vehicles"),
     debitCreditCode: "D",
     amount: SE_SINGLE_ASSET_POOL_CAR.cost,
     documentType: "journal",
@@ -643,7 +655,7 @@ const SE_SINGLE_ASSET_POOL_CAR_LINES = [
     lineNumber: 5,
     sourceJournalID: "journal",
     postingDate: "2025-04-01",
-    accountMainID: "0040",
+    accountMainID: accountOfLongCode("se", "motor-vehicles"),
     debitCreditCode: "C",
     amount: SE_SINGLE_ASSET_POOL_CAR.accumulatedDepreciation,
     documentType: "journal",
@@ -654,11 +666,13 @@ const SE_SINGLE_ASSET_POOL_CAR_LINES = [
     taxRate: 0,
   },
 ];
-const advLines = seDrawingsFromDividends(filterAdvanced(datedInSeTaxYear(mapLtdBankCodesForSe(allLines, book), book))).flatMap((line) =>
-  line.entryNumber === "TXN-0005" ? [line, ...SE_SPECIAL_RATE_CAR_LINES, ...SE_SINGLE_ASSET_POOL_CAR_LINES] : [line],
-);
+const advLines = seDrawingsFromDividends(
+  filterAdvanced(drawnOnto("se", book, datedInSeTaxYear(mapLtdBankCodesForSe(allLines, book), book)).lines),
+).flatMap((line) => (line.entryNumber === "TXN-0005" ? [line, ...SE_SPECIAL_RATE_CAR_LINES, ...SE_SINGLE_ASSET_POOL_CAR_LINES] : [line]));
 const advSalesLines = advLines.filter((l) => l.sourceJournalID === "sales");
-const SE_TURNOVER_ACCOUNTS = new Set(["4000", "4001", "4002", "4003"]);
+const SE_TURNOVER_ACCOUNTS = new Set(
+  ["sales-product-a", "sales-product-b", "sales-product-c", "other-income"].map((longCode) => accountOfLongCode("se", longCode)),
+);
 const advTurnoverLines = advSalesLines.filter((l) => SE_TURNOVER_ACCOUNTS.has(l.accountMainID));
 const advTotalSales = computeSpreadsheetNetSales(advTurnoverLines);
 const advGrouped = buildGrouped(advLines, SE_PURCHASE_CODE_MAP, {
@@ -773,7 +787,11 @@ const advDiya = writeSubset(
 
 const fullLines = filterFull(allLines);
 const fullSalesLines = fullLines.filter((l) => l.sourceJournalID === "sales");
-const LTD_TURNOVER_ACCOUNTS = new Set(["4000", "4001", "4002", "4003", "4004"]);
+const LTD_TURNOVER_ACCOUNTS = new Set(
+  ["sales-product-a", "sales-product-b", "sales-product-c", "other-income", "investment-grants-received"].map((longCode) =>
+    accountOfLongCode("ltd", longCode),
+  ),
+);
 const fullTurnoverLines = fullSalesLines.filter((l) => LTD_TURNOVER_ACCOUNTS.has(l.accountMainID));
 const fullTotalSales = computeSpreadsheetNetSales(fullTurnoverLines);
 const fullGrouped = buildGrouped(fullLines, LTD_PURCHASE_CODE_MAP, { carriesSourceFields: true, marksLineVat: true });
@@ -923,13 +941,9 @@ const fullDiya = writeSubset(
 
 const { dir: BRICKWORK_DIR, book: brickBook, lines: brickMasterLines } = readMaster("brickwork-pro");
 
-for (const [name, map] of [
-  ["LTD_PURCHASE_CODE_MAP", LTD_PURCHASE_CODE_MAP],
-  ["SE_PURCHASE_CODE_MAP", SE_PURCHASE_CODE_MAP],
-  ["BST_PURCHASE_CODE_MAP", BST_PURCHASE_CODE_MAP],
-]) {
-  assertPurchaseCodesCoverChart(brickBook, map, name);
-}
+assertPurchaseCodesCoverChart(brickBook, LTD_PURCHASE_CODE_MAP, "LTD_PURCHASE_CODE_MAP");
+assertPurchaseCodesCoverChart(drawnOnto("se", brickBook, []).book, SE_PURCHASE_CODE_MAP, "SE_PURCHASE_CODE_MAP");
+assertPurchaseCodesCoverChart(drawnOnto("bst", brickBook, []).book, BST_PURCHASE_CODE_MAP, "BST_PURCHASE_CODE_MAP");
 
 const brickEntity = brickBook.entityInformation;
 const brickAddress = {
@@ -960,9 +974,9 @@ function brickworkEmployees(employees) {
 const TWIN_TRADE_SCALE = 1.5;
 const TWIN_VAT_RATE = 0.2;
 const TWIN_VAT_NUMBER = "376543219";
-const TWIN_SCALED_OPENING_ACCOUNTS = new Set(["1300", "2100"]);
-const TWIN_VAT_ACCOUNT = "2200";
-const TWIN_RETAINED_EARNINGS_ACCOUNT = "3100";
+const TWIN_SCALED_OPENING_ACCOUNTS = new Set(["trade-debtors", "trade-creditors"].map((longCode) => accountOfLongCode("ltd", longCode)));
+const TWIN_VAT_ACCOUNT = accountOfLongCode("ltd", "vat-liability");
+const TWIN_RETAINED_EARNINGS_ACCOUNT = accountOfLongCode("ltd", "retained-earnings");
 
 // What the twin owes HMRC at the year start, and the three quarterly
 // settlements that fall inside the year. The fourth quarter is still owed at
@@ -981,7 +995,7 @@ function twinBankLine(date, amount, comment, reference, entryNumber) {
   return {
     "sourceJournalID": "bank",
     "postingDate": date,
-    "accountMainID": "1200",
+    "accountMainID": accountOfLongCode("ltd", "current-account"),
     amount,
     "detailComment": "HMRC",
     "lineItemComment": comment,
@@ -991,7 +1005,7 @@ function twinBankLine(date, amount, comment, reference, entryNumber) {
     "taxRate": 0,
     "diya-gl:bankCode": "RV",
     "debitCreditCode": "C",
-    "diya-gl:bankAccountID": "1200",
+    "diya-gl:bankAccountID": accountOfLongCode("ltd", "current-account"),
     "entryNumber": entryNumber,
   };
 }
@@ -1198,7 +1212,7 @@ function soleTraderAdaptation(lines, book) {
     "entryNumber": drawingsEntryNumbers[index],
     "sourceJournalID": "bank",
     "postingDate": `${month}-${SOLE_TRADER_DRAWINGS_DAY}`,
-    "accountMainID": "1200",
+    "accountMainID": accountOfLongCode("se", "current-account"),
     "amount": SOLE_TRADER_MONTHLY_DRAWINGS,
     "detailComment": "Proprietor",
     "lineItemComment": "Drawings",
@@ -1208,7 +1222,7 @@ function soleTraderAdaptation(lines, book) {
     "taxRate": 0,
     "diya-gl:bankCode": "DL",
     "debitCreditCode": "C",
-    "diya-gl:bankAccountID": "1200",
+    "diya-gl:bankAccountID": accountOfLongCode("se", "current-account"),
   }));
 
   return [...adapted, ...drawings].sort((a, b) => (a.postingDate < b.postingDate ? -1 : a.postingDate > b.postingDate ? 1 : 0));
@@ -1264,7 +1278,9 @@ function brickworkEntity(product, { vatRegistered, soleTrader }) {
 
 // --- Basic Sole Trader, the trade the master books ---------------------------
 
-const brickBstLines = filterBst(bstStaffWagesAsPurchases(withoutDirectorPayroll(brickMasterLines, brickBook)));
+const brickBstLines = filterBst(
+  bstStaffWagesAsPurchases(drawnOnto("bst", brickBook, withoutDirectorPayroll(brickMasterLines, brickBook)).lines),
+);
 const brickBstFigures = bstExpectedFigures(brickBstLines, brickBook.stock);
 const brickBstAdditions = fixedAssetAdditions(brickBstLines, BST_PURCHASE_CODE_MAP, "f");
 const brickBstEntity = brickworkEntity("BasicSoleTrader", { vatRegistered: false, soleTrader: true });
@@ -1318,7 +1334,7 @@ const brickBstDiya = writeSubset(
 
 function writeBrickworkSe(vatRegistered) {
   const masterLines = vatRegistered ? registeredTwin(brickMasterLines, brickBook) : brickMasterLines;
-  const lines = filterAdvanced(soleTraderAdaptation(masterLines, brickBook));
+  const lines = filterAdvanced(drawnOnto("se", brickBook, soleTraderAdaptation(masterLines, brickBook)).lines);
   const salesLines = lines.filter((line) => line.sourceJournalID === "sales");
   const byCode = totalsByCode(lines, SE_PURCHASE_CODE_MAP);
   const vatDivisor = 1 + (vatRegistered ? TWIN_VAT_RATE : 0);
@@ -1394,7 +1410,7 @@ const brickSeVatDiya = writeBrickworkSe(true);
 // savings account's missing leg leaves the swept amount on the trial
 // balance's intra transfers row. The published balance sheet has to carry
 // the overdraft among the creditors and the swept money in cash at bank.
-const BRICKWORK_LTD_SWEEP = { date: "2026-03-31", amount: 15000, code: "BS", account: "1200" };
+const BRICKWORK_LTD_SWEEP = { date: "2026-03-31", amount: 15000, code: "BS", account: accountOfLongCode("ltd", "current-account") };
 const BRICKWORK_LTD_SWEEP_NOTE =
   "On the year's last day the company sweeps £15,000 from the current account to the savings account, more than the current account holds, " +
   "and the savings account's side of the transfer is not entered, so the current account closes overdrawn.";
@@ -1609,9 +1625,9 @@ const autumnStartDiya = writeTaxiScenario(autumnStart, {
 // the driver actually pays in. The purchase columns are the sole trader's
 // fourteen, not the taxi trade's, so the same accounts read under a chart of
 // their own.
-assertPurchaseCodesCoverChart(spSixty.book, TAXI_BST_PURCHASE_CODE_MAP, "TAXI_BST_PURCHASE_CODE_MAP");
+assertPurchaseCodesCoverChart(spSixty.book, BST_PURCHASE_CODE_MAP, "BST_PURCHASE_CODE_MAP");
 
-const spSixtyBstGrouped = buildGrouped(spSixty.lines, TAXI_BST_PURCHASE_CODE_MAP, {
+const spSixtyBstGrouped = buildGrouped(spSixty.lines, BST_PURCHASE_CODE_MAP, {
   carriesCisDeductions: false,
   carriesPaymentLabels: true,
   carriesSourceFields: true,
@@ -1627,7 +1643,7 @@ for (const banking of monthlySalesTotals(spSixtySalesLines)) {
 }
 
 const spSixtyBstEntity = { ...spSixty.book.entityInformation, "diya-gl:product": "BasicSoleTrader" };
-const spSixtyBstAdditions = fixedAssetAdditions(spSixty.lines, TAXI_BST_PURCHASE_CODE_MAP, "f");
+const spSixtyBstAdditions = fixedAssetAdditions(spSixty.lines, BST_PURCHASE_CODE_MAP, "f");
 
 const spSixtyBstToml = formatScenarioToml(
   {
@@ -1640,7 +1656,7 @@ const spSixtyBstToml = formatScenarioToml(
   },
   spSixtyBstGrouped,
   {
-    ...bstExpectedFigures(spSixty.lines, spSixty.book.stock, TAXI_BST_PURCHASE_CODE_MAP),
+    ...bstExpectedFigures(spSixty.lines, spSixty.book.stock, BST_PURCHASE_CODE_MAP),
     fixed_asset_additions: spSixtyBstAdditions,
   },
 );

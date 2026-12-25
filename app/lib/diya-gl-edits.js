@@ -17,11 +17,12 @@
 // double-entry pair the way a full ledger journal would post it), so adding
 // one line needs no separate counter-leg entry.
 
+import { accountOfLongCode } from "./account-codes.js";
 import { validateBook, validateLines } from "./diya-gl-schema.js";
 import { hasUnclearSide } from "./line-direction.js";
 import { isOpeningBalanceLine } from "./scenario-extractor.js";
 import { isLtdBookOpeningBankLine } from "./ltd-layout.js";
-import { accountClassesOfBook } from "./account-classes.js";
+import { accountClasses } from "./account-classes.js";
 import { refuseLockedLine, refuseLockedAddition, revisedFilingOf, isoDay } from "./diya-gl-filings.js";
 import { REGISTER_OWNED_ACCOUNTS } from "./journal-accounts.js";
 import { MATCH_FIELD, MATCH_RULES_FIELD, matchFaults } from "./diya-gl-match.js";
@@ -51,11 +52,18 @@ function refuseOpeningLine(book, line, edit, why) {
   if (kind) throw new Error(`${edit} refuses ${line.entryNumber}: it is an ${kind}, and ${why}`);
 }
 
+// A line on an account the book's own chart does not declare would silently
+// reach no column on any sheet.
+function refuseUndeclaredAccount(book, account, edit) {
+  if (declaredAccountCodes(book).has(account)) return;
+  throw new Error(`${edit} expects an account declared in the book's own chart, got "${account}"`);
+}
+
 /**
  * Append a sales line. Refuses a line posted to any other journal, so a
- * caller cannot silently add a purchase under this name.
- * @param {Object} book - parsed book.toml (unused; kept for a uniform edit
- *   signature across all three operations, and for edits that need it later)
+ * caller cannot silently add a purchase under this name, and a line on an
+ * account the book does not declare.
+ * @param {Object} book - parsed book.toml, for its declared chart of accounts
  * @param {Array} lines - the book's current lines.jsonl entries
  * @param {{line: Object}} params - the sales line to add
  * @returns {Array} a new lines array with the line appended
@@ -65,14 +73,16 @@ export function addSaleLine(book, lines, params) {
   if (line.sourceJournalID !== "sales") {
     throw new Error(`addSaleLine expects a line with sourceJournalID "sales", got "${line.sourceJournalID}"`);
   }
+  refuseUndeclaredAccount(book, line.accountMainID, "addSaleLine");
   refuseLockedAddition(book, line, "addSaleLine");
   return [...lines, line];
 }
 
 /**
  * Append a purchases line. Refuses a line posted to any other journal, so a
- * caller cannot silently add a sale under this name.
- * @param {Object} book - parsed book.toml (unused; see addSaleLine)
+ * caller cannot silently add a sale under this name, and a line on an
+ * account the book does not declare.
+ * @param {Object} book - parsed book.toml, for its declared chart of accounts
  * @param {Array} lines - the book's current lines.jsonl entries
  * @param {{line: Object}} params - the purchase line to add
  * @returns {Array} a new lines array with the line appended
@@ -82,6 +92,7 @@ export function addPurchaseLine(book, lines, params) {
   if (line.sourceJournalID !== "purchases") {
     throw new Error(`addPurchaseLine expects a line with sourceJournalID "purchases", got "${line.sourceJournalID}"`);
   }
+  refuseUndeclaredAccount(book, line.accountMainID, "addPurchaseLine");
   refuseLockedAddition(book, line, "addPurchaseLine");
   return [...lines, line];
 }
@@ -410,8 +421,7 @@ export function changeLinePostingDate(book, lines, params) {
 /**
  * Change one existing line's account, identified by its entryNumber. The new
  * account has to be one the book's own chart declares (book.toml's
- * [accounts.*] tables -- see resolveBstPurchaseCodeMap in diya-gl-loader.js
- * for the same chart-honouring precedent), or the line would silently reach
+ * [accounts.*] tables), or the line would silently reach
  * no column on any sheet. Every other field, including the line's position
  * in the array, is carried over unchanged.
  * @param {Object} book - parsed book.toml, for its declared chart of accounts
@@ -421,9 +431,7 @@ export function changeLinePostingDate(book, lines, params) {
  */
 export function changeLineAccount(book, lines, params) {
   const { entryNumber, newAccountMainID } = params;
-  if (!declaredAccountCodes(book).has(newAccountMainID)) {
-    throw new Error(`changeLineAccount expects an account declared in the book's own chart, got "${newAccountMainID}"`);
-  }
+  refuseUndeclaredAccount(book, newAccountMainID, "changeLineAccount");
   let found = false;
   const changed = lines.map((line) => {
     if (line.entryNumber !== entryNumber) return line;
@@ -655,9 +663,9 @@ const BALANCE_SHEET_CLASSES = new Set(["asset", "liability", "equity"]);
 const OPPOSITE_DOCUMENT_TYPE = { "invoice": "credit-note", "credit-note": "invoice" };
 const REVERSIBLE_BANK_CODES = new Set(["DR", "CR"]);
 
-// A sale written off to 4005 is a credit note the engine reads as a bad debt,
-// so its mirror, an invoice on 4005, has no meaning to the sheets.
-const BAD_DEBTS_WRITTEN_OFF = "4005";
+// A sale written off as a bad debt is a credit note on this account, so its
+// mirror, an invoice there, has no meaning to the sheets.
+const BAD_DEBTS_WRITTEN_OFF = accountOfLongCode("ltd", "bad-debts-written-off");
 
 const OPPOSITE_DEBIT_CREDIT = { D: "C", C: "D" };
 
@@ -750,7 +758,7 @@ export function addJournalEntry(book, lines, params) {
     if (reverseOn !== undefined)
       throw new Error("addJournalEntry refuses reverseOn on a prior period adjustment, which restates the opening balances");
     const firstDay = isoDay(book.documentInfo?.periodCoveredStart);
-    const classes = accountClassesOfBook(book, "ltd");
+    const classes = accountClasses("ltd");
     for (const line of entryLines) {
       if (isoDay(line.postingDate) !== firstDay) {
         throw new Error(`addJournalEntry dates a prior period adjustment on the book's first day, ${firstDay}, got "${line.postingDate}"`);
@@ -815,7 +823,7 @@ export function addJournalEntry(book, lines, params) {
 // credit note on the same account does not take back out.
 function purchaseIsFixedAsset(book, line) {
   const product = PRODUCT_ID_BY_SCHEMA_NAME[book?.entityInformation?.["diya-gl:product"]];
-  return product !== undefined && accountClassesOfBook(book, product).get(String(line.accountMainID))?.accountClass === "asset";
+  return product !== undefined && accountClasses(product).get(String(line.accountMainID))?.accountClass === "asset";
 }
 
 // The mirror of one line: the same line in its own journal with the opposite
@@ -829,7 +837,7 @@ function mirrorOf(book, line) {
     case "sales":
     case "purchases": {
       if (line.sourceJournalID === "sales" && String(line.accountMainID) === BAD_DEBTS_WRITTEN_OFF) {
-        refuse("a sale on 4005 is a debt written off, and the sheets read no other kind of line there");
+        refuse(`a sale on ${BAD_DEBTS_WRITTEN_OFF} is a debt written off, and the sheets read no other kind of line there`);
       }
       if (line.sourceJournalID === "purchases" && purchaseIsFixedAsset(book, line)) {
         refuse(

@@ -136,7 +136,7 @@
     "interestFinance",
     "otherExpenses",
   ];
-  // BST code letter (the value resolveBstPurchaseCodeMap gives a code) to
+  // BST code letter (the value BST_PURCHASE_CODE_MAP gives a code) to
   // snapshot key.
   var LETTER_KEYS = {
     s: "costOfSales",
@@ -162,8 +162,6 @@
   var TAXABLE_PROFIT_CELL = "C28";
 
   var FIXED_ASSETS_SHEET = "Fixed Assets";
-  var STOCK_PURCHASES_ACCOUNT = "5000";
-  var ASSET_PURCHASES_ACCOUNT = "5900";
   var FIXED_ASSET_CELLS = { totalCost: "E1", aia: "K1", wda: "L1", writtenDownValue: "M1", disposals: "Q1", balancingCharge: "R1" };
 
   var STOCK_SECTION = "Stock";
@@ -278,7 +276,7 @@
       return { journal: "sales", key: ctx.engine.BST_SALES_ACCOUNTS.has(code) ? "sales" : null };
     }
     if (line.sourceJournalID === "purchases") {
-      var letter = ctx.engine.resolveBstPurchaseCodeMap(book)[code];
+      var letter = ctx.engine.BST_PURCHASE_CODE_MAP[code];
       return { journal: "purchases", key: letter ? LETTER_KEYS[letter] || null : null };
     }
     return { journal: null, key: null };
@@ -529,7 +527,11 @@
       helpers.readOnlyField("Stock movement (cost of sales adjustment)", helpers.fmtMoney(s.opening - s.closing)) +
       "</div>" +
       forms.wayIn("Count the stock at the start and the end of the year, and type what it cost. Stock you buy goes in Purchases.", [
-        { label: "Add a stock purchase", journal: "purchases", account: STOCK_PURCHASES_ACCOUNT },
+        {
+          label: "Add a stock purchase",
+          journal: "purchases",
+          account: snap.context.engine.accountOfLongCode("bst", "stock-and-materials"),
+        },
       ])
     );
   }
@@ -617,7 +619,11 @@
       '<div class="panel-card"><h3>The register</h3>' +
       renderAssetRegister(f.register, f.totalCost, helpers) +
       window.DiyaGlEntryForms.wayIn("A tool, van or computer you buy for the business goes in Purchases, and shows here.", [
-        { label: "Add an asset you bought", journal: "purchases", account: ASSET_PURCHASES_ACCOUNT },
+        {
+          label: "Add an asset you bought",
+          journal: "purchases",
+          account: snap.context.engine.accountOfLongCode("bst", "fixed-asset-purchases"),
+        },
       ]) +
       "</div>" +
       '<div class="panel-card"><h3>Capital allowances</h3>' +

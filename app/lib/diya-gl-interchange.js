@@ -42,10 +42,10 @@ import { AnchorError, validateAnchors } from "./anchors/run.js";
 import { workbookSetFromWorkbook, workbookSetFromZipBytes, workbookBaseName, isWorkbookEntry } from "./workbook-set.js";
 import { buildSheetMap } from "./spreadsheet-runner.js";
 import { isUnknownField, validateBook, validateLines } from "./diya-gl-schema.js";
-import { canonicalBookToml, canonicalLinesJsonl, compareLines, orderedBookTopLevel, orderedLine } from "./diya-gl-canonical.js";
+import { canonicalBookToml, canonicalLinesJsonl, lineOrderOf, orderedBookTopLevel, orderedLine } from "./diya-gl-canonical.js";
 import { serializeReportDocument } from "./report-serializer.js";
 import { readDiyaGlFiles } from "./diya-gl-loader.js";
-import { migrateToV4, stampV4 } from "./diya-gl-v4.js";
+import { migrateToV5, stampV5 } from "./diya-gl-v5.js";
 import { sniffIxbrl, readIxbrlSet, checkSameReport, IxbrlError } from "./ixbrl-reader.js";
 import { mapIxbrlAccounts } from "./ixbrl-accounts.js";
 import { buildIxbrlSummaryBooks } from "./ixbrl-summary-book.js";
@@ -379,13 +379,13 @@ async function readWorkbookSource(kind, bytes, name, deps) {
 // Both the diya-gl zip's and the JSON's book and lines pass through the same
 // gate before a caller ever sees them: the published schema of the version
 // the book was saved as, book then lines against it, every violation named
-// rather than the first one only. A book that passes then reads as v4.
+// rather than the first one only. A book that passes then reads as v5.
 function validated(kind, book, lines) {
   const bookErrors = validateBook(book);
   const lineErrors = validateLines(lines, book);
   const errors = [...(bookErrors.valid ? [] : bookErrors.errors), ...(lineErrors.valid ? [] : lineErrors.errors)];
   if (errors.length > 0) throw new InvalidDiyaGlBookError(errors);
-  return { kind, ...migrateToV4(book, lines) };
+  return { kind, ...migrateToV5(book, lines) };
 }
 
 async function readDiyaGlZipSource(bytes) {
@@ -621,13 +621,13 @@ export async function readBookSource(bytes, name, deps = {}) {
 export function writeBookJson(book, lines) {
   const product = declaredProductOf(book);
   if (!product) throw new Error(`This book declares no product to write: ${undeclaredProduct(book)}.`);
-  const stamped = stampV4(book);
+  const stamped = stampV5(book);
   const document = {
     format: JSON_FORMAT,
     version: JSON_VERSION,
     product,
     book: orderedBookTopLevel(stamped),
-    lines: [...lines].sort(compareLines).map((line) => orderedLine(line, stamped)),
+    lines: [...lines].sort(lineOrderOf(stamped)).map((line) => orderedLine(line, stamped)),
   };
   return JSON.stringify(document, null, 2) + "\n";
 }
@@ -654,7 +654,7 @@ const ZIP_ENTRY_DATE = new Date(Date.UTC(1980, 0, 1));
  */
 export async function writeDiyaGlZip({ book, lines, report, bookchecks, overtyped, documents = {} }) {
   const zip = new JSZip();
-  const stamped = stampV4(book);
+  const stamped = stampV5(book);
   zip.file("book.toml", canonicalBookToml(stamped), { date: ZIP_ENTRY_DATE });
   zip.file("lines.jsonl", canonicalLinesJsonl(lines, stamped), { date: ZIP_ENTRY_DATE });
   zip.file("report.json", serializeReportDocument(report), { date: ZIP_ENTRY_DATE });

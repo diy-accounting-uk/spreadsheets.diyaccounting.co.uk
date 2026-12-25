@@ -15,6 +15,7 @@ import JSZip from "jszip";
 import { parse as parseTOML } from "smol-toml";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { accountOfLongCode } from "../lib/account-codes.js";
 import { deriveCompanyTax, deriveItsaAnnualSubmission } from "../lib/derivations/index.js";
 import { buildNewBook } from "../lib/diya-gl-new-book.js";
 import { rollForward } from "../lib/diya-gl-roll-forward.js";
@@ -42,12 +43,13 @@ const ratesOf = (product, year) =>
   parseTOML(readFileSync(resolve(ROOT, "app", "data", product === "ltd" ? `ltd-${year}.toml` : `se-${year}-${year + 1}.toml`), "utf8"));
 
 function booksOf(product, kind = {}, proceeds = 8000) {
+  const idOf = (longCode) => accountOfLongCode(product, longCode);
   const book = buildNewBook(
     { product, businessName: "Turner and Sons", yearEnd: "2026-03-31", vatRegistered: false },
     ratesOf(product, 2025),
   );
   book.fixedAssets = [HELD, { ...BOUGHT, ...kind }];
-  book.accounts.sales["4006"] ??= { accountMainDescription: "Fixed asset disposals" };
+  book.accounts.sales[idOf("fixed-asset-sales")] ??= { accountMainDescription: "Fixed asset disposals" };
   const line = (number, sourceJournalID, postingDate, accountMainID, amount, more) => ({
     entryNumber: `E-${number}`,
     sourceJournalID,
@@ -69,17 +71,25 @@ function booksOf(product, kind = {}, proceeds = 8000) {
       documentReference: "OB-001",
     });
   if (product === "ltd") {
-    book.accounts.assets = { "0010": { "accountMainDescription": "Plant and machinery", "diya-gl:accountClass": "asset" } };
-    book.accounts.capital = { 3100: { "accountMainDescription": "Retained earnings", "diya-gl:accountClass": "equity" } };
+    book.accounts.assets = {
+      [idOf("plant-and-machinery")]: { "accountMainDescription": "Plant and machinery", "diya-gl:accountClass": "asset" },
+    };
+    book.accounts.capital = {
+      [idOf("retained-earnings")]: { "accountMainDescription": "Retained earnings", "diya-gl:accountClass": "equity" },
+    };
   }
-  const held = [opening(4, "0010", "D", 5000), opening(5, "0010", "C", 1000), opening(6, "3100", "C", 4000)];
+  const held = () => [
+    opening(4, idOf("plant-and-machinery"), "D", 5000),
+    opening(5, idOf("plant-and-machinery"), "C", 1000),
+    opening(6, idOf("retained-earnings"), "C", 4000),
+  ];
   return {
     book,
     lines: [
-      ...(product === "ltd" ? held : []),
-      line(1, "sales", "2025-05-01", "4000", 100000),
-      line(2, "purchases", "2025-06-01", "5900", 10000, { "diya-gl:assetID": "A-2" }),
-      line(3, "sales", "2025-12-01", "4006", proceeds, { "diya-gl:assetID": "A-2" }),
+      ...(product === "ltd" ? held() : []),
+      line(1, "sales", "2025-05-01", idOf("sales-product-a"), 100000),
+      line(2, "purchases", "2025-06-01", idOf("fixed-asset-purchases"), 10000, { "diya-gl:assetID": "A-2" }),
+      line(3, "sales", "2025-12-01", idOf("fixed-asset-sales"), proceeds, { "diya-gl:assetID": "A-2" }),
     ],
   };
 }
@@ -131,7 +141,9 @@ describe("an asset bought and sold in one year", () => {
       const read = await extractBook(set, product, readLines, productModule(product).CELL_MAP);
       const named = Object.fromEntries(read.fixedAssets.map((asset) => [asset.assetID, asset]));
       const [purchase, sale] = ["purchases", "sales"].map((journal) =>
-        readLines.find((line) => line.sourceJournalID === journal && ["5900", "4006"].includes(String(line.accountMainID))),
+        readLines.find(
+          (line) => line.sourceJournalID === journal && ["fixed-asset-purchases", "fixed-asset-sales"].includes(String(line.accountMainID)),
+        ),
       );
       expect(sale["diya-gl:assetID"]).toBe(purchase["diya-gl:assetID"]);
       expect(named[sale["diya-gl:assetID"]]).toMatchObject({ cost: 10000, disposalProceeds: 8000, disposedDate: "2025-12-01" });
@@ -170,7 +182,10 @@ describeCalc("the workbook of an asset bought and sold in one year, recalculated
 
     it("fails no check that the same book fails with the asset kept", async () => {
       const { book, lines } = booksOf(product, kind, proceeds);
-      const kept = await pageOf({ book, lines: lines.filter((line) => line.accountMainID !== "4006") });
+      const kept = await pageOf({
+        book,
+        lines: lines.filter((line) => line.accountMainID !== accountOfLongCode(product, "fixed-asset-sales")),
+      });
       const known = failing(kept.cells, kept.inputs);
       if (product === "se") expect(known).toEqual([]);
       expect(failing(page.cells, page.inputs)).toEqual(known);

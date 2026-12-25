@@ -12,7 +12,8 @@ import { isStraddlingLine } from "./scenario-extractor.js";
 import { takesOff } from "./line-direction.js";
 import { linesTheYearCounts } from "./year-lines.js";
 import { postingAccountNames, postingsOf, reasonApart, yearEndPostings } from "./posting-rules.js";
-import { accountClassesOfBook } from "./account-classes.js";
+import { accountClasses } from "./account-classes.js";
+import { accountEntriesOf, accountOrderOf, withAccountsInKeyOrder } from "./account-codes.js";
 import { provisionalTotal } from "./posting-status.js";
 
 function isoDate(value) {
@@ -45,8 +46,8 @@ function asSet(filter) {
  * reverses its sale or purchase, whatever side either states, and a credit on the bank or the journal
  * (debitCreditCode "C", money out of a bank account) is negative.
  *
- * A credit note on the bad debts account (4005) or the fixed asset sale
- * account (4006) is negative here too. Both templates book a written-off
+ * A credit note on the bad debts account or the fixed asset sale
+ * account is negative here too. Both templates book a written-off
  * debt as a negative sale: the Basic Sole Trader sales tabs have one gross
  * column feeding turnover, and the Limited Company sales tabs' "Bad Debts
  * written off" column T reaches the P&L negated (TrialBalance row 81 =
@@ -78,7 +79,7 @@ function accountNames(book) {
   return names;
 }
 
-const byLargest = (a, b) => Math.abs(b.totalPence) - Math.abs(a.totalPence) || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0);
+const byText = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
 /**
  * The lines matching every filter given, their count and signed total in
@@ -152,7 +153,9 @@ export function queryLines(book, lines, filters = {}) {
   }
   const names = groupBy === "accountMainID" ? accountNames(book) : {};
   let ordered = [...groups.values()].map((group) => (names[group.key] ? { ...group, name: names[group.key] } : group));
-  ordered.sort(groupBy === "month" ? (a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0) : byLargest);
+  const byKey = groupBy === "accountMainID" ? accountOrderOf(book) : byText;
+  const byLargest = (a, b) => Math.abs(b.totalPence) - Math.abs(a.totalPence) || byKey(a.key, b.key);
+  ordered.sort(groupBy === "month" ? (a, b) => byKey(a.key, b.key) : byLargest);
   if (top) ordered = ordered.slice(0, top);
   return { ...answer, groupBy, groups: ordered };
 }
@@ -221,7 +224,7 @@ function rowsFed(account, rows, entriesOfAccount, accountOfEntry) {
  * @returns {Array<Object>}
  */
 export function chartOfAccounts(book, lines, attributedReport, product) {
-  const classes = accountClassesOfBook(book, product);
+  const classes = accountClasses(product);
   const rows = attributedReport.values
     .filter((entry) => entry.key.startsWith("section/") && !entry.key.startsWith(NOT_A_REPORT_ROW) && entry.entryNumbers?.length > 0)
     .map((entry) => ({ key: entry.key, label: entry.label, entries: new Set(entry.entryNumbers) }));
@@ -236,7 +239,7 @@ export function chartOfAccounts(book, lines, attributedReport, product) {
   }
   const chart = [];
   for (const [group, accounts] of Object.entries(book?.accounts || {})) {
-    for (const [id, account] of Object.entries(accounts || {})) {
+    for (const [id, account] of accountEntriesOf(book, accounts)) {
       const { accountMainDescription, ...declared } = account || {};
       const posted = lines.filter((line) => String(line.accountMainID) === id);
       const classOf = classes.get(id);
@@ -308,9 +311,7 @@ export function trialBalance(book, lines, { from, to, yearEndPostings = [] } = {
   const provisional = provisionalTotal(lines, { from, to });
 
   const names = postingAccountNames(book);
-  const accounts = [...balances.keys()]
-    .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
-    .map((account) => ({ account, balance: balances.get(account) }));
+  const accounts = [...balances.keys()].sort(accountOrderOf(book)).map((account) => ({ account, balance: balances.get(account) }));
   const totals = {
     debit: poundsOf(accounts.reduce((total, row) => total + Math.max(row.balance, 0), 0)),
     credit: poundsOf(accounts.reduce((total, row) => total + Math.max(-row.balance, 0), 0)),
@@ -542,7 +543,7 @@ export function trialBalanceAccountLines(book, lines, account, { from, to, yearE
  * @returns {Object}
  */
 export function bookProfile(book, lines, product) {
-  const { documentInfo, entityInformation, tax, accounts, ...registers } = book || {};
+  const { documentInfo, entityInformation, tax, accounts, ...registers } = withAccountsInKeyOrder(book) || {};
   const journals = new Map();
   for (const line of lines) {
     const id = line.sourceJournalID;
@@ -559,7 +560,7 @@ export function bookProfile(book, lines, product) {
     documentInfo: plainValue(documentInfo ?? {}),
     entity: plainValue(entityInformation ?? {}),
     tax: plainValue(tax ?? {}),
-    bankAccounts: Object.entries(accounts?.bank || {}).map(([id, account]) => ({
+    bankAccounts: accountEntriesOf(book, accounts?.bank).map(([id, account]) => ({
       id,
       name: account?.accountMainDescription ?? null,
       ...plainValue(Object.fromEntries(Object.entries(account || {}).filter(([key]) => key !== "accountMainDescription"))),

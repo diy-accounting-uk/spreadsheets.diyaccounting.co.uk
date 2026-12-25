@@ -176,6 +176,14 @@ describe("a cost kind's account in a book", () => {
     expect(ltd.accounts.purchases["5501"].accountMainDescription).toMatch(/^General admin/);
   });
 
+  it("gives a Basic Sole Trader book on the taxi chart the taxi chart's accounts", () => {
+    const { book } = loadDiyaGlData(resolve(ROOT, "examples", "sp-sixty-driving", "bst"));
+    const taxi = newBook("taxi");
+    for (const costKind of COST_KINDS) expect(costKindAccount(book, costKind)).toBe(costKindAccount(taxi, costKind));
+    expect(costKindAccount(book, "Travel and fuel")).toBe("5100");
+    expect(costKindOfAccount(book, "5900")).toBe("Professional fees");
+  });
+
   it("reads back from the account to its kind", () => {
     expect(costKindOfAccount(newBook("taxi"), "5100")).toBe("Travel and fuel");
     expect(costKindOfAccount(newBook("se"), "5800")).toBe("Professional fees");

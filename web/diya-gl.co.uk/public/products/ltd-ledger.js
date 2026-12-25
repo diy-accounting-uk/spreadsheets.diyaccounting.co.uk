@@ -15,8 +15,6 @@
   "use strict";
 
   var S = global.DiyaGlLtdShared;
-  var STOCK_PURCHASES_ACCOUNT = "5000";
-  var ASSET_PURCHASES_ACCOUNT = "5900";
 
   function num(value) {
     return S.num(value);
@@ -66,8 +64,8 @@
 
   // ============================== the bank book ==============================
 
-  function bankViewState(helpers) {
-    return helpers.viewState("bank", { account: S.BANK_ACCOUNTS[0].id, settlement: null });
+  function bankViewState(snap, helpers) {
+    return helpers.viewState("bank", { account: snap.bank.accounts[0].id, settlement: null });
   }
 
   function accountById(snap, id) {
@@ -84,7 +82,7 @@
   }
 
   function renderBank(snap, state, helpers) {
-    var view = bankViewState(helpers);
+    var view = bankViewState(snap, helpers);
     var account = accountById(snap, view.account) || snap.bank.accounts[0];
     var switchHtml =
       '<div class="account-switch" role="group" aria-label="Bank account">' +
@@ -256,7 +254,7 @@
   }
 
   function bindBank(root, state, helpers) {
-    var view = bankViewState(helpers);
+    var view = bankViewState(S.liveSnapshot(), helpers);
     Array.prototype.forEach.call(root.querySelectorAll("[data-account]"), function (button) {
       button.addEventListener("click", function () {
         view.account = button.getAttribute("data-account");
@@ -428,10 +426,9 @@
     );
   }
 
-  // An account outside the chart, such as the tax charge, is known by its name alone. One that
-  // depreciates another shows the other's code.
+  // An account that depreciates another shows the other's code.
   function accountCode(account) {
-    return (/^\d+/.exec(String(account)) || [""])[0];
+    return String(account).replace(/-(depreciation|amortisation)$/, "");
   }
 
   function renderTrialBalance(snap, state, helpers) {
@@ -816,7 +813,13 @@
       "</div>" +
       global.DiyaGlEntryForms.wayIn(
         "Stock you buy goes in Purchases, under Materials / Stock. The opening stock comes from the opening balance sheet, under Business details.",
-        [{ label: "Add a stock purchase", journal: "purchases", account: STOCK_PURCHASES_ACCOUNT }],
+        [
+          {
+            label: "Add a stock purchase",
+            journal: "purchases",
+            account: snap.context.engine.accountOfLongCode("ltd", "stock-and-materials"),
+          },
+        ],
       )
     );
   }
@@ -1042,7 +1045,11 @@
       additions +
       "</tbody></table>" +
       global.DiyaGlEntryForms.wayIn("An asset you buy goes in Purchases, and shows here.", [
-        { label: "Add an asset you bought", journal: "purchases", account: ASSET_PURCHASES_ACCOUNT },
+        {
+          label: "Add an asset you bought",
+          journal: "purchases",
+          account: snap.context.engine.accountOfLongCode("ltd", "fixed-asset-purchases"),
+        },
       ]) +
       "</div>" +
       '<div class="panel-card"><h3>The schedule\'s own totals</h3>' +

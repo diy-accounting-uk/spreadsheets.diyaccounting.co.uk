@@ -11,6 +11,7 @@
 // line (postingStatus "provisional"), which no figure takes; the statement
 // importer replaces it with the statement line that matches it.
 
+import { accountOfLongCode } from "./account-codes.js";
 import { trialBalance } from "./book-queries.js";
 import { yearEndPostings } from "./posting-rules.js";
 import { payeByTaxMonth } from "./paye-report.js";
@@ -28,6 +29,7 @@ const PAYOUT_PROVIDERS = [
 ];
 const MATCH_DAYS = 7;
 const COMPANY_PRODUCT = "Company";
+const CORPORATION_TAX = accountOfLongCode("ltd", "corporation-tax-liability");
 const SA_SHEET = "Income Tax";
 const SA_TOTAL_CELL = "E18";
 const SA_DEDUCTED_CELL = "E12";
@@ -225,7 +227,7 @@ function taxPayments(book, lines, posted, after, through, { taxData, results }) 
     const ctDue = addDays(monthDay(periodEnd, 9, isMonthEnd(periodEnd) ? 31 : Number(periodEnd.slice(8))), 1);
     if (inWindow(ctDue)) {
       const balance = trialBalance(book, posted, { to: periodEnd, yearEndPostings: yearEndPostings(book, posted, taxData) });
-      const row = balance.accounts.find((account) => account.account === "2300");
+      const row = balance.accounts.find((account) => account.account === CORPORATION_TAX);
       const due = (row ? pence(row.credit) - pence(row.debit) : 0) - paidAfter("RT", periodEnd);
       if (due > 0) {
         made.push(

@@ -12,6 +12,7 @@ import JSZip from "jszip";
 import { parse as parseTOML } from "smol-toml";
 import { describe, expect, it } from "vitest";
 
+import { accountOfLongCode } from "../lib/account-codes.js";
 import { nodeResourceLoader } from "../lib/app-resources.js";
 import { deriveCompanyTax } from "../lib/derivations/index.js";
 import { accountingPeriodEnds } from "../lib/derivations/company-tax.js";
@@ -27,6 +28,7 @@ import { extractBook, extractLines } from "../lib/xlsx-exporter.js";
 import { pageOf } from "./helpers/recalculated-book.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const account = (longCode) => accountOfLongCode("ltd", longCode);
 const ratesOf = (year) => parseTOML(readFileSync(resolve(ROOT, "app", "data", `ltd-${year}.toml`), "utf8"));
 const example = (name) => loadDiyaGlData(resolve(ROOT, "examples", name));
 const pence = (value) => Math.round(value * 100) / 100;
@@ -84,15 +86,19 @@ const line = (sourceJournalID, postingDate, accountMainID, amount, more) => ({
   taxRate: 0,
   ...more,
 });
-const sell = (assetID, amount) => line("sales", "2025-12-01", "4006", amount, { "diya-gl:assetID": assetID });
+const sell = (assetID, amount) => line("sales", "2025-12-01", account("fixed-asset-sales"), amount, { "diya-gl:assetID": assetID });
 
 function company(fixedAssets, lines, { start } = {}) {
   const book = buildNewBook({ product: "ltd", businessName: "Turner Ltd", yearEnd: "2026-03-31", vatRegistered: false }, ratesOf(2025));
   if (start) book.documentInfo.periodCoveredStart = start;
   book.fixedAssets = fixedAssets;
-  book.accounts.sales["4006"] ??= { accountMainDescription: "Fixed asset disposals" };
-  book.accounts.assets = { "0010": { "accountMainDescription": "Plant and machinery", "diya-gl:accountClass": "asset" } };
-  book.accounts.capital = { 3100: { "accountMainDescription": "Retained earnings", "diya-gl:accountClass": "equity" } };
+  book.accounts.sales[account("fixed-asset-sales")] ??= { accountMainDescription: "Fixed asset disposals" };
+  book.accounts.assets = {
+    [account("plant-and-machinery")]: { "accountMainDescription": "Plant and machinery", "diya-gl:accountClass": "asset" },
+  };
+  book.accounts.capital = {
+    [account("retained-earnings")]: { "accountMainDescription": "Retained earnings", "diya-gl:accountClass": "equity" },
+  };
   const day = start ?? "2025-04-01";
   const opening = (account, side, amount) =>
     line("journal", day, account, amount, { debitCreditCode: side, documentType: "journal", documentReference: "OB-001" });
@@ -101,10 +107,10 @@ function company(fixedAssets, lines, { start } = {}) {
   return {
     book,
     lines: [
-      opening("0010", "D", cost),
-      opening("0010", "C", depreciation),
-      opening("3100", "C", cost - depreciation),
-      line("sales", "2025-05-01", "4000", 100000),
+      opening(account("plant-and-machinery"), "D", cost),
+      opening(account("plant-and-machinery"), "C", depreciation),
+      opening(account("retained-earnings"), "C", cost - depreciation),
+      line("sales", "2025-05-01", account("sales-product-a"), 100000),
       ...lines,
     ],
   };
@@ -120,9 +126,9 @@ describe("the tax a Company's next year opens on", () => {
       prior.book.documentInfo.periodCoveredEnd.toISOString?.().slice(0, 4) ?? prior.book.documentInfo.periodCoveredEnd.slice(0, 4),
     );
     const rolled = roll(prior, year);
-    expect(openingCredit(rolled.lines, "2300")).toBe(accounts.corporationTaxCreditor.amount);
-    expect(openingCredit(rolled.lines, "2710")).toBe(accounts.deferredTaxProvision.amount);
-    expect(openingCredit(rolled.lines, "3100")).toBe(accounts.reserves.amount);
+    expect(openingCredit(rolled.lines, account("corporation-tax-liability"))).toBe(accounts.corporationTaxCreditor.amount);
+    expect(openingCredit(rolled.lines, account("deferred-tax"))).toBe(accounts.deferredTaxProvision.amount);
+    expect(openingCredit(rolled.lines, account("retained-earnings"))).toBe(accounts.reserves.amount);
     expect(rolled.book["diya-gl:priorYear"].profitAndLoss.corporationTax).toBe(accounts.taxOnProfit.amount);
     expect(await failedRollChecks(prior, rolled)).toEqual([]);
   });
@@ -133,8 +139,8 @@ describe("the tax a Company's next year opens on", () => {
     expect(accounts.corporationTaxCreditor.difference).not.toBe(0);
     expect(accounts.reserves.difference).toBe(-accounts.corporationTaxCreditor.difference);
     const rolled = roll(prior);
-    expect(openingCredit(rolled.lines, "2300")).toBe(accounts.corporationTaxCreditor.amount);
-    expect(openingCredit(rolled.lines, "3100")).toBe(accounts.reserves.amount);
+    expect(openingCredit(rolled.lines, account("corporation-tax-liability"))).toBe(accounts.corporationTaxCreditor.amount);
+    expect(openingCredit(rolled.lines, account("retained-earnings"))).toBe(accounts.reserves.amount);
   });
 
   it("opens Precision Code on the workbook's own tax, which is the tax of its accounts", async () => {
@@ -148,8 +154,8 @@ describe("the tax a Company's next year opens on", () => {
     const { accounts } = await deriveCompanyTax(prior.book, prior.lines);
     expect(accounts.corporationTaxCreditor.difference).not.toBe(0);
     const rolled = roll(prior);
-    expect(openingCredit(rolled.lines, "2300")).toBe(accounts.corporationTaxCreditor.amount);
-    expect(openingCredit(rolled.lines, "3100")).toBe(accounts.reserves.amount);
+    expect(openingCredit(rolled.lines, account("corporation-tax-liability"))).toBe(accounts.corporationTaxCreditor.amount);
+    expect(openingCredit(rolled.lines, account("retained-earnings"))).toBe(accounts.reserves.amount);
     expect(await failedRollChecks(prior, rolled)).toEqual([]);
   });
 
@@ -159,14 +165,15 @@ describe("the tax a Company's next year opens on", () => {
         { ...PRESS, assetID: "A-1" },
         { ...LATHE, assetID: "A-2", taxWrittenDownValue: 1000 },
       ],
-      [sell("A-1", 6000)],
+      [sell("A-1", 500)],
+      { start: "2025-01-01" },
     );
     prior.book.entityInformation["diya-gl:accountsFramework"] = "frs102-section-1a";
     const { accounts } = await deriveCompanyTax(prior.book, prior.lines);
     expect(accounts.deferredTaxProvision.difference).not.toBe(0);
     const rolled = roll(prior);
-    expect(openingCredit(rolled.lines, "2710")).toBe(accounts.deferredTaxProvision.amount);
-    expect(openingCredit(rolled.lines, "3100")).toBe(accounts.reserves.amount);
+    expect(openingCredit(rolled.lines, account("deferred-tax"))).toBe(accounts.deferredTaxProvision.amount);
+    expect(openingCredit(rolled.lines, account("retained-earnings"))).toBe(accounts.reserves.amount);
     expect(await failedRollChecks(prior, rolled)).toEqual([]);
   });
 
@@ -175,7 +182,7 @@ describe("the tax a Company's next year opens on", () => {
     expect(accountingPeriodEnds(prior.book)).toEqual(["2025-12-31", "2026-03-31"]);
     const { accounts } = await deriveCompanyTax(prior.book, prior.lines);
     const rolled = roll(prior);
-    expect(openingCredit(rolled.lines, "2300")).toBe(accounts.corporationTaxCreditor.amount);
+    expect(openingCredit(rolled.lines, account("corporation-tax-liability"))).toBe(accounts.corporationTaxCreditor.amount);
 
     const resources = nodeResourceLoader();
     const yearFiles = await loadTaxYearFilesFor(prior.book, "ltd", resources);
@@ -186,11 +193,11 @@ describe("the tax a Company's next year opens on", () => {
   });
 
   it("keeps the tax that filed accounts state", async () => {
-    const { book, lines } = company([{ ...PRESS, assetID: "A-1" }], [sell("A-1", 6000)]);
+    const { book, lines } = company([{ ...PRESS, assetID: "A-1" }], [sell("A-1", 500)], { start: "2025-01-01" });
     const { accounts } = await deriveCompanyTax(book, lines);
     expect(accounts.corporationTaxCreditor.difference).not.toBe(0);
     const rolled = rollForward(book, lines, ratesOf(2026), { isFiled: true });
-    expect(openingCredit(rolled.lines, "2300")).toBe(accounts.corporationTaxCreditor.workbook);
+    expect(openingCredit(rolled.lines, account("corporation-tax-liability"))).toBe(accounts.corporationTaxCreditor.workbook);
   });
 });
 
@@ -313,7 +320,7 @@ describe("the capital allowance pools a Company's next year opens on", () => {
     const [lathe, pool] = book.fixedAssets;
     expect([lathe.assetID, pool.cost]).toEqual(["A-2", 0]);
     book.fixedAssets = [{ ...pool, ...stated }, lathe];
-    book.accounts.sales["4006"] ??= { accountMainDescription: "Fixed asset disposals" };
+    book.accounts.sales[account("fixed-asset-sales")] ??= { accountMainDescription: "Fixed asset disposals" };
     const { "diya-gl:assetID": named, ...unnamed } = { ...sell("A-2", 700), postingDate: "2026-12-01" };
     const { Schedule } = (await pageOf({ book, lines: [...lines, unnamed] })).inputs.writes["Fixedassets.xlsx"];
     const rowOf = (column, value) =>
@@ -328,7 +335,7 @@ describe("the capital allowance pools a Company's next year opens on", () => {
 
   it("refuses a sale that names no asset when a pool entry is all that the register holds", async () => {
     const { book, lines } = roll(company([{ ...PRESS, assetID: "A-1" }], [sell("A-1", 500)]));
-    book.accounts.sales["4006"] ??= { accountMainDescription: "Fixed asset disposals" };
+    book.accounts.sales[account("fixed-asset-sales")] ??= { accountMainDescription: "Fixed asset disposals" };
     const { "diya-gl:assetID": named, ...unnamed } = { ...sell("A-1", 700), postingDate: "2026-12-01" };
     await expect(pageOf({ book, lines: [...lines, unnamed] })).rejects.toThrow('1 "fs" disposals');
   });

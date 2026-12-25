@@ -6,6 +6,7 @@
 // whatever its year, and HMRC's figures are for days, so the lines are settled
 // here before any figure is worked out.
 
+import { accountOfLongCode } from "../account-codes.js";
 import { hasUnclearSide } from "../line-direction.js";
 import { postedLines } from "../posting-status.js";
 import { propertyAccount } from "../property-accounts.js";
@@ -14,7 +15,7 @@ import { parseDate } from "../scenario-loader.js";
 const VAT_PERIOD_FIELD = "diya-gl:vatPeriodEnd";
 
 /** The account that business entertainment is posted to in the Self Employed and Basic Sole Trader charts. */
-export const ENTERTAINMENT_ACCOUNT = "5502";
+export const ENTERTAINMENT_ACCOUNT = accountOfLongCode("se", "business-entertainment");
 
 const isoDay = (value) => parseDate(value).toISOString().slice(0, 10);
 const later = (a, b) => (a > b ? a : b);

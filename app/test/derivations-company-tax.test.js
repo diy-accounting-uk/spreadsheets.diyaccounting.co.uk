@@ -12,6 +12,7 @@ import { dirname, resolve } from "path";
 import { fileURLToPath } from "url";
 import { describe, expect, it } from "vitest";
 
+import { accountOfLongCode } from "../lib/account-codes.js";
 import { calculateFromDiyaGl } from "../lib/diya-gl-calculator.js";
 import { diyaGlToScenario, loadDiyaGlData } from "../lib/diya-gl-loader.js";
 import { loadTaxDataForBook, productOf } from "../lib/product-workbook.js";
@@ -23,6 +24,7 @@ import { companyTaxFromResults } from "../lib/derivations/company-tax.js";
 import { buy, company, cost, interest, line, sale, sell } from "./helpers/company-book.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const account = (longCode) => accountOfLongCode("ltd", longCode);
 const pence = (value) => Math.round(value * 100) / 100;
 
 const VAN = { assetID: "A-1", class: "motorVehicles", description: "Van" };
@@ -283,7 +285,10 @@ describe("the reasons a person reads", () => {
         longFunding: true,
       },
     ];
-    const answer = await deriveCompanyTax(book, [TURNOVER, cost("2025-04-01", 5701, 2500, { "diya-gl:leaseID": "L-1" })]);
+    const answer = await deriveCompanyTax(book, [
+      TURNOVER,
+      cost("2025-04-01", account("leasing-charges"), 2500, { "diya-gl:leaseID": "L-1" }),
+    ]);
     // Five payments of £2,500 at 5%, the first at the start.
     expect(only(answer).boxes[690]).toBe(11364.88);
     expect(reasonOf(answer, "annualInvestmentAllowance")).toMatch(/long funding lease.*£11,364\.88/);
@@ -396,7 +401,10 @@ describe("a donation in a period of account over twelve months", () => {
   const donationsOf = (answer) => answer.accountingPeriods.map((period) => period.profits.qualifyingDonations);
 
   it("comes off the period it was made in, and the trade's profit is shared by days without it", async () => {
-    const answer = await deriveCompanyTax(company(longYear), [sale("2025-05-01", 54600), cost("2025-03-01", 5801, 1200)]);
+    const answer = await deriveCompanyTax(company(longYear), [
+      sale("2025-05-01", 54600),
+      cost("2025-03-01", account("charitable-donations"), 1200),
+    ]);
     expect(donationsOf(answer)).toEqual([1200, 0]);
     const [first, second] = answer.accountingPeriods;
     expect([first.boxes[155], first.boxes[305], first.boxes[315]]).toEqual([36500, 1200, 35300]);
@@ -404,7 +412,11 @@ describe("a donation in a period of account over twelve months", () => {
   });
 
   it("counts the days on each side of the first period's end", async () => {
-    const lines = [sale("2025-05-01", 54600), cost("2025-12-31", 5801, 300), cost("2026-01-01", 5801, 50)];
+    const lines = [
+      sale("2025-05-01", 54600),
+      cost("2025-12-31", account("charitable-donations"), 300),
+      cost("2026-01-01", account("charitable-donations"), 50),
+    ];
     expect(donationsOf(await deriveCompanyTax(company(longYear), lines))).toEqual([300, 50]);
   });
 
@@ -415,16 +427,19 @@ describe("a donation in a period of account over twelve months", () => {
     book.entityInformation["diya-gl:vatRegistered"] = true;
     const lines = [
       sale("2025-05-01", 54600),
-      cost("2025-03-01", 5801, 120, { taxCode: "S", taxRate: 0.2 }),
-      journal(5801, "D", 80),
-      journal(5800, "C", 80),
+      cost("2025-03-01", account("charitable-donations"), 120, { taxCode: "S", taxRate: 0.2 }),
+      journal(account("charitable-donations"), "D", 80),
+      journal(account("legal-and-professional"), "C", 80),
     ];
     const answer = await deriveCompanyTax(book, lines);
     expect(donationsOf(answer).map(pence)).toEqual([100, 80]);
   });
 
   it("is lost above the profits of its own period, and takes nothing off the next", async () => {
-    const answer = await deriveCompanyTax(company(longYear), [sale("2025-05-01", 546), cost("2025-03-01", 5801, 1200)]);
+    const answer = await deriveCompanyTax(company(longYear), [
+      sale("2025-05-01", 546),
+      cost("2025-03-01", account("charitable-donations"), 1200),
+    ]);
     expect(donationsOf(answer).map(pence)).toEqual([365, 0]);
     expect(answer.accountingPeriods[1].boxes[315]).toBe(181);
   });
@@ -458,7 +473,7 @@ describe("a figure of nil", () => {
     [
       "a loss with a claim",
       company(),
-      [cost("2025-05-02", 5800, 2000), interest("2025-05-01", 300)],
+      [cost("2025-05-02", account("legal-and-professional"), 2000), interest("2025-05-01", 300)],
       { claimLossAgainstTotalProfits: true },
     ],
     ["a van sold for what it stands at", company({ assets: [HELD_VAN] }), [TURNOVER, sell("2025-09-01", 2750, "A-1")], {}],
@@ -469,7 +484,11 @@ describe("a figure of nil", () => {
 });
 
 describe("losses and other reliefs", () => {
-  const lossYear = () => [sale("2025-05-01", 1000), cost("2025-05-02", 5800, 2000), interest("2025-05-01", 300)];
+  const lossYear = () => [
+    sale("2025-05-01", 1000),
+    cost("2025-05-02", account("legal-and-professional"), 2000),
+    interest("2025-05-01", 300),
+  ];
 
   it("sets a trading loss against interest only on a claim", async () => {
     const unclaimed = await deriveCompanyTax(company(), lossYear());
@@ -494,7 +513,7 @@ describe("losses and other reliefs", () => {
   });
 
   it("carries no loss forward from the period in which the trade ends", async () => {
-    const lines = [sale("2025-05-01", 1000), cost("2025-06-01", 5800, 9000)];
+    const lines = [sale("2025-05-01", 1000), cost("2025-06-01", account("legal-and-professional"), 9000)];
     const ended = await deriveCompanyTax(company(), lines, { tradeCeased: true, lossesBroughtForward: 500 });
     expect(ended.lossesCarriedForward).toBe(0);
     expect(only(ended).losses).toMatchObject({ lossOfThePeriod: 8000, carriedForward: 0, endedWithTheTrade: 8500 });
@@ -505,7 +524,7 @@ describe("losses and other reliefs", () => {
   });
 
   it("takes a donation off total profits, in box 305, and never under nil", async () => {
-    const donate = (amount) => cost("2025-05-02", 5801, amount);
+    const donate = (amount) => cost("2025-05-02", account("charitable-donations"), amount);
     const answer = await deriveCompanyTax(company(), [sale("2025-05-01", 10000), donate(500)]);
     expect(only(answer).boxes).toMatchObject({ 155: 10000, 300: 10000, 305: 500, 315: 9500, 440: 1805 });
     expect(figures(answer)).toEqual(["qualifyingDonations", "tradingProfit"]);

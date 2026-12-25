@@ -18,6 +18,7 @@ import { join, resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import JSZip from "jszip";
 import { parse as parseTOML } from "smol-toml";
+import { accountOfLongCode } from "../lib/account-codes.js";
 import { runSpreadsheet, hasLibreOffice, buildSheetMap, readCellValue, loadSharedStrings } from "../lib/spreadsheet-runner.js";
 import { generateSpreadsheet } from "../lib/generator.js";
 import { loadDiyaGlData, diyaGlToScenario, extractTaxDataFromBook } from "../lib/diya-gl-loader.js";
@@ -34,6 +35,7 @@ import { differences, failing as failingOn, pageOf, workbookOf } from "./helpers
 const describeCalc = hasLibreOffice() ? describe : describe.skip;
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const account = (longCode) => accountOfLongCode("taxi", longCode);
 const TAXI_DIR = resolve(ROOT, "app", "templates", "taxi");
 
 function book(example, assetChanges) {
@@ -135,13 +137,13 @@ describe("a car bought in the year and marked for the special pool, in a Taxi Dr
   marked.fixedAssets = [{ assetID: "A-1", car: true, cost: 10000, acquiredDate: "2025-06-01", capitalAllowancePool: "special" }];
   const line = { documentType: "invoice", detailComment: "Example", taxCode: "NA", taxRate: 0 };
   const lines = [
-    { ...line, entryNumber: "E-1", sourceJournalID: "sales", postingDate: "2025-05-01", accountMainID: "4000", amount: 50000 },
+    { ...line, entryNumber: "E-1", sourceJournalID: "sales", postingDate: "2025-05-01", accountMainID: account("fares"), amount: 50000 },
     {
       ...line,
       "entryNumber": "E-2",
       "sourceJournalID": "purchases",
       "postingDate": "2025-06-01",
-      "accountMainID": "7000",
+      "accountMainID": account("fixed-asset-purchases"),
       "amount": 10000,
       "diya-gl:assetID": "A-1",
     },

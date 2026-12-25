@@ -11,6 +11,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "fs";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
+import { accountOfLongCode } from "../lib/account-codes.js";
 import { buildBookFromRegister, RegisterBookError } from "../lib/diya-gl-register-book.js";
 import * as engine from "../lib/diya-gl-engine.js";
 import { mapIxbrlAccounts } from "../lib/ixbrl-accounts.js";
@@ -19,6 +20,7 @@ import { validateBook, validateLines } from "../lib/diya-gl-schema.js";
 import { engineClosure } from "../../diya-gl/scripts/engine-closure.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
+const account = (longCode) => accountOfLongCode("ltd", longCode);
 const ROOT = resolve(HERE, "..", "..");
 const fixture = (name) => readFileSync(resolve(HERE, "fixtures", "ixbrl", name));
 
@@ -78,9 +80,17 @@ describe("the roll forward of the last filed accounts", () => {
   it("opens the next period on the filed closing balance sheet", async () => {
     const result = await buildBookFromRegister({ profile: diyaProfile(), lastAccounts: diyaAccounts() });
     expect(result.book.documentInfo).toMatchObject({ periodCoveredStart: "2025-04-01", periodCoveredEnd: "2026-03-31" });
-    expect(lineFor(result.lines, "1200")).toMatchObject({ debitCreditCode: "D", amount: 3353, postingDate: "2025-04-01" });
-    expect(lineFor(result.lines, "2100")).toMatchObject({ debitCreditCode: "C", amount: 3219, postingDate: "2025-04-01" });
-    expect(lineFor(result.lines, "3100")).toMatchObject({ debitCreditCode: "C", amount: 134 });
+    expect(lineFor(result.lines, account("current-account"))).toMatchObject({
+      debitCreditCode: "D",
+      amount: 3353,
+      postingDate: "2025-04-01",
+    });
+    expect(lineFor(result.lines, account("trade-creditors"))).toMatchObject({
+      debitCreditCode: "C",
+      amount: 3219,
+      postingDate: "2025-04-01",
+    });
+    expect(lineFor(result.lines, account("retained-earnings"))).toMatchObject({ debitCreditCode: "C", amount: 134 });
     expect(validateBook(result.book).valid).toBe(true);
     expect(validateLines(result.lines, result.book).valid).toBe(true);
   });
@@ -99,7 +109,7 @@ describe("the roll forward of the last filed accounts", () => {
 
   it("opens called up share capital on account 3000 at the filed figure", async () => {
     const result = await buildBookFromRegister({ profile: stadiumProfile(), lastAccounts: stadiumAccounts() });
-    expect(lineFor(result.lines, "3000")).toMatchObject({ debitCreditCode: "C", amount: 100 });
+    expect(lineFor(result.lines, account("share-capital"))).toMatchObject({ debitCreditCode: "C", amount: 100 });
   });
 
   it("opens on the tax that accounts of fifteen months state, whose first twelve end in an earlier tax year", async () => {
@@ -114,8 +124,8 @@ describe("the roll forward of the last filed accounts", () => {
       accountsLastPeriodEnd: "2026-06-30",
     };
     const { lines } = await buildBookFromRegister({ profile, lastAccounts });
-    expect(lineFor(lines, "2300")).toMatchObject({ debitCreditCode: "C", amount: 1500 });
-    expect(lineFor(lines, "3100")).toMatchObject({ debitCreditCode: "C", amount: 9200 });
+    expect(lineFor(lines, account("corporation-tax-liability"))).toMatchObject({ debitCreditCode: "C", amount: 1500 });
+    expect(lineFor(lines, account("retained-earnings"))).toMatchObject({ debitCreditCode: "C", amount: 9200 });
   });
 
   it("reports each place the filed set and the book part", async () => {
@@ -255,7 +265,7 @@ describe("the members", () => {
     const text = result.differences.find((difference) => difference.code === "capital").text;
     expect(text).toContain("100.00");
     expect(text).toContain("150.00");
-    expect(lineFor(result.lines, "3000").amount).toBe(100);
+    expect(lineFor(result.lines, account("share-capital")).amount).toBe(100);
   });
 
   it("accepts a capital within 50p of the filed figure", async () => {

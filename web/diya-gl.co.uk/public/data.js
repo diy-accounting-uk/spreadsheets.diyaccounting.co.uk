@@ -429,12 +429,13 @@
   // The account chart the add-entry affordance offers, straight off the
   // book's own [accounts] tables so a new line can only be posted somewhere
   // the book already declares.
-  function buildChart(book, manifest) {
+  function buildChart(book, manifest, engine) {
     var accounts = book.accounts || {};
     var chart = {};
+    var byAccount = engine.accountOrderOf(book);
     manifest.months.journals.forEach(function (journal) {
       chart[journal.id] = Object.keys(accounts[journal.id] || {})
-        .sort()
+        .sort(byAccount)
         .map(function (code) {
           var account = accounts[journal.id][code] || {};
           return { code: code, description: account.accountMainDescription || "Account " + code };
@@ -456,7 +457,7 @@
       scenario: ctx.scenarioLabel,
       book: book,
       lines: ctx.lines,
-      chart: buildChart(book, ctx.manifest),
+      chart: buildChart(book, ctx.manifest, ctx.engine),
       period: { start: isoDate(book.documentInfo.periodCoveredStart), end: isoDate(book.documentInfo.periodCoveredEnd) },
       months: months,
       categories: ctx.manifest.months.categories(ctx.productMod),
@@ -654,14 +655,18 @@
    * Recompute a snapshot from a book and lines already on hand -- the
    * "continue where you left off" path, handing autosave's stored working
    * book back through the same calculate/check loop every other load uses.
+   * The stored book may be in an earlier format, so it is brought up to the
+   * one the engine works in first.
    * @param {object} book
    * @param {object[]} lines
    * @param {string} label
    * @param {string} sourceKind
    * @param {Object} manifest
    */
-  function loadFromBookAndLines(book, lines, label, sourceKind, manifest) {
-    return computeAndAssemble(label, book, lines, sourceKind || "continued", manifest);
+  async function loadFromBookAndLines(book, lines, label, sourceKind, manifest) {
+    var loaded = await loadEngineAndResources();
+    var current = loaded.engine.migrateToV5(book, lines);
+    return computeAndAssemble(label, current.book, current.lines, sourceKind || "continued", manifest);
   }
 
   /**
@@ -699,7 +704,7 @@
       accounts: buildAccountsChart(lines, manifest),
       fileName: sniffed.name,
     });
-    var book = engine.asReadFromWorkbook(extracted);
+    var book = engine.asReadFromWorkbook(engine.withAccountsInKeyOrder(extracted));
 
     var bookValidation = engine.validateBook(book);
     var linesValidation = engine.validateLines(lines, book);

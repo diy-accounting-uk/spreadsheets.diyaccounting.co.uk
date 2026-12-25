@@ -9,7 +9,12 @@ import { generateTaxYearWeeks, groupWeeksIntoMonths } from "./generator.js";
 import { tagEntry, entryOf, tagFieldEntries } from "./entry-attribution.js";
 import { takesOff } from "./line-direction.js";
 import { REDUCED_VAT_RATE, VAT_RATE, transactionVatRate } from "./product-sheets/vat-rate.js";
-import { propertyAccount } from "./property-accounts.js";
+import { accountOfLongCode, accountOrderOfChart } from "./account-codes.js";
+
+const company = (longCode) => accountOfLongCode("ltd", longCode);
+const selfEmployed = (longCode) => accountOfLongCode("se", longCode);
+const basicSoleTrader = (longCode) => accountOfLongCode("bst", longCode);
+const taxiDriver = (longCode) => accountOfLongCode("taxi", longCode);
 
 // ============================================================================
 // Account-to-code mappings
@@ -17,169 +22,126 @@ import { propertyAccount } from "./property-accounts.js";
 
 // Ltd sales: accountMainID -> code letter
 export const LTD_SALES_CODE_MAP = {
-  4000: "a",
-  4001: "b",
-  4002: "c",
-  4003: "d",
-  4004: "g",
-  4005: "o",
-  4006: "fs",
+  [company("sales-product-a")]: "a",
+  [company("sales-product-b")]: "b",
+  [company("sales-product-c")]: "c",
+  [company("other-income")]: "d",
+  [company("investment-grants-received")]: "g",
+  [company("bad-debts-written-off")]: "o",
+  [company("fixed-asset-sales")]: "fs",
+};
+
+// The sales accounts of every product: accountMainID -> code letter
+export const SALES_CODE_MAP = {
+  ...LTD_SALES_CODE_MAP,
+  [taxiDriver("fares")]: "a",
+  [taxiDriver("other-business-income")]: "b",
 };
 
 // Ltd purchases: accountMainID -> code letter
 export const LTD_PURCHASE_CODE_MAP = {
-  5000: "s",
-  5001: "c",
-  5002: "o",
-  5100: "d",
-  5101: "w",
-  5200: "r",
-  5201: "p",
-  5300: "t",
-  5301: "q",
-  5400: "m",
-  5401: "u",
-  5500: "a",
-  5501: "g",
-  5502: "e", // business entertainment -> its own Purchases analysis column, which the CT working sheet adds back
-  5600: "h",
-  5601: "v",
-  5700: "n",
-  5701: "f",
-  5800: "l",
-  5801: "y",
-  5802: "z",
-  5803: "l", // loan interest mapped to Legal/professional for Ltd
-  5900: "fa",
+  [company("stock-and-materials")]: "s",
+  [company("subcontractors")]: "c",
+  [company("other-direct-costs")]: "o",
+  [company("directors-wages")]: "d",
+  [company("casual-wages")]: "w",
+  [company("rent-and-rates")]: "r",
+  [company("light-and-heat")]: "p",
+  [company("distribution-and-transport")]: "t",
+  [company("equipment-hire")]: "q",
+  [company("repairs-and-maintenance")]: "m",
+  [company("consumable-materials")]: "u",
+  [company("advertising")]: "a",
+  [company("telephone-postage-and-stationery")]: "g",
+  [company("business-entertainment")]: "e", // business entertainment -> its own Purchases analysis column, which the CT working sheet adds back
+  [company("travel-and-hotels")]: "h",
+  [company("motor-expenses")]: "v",
+  [company("insurance")]: "n",
+  [company("leasing-charges")]: "f",
+  [company("legal-and-professional")]: "l",
+  [company("charitable-donations")]: "y",
+  [company("goodwill-written-off")]: "z",
+  [company("interest-payable")]: "l", // loan interest mapped to Legal/professional for Ltd
+  [company("fixed-asset-purchases")]: "fa",
 };
 
-// BST purchases: accountMainID -> BST code letter (14 codes)
+// BST purchases: accountMainID -> BST code letter (14 codes). Where several
+// accounts share a letter, the first is the one a row with no account is on.
 export const BST_PURCHASE_CODE_MAP = {
-  5000: "s", // Stock
-  5001: "d", // Direct costs
-  5101: "e", // Employee
-  5200: "p", // Premises
-  5201: "p", // Premises (light/heat lumped in)
-  5400: "r", // Repairs
-  5501: "g", // Gen Admin
-  5601: "m", // Motor
-  5600: "t", // Travel
-  5500: "a", // Advertising
-  5800: "l", // Legal
-  5803: "i", // Interest
-  5801: "b", // Bad debts (charitable -> other in BST, but use b)
-  5002: "o", // Other
-  5300: "o", // Other (distribution)
-  5301: "o", // Other (equipment)
-  5401: "o", // Other (consumables)
-  5700: "o", // Other (insurance)
-  5701: "o", // Other (leasing)
-  5802: "o", // Other (goodwill)
-  5100: "o", // Other (directors wages — not in BST)
-  5900: "f", // Fixed assets
+  [basicSoleTrader("stock-and-materials")]: "s", // Stock
+  [basicSoleTrader("direct-costs")]: "d", // Direct costs
+  [basicSoleTrader("employee-costs")]: "e", // Employee
+  [basicSoleTrader("premises-costs")]: "p", // Premises
+  [basicSoleTrader("light-and-heat")]: "p", // Premises (light/heat lumped in)
+  [basicSoleTrader("repairs-and-maintenance")]: "r", // Repairs
+  [basicSoleTrader("general-admin")]: "g", // Gen Admin
+  [basicSoleTrader("motor-expenses")]: "m", // Motor
+  [basicSoleTrader("travel-and-hotels")]: "t", // Travel
+  [basicSoleTrader("advertising")]: "a", // Advertising
+  [basicSoleTrader("legal-and-professional")]: "l", // Legal
+  [basicSoleTrader("interest-payable")]: "i", // Interest
+  [basicSoleTrader("bad-debts-expense")]: "b", // Bad debts (charitable -> other in BST, but use b)
+  [basicSoleTrader("other-expenses")]: "o", // Other
+  [basicSoleTrader("distribution-and-transport")]: "o", // Other (distribution)
+  [basicSoleTrader("equipment-hire")]: "o", // Other (equipment)
+  [basicSoleTrader("consumable-materials")]: "o", // Other (consumables)
+  [basicSoleTrader("insurance")]: "o", // Other (insurance)
+  [basicSoleTrader("leasing-charges")]: "o", // Other (leasing)
+  [basicSoleTrader("goodwill-written-off")]: "o", // Other (goodwill)
+  [basicSoleTrader("directors-wages")]: "o", // Other (directors wages — not in BST)
+  [basicSoleTrader("fixed-asset-purchases")]: "f", // Fixed assets
+  // A book kept on the Taxi Driver chart, whose trade costs have no column of
+  // their own here.
+  [taxiDriver("fuel")]: "m", // Motor
+  [taxiDriver("car-hire")]: "m", // Motor
+  [taxiDriver("road-tax-and-insurance")]: "o", // Other
+  [taxiDriver("bank-charges")]: "b", // Bad debts
 };
 
 // SE purchases: accountMainID -> SE code letter (22 codes)
 export const SE_PURCHASE_CODE_MAP = {
-  5000: "s",
-  5001: "c",
-  5002: "o",
-  5101: "w",
-  5200: "p", // Premises (combined Rent/Light/Heat column)
-  5201: "p",
-  5300: "g", // postage -> Administration Telephone Postage & Stationery
-  5301: "o", // equipment hire -> Other Direct Business Costs
-  5400: "m",
-  5401: "y", // general shopping -> Other Expenses
-  5500: "a",
-  5501: "g",
-  5502: "e", // business entertainment -> its own Purchases analysis column
-  5600: "h",
-  5601: "v",
-  5700: "y", // insurance -> Other Expenses (no insurance column)
-  5701: "g", // office equipment -> Administration & Stationery
-  5800: "l",
-  5801: "y",
-  5802: "l", // one-off consulting -> Legal & Professional
-  5803: "l", // loan interest -> legal
-  5900: "fa",
-  5100: "w", // directors wages -> employee wages in SE
+  [selfEmployed("stock-and-materials")]: "s",
+  [selfEmployed("subcontractors")]: "c",
+  [selfEmployed("other-direct-costs")]: "o",
+  [selfEmployed("directors-wages")]: "w", // directors wages -> employee wages in SE
+  [selfEmployed("wages-and-salaries")]: "w",
+  [selfEmployed("rent-and-rates")]: "p", // Premises (combined Rent/Light/Heat column)
+  [selfEmployed("premises-costs")]: "p",
+  [selfEmployed("distribution-and-transport")]: "g", // postage -> Administration Telephone Postage & Stationery
+  [selfEmployed("equipment-hire")]: "o", // equipment hire -> Other Direct Business Costs
+  [selfEmployed("repairs-and-maintenance")]: "m",
+  [selfEmployed("consumable-materials")]: "y", // general shopping -> Other Expenses
+  [selfEmployed("advertising")]: "a",
+  [selfEmployed("general-admin")]: "g",
+  [selfEmployed("business-entertainment")]: "e", // business entertainment -> its own Purchases analysis column
+  [selfEmployed("travel-and-hotels")]: "h",
+  [selfEmployed("motor-expenses")]: "v",
+  [selfEmployed("insurance")]: "y", // insurance -> Other Expenses (no insurance column)
+  [selfEmployed("leasing-charges")]: "g", // office equipment -> Administration & Stationery
+  [selfEmployed("legal-and-professional")]: "l",
+  [selfEmployed("other-expenses")]: "y",
+  [selfEmployed("goodwill-written-off")]: "l", // one-off consulting -> Legal & Professional
+  [selfEmployed("interest-payable")]: "l", // loan interest -> legal
+  [selfEmployed("fixed-asset-purchases")]: "fa",
 };
 
-// The Taxi Driver masters keep a chart of their own: 5100 is fuel where the
-// builder's chart above has employee wages, and the capital account is 7000
-// rather than 5900. A taxi book's code letters are therefore read off this
-// map, never the ones above -- same account number, different account.
+// The Taxi Driver package has columns of its own for fuel, car hire, road tax
+// and bank charges.
 export const TAXI_PURCHASE_CODE_MAP = {
-  5100: "d", // Fuel
-  5200: "h", // Car hire
-  5300: "r", // Repairs and maintenance
-  5400: "t", // Road tax and insurance
-  5500: "e", // Employee costs
-  5600: "p", // Premises costs
-  5700: "g", // General admin
-  5800: "a", // Advertising
-  5900: "l", // Legal and professional
-  6000: "i", // Interest
-  6100: "b", // Bank charges
-  6200: "o", // Other expenses
-  7000: "f", // Fixed assets
+  [taxiDriver("fuel")]: "d",
+  [taxiDriver("car-hire")]: "h",
+  [taxiDriver("repairs-and-maintenance")]: "r",
+  [taxiDriver("road-tax-and-insurance")]: "t",
+  [taxiDriver("employee-costs")]: "e",
+  [taxiDriver("premises-costs")]: "p",
+  [taxiDriver("general-admin")]: "g",
+  [taxiDriver("advertising")]: "a",
+  [taxiDriver("legal-and-professional")]: "l",
+  [taxiDriver("interest-payable")]: "i",
+  [taxiDriver("bank-charges")]: "b",
+  [taxiDriver("other-expenses")]: "o",
+  [taxiDriver("fixed-asset-purchases")]: "f",
 };
-
-// The same taxi chart read onto the Basic Sole Trader package's 14 codes,
-// which has no fare-trade column: fuel is motor expense, and road tax,
-// insurance and bank charges land in the columns BST does keep.
-export const TAXI_BST_PURCHASE_CODE_MAP = {
-  5100: "m", // Fuel -> Motor
-  5200: "m", // Car hire -> Motor
-  5300: "r", // Repairs
-  5400: "o", // Road tax and insurance -> Other
-  5500: "e", // Employee costs
-  5600: "p", // Premises
-  5700: "g", // General admin
-  5800: "a", // Advertising
-  5900: "l", // Legal
-  6000: "i", // Interest
-  6100: "b", // Bank charges
-  6200: "o", // Other
-  7000: "f", // Fixed assets
-};
-
-// A book declares its own chart of accounts under book.toml's
-// [accounts.purchases] tables, but BST_PURCHASE_CODE_MAP assumes the Basic
-// Sole Trader master's own numbering. sp-sixty (and any book kept on the
-// Taxi Driver masters' chart) numbers the same categories differently: 5900
-// is "Legal and professional" there, not BST's fixed assets, and 7000 is a
-// fixed asset account BST_PURCHASE_CODE_MAP has no entry for at all, so its
-// line drops out of every total silently.
-//
-// Rather than guess a code from an account's free-text description, prefer
-// whichever known chart's keys are a superset of the book's own declared
-// purchase accounts -- exactly the coverage bstAccountFilter() already
-// builds into every generator-shaped BST fixture (precision-code-ltd,
-// brickwork-pro), so this changes nothing for them: BST_PURCHASE_CODE_MAP
-// covers their declared chart and is chosen first. A book that declares no
-// chart at all has nothing to compare against, so it takes the plain map.
-const BST_PURCHASE_CODE_MAP_CANDIDATES = [BST_PURCHASE_CODE_MAP, TAXI_BST_PURCHASE_CODE_MAP];
-
-function purchaseCodeMapCoversChart(declaredAccounts, purchaseCodeMap) {
-  return declaredAccounts.every((account) => purchaseCodeMap[account] !== undefined);
-}
-
-/**
- * Pick the purchase code map whose keys cover every purchase account a BST
- * book's own chart declares, falling back to BST_PURCHASE_CODE_MAP when no
- * candidate covers the chart (or the book declares none).
- * @param {Object} book - parsed book.toml
- * @returns {Object} accountMainID -> BST code letter
- */
-export function resolveBstPurchaseCodeMap(book) {
-  // A property account is on no trade chart, so it says nothing about which one the book is kept on.
-  const declaredAccounts = Object.keys(book.accounts?.purchases || {}).filter((account) => !propertyAccount(account));
-  if (declaredAccounts.length === 0) return BST_PURCHASE_CODE_MAP;
-  const match = BST_PURCHASE_CODE_MAP_CANDIDATES.find((map) => purchaseCodeMapCoversChart(declaredAccounts, map));
-  return match || BST_PURCHASE_CODE_MAP;
-}
 
 /**
  * Hold a purchase code map to the chart of accounts the book declares, so a
@@ -214,18 +176,28 @@ export const MONTH_NAMES = {
 
 export const MONTH_ORDER = ["apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec", "jan", "feb", "mar"];
 
-// BST sales accounts (excludes 4006 FA sales)
-export const BST_SALES_ACCOUNTS = new Set(["4000", "4001", "4002", "4003", "4004", "4005"]);
+// BST sales accounts: the chart's own, and those of a book kept on the Taxi
+// Driver chart. A sale of a fixed asset has no account here.
+export const BST_SALES_ACCOUNTS = new Set([
+  basicSoleTrader("sales-product-a"),
+  basicSoleTrader("sales-product-b"),
+  basicSoleTrader("sales-product-c"),
+  basicSoleTrader("other-income"),
+  basicSoleTrader("investment-grants-received"),
+  basicSoleTrader("bad-debts-written-off"),
+  taxiDriver("fares"),
+  taxiDriver("other-business-income"),
+]);
 
 // The Taxi Driver chart's one fare account and the account any income the
 // driver takes outside a fare posts to instead. A Sales tab writes a fare to
 // column E and anything else -- a landlord's rental due, a start-up grant --
 // to column F, so the two accounts never mix on the same total.
-export const TAXI_SALES_ACCOUNT = "4000";
-export const TAXI_OTHER_INCOME_ACCOUNT = "4001";
+export const TAXI_SALES_ACCOUNT = taxiDriver("fares");
+export const TAXI_OTHER_INCOME_ACCOUNT = taxiDriver("other-business-income");
 
 // SE bank accounts (current + cash only)
-export const SE_BANK_ACCOUNTS = new Set(["1200", "1220"]);
+export const SE_BANK_ACCOUNTS = new Set([selfEmployed("current-account"), selfEmployed("cash-account")]);
 
 // ============================================================================
 // Opening balances
@@ -240,51 +212,51 @@ const OPENING_BALANCE_DOCUMENT_PREFIX = "OB-";
 // balance sheet. Cost and accumulated depreciation post to the same account
 // and are told apart by the debit/credit code.
 export const OPENING_FIXED_ASSET_CLASSES = {
-  "0000": "land_buildings",
-  "0010": "plant_machinery",
-  "0020": "fixtures_fittings",
-  "0030": "computer_technology",
-  "0040": "motor_vehicles",
+  [company("land-and-buildings")]: "land_buildings",
+  [company("plant-and-machinery")]: "plant_machinery",
+  [company("fixtures-and-fittings")]: "fixtures_fittings",
+  [company("computer-equipment")]: "computer_technology",
+  [company("motor-vehicles")]: "motor_vehicles",
 };
 
 // The intangible assets account: cost is its debit, accumulated amortisation
 // its credit, as the tangible classes above.
-export const OPENING_INTANGIBLE_ACCOUNT = "0050";
+export const OPENING_INTANGIBLE_ACCOUNT = company("intangible-assets");
 
 // Every other account that can carry an opening balance, the scenario key it
 // becomes, and the side it sits on. The opening balance sheet takes each
 // figure as a positive number and applies the sign itself, so a balance on
 // its natural side is positive here.
 export const OPENING_BALANCE_LINES = {
-  1100: { key: "stock", normalSide: "D" },
-  1300: { key: "trade_debtors", normalSide: "D" },
-  1310: { key: "doubtful_debts_provision", normalSide: "C" },
-  1350: { key: "prepayments_accrued_income", normalSide: "D" },
-  1200: { key: "current_account", normalSide: "D" },
-  1210: { key: "savings_account", normalSide: "D" },
-  1220: { key: "cash", normalSide: "D" },
-  1230: { key: "credit_card", normalSide: "D" },
-  1400: { key: "long_term_debtors", normalSide: "D" },
-  1500: { key: "share_capital_not_paid", normalSide: "D" },
-  2100: { key: "trade_creditors", normalSide: "C" },
-  2150: { key: "net_wages_due", normalSide: "C" },
-  2160: { key: "wage_deductions_due", normalSide: "C" },
-  2170: { key: "pension_contributions_due", normalSide: "C" },
-  2200: { key: "vat_due", normalSide: "C" },
-  2300: { key: "corporation_tax", normalSide: "C" },
-  2350: { key: "accruals_deferred_income", normalSide: "C" },
-  2400: { key: "paye_due", normalSide: "C" },
-  2410: { key: "cis_due", normalSide: "C" },
-  2500: { key: "directors_loan", normalSide: "C" },
-  2600: { key: "long_term_creditors", normalSide: "C" },
-  2610: { key: "loans_due_within_one_year", normalSide: "C" },
-  2620: { key: "finance_lease_liabilities", normalSide: "C" },
-  2700: { key: "provisions_for_liabilities", normalSide: "C" },
-  2710: { key: "deferred_tax", normalSide: "C" },
-  3000: { key: "share_capital", normalSide: "C" },
-  3100: { key: "retained_earnings", normalSide: "C" },
-  3200: { key: "dividends_due", normalSide: "C" },
-  3300: { key: "capital_reserves", normalSide: "C" },
+  [company("stock")]: { key: "stock", normalSide: "D" },
+  [company("trade-debtors")]: { key: "trade_debtors", normalSide: "D" },
+  [company("doubtful-debts-provision")]: { key: "doubtful_debts_provision", normalSide: "C" },
+  [company("prepayments-and-accrued-income")]: { key: "prepayments_accrued_income", normalSide: "D" },
+  [company("current-account")]: { key: "current_account", normalSide: "D" },
+  [company("savings-account")]: { key: "savings_account", normalSide: "D" },
+  [company("cash-account")]: { key: "cash", normalSide: "D" },
+  [company("credit-card-account")]: { key: "credit_card", normalSide: "D" },
+  [company("long-term-debtors")]: { key: "long_term_debtors", normalSide: "D" },
+  [company("share-capital-not-paid")]: { key: "share_capital_not_paid", normalSide: "D" },
+  [company("trade-creditors")]: { key: "trade_creditors", normalSide: "C" },
+  [company("net-wages-due")]: { key: "net_wages_due", normalSide: "C" },
+  [company("wage-deductions-due")]: { key: "wage_deductions_due", normalSide: "C" },
+  [company("pension-contributions-due")]: { key: "pension_contributions_due", normalSide: "C" },
+  [company("vat-liability")]: { key: "vat_due", normalSide: "C" },
+  [company("corporation-tax-liability")]: { key: "corporation_tax", normalSide: "C" },
+  [company("accruals-and-deferred-income")]: { key: "accruals_deferred_income", normalSide: "C" },
+  [company("paye-and-ni-liability")]: { key: "paye_due", normalSide: "C" },
+  [company("cis-liability")]: { key: "cis_due", normalSide: "C" },
+  [company("directors-loan-account")]: { key: "directors_loan", normalSide: "C" },
+  [company("long-term-creditors")]: { key: "long_term_creditors", normalSide: "C" },
+  [company("loans-due-within-one-year")]: { key: "loans_due_within_one_year", normalSide: "C" },
+  [company("finance-lease-liabilities")]: { key: "finance_lease_liabilities", normalSide: "C" },
+  [company("provisions-for-liabilities")]: { key: "provisions_for_liabilities", normalSide: "C" },
+  [company("deferred-tax")]: { key: "deferred_tax", normalSide: "C" },
+  [company("share-capital")]: { key: "share_capital", normalSide: "C" },
+  [company("retained-earnings")]: { key: "retained_earnings", normalSide: "C" },
+  [company("dividends")]: { key: "dividends_due", normalSide: "C" },
+  [company("capital-reserves")]: { key: "capital_reserves", normalSide: "C" },
 };
 
 export function isOpeningBalanceLine(line) {
@@ -376,7 +348,12 @@ const OPENING_BALANCE_V2_SCALARS = {
   capital_reserves: "capitalReserves",
 };
 
-const OPENING_BALANCE_V2_BANK_ACCOUNTS = { current_account: "1200", savings_account: "1210", cash: "1220", credit_card: "1230" };
+const OPENING_BALANCE_V2_BANK_ACCOUNTS = {
+  current_account: company("current-account"),
+  savings_account: company("savings-account"),
+  cash: company("cash-account"),
+  credit_card: company("credit-card-account"),
+};
 
 const OPENING_BALANCE_V2_ASSET_CLASSES = {
   plant_machinery: "plantMachinery",
@@ -610,7 +587,7 @@ export function tomlLocalDate(value) {
 // points -- so every total that sums a sales or purchases line's amount
 // reads this instead of the raw field, or a refund inflates turnover (and a
 // supplier's credit inflates spend) instead of reducing it. A bad debt
-// written off (4005) is a credit note too, and every template books it as a
+// written off is a credit note too, and every template books it as a
 // negative sale: the Limited Company and Self Employed P&L rows read the
 // sales tabs' "Bad Debts written off" column negated (Ltd TrialBalance row
 // 81 = -Sales!T1, SE Profit & Loss row 29 = -Sales!U1), and the Basic Sole
@@ -621,13 +598,13 @@ export function signedAmount(line) {
 }
 
 // The bad debts written off expense a book's sales journal implies, net of
-// the sheet's VAT divisor: every credit note on 4005 is a debt written off,
+// the sheet's VAT divisor: every credit note on bad-debts-written-off is a debt written off,
 // so its stated amount is the expense. It reads the line's own amount, not
 // signedAmount(), so a check holding the P&L's bad debts row to it is
 // anchored to the book and fails whichever way the sign goes wrong.
 export function writtenOffBadDebtsNet(salesLines, bookRate) {
   const writtenOff = salesLines
-    .filter((line) => String(line.accountMainID) === "4005" && takesOff(line))
+    .filter((line) => String(line.accountMainID) === company("bad-debts-written-off") && takesOff(line))
     .reduce((sum, line) => sum + line.amount / (1 + lineVatRate(line, bookRate)), 0);
   return Math.round(writtenOff);
 }
@@ -667,7 +644,7 @@ export function computeGrossSales(salesLines) {
 // a business billing this much and paying nobody is not the trade the
 // scenario describes. The proprietor's own drawings are not an expense and
 // stay out, which is what leaving the director's account behind does.
-const BST_STAFF_WAGES_ACCOUNT = "5101";
+const BST_STAFF_WAGES_ACCOUNT = basicSoleTrader("employee-costs");
 
 export function bstStaffWagesAsPurchases(lines) {
   return lines.map((line) =>
@@ -703,7 +680,8 @@ export function filterAdvanced(lines) {
     if (l.sourceJournalID === "payroll") return true;
     // The opening fixed assets post to the SE Schedule; the rest of the
     // opening journal has no SE surface.
-    if (isOpeningBalanceLine(l)) return l.accountMainID === "0030" || l.accountMainID === "0040";
+    if (isOpeningBalanceLine(l))
+      return l.accountMainID === selfEmployed("computer-equipment") || l.accountMainID === selfEmployed("motor-vehicles");
     return false;
   });
 }
@@ -1122,7 +1100,7 @@ export function buildGrouped(
     const month = getMonthKey(line.postingDate);
 
     if (line.sourceJournalID === "sales") {
-      const code = LTD_SALES_CODE_MAP[line.accountMainID];
+      const code = SALES_CODE_MAP[line.accountMainID];
       if (!code) continue;
       if (!sales[month]) sales[month] = [];
       const sale = {
@@ -1194,7 +1172,8 @@ export function buildGrouped(
     }
   }
 
-  return { sales, purchases, bank };
+  const byAccount = accountOrderOfChart("ltd");
+  return { sales, purchases, bank: Object.fromEntries(Object.entries(bank).sort(([a], [b]) => byAccount(a, b))) };
 }
 
 // ============================================================================
@@ -1276,7 +1255,7 @@ export function bstExpectedFigures(lines, stock, purchaseCodeMap = BST_PURCHASE_
 // fixture is reconciled against every year's package, so a profit stated
 // here would be wrong for every year but its own.
 //
-// Turnover (total_sales) is the fare account alone: a 4001 line is other
+// Turnover (total_sales) is the fare account alone: an other-business-income line is other
 // business income, never a fare, and the P&L keeps the two on separate
 // rows (B5 and B24), so mixing them into one total would anchor the
 // turnover check against a figure the sheet never computes.
@@ -1410,7 +1389,7 @@ export function formatScenarioToml(metadata, grouped, expected) {
   }
 
   // Bank (for SE and Ltd)
-  const bankAccounts = Object.keys(grouped.bank).sort();
+  const bankAccounts = Object.keys(grouped.bank);
   for (const acctId of bankAccounts) {
     for (const month of MONTH_ORDER) {
       const txns = grouped.bank[acctId]?.[month];

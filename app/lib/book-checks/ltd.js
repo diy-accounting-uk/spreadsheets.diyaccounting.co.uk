@@ -13,6 +13,7 @@
 // and the MCP server run the same rules. book-checks.js picks this module
 // up from the book's own entityInformation["diya-gl:product"].
 
+import { accountOfLongCode, accountOrderOf } from "../account-codes.js";
 import { changeLinePostingDate } from "../diya-gl-edits.js";
 import {
   LTD_PURCHASE_CODE_MAP,
@@ -70,7 +71,12 @@ const HP_AGREEMENT_ROWS = [8, 10];
 
 // The sub-contractor account. A CIS deduction belongs to a payment for
 // construction work, which the Company chart files here and nowhere else.
-const SUBCONTRACTOR_ACCOUNT = "5001";
+const SUBCONTRACTOR_ACCOUNT = accountOfLongCode("ltd", "subcontractors");
+
+const LEASING_CHARGES_ACCOUNT = accountOfLongCode("ltd", "leasing-charges");
+const LONG_TERM_CREDITORS_ACCOUNT = accountOfLongCode("ltd", "long-term-creditors");
+const DIRECTORS_LOAN_ACCOUNT = accountOfLongCode("ltd", "directors-loan-account");
+const INTEREST_PAYABLE_ACCOUNT = accountOfLongCode("ltd", "interest-payable");
 
 const ASSET_PURCHASE_CODE = "fa";
 const ASSET_SALE_CODE = "fs";
@@ -510,28 +516,31 @@ function vatCodeNotAppliedWarning(ctx) {
   };
 }
 
+const LONG_TERM_DEBTORS_ACCOUNT = accountOfLongCode("ltd", "long-term-debtors");
+
 // Long-term debtors close on the opening figure, the money lent and repaid
-// under LDR and the in-year journals on 1400. A debtor that closes in credit
-// is money owed by the company, which the published balance sheet would show
-// as an asset below nil (PubBalSht F24).
+// under LDR and the in-year journals on their account. A debtor that closes
+// in credit is money owed by the company, which the published balance sheet
+// would show as an asset below nil (PubBalSht F24).
 function longTermDebtorCreditWarning(ctx) {
   const journals = ctx.lines
     .filter(function (line) {
-      return String(line.accountMainID) === "1400" && postsAsInYearJournal(line, ctx.lines);
+      return String(line.accountMainID) === LONG_TERM_DEBTORS_ACCOUNT && postsAsInYearJournal(line, ctx.lines);
     })
     .reduce(function (total, line) {
       return total + (line.debitCreditCode === "D" ? line.amount : -line.amount);
     }, 0);
   const closing =
-    longTermDebtorsClosing(ctx.lines, ctx.period.start, { long_term_debtors: openingBalanceOf(ctx.lines, "1400") }) + journals;
+    longTermDebtorsClosing(ctx.lines, ctx.period.start, { long_term_debtors: openingBalanceOf(ctx.lines, LONG_TERM_DEBTORS_ACCOUNT) }) +
+    journals;
   const warn = closing <= -PENNY;
   const offenders = warn
     ? ctx.lines
         .filter(function (line) {
           return (
-            (isOpeningBalanceLine(line) && String(line.accountMainID) === "1400") ||
+            (isOpeningBalanceLine(line) && String(line.accountMainID) === LONG_TERM_DEBTORS_ACCOUNT) ||
             (isBankLine(line) && line["diya-gl:bankCode"] === "LDR") ||
-            (String(line.accountMainID) === "1400" && postsAsInYearJournal(line, ctx.lines))
+            (String(line.accountMainID) === LONG_TERM_DEBTORS_ACCOUNT && postsAsInYearJournal(line, ctx.lines))
           );
         })
         .sort(byEntryNumber)
@@ -539,7 +548,7 @@ function longTermDebtorCreditWarning(ctx) {
   return {
     id: "book-ltd-long-term-debtor-credit",
     tier: "warning",
-    label: "Long-term debtors (1400) close in debit or at nil",
+    label: "Long-term debtors (" + LONG_TERM_DEBTORS_ACCOUNT + ") close in debit or at nil",
     result: warn ? "warn" : "pass",
     actual: Math.round(closing * 100) / 100,
     consequence: warn
@@ -551,13 +560,15 @@ function longTermDebtorCreditWarning(ctx) {
   };
 }
 
-// Provisions for liabilities (2700) close on the opening figure and the
+const PROVISIONS_ACCOUNT = accountOfLongCode("ltd", "provisions-for-liabilities");
+
+// Provisions for liabilities close on the opening figure and the
 // in-year journals that make and release them. A provision that closes in
 // debit was released past what was made, and the published balance sheet
 // would show provisions below nil (PubBalSht F27).
 function provisionDebitBalanceWarning(ctx) {
   const lines = ctx.lines.filter(function (line) {
-    return String(line.accountMainID) === "2700" && (isOpeningBalanceLine(line) || postsAsInYearJournal(line, ctx.lines));
+    return String(line.accountMainID) === PROVISIONS_ACCOUNT && (isOpeningBalanceLine(line) || postsAsInYearJournal(line, ctx.lines));
   });
   const closing = lines.reduce(function (total, line) {
     return total + (line.debitCreditCode === "D" ? line.amount : -line.amount);
@@ -566,7 +577,7 @@ function provisionDebitBalanceWarning(ctx) {
   return {
     id: "book-ltd-provision-debit-balance",
     tier: "warning",
-    label: "Provisions for liabilities (2700) close in credit or at nil",
+    label: "Provisions for liabilities (" + PROVISIONS_ACCOUNT + ") close in credit or at nil",
     result: warn ? "warn" : "pass",
     actual: Math.round(closing * 100) / 100,
     consequence: warn
@@ -614,13 +625,13 @@ function shareCapitalNotPaidWarning(ctx) {
   };
 }
 
-// A holiday pay accrual is an in-year journal entry that debits wages (5101)
-// or directors' wages (5100) and credits accruals and deferred income
-// (2350). It measures the entitlement unused at the year end (FRS 105 23.5,
-// FRS 102 28.6) and reverses on the first day of the next year, so each of
-// its lines names that day in diya-gl:reverseOn.
-const HOLIDAY_PAY_ACCOUNTS = new Set(["5100", "5101"]);
-const ACCRUALS_ACCOUNT = "2350";
+// A holiday pay accrual is an in-year journal entry that debits wages or
+// directors' wages and credits accruals and deferred income. It measures the
+// entitlement unused at the year end (FRS 105 23.5, FRS 102 28.6) and
+// reverses on the first day of the next year, so each of its lines names
+// that day in diya-gl:reverseOn.
+const HOLIDAY_PAY_ACCOUNTS = new Set([accountOfLongCode("ltd", "directors-wages"), accountOfLongCode("ltd", "casual-wages")]);
+const ACCRUALS_ACCOUNT = accountOfLongCode("ltd", "accruals-and-deferred-income");
 
 function holidayAccrualReversesWarning(ctx) {
   const entries = new Map();
@@ -651,22 +662,26 @@ function holidayAccrualReversesWarning(ctx) {
     result: warn ? "warn" : "pass",
     actual: offenders.length,
     consequence: warn
-      ? "A journal that accrues wages to 2350 at the year end and names no reversal day stays in accruals, so the next year's pay is charged twice: once by the accrual and again when it is paid."
+      ? "A journal that accrues wages to " +
+        ACCRUALS_ACCOUNT +
+        " at the year end and names no reversal day stays in accruals, so the next year's pay is charged twice: once by the accrual and again when it is paid."
       : null,
     offenders: offenders.slice().sort(byEntryNumber).map(offenderOf),
   };
 }
 
+const DEFERRED_TAX_ACCOUNT = accountOfLongCode("ltd", "deferred-tax");
+
 // Deferred tax is recognised under FRS 102 Section 1A only: a micro-entity
 // does not recognise it (FRS 105 24.7), so an FRS 105 book that opens with a
-// deferred tax balance (2710) carries a figure its accounts must not show.
+// deferred tax balance carries a figure its accounts must not show.
 function deferredTaxFrs105Warning(ctx) {
   const framework = ctx.book && ctx.book.entityInformation && ctx.book.entityInformation["diya-gl:accountsFramework"];
   const offenders =
     framework === "frs102-section-1a"
       ? []
       : ctx.lines.filter(function (line) {
-          return isOpeningBalanceLine(line) && String(line.accountMainID) === "2710" && Math.abs(line.amount) >= PENNY;
+          return isOpeningBalanceLine(line) && String(line.accountMainID) === DEFERRED_TAX_ACCOUNT && Math.abs(line.amount) >= PENNY;
         });
   const warn = offenders.length > 0;
   return {
@@ -676,7 +691,9 @@ function deferredTaxFrs105Warning(ctx) {
     result: warn ? "warn" : "pass",
     actual: offenders.length,
     consequence: warn
-      ? "The book follows FRS 105, which does not recognise deferred tax, yet opens with a deferred tax balance on 2710: the year's charge releases it."
+      ? "The book follows FRS 105, which does not recognise deferred tax, yet opens with a deferred tax balance on " +
+        DEFERRED_TAX_ACCOUNT +
+        ": the year's charge releases it."
       : null,
     offenders: offenders.slice().sort(byEntryNumber).map(offenderOf),
   };
@@ -754,11 +771,11 @@ function impairmentWithinCarryingAmountWarning(ctx) {
   };
 }
 
-// Goodwill written off (5802). A purchase line on it that names an entry of
+// Goodwill written off. A purchase line on it that names an entry of
 // the intangible asset register with diya-gl:assetID is capitalised; the
 // register's cost reaches the balance sheet and is amortised. One naming no
 // register asset stays an expense in the year it is bought.
-const GOODWILL_WRITTEN_OFF = "5802";
+const GOODWILL_WRITTEN_OFF = accountOfLongCode("ltd", "goodwill-written-off");
 
 function goodwillPurchaseLines(ctx) {
   return ctx.lines.filter(function (line) {
@@ -813,7 +830,9 @@ function goodwillExpensedWarning(ctx) {
     result: warn ? "warn" : "pass",
     actual: offenders.length,
     consequence: warn
-      ? "A purchase on 5802 names no intangible asset on the register, so its cost is written off in the year it is bought. " +
+      ? "A purchase on " +
+        GOODWILL_WRITTEN_OFF +
+        " names no intangible asset on the register, so its cost is written off in the year it is bought. " +
         "Goodwill and other intangible assets are capitalised and amortised over their useful life, ten years when it cannot be estimated reliably (FRS 105 13.15, FRS 102 18.20)."
       : null,
     offenders: offenders.slice().sort(byEntryNumber).map(offenderOf),
@@ -855,7 +874,7 @@ function goodwillReliefMayApplyWarning(ctx) {
 }
 
 // Each intangible asset the register acquires in the year is paid for by
-// purchase lines on 5802 naming it, to the penny; a line naming an asset
+// goodwill purchase lines naming it, to the penny; a line naming an asset
 // the register lacks finds nothing to capitalise. The Purchases sheet holds
 // a VAT-registered company's purchase net of the VAT in it, so the register's
 // cost is compared with that net figure.
@@ -900,7 +919,9 @@ function intangibleRegisterMatchesWarning(ctx) {
               " on the register and " +
               formatMoney(o.purchased) +
               (vatRegistered ? " net of VAT" : "") +
-              " in purchases on 5802."
+              " in purchases on " +
+              GOODWILL_WRITTEN_OFF +
+              "."
             );
           })
           .join(" ") + " The capitalised cost and the expense in the year move apart by the difference."
@@ -984,7 +1005,9 @@ function leasePaymentsNamedWarning(ctx) {
           })
           .join(", ") +
         " runs in the year and no purchase line names it with diya-gl:leaseID. " +
-        "The year end still takes its payments off leasing charges (5701) as interest and capital, so a payment entered without the name is counted twice."
+        "The year end still takes its payments off leasing charges (" +
+        LEASING_CHARGES_ACCOUNT +
+        ") as interest and capital, so a payment entered without the name is counted twice."
       : null,
     offenders: offenders,
   };
@@ -1095,7 +1118,10 @@ function loanMovementsNamedWarning(ctx) {
           .map(function (o) {
             return o.loanID + " " + o.reasons.join("; ") + ".";
           })
-          .join(" ") + " The year end charges interest from the terms, so the difference stays on long-term creditors (2600)."
+          .join(" ") +
+        " The year end charges interest from the terms, so the difference stays on long-term creditors (" +
+        LONG_TERM_CREDITORS_ACCOUNT +
+        ")."
       : null,
     offenders: offenders,
   };
@@ -1134,12 +1160,14 @@ function priorYearPeriodWarning(ctx) {
   };
 }
 
-// The doubtful debts provision (1310) nets against trade debtors on row 20;
+const DOUBTFUL_DEBTS_ACCOUNT = accountOfLongCode("ltd", "doubtful-debts-provision");
+
+// The doubtful debts provision nets against trade debtors on row 20;
 // a provision larger than the debtors it is made against leaves trade
 // debtors below nil on the balance sheet.
 function doubtfulDebtsWithinDebtorsWarning(ctx, taxData, results) {
   const provisionLines = ctx.lines.filter(function (line) {
-    return String(line.accountMainID) === "1310" && (isOpeningBalanceLine(line) || postsAsInYearJournal(line, ctx.lines));
+    return String(line.accountMainID) === DOUBTFUL_DEBTS_ACCOUNT && (isOpeningBalanceLine(line) || postsAsInYearJournal(line, ctx.lines));
   });
   const provision = -provisionLines.reduce(function (total, line) {
     return total + (line.debitCreditCode === "D" ? line.amount : -line.amount);
@@ -1183,7 +1211,8 @@ function directorsLoanAlwaysLongTermWarning(ctx, taxData, results) {
     ? ctx.lines
         .filter(function (line) {
           return (
-            (isOpeningBalanceLine(line) && String(line.accountMainID) === "2500") || (isBankLine(line) && line["diya-gl:bankCode"] === "DL")
+            (isOpeningBalanceLine(line) && String(line.accountMainID) === DIRECTORS_LOAN_ACCOUNT) ||
+            (isBankLine(line) && line["diya-gl:bankCode"] === "DL")
           );
         })
         .sort(byEntryNumber)
@@ -1217,7 +1246,7 @@ function loanInterestInAdministrativeExpensesWarning(ctx) {
   const offenders = ctx.lines
     .filter(function (line) {
       if (line.sourceJournalID === "purchases" && registered.has(line["diya-gl:loanID"])) return false;
-      return String(line.accountMainID) === "5803";
+      return String(line.accountMainID) === INTEREST_PAYABLE_ACCOUNT;
     })
     .sort(byEntryNumber);
   let total = 0;
@@ -1226,7 +1255,7 @@ function loanInterestInAdministrativeExpensesWarning(ctx) {
   return {
     id: "book-ltd-loan-interest-in-administrative-expenses",
     tier: "warning",
-    label: "No line is coded as loan interest (5803)",
+    label: "No line is coded as loan interest (" + INTEREST_PAYABLE_ACCOUNT + ")",
     result: warn ? "warn" : "pass",
     actual: total,
     consequence: warn
@@ -1243,7 +1272,7 @@ function loanInterestInAdministrativeExpensesWarning(ctx) {
 function bankStatementDiffersWarning(ctx) {
   const statements = (ctx.book && ctx.book["diya-gl:statementBalances"]) || {};
   const offenders = [];
-  for (const account of Object.keys(statements).sort()) {
+  for (const account of Object.keys(statements).sort(accountOrderOf(ctx.book))) {
     for (const statement of statements[account]) {
       // A book read from TOML holds the day as a date, not a string.
       const day = isoDay(statement.date);
@@ -1324,10 +1353,11 @@ function controlAccountsAtZeroWarning(ctx) {
 // ============================== book-ltd-closing-debtors-listing ==============================
 // The closing debtors the book lists are a register no line edit writes to,
 // so a sale added or a receipt removed leaves the listing behind the trade
-// debtors the ledger carries. The in-year journals on 1300 are left out of
-// the ledger side, because the balance sheet adds them to the listing itself.
+// debtors the ledger carries. The in-year journals on trade debtors are left
+// out of the ledger side, because the balance sheet adds them to the listing
+// itself.
 
-const TRADE_DEBTORS_ACCOUNT = "1300";
+const TRADE_DEBTORS_ACCOUNT = accountOfLongCode("ltd", "trade-debtors");
 const CLOSING_DEBTORS_ID = "book-ltd-closing-debtors-listing";
 const CLOSING_DEBTORS_HELPER = "List the unpaid sales as the closing debtors";
 

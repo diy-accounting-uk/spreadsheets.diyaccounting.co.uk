@@ -5,7 +5,7 @@
 // the year it is bought and depreciated in the accounts over its life, so
 // its net book value carried forward exceeds its pool carried forward. Under
 // FRS 102 Section 1A that timing difference is a deferred tax liability at
-// the year's average rate (FRS 102 29.6, 29.12, 29.13), provided on 2710 and
+// the year's average rate (FRS 102 29.6, 29.12, 29.13), provided on deferred tax and
 // charged to tax on profit; under FRS 105 nothing is recognised (24.7).
 
 import { describe, it, expect } from "vitest";
@@ -13,6 +13,7 @@ import { readFileSync } from "fs";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { parse as parseTOML } from "smol-toml";
+import { accountOfLongCode } from "../lib/account-codes.js";
 import { loadDiyaGlData, diyaGlToScenario, extractTaxDataFromBook } from "../lib/diya-gl-loader.js";
 import { calculateFromDiyaGl } from "../lib/diya-gl-calculator.js";
 import { calculateLtdTrialBalance } from "../lib/calculators/ltd.js";
@@ -29,6 +30,7 @@ import { PRODUCTS } from "../lib/products.js";
 import { createMethods } from "../lib/mcp/server.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const account = (longCode) => accountOfLongCode("ltd", longCode);
 const example = loadDiyaGlData(resolve(ROOT, "examples", "brickwork-pro", "ltd-vat"));
 const rateData = parseTOML(readFileSync(resolve(ROOT, "app", "data", "ltd-2027.toml"), "utf8"));
 const ltd2021 = parseTOML(readFileSync(resolve(ROOT, "app", "data", "ltd-2021.toml"), "utf8"));
@@ -76,7 +78,7 @@ describe("deferred tax on BrickWork Pro's van", async () => {
     expect(small.results["PubP&L"].F49).toBe(micro.results["PubP&L"].F49);
   });
 
-  it("provides it on 2710 and charges it to tax on profit under FRS 102 Section 1A", () => {
+  it("provides it on the deferred tax account and charges it to tax on profit under FRS 102 Section 1A", () => {
     expect(small.tb.EJ45).toBe(-ct.K43);
     expect(small.tb.EJ50).toBe(ct.K43);
     expect(small.results["PubP&L"].F50).toBeCloseTo(ct.K35 + ct.K43, 6);
@@ -100,7 +102,7 @@ describe("deferred tax on BrickWork Pro's van", async () => {
     expect(rolled.book.entityInformation["diya-gl:accountsFramework"]).toBe("frs102-section-1a");
     expect(rolled.book.openingBalances.deferredTax).toBe(ct.K43);
     const opening = rolled.lines.filter(
-      (line) => String(line.documentReference).startsWith("OB-") && String(line.accountMainID) === "2710",
+      (line) => String(line.documentReference).startsWith("OB-") && String(line.accountMainID) === account("deferred-tax"),
     );
     expect(opening.map((line) => [line.debitCreditCode, line.amount])).toEqual([["C", ct.K43]]);
     const checks = rollForwardChecks({
@@ -111,8 +113,8 @@ describe("deferred tax on BrickWork Pro's van", async () => {
       rolledReport: await report(rolled.book, rolled.lines),
       rolledLines: rolled.lines,
     });
-    expect(checks.find((check) => check.key === "openingJournal.2710")).toEqual({
-      key: "openingJournal.2710",
+    expect(checks.find((check) => check.key === "openingJournal.deferred-tax")).toEqual({
+      key: "openingJournal.deferred-tax",
       expected: -ct.K43,
       actual: -ct.K43,
       result: "pass",
@@ -135,7 +137,7 @@ describe("book-ltd-deferred-tax-frs105", () => {
       entryNumber: "OB-DT-1",
       sourceJournalID: "journal",
       postingDate: "2025-04-01",
-      accountMainID: "2710",
+      accountMainID: account("deferred-tax"),
       debitCreditCode: "C",
       amount: 500,
       documentType: "journal",
@@ -220,9 +222,9 @@ describe("deferred tax on a book with premises, a sold van and a licence", () =>
   });
   const lines = [
     ...precision.lines,
-    opening("TXN-IA-OB-1", "0050", "D", 10000, "Intangible assets cost"),
-    opening("TXN-IA-OB-2", "0050", "C", 2000, "Intangible assets accumulated amortisation"),
-    opening("TXN-IA-OB-3", "3100", "C", 8000, "Retained earnings"),
+    opening("TXN-IA-OB-1", account("intangible-assets"), "D", 10000, "Intangible assets cost"),
+    opening("TXN-IA-OB-2", account("intangible-assets"), "C", 2000, "Intangible assets accumulated amortisation"),
+    opening("TXN-IA-OB-3", account("retained-earnings"), "C", 8000, "Retained earnings"),
   ];
   const { results, tb } = figures(book, lines);
   const ct = results.CorporationTax;
@@ -253,7 +255,7 @@ describe("deferred tax on a book with premises, a sold van and a licence", () =>
     expect(ct.K41).toBeCloseTo(schedule.K1 - schedule.AI1 - schedule.S1, 6);
   });
 
-  it("provides 9,502.23 at the year's average rate and books it on 2710", () => {
+  it("provides 9,502.23 at the year's average rate and books it on the deferred tax account", () => {
     expect(ct.K35).toBeCloseTo(31513.16, 2);
     expect(ct.K42).toBeCloseTo(ct.K35 / ct.K28, 9);
     expect(ct.K43).toBe(9502.23);
@@ -271,7 +273,7 @@ describe("the deferred tax rate of a year whose purchases are all credited", () 
     entryNumber,
     sourceJournalID: "purchases",
     postingDate: "2021-06-01",
-    accountMainID: "5502",
+    accountMainID: account("business-entertainment"),
     amount,
     documentType,
     documentReference: entryNumber,

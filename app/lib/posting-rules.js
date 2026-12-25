@@ -37,7 +37,7 @@
 //   posting date.
 //
 // Exchange differences (exchangeDifferenceEntries) are pounds journals to
-// 4900: a sale or purchase in another currency is a monetary item, recorded
+// exchange-differences: a sale or purchase in another currency is a monetary item, recorded
 // at the spot rate of its date (FRS 102 30.7, FRS 105 25.3). Its settlement
 // realises the difference between the pounds it was recorded at and the
 // pounds banked, and what is still open at the year end retranslates at the
@@ -51,6 +51,7 @@
 // carries). Those are listed apart and not totalled. Any other line the table
 // does not know throws.
 
+import { accountOfLongCode } from "./account-codes.js";
 import { BANK_ACCOUNT_FILES, isLtdBookOpeningBankLine, ltdBankPlacement } from "./ltd-layout.js";
 import {
   LTD_PURCHASE_CODE_MAP,
@@ -72,63 +73,64 @@ import { isInYearJournalLine, journalEntryRegister } from "./journal-accounts.js
 import { LOAN_JOURNAL_REFERENCE_PREFIX, loanYearEndLines } from "./loans.js";
 
 const COMPANY_PRODUCT = "Company";
+const company = (longCode) => accountOfLongCode("ltd", longCode);
 
 // The words for the Company chart's accounts, for a book whose own chart
 // leaves an account out: a new book declares only the accounts it starts
 // with, and the opening entries and the posting rules post to the others.
 export const COMPANY_ACCOUNT_NAMES = {
-  "0000": "Land and buildings",
-  "0010": "Plant and machinery",
-  "0020": "Fixtures and fittings",
-  "0030": "Computer equipment",
-  "0040": "Motor vehicles",
-  "0050": "Intangible assets",
-  "1100": "Stock",
-  "1200": "Current account",
-  "1210": "Savings account",
-  "1220": "Cash account",
-  "1230": "Credit card account",
-  "1300": "Trade debtors",
-  "1350": "Prepayments and accrued income",
-  "1310": "Doubtful debts provision",
-  "1400": "Long term debtors",
-  "1500": "Called up share capital not paid",
-  "2100": "Trade creditors",
-  "2150": "Net wages due",
-  "2160": "Deductions from wages due",
-  "2170": "Pension contributions due",
-  "2200": "VAT liability",
-  "2300": "Corporation Tax liability",
-  "2350": "Accruals and deferred income",
-  "2400": "PAYE/NI liability",
-  "2410": "CIS liability",
-  "2500": "Directors loan account",
-  "2600": "Long term creditors",
-  "2610": "Loans and finance leases due within one year",
-  "2620": "Finance lease liabilities",
-  "2700": "Provisions for liabilities",
-  "2710": "Deferred tax",
-  "3000": "Share capital",
-  "3100": "Retained earnings",
-  "3200": "Dividends",
-  "3300": "Capital reserves",
-  "4006": "Fixed asset sale proceeds",
-  "4900": "Exchange differences",
-  "5701": "Leasing charges",
-  "5802": "Goodwill amortisation",
-  "5900": "Fixed asset purchases",
+  [company("land-and-buildings")]: "Land and buildings",
+  [company("plant-and-machinery")]: "Plant and machinery",
+  [company("fixtures-and-fittings")]: "Fixtures and fittings",
+  [company("computer-equipment")]: "Computer equipment",
+  [company("motor-vehicles")]: "Motor vehicles",
+  [company("intangible-assets")]: "Intangible assets",
+  [company("stock")]: "Stock",
+  [company("current-account")]: "Current account",
+  [company("savings-account")]: "Savings account",
+  [company("cash-account")]: "Cash account",
+  [company("credit-card-account")]: "Credit card account",
+  [company("trade-debtors")]: "Trade debtors",
+  [company("prepayments-and-accrued-income")]: "Prepayments and accrued income",
+  [company("doubtful-debts-provision")]: "Doubtful debts provision",
+  [company("long-term-debtors")]: "Long term debtors",
+  [company("share-capital-not-paid")]: "Called up share capital not paid",
+  [company("trade-creditors")]: "Trade creditors",
+  [company("net-wages-due")]: "Net wages due",
+  [company("wage-deductions-due")]: "Deductions from wages due",
+  [company("pension-contributions-due")]: "Pension contributions due",
+  [company("vat-liability")]: "VAT liability",
+  [company("corporation-tax-liability")]: "Corporation Tax liability",
+  [company("accruals-and-deferred-income")]: "Accruals and deferred income",
+  [company("paye-and-ni-liability")]: "PAYE/NI liability",
+  [company("cis-liability")]: "CIS liability",
+  [company("directors-loan-account")]: "Directors loan account",
+  [company("long-term-creditors")]: "Long term creditors",
+  [company("loans-due-within-one-year")]: "Loans and finance leases due within one year",
+  [company("finance-lease-liabilities")]: "Finance lease liabilities",
+  [company("provisions-for-liabilities")]: "Provisions for liabilities",
+  [company("deferred-tax")]: "Deferred tax",
+  [company("share-capital")]: "Share capital",
+  [company("retained-earnings")]: "Retained earnings",
+  [company("dividends")]: "Dividends",
+  [company("capital-reserves")]: "Capital reserves",
+  [company("fixed-asset-sales")]: "Fixed asset sale proceeds",
+  [company("exchange-differences")]: "Exchange differences",
+  [company("leasing-charges")]: "Leasing charges",
+  [company("goodwill-written-off")]: "Goodwill amortisation",
+  [company("fixed-asset-purchases")]: "Fixed asset purchases",
 };
 
 // The accounts a posting can reach that the Company chart does not declare.
 // Each stands for one trial balance row the workbook keeps with no account of
 // its own in the book.
 export const POSTING_ACCOUNTS = {
-  "0000-depreciation": "Accumulated depreciation, land and property",
-  "0010-depreciation": "Accumulated depreciation, plant and machinery",
-  "0020-depreciation": "Accumulated depreciation, fixtures and fittings",
-  "0030-depreciation": "Accumulated depreciation, computers",
-  "0040-depreciation": "Accumulated depreciation, motor vehicles",
-  "0050-amortisation": "Accumulated amortisation, intangible assets",
+  [company("land-and-buildings-depreciation")]: "Accumulated depreciation, land and property",
+  [company("plant-and-machinery-depreciation")]: "Accumulated depreciation, plant and machinery",
+  [company("fixtures-and-fittings-depreciation")]: "Accumulated depreciation, fixtures and fittings",
+  [company("computer-equipment-depreciation")]: "Accumulated depreciation, computers",
+  [company("motor-vehicles-depreciation")]: "Accumulated depreciation, motor vehicles",
+  [company("intangible-assets-amortisation")]: "Accumulated amortisation, intangible assets",
   "bank-transfers": "Transfers between the bank accounts",
   "interest-received": "Interest received",
   "bank-interest-paid": "Bank interest paid",
@@ -150,34 +152,35 @@ export const POSTING_ACCOUNTS = {
   "dividends-declared": "Dividends declared",
 };
 
-const TRADE_DEBTORS = "1300";
-const TRADE_CREDITORS = "2100";
-const VAT = "2200";
-const CIS = "2410";
-const PAYE = "2400";
-const NET_WAGES = "2150";
-const WAGE_DEDUCTIONS = "2160";
-const PENSION_CONTRIBUTIONS = "2170";
-const CORPORATION_TAX = "2300";
-const DIVIDENDS_CREDITOR = "3200";
-const STOCK = "1100";
-const LONG_TERM_DEBTORS = "1400";
-const LONG_TERM_CREDITORS = "2600";
-const LOANS_WITHIN_ONE_YEAR = "2610";
-const FINANCE_LEASE_LIABILITIES = "2620";
-const LEASING_CHARGES = "5701";
-const FIXED_ASSET_PURCHASES = "5900";
-const FIXED_ASSET_SALES = "4006";
-const INTANGIBLE_ASSETS = "0050";
-const GOODWILL_WRITTEN_OFF = "5802";
-const EXCHANGE_DIFFERENCES = "4900";
+const TRADE_DEBTORS = company("trade-debtors");
+const TRADE_CREDITORS = company("trade-creditors");
+const VAT = company("vat-liability");
+const CIS = company("cis-liability");
+const PAYE = company("paye-and-ni-liability");
+const NET_WAGES = company("net-wages-due");
+const WAGE_DEDUCTIONS = company("wage-deductions-due");
+const PENSION_CONTRIBUTIONS = company("pension-contributions-due");
+const CORPORATION_TAX = company("corporation-tax-liability");
+const DIVIDENDS_CREDITOR = company("dividends");
+const STOCK = company("stock");
+const DIRECTORS_LOAN = company("directors-loan-account");
+const LONG_TERM_DEBTORS = company("long-term-debtors");
+const LONG_TERM_CREDITORS = company("long-term-creditors");
+const LOANS_WITHIN_ONE_YEAR = company("loans-due-within-one-year");
+const FINANCE_LEASE_LIABILITIES = company("finance-lease-liabilities");
+const LEASING_CHARGES = company("leasing-charges");
+const FIXED_ASSET_PURCHASES = company("fixed-asset-purchases");
+const FIXED_ASSET_SALES = company("fixed-asset-sales");
+const INTANGIBLE_ASSETS = company("intangible-assets");
+const GOODWILL_WRITTEN_OFF = company("goodwill-written-off");
+const EXCHANGE_DIFFERENCES = company("exchange-differences");
 const POUNDS_STERLING = "GBP";
 
 // The account each bank code's contra posts to, by the block the line lands
 // in. Read off the bank columns of TrialBalance rows 20 to 40 and 58 to 89.
 // X is analysed on both blocks and the two land on two rows (88 received, 89
 // paid); every other code reaches one account whichever block it lands in.
-// PN pays the pension scheme what pension contributions due (2170) holds,
+// PN pays the pension scheme what pension contributions due holds,
 // once a bank workbook has a column for it.
 export const BANK_CODE_ACCOUNTS = {
   DR: { receipt: TRADE_DEBTORS, payment: TRADE_DEBTORS },
@@ -194,7 +197,7 @@ export const BANK_CODE_ACCOUNTS = {
   RC: { receipt: CIS, payment: CIS },
   RT: { receipt: CORPORATION_TAX, payment: CORPORATION_TAX },
   DV: { receipt: DIVIDENDS_CREDITOR, payment: DIVIDENDS_CREDITOR },
-  DL: { receipt: "2500", payment: "2500" },
+  DL: { receipt: DIRECTORS_LOAN, payment: DIRECTORS_LOAN },
   X: { receipt: "bank-contra-received", payment: "bank-contra-paid" },
   BB: { receipt: "bank-transfers", payment: "bank-transfers" },
   BS: { receipt: "bank-transfers", payment: "bank-transfers" },
@@ -203,7 +206,13 @@ export const BANK_CODE_ACCOUNTS = {
 };
 
 // The Schedule's asset classes against the fixed asset account each posts to.
-const SCHEDULE_CLASS_ACCOUNTS = { land: "0000", plant: "0010", fixtures: "0020", computer: "0030", motor: "0040" };
+const SCHEDULE_CLASS_ACCOUNTS = {
+  land: company("land-and-buildings"),
+  plant: company("plant-and-machinery"),
+  fixtures: company("fixtures-and-fittings"),
+  computer: company("computer-equipment"),
+  motor: company("motor-vehicles"),
+};
 
 /**
  * The rules, line kind by line kind: what each debits and credits, and where
@@ -212,14 +221,14 @@ const SCHEDULE_CLASS_ACCOUNTS = { land: "0000", plant: "0010", fixtures: "0020",
 export const POSTING_RULES = [
   {
     kind: "sale",
-    debit: ["1300 trade debtors: gross less CIS withheld", "2410 CIS: CIS withheld"],
-    credit: ["the line's income account: net", "2200 VAT: VAT"],
+    debit: [`${TRADE_DEBTORS} trade debtors: gross less CIS withheld`, `${CIS} CIS: CIS withheld`],
+    credit: ["the line's income account: net", `${VAT} VAT: VAT`],
     source: "TrialBalance F17, F20, F32, F33, F53:F57, F81; Sales row 1",
   },
   {
     kind: "purchase",
-    debit: ["the line's expense account: net", "2200 VAT: VAT"],
-    credit: ["2100 trade creditors: gross less CIS withheld", "2410 CIS: CIS withheld"],
+    debit: ["the line's expense account: net", `${VAT} VAT: VAT`],
+    credit: [`${TRADE_CREDITORS} trade creditors: gross less CIS withheld`, `${CIS} CIS: CIS withheld`],
     source: "TrialBalance G16, G28, G32, G33, G60:G90; Purchases row 1",
   },
   {
@@ -236,17 +245,17 @@ export const POSTING_RULES = [
       "employers-pension or directors-employers-pension: employer's pension contribution",
     ],
     credit: [
-      "2400 PAYE: income tax, both NI figures, Class 1A, student and postgraduate loans",
-      "2170 pension contributions due: employee's and employer's pension contributions",
-      "2160 deductions from wages due: other deductions",
-      "2150 net wages: net pay",
+      `${PAYE} PAYE: income tax, both NI figures, Class 1A, student and postgraduate loans`,
+      `${PENSION_CONTRIBUTIONS} pension contributions due: employee's and employer's pension contributions`,
+      `${WAGE_DEDUCTIONS} deductions from wages due: other deductions`,
+      `${NET_WAGES} net wages: net pay`,
     ],
     source: "TrialBalance L29, L34, L64, L66, L67; WagesInterface C:H",
   },
   {
     kind: "employer payment summary",
-    debit: ["2400 PAYE: statutory pay recovered, Employment Allowance used, CIS deductions suffered"],
-    credit: ["statutory-pay-recovered", "employers-ni: Employment Allowance used", "2410 CIS: CIS deductions suffered"],
+    debit: [`${PAYE} PAYE: statutory pay recovered, Employment Allowance used, CIS deductions suffered`],
+    credit: ["statutory-pay-recovered", "employers-ni: Employment Allowance used", `${CIS} CIS: CIS deductions suffered`],
     source: "the employerPaymentSummaries register, the increase over the previous summary of the tax year",
   },
   {
@@ -263,8 +272,14 @@ export const POSTING_RULES = [
   },
   {
     kind: "exchange difference",
-    debit: ["a loss: 4900 exchange gains and losses", "a gain: 1300 trade debtors or 2100 trade creditors"],
-    credit: ["a gain: 4900 exchange gains and losses", "a loss: 1300 trade debtors or 2100 trade creditors"],
+    debit: [
+      `a loss: ${EXCHANGE_DIFFERENCES} exchange gains and losses`,
+      `a gain: ${TRADE_DEBTORS} trade debtors or ${TRADE_CREDITORS} trade creditors`,
+    ],
+    credit: [
+      `a gain: ${EXCHANGE_DIFFERENCES} exchange gains and losses`,
+      `a loss: ${TRADE_DEBTORS} trade debtors or ${TRADE_CREDITORS} trade creditors`,
+    ],
     source: "an in-year journal from exchangeDifferenceEntries; TrialBalance row 63, MnthP&L B36",
   },
 ];
@@ -511,7 +526,7 @@ export function yearEndPostings(book, everyLine, taxData) {
     ...classes.map(([className, account]) => [account, -(blocks[className].existing.W + blocks[className].newAssets.W)]),
   ]);
   // EH4 and M85: the intangible register's additions move from goodwill
-  // written off (5802), where the purchases that bought them landed, to cost.
+  // written off, where the purchases that bought them landed, to cost.
   entry("intangibleAssets", "Intangible assets bought in the year, to cost", [
     [INTANGIBLE_ASSETS, intangibles.L],
     [GOODWILL_WRITTEN_OFF, -intangibles.L],
@@ -589,14 +604,14 @@ export function yearEndPostings(book, everyLine, taxData) {
   // EH36 and EH25: the register's called up share capital not paid moves by
   // its increase, which the cash a share issue brings falls by.
   entry("members", "Called up share capital not paid", [
-    ["1500", trialBalance.EH36],
-    ["1220", -trialBalance.EH36],
+    [company("share-capital-not-paid"), trialBalance.EH36],
+    [company("cash-account"), -trialBalance.EH36],
   ]);
   // EJ50 and EJ45: the deferred tax charge, the provision (CorporationTax
   // K43) less the opening balance.
   entry("tax.corporationTax", "Deferred tax charge", [
     ["deferred-tax-charge", trialBalance.EJ50],
-    ["2710", -trialBalance.EJ50],
+    [company("deferred-tax"), -trialBalance.EJ50],
   ]);
   // EJ47 and EJ35: the corporation tax charge for the year.
   entry("tax.corporationTax", "Corporation tax charge", [
@@ -772,7 +787,7 @@ function originalText(currency, amount) {
 
 /**
  * The exchange differences a Company book's foreign sales and purchases
- * give rise to, as pounds journal entries to 4900 against trade debtors or
+ * give rise to, as pounds journal entries to exchange-differences against trade debtors or
  * trade creditors, in the shape addJournalEntry takes.
  *
  * A sale or purchase is foreign when it states all four original-amount

@@ -8,6 +8,7 @@ import { parse as parseTOML } from "smol-toml";
 import { readFileSync, existsSync } from "fs";
 import { join, resolve, dirname } from "path";
 import { fileURLToPath } from "url";
+import { accountOfLongCode } from "./account-codes.js";
 import { taxYearFileName } from "./tax-year.js";
 import {
   BST_PURCHASE_CODE_MAP,
@@ -15,7 +16,6 @@ import {
   LTD_PURCHASE_CODE_MAP,
   LTD_SALES_CODE_MAP,
   TAXI_PURCHASE_CODE_MAP,
-  resolveBstPurchaseCodeMap,
   TAXI_SALES_ACCOUNT,
   TAXI_OTHER_INCOME_ACCOUNT,
   BST_SALES_ACCOUNTS,
@@ -40,10 +40,10 @@ import {
 import { propertyAccount } from "./property-accounts.js";
 import { flatRateSchemeOf } from "./flat-rate-scheme.js";
 import { totalBusinessMiles, calculateMileageAllowance, FIXTURE_CAR_MILEAGE_RATES } from "./tax/mileage.js";
-import { compareLines } from "./diya-gl-canonical.js";
+import { lineOrderOf } from "./diya-gl-canonical.js";
 import { tagEntry, entryOf } from "./entry-attribution.js";
 import { memberNominalValue, registerNominalValue } from "./share-nominal.js";
-import { migrateToV4 } from "./diya-gl-v4.js";
+import { migrateToV5 } from "./diya-gl-v5.js";
 import { postedLines } from "./posting-status.js";
 import { linesTheYearCounts } from "./year-lines.js";
 import { VAT_RATE } from "./product-sheets/vat-rate.js";
@@ -53,27 +53,16 @@ import { leaseOnBalanceSheet } from "./leases.js";
 import { withLoanYearEndLines } from "./loans.js";
 import { MATCH_FIELD, pence, settledPence } from "./diya-gl-match.js";
 
-// The Taxi Driver masters keep their own chart of accounts (fuel at 5100,
-// fixed assets at 7000, ...), so filtering by BST_PURCHASE_CODE_MAP -- built
-// for the Basic Sole Trader chart -- drops every taxi purchase account
-// BST_PURCHASE_CODE_MAP has no entry for, interest, bank charges, other
-// expenses and fixed assets among them. This mirrors filterBst() with the
-// taxi chart's own map instead.
+const TURNOVER_CODES = ["sales-product-a", "sales-product-b", "sales-product-c", "other-income"];
+const SELF_EMPLOYED_TURNOVER_ACCOUNTS = new Set(TURNOVER_CODES.map((code) => accountOfLongCode("se", code)));
+const COMPANY_TURNOVER_ACCOUNTS = new Set([...TURNOVER_CODES, "investment-grants-received"].map((code) => accountOfLongCode("ltd", code)));
+
+// The sales and purchases of a Taxi Driver book, on the accounts its package
+// has a column for.
 function filterTaxi(lines) {
   return lines.filter((line) => {
     if (line.sourceJournalID === "sales") return BST_SALES_ACCOUNTS.has(line.accountMainID);
     if (line.sourceJournalID === "purchases") return TAXI_PURCHASE_CODE_MAP[line.accountMainID] !== undefined;
-    return false;
-  });
-}
-
-// filterBst (scenario-extractor.js) is hardcoded to BST_PURCHASE_CODE_MAP --
-// the same problem filterTaxi above works around for the Taxi chart, mirrored
-// here for a BST book whose own declared chart resolves to a different map.
-function filterBstChart(lines, purchaseCodeMap) {
-  return lines.filter((line) => {
-    if (line.sourceJournalID === "sales") return BST_SALES_ACCOUNTS.has(line.accountMainID);
-    if (line.sourceJournalID === "purchases") return purchaseCodeMap[line.accountMainID] !== undefined;
     return false;
   });
 }
@@ -186,7 +175,7 @@ function markStatedPurchases(purchasesByMonth, lines, fixedAssets, product) {
   }
 }
 
-// A Company sale on 4006 naming an intangible register asset with
+// A Company fixed asset sale naming an intangible register asset with
 // diya-gl:assetID is that asset's disposal proceeds. The Intangibles sheet
 // takes the disposal, so the Schedule pairs the sale with no tangible asset.
 function markIntangibleDisposals(salesByMonth, lines, intangibleAssets) {
@@ -200,7 +189,7 @@ function markIntangibleDisposals(salesByMonth, lines, intangibleAssets) {
   }
 }
 
-// A Self Employed or Company sale on 4006 naming a fixedAssets entry with
+// A Self Employed or Company fixed asset sale naming a fixedAssets entry with
 // diya-gl:assetID is the disposal of that asset, so the Schedule puts its
 // date and proceeds on that asset's row. An asset bought in the same year is
 // on the row of the purchase that names it, so that purchase carries the name.
@@ -394,7 +383,7 @@ export function loadDiyaGlData(dataDir, offset) {
  */
 export function parseDiyaGlData(bookToml, linesRaw, offset) {
   const { book, lines } = readDiyaGlFiles(bookToml, linesRaw, offset);
-  return migrateToV4(book, lines);
+  return migrateToV5(book, lines);
 }
 
 /**
@@ -484,7 +473,7 @@ export function diyaGlToScenario(book, everyLine, product) {
   const filter = PRODUCT_FILTERS[product];
   if (!filter) throw new Error(`Unknown product: ${product}`);
 
-  const purchaseCodeMap = product === "bst" ? resolveBstPurchaseCodeMap(book) : PURCHASE_CODE_MAPS[product];
+  const purchaseCodeMap = PURCHASE_CODE_MAPS[product];
   const flatRateScheme = writtenFlatRateScheme(book, product);
   // A line carrying diya-gl:vatPeriodEnd belongs to a VAT return period
   // either side of the accounting year. It reaches Vat.xlsx's own entry
@@ -493,7 +482,7 @@ export function diyaGlToScenario(book, everyLine, product) {
   // trade's, so a property line stays out of it.
   const { yearLines, straddlingLines: allStraddlingLines } = splitStraddlingLines(lines);
   const straddlingLines = allStraddlingLines.filter((line) => !propertyAccount(line.accountMainID));
-  let filteredLines = product === "bst" ? filterBstChart(yearLines, purchaseCodeMap) : filter(yearLines);
+  let filteredLines = filter(yearLines);
   if (product === "se") filteredLines = seDrawingsFromDividends(filteredLines);
   // buildGrouped below writes each month's rows to the sheet in whatever
   // relative order filteredLines carries them in, so a Basic Sole Trader
@@ -505,7 +494,7 @@ export function diyaGlToScenario(book, everyLine, product) {
   // entryNumber it wrote already records that native order. Sorting by
   // sourceJournalID then entryNumber before writing puts every line back
   // on the row it started on, so a workbook survives a write-then-re-
-  // extract cycle byte for byte. compareLines() only breaks a tie between
+  // extract cycle byte for byte. lineOrderOf() only breaks a tie between
   // two lines that share an entryNumber (a book with no workbook history
   // of its own, where entryNumber is absent or repeated).
   //
@@ -514,6 +503,7 @@ export function diyaGlToScenario(book, everyLine, product) {
   // one C cell in whatever order taxi.js's cellWrites() meets them, so the
   // same sort keeps a Taxi day's joined names in entry order too.
   if (product === "bst" || product === "taxi") {
+    const byLine = lineOrderOf(book);
     filteredLines = [...filteredLines].sort((a, b) => {
       if (a.sourceJournalID !== b.sourceJournalID) return a.sourceJournalID < b.sourceJournalID ? -1 : 1;
       const aEntry = a.entryNumber;
@@ -523,7 +513,7 @@ export function diyaGlToScenario(book, everyLine, product) {
         if (bEntry === undefined) return 1;
         return aEntry < bEntry ? -1 : 1;
       }
-      return compareLines(a, b);
+      return byLine(a, b);
     });
   }
   // Every product whose cellWrites fills a mileage column takes the miles,
@@ -566,8 +556,8 @@ export function diyaGlToScenario(book, everyLine, product) {
   const purchaseLines = filteredLines.filter((l) => l.sourceJournalID === "purchases");
 
   let totalSales;
-  // A Taxi Driver book's 4001 lines are other business income, never a fare:
-  // the P&L keeps them on their own row (B24) apart from turnover (B5), so
+  // A Taxi Driver book's other business income is never a fare: the P&L keeps
+  // it on its own row (B24) apart from turnover (B5), so
   // computeGrossSales over every sales line -- which BST's one turnover
   // account can take -- would fold a grant into the fares figure and leave
   // nothing for the other-income checks to anchor against.
@@ -581,8 +571,7 @@ export function diyaGlToScenario(book, everyLine, product) {
     // SE/Ltd: net sales for turnover accounts only. The sheet's own analysis
     // columns take each line's VAT off it; a business the book declares
     // unregistered never charged VAT, so its invoiced total is its net.
-    const TURNOVER_ACCOUNTS =
-      product === "ltd" ? new Set(["4000", "4001", "4002", "4003", "4004"]) : new Set(["4000", "4001", "4002", "4003"]);
+    const TURNOVER_ACCOUNTS = product === "ltd" ? COMPANY_TURNOVER_ACCOUNTS : SELF_EMPLOYED_TURNOVER_ACCOUNTS;
     const turnoverLines = salesLines.filter((l) => TURNOVER_ACCOUNTS.has(l.accountMainID));
     totalSales = vatRegistered
       ? computeSpreadsheetNetSales(turnoverLines)

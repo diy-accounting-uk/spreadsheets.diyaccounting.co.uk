@@ -11,8 +11,10 @@
 // and the MCP server run the same rules. book-checks.js picks this module
 // up from the book's own entityInformation["diya-gl:product"].
 
-const FARE_ACCOUNT = "4000";
-const VEHICLE_ACCOUNT = "7000";
+import { accountOfLongCode } from "../account-codes.js";
+
+const FARE_ACCOUNT = accountOfLongCode("taxi", "fares");
+const VEHICLE_ACCOUNT = accountOfLongCode("taxi", "fixed-asset-purchases");
 const PL_SHEET = "Profit & Loss Acc";
 const ROUTE_CELL = "C1";
 const MILEAGE_ROUTE_TEXT = "MILEAGE ALLOWANCE";

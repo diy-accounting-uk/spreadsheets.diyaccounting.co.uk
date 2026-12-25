@@ -26,8 +26,8 @@
   "use strict";
 
   var VIEW_ID = "taxi-takings";
-  var TAKINGS_ACCOUNT = "4000";
-  var OTHER_INCOME_ACCOUNT = "4001";
+  var TAKINGS_ACCOUNT = "fares";
+  var OTHER_INCOME_ACCOUNT = "other-business-income";
   var DATES_IN_PERIOD_CHECK = "book-dates-in-period";
 
   // The two rows a Sales-sheet week carries besides its days, keyed by the

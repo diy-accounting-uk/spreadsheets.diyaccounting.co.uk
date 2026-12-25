@@ -19,29 +19,32 @@ import { isOpeningBalanceLine, LTD_PURCHASE_CODE_MAP, LTD_SALES_CODE_MAP } from 
 import { isPosted } from "./posting-status.js";
 import { tagEntry } from "./entry-attribution.js";
 import { LOAN_JOURNAL_REFERENCE_PREFIX } from "./loans.js";
+import { accountOfLongCode } from "./account-codes.js";
+
+const company = (longCode) => accountOfLongCode("ltd", longCode);
 
 const FIXED_ASSET_SCHEDULE = "the fixed asset schedule";
 
 /** The accounts a register owns, each with the register that owns it. */
 export const REGISTER_OWNED_ACCOUNTS = {
-  "0000": FIXED_ASSET_SCHEDULE,
-  "0010": FIXED_ASSET_SCHEDULE,
-  "0020": FIXED_ASSET_SCHEDULE,
-  "0030": FIXED_ASSET_SCHEDULE,
-  "0040": FIXED_ASSET_SCHEDULE,
-  "5900": FIXED_ASSET_SCHEDULE,
-  "4006": FIXED_ASSET_SCHEDULE,
-  "0050": "the intangible asset register",
-  "1100": "the stock count",
-  "1200": "the bank workbook",
-  "1210": "the bank workbook",
-  "1220": "the bank workbook",
-  "1230": "the bank workbook",
-  "2300": "the corporation tax computation",
-  "2710": "the corporation tax computation",
-  "2620": "the lease register",
-  "3000": "the share register",
-  "1500": "the share register",
+  [company("land-and-buildings")]: FIXED_ASSET_SCHEDULE,
+  [company("plant-and-machinery")]: FIXED_ASSET_SCHEDULE,
+  [company("fixtures-and-fittings")]: FIXED_ASSET_SCHEDULE,
+  [company("computer-equipment")]: FIXED_ASSET_SCHEDULE,
+  [company("motor-vehicles")]: FIXED_ASSET_SCHEDULE,
+  [company("fixed-asset-purchases")]: FIXED_ASSET_SCHEDULE,
+  [company("fixed-asset-sales")]: FIXED_ASSET_SCHEDULE,
+  [company("intangible-assets")]: "the intangible asset register",
+  [company("stock")]: "the stock count",
+  [company("current-account")]: "the bank workbook",
+  [company("savings-account")]: "the bank workbook",
+  [company("cash-account")]: "the bank workbook",
+  [company("credit-card-account")]: "the bank workbook",
+  [company("corporation-tax-liability")]: "the corporation tax computation",
+  [company("deferred-tax")]: "the corporation tax computation",
+  [company("finance-lease-liabilities")]: "the lease register",
+  [company("share-capital")]: "the share register",
+  [company("share-capital-not-paid")]: "the share register",
 };
 
 /**

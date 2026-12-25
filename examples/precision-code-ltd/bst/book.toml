@@ -8,6 +8,7 @@ periodCoveredStart = 2025-04-01
 periodCoveredEnd = 2026-03-31
 defaultCurrency = "GBP"
 entriesComment = "Subset: bst — extracted from Precision Code Ltd master data"
+"diya-gl:formatVersion" = "diya-gl/5"
 
 [entityInformation]
 organizationIdentifier = "Precision Code Trading"
@@ -22,117 +23,145 @@ taxAuthorityIdentifier = "HMRC"
 "diya-gl:vatRegistered" = false
 "diya-gl:basisOfAccounting" = "cash"
 
-[accounts.sales."4000"]
+[accounts.sales."sales-product-a"]
 accountMainDescription = "Product A - Consultancy"
 "diya-gl:column" = "O"
+"diya-gl:accountClass" = "income"
 
-[accounts.sales."4001"]
+[accounts.sales."sales-product-b"]
 accountMainDescription = "Product B - Software licences"
 "diya-gl:column" = "P"
+"diya-gl:accountClass" = "income"
 
-[accounts.sales."4002"]
+[accounts.sales."sales-product-c"]
 accountMainDescription = "Product C - Training"
 "diya-gl:column" = "Q"
+"diya-gl:accountClass" = "income"
 
-[accounts.sales."4003"]
+[accounts.sales."other-income"]
 accountMainDescription = "Other Direct Income"
 "diya-gl:column" = "R"
+"diya-gl:accountClass" = "income"
 
-[accounts.sales."4004"]
+[accounts.sales."investment-grants-received"]
 accountMainDescription = "Grants received"
 "diya-gl:column" = "S"
+"diya-gl:accountClass" = "income"
 
-[accounts.sales."4005"]
+[accounts.sales."bad-debts-written-off"]
 accountMainDescription = "Bad debts written off"
 "diya-gl:column" = "T"
+"diya-gl:accountClass" = "expense"
 
-[accounts.purchases."5000"]
+[accounts.purchases."stock-and-materials"]
 accountMainDescription = "Direct materials for resale"
 "diya-gl:column" = "O"
+"diya-gl:accountClass" = "expense"
 
-[accounts.purchases."5001"]
+[accounts.purchases."direct-costs"]
 accountMainDescription = "Sub-contractor services"
 "diya-gl:column" = "P"
+"diya-gl:accountClass" = "expense"
 
-[accounts.purchases."5002"]
+[accounts.purchases."other-expenses"]
 accountMainDescription = "Other direct costs"
 "diya-gl:column" = "Q"
+"diya-gl:accountClass" = "expense"
 
-[accounts.purchases."5100"]
+[accounts.purchases."directors-wages"]
 accountMainDescription = "Directors wages (non-PAYE)"
 "diya-gl:column" = "R"
+"diya-gl:accountClass" = "expense"
 
-[accounts.purchases."5101"]
+[accounts.purchases."employee-costs"]
 accountMainDescription = "Employee wages (non-PAYE)"
 "diya-gl:column" = "S"
+"diya-gl:accountClass" = "expense"
 
-[accounts.purchases."5200"]
+[accounts.purchases."premises-costs"]
 accountMainDescription = "Premises - rent and rates"
 "diya-gl:column" = "T"
+"diya-gl:accountClass" = "expense"
 
-[accounts.purchases."5201"]
+[accounts.purchases."light-and-heat"]
 accountMainDescription = "Light, heating, power"
 "diya-gl:column" = "U"
+"diya-gl:accountClass" = "expense"
 
-[accounts.purchases."5300"]
+[accounts.purchases."distribution-and-transport"]
 accountMainDescription = "Distribution and transport"
 "diya-gl:column" = "V"
+"diya-gl:accountClass" = "expense"
 
-[accounts.purchases."5301"]
+[accounts.purchases."equipment-hire"]
 accountMainDescription = "Equipment, tools, plant hire"
 "diya-gl:column" = "W"
+"diya-gl:accountClass" = "expense"
 
-[accounts.purchases."5400"]
+[accounts.purchases."repairs-and-maintenance"]
 accountMainDescription = "Repairs and maintenance"
 "diya-gl:column" = "X"
+"diya-gl:accountClass" = "expense"
 
-[accounts.purchases."5401"]
+[accounts.purchases."consumable-materials"]
 accountMainDescription = "Consumable materials"
 "diya-gl:column" = "Y"
+"diya-gl:accountClass" = "expense"
 
-[accounts.purchases."5500"]
+[accounts.purchases."advertising"]
 accountMainDescription = "Advertising and promotion"
 "diya-gl:column" = "Z"
+"diya-gl:accountClass" = "expense"
 
-[accounts.purchases."5501"]
+[accounts.purchases."general-admin"]
 accountMainDescription = "General admin (telephone, postage, stationery)"
 "diya-gl:column" = "AA"
+"diya-gl:accountClass" = "expense"
 
-[accounts.purchases."5600"]
+[accounts.purchases."travel-and-hotels"]
 accountMainDescription = "Travel and hotel expenses"
 "diya-gl:column" = "AB"
+"diya-gl:accountClass" = "expense"
 
-[accounts.purchases."5601"]
+[accounts.purchases."motor-expenses"]
 accountMainDescription = "Motor vehicle expenses"
 "diya-gl:column" = "AC"
+"diya-gl:accountClass" = "expense"
 
-[accounts.purchases."5700"]
+[accounts.purchases."insurance"]
 accountMainDescription = "Insurance"
 "diya-gl:column" = "AD"
+"diya-gl:accountClass" = "expense"
 
-[accounts.purchases."5701"]
+[accounts.purchases."leasing-charges"]
 accountMainDescription = "Leasing charges"
 "diya-gl:column" = "AE"
+"diya-gl:accountClass" = "expense"
 
-[accounts.purchases."5800"]
+[accounts.purchases."legal-and-professional"]
 accountMainDescription = "Legal and professional fees"
 "diya-gl:column" = "AF"
+"diya-gl:accountClass" = "expense"
 
-[accounts.purchases."5801"]
+[accounts.purchases."bad-debts-expense"]
 accountMainDescription = "Charitable donations"
 "diya-gl:column" = "AG"
+"diya-gl:accountClass" = "expense"
 
-[accounts.purchases."5802"]
+[accounts.purchases."goodwill-written-off"]
 accountMainDescription = "Goodwill amortisation"
 "diya-gl:column" = "AH"
+"diya-gl:accountClass" = "expense"
 
-[accounts.purchases."5803"]
+[accounts.purchases."interest-payable"]
 accountMainDescription = "Loan interest payable"
 "diya-gl:column" = "AF"
+"diya-gl:accountClass" = "expense"
 
-[accounts.purchases."5900"]
+[accounts.purchases."fixed-asset-purchases"]
 accountMainDescription = "Fixed asset purchases"
 "diya-gl:column" = "AI"
+"diya-gl:accountClass" = "asset"
 
 [openingBalances]
 tradeDebtors = 11160.00

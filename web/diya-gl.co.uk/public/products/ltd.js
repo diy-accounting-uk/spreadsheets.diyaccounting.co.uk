@@ -126,10 +126,10 @@
   // one "Bank" switch for all four accounts). Verified against
   // app/lib/ltd-layout.js's BANK_ACCOUNT_FILES.
   var BANK_ACCOUNTS = [
-    { id: "1200", file: "Currentaccount.xlsx", label: "Current account" },
-    { id: "1210", file: "Savingaccount.xlsx", label: "Savings account" },
-    { id: "1230", file: "Creditcardaccount.xlsx", label: "Credit card account" },
-    { id: "1220", file: "Cashaccount.xlsx", label: "Cash account" },
+    { longCode: "current-account", file: "Currentaccount.xlsx", label: "Current account" },
+    { longCode: "savings-account", file: "Savingaccount.xlsx", label: "Savings account" },
+    { longCode: "credit-card-account", file: "Creditcardaccount.xlsx", label: "Credit card account" },
+    { longCode: "cash-account", file: "Cashaccount.xlsx", label: "Cash account" },
   ];
 
   // Each bank workbook's own analysis code letters, split into a receipts
@@ -589,13 +589,14 @@
 
   function buildBank(ctx) {
     var accounts = BANK_ACCOUNTS.map(function (account) {
+      var id = ctx.engine.accountOfLongCode(PRODUCT_ID, account.longCode);
       return {
-        id: account.id,
+        id: id,
         file: account.file,
         label: account.label,
         months: ctx.engine.bankBalancesByMonth(
           ctx.lines,
-          account.id,
+          id,
           { start: ctx.book.documentInfo.periodCoveredStart, end: ctx.book.documentInfo.periodCoveredEnd },
           { product: "ltd" },
         ),
@@ -604,10 +605,10 @@
     return { accounts: accounts, settlements: ctx.engine.settlementSuggestions({ book: ctx.book, lines: ctx.lines }) };
   }
 
-  function chartSection(accounts) {
+  function chartSection(accounts, byAccount) {
     var section = accounts || {};
     return Object.keys(section)
-      .sort()
+      .sort(byAccount)
       .map(function (code) {
         var account = section[code];
         return { code: code, description: account.accountMainDescription || "Account " + code };
@@ -615,7 +616,7 @@
   }
 
   // A director's wages and an employee's, in the purchases accounts.
-  var WAGE_ACCOUNT_CODES = ["5100", "5101"];
+  var WAGE_ACCOUNTS = ["directors-wages", "casual-wages"];
 
   // Neither journal keeps an [accounts] table of its own in book.toml, so
   // the shared loader's chart -- one entry a journal id, straight off the
@@ -628,14 +629,14 @@
   function payrollChartSection(ctx) {
     var purchases = (ctx.book.accounts || {}).purchases || {};
     var codes = {};
-    WAGE_ACCOUNT_CODES.forEach(function (code) {
-      codes[code] = true;
+    WAGE_ACCOUNTS.forEach(function (longCode) {
+      codes[ctx.engine.accountOfLongCode(PRODUCT_ID, longCode)] = true;
     });
     ctx.lines.forEach(function (line) {
       if (line.sourceJournalID === "payroll") codes[String(line.accountMainID)] = true;
     });
     return Object.keys(codes)
-      .sort()
+      .sort(ctx.engine.accountOrderOf(ctx.book))
       .filter(function (code) {
         return purchases[code];
       })
@@ -646,10 +647,11 @@
 
   function journalChart(ctx) {
     var accounts = ctx.book.accounts || {};
+    var byAccount = ctx.engine.accountOrderOf(ctx.book);
     return {
-      sales: chartSection(accounts.sales),
-      purchases: chartSection(accounts.purchases),
-      bank: chartSection(accounts.bank),
+      sales: chartSection(accounts.sales, byAccount),
+      purchases: chartSection(accounts.purchases, byAccount),
+      bank: chartSection(accounts.bank, byAccount),
       payroll: payrollChartSection(ctx),
     };
   }
@@ -741,7 +743,6 @@
     SCHEDULE_SHEET: SCHEDULE_SHEET,
     HP_SHEET: HP_SHEET,
     LEDGER_TRIAL_BALANCE_CELLS: LEDGER_TRIAL_BALANCE_CELLS,
-    BANK_ACCOUNTS: BANK_ACCOUNTS,
     TRIAL_BALANCE_BANK_ECHO_CELLS: TRIAL_BALANCE_BANK_ECHO_CELLS,
     SCHEDULE_TOTAL_CELLS: SCHEDULE_TOTAL_CELLS,
     SCHEDULE_ASSET_CLASSES: SCHEDULE_ASSET_CLASSES,
@@ -940,7 +941,7 @@
               { id: "code", label: "Code", type: "select" },
             ],
             codes: function (snapshot, account, direction) {
-              var bankAccount = BANK_ACCOUNTS.filter(function (a) {
+              var bankAccount = snapshot.bank.accounts.filter(function (a) {
                 return a.id === account;
               })[0];
               return bankAccount ? namedBankCodes(bankAccount.file, direction) : [];

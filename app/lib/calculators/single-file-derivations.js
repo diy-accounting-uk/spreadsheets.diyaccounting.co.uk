@@ -13,10 +13,11 @@
 // SE Short (SA103S) cells the mapping names.
 
 import singleFileMapping from "../../data/hmrc/sa103-single-file-mapping.json" with { type: "json" };
+import { accountOfLongCode } from "../account-codes.js";
 import { calculateFromDiyaGl } from "../diya-gl-calculator.js";
 import { diyaGlToScenario } from "../diya-gl-loader.js";
 import { propertyAccount } from "../property-accounts.js";
-import { TAXI_PURCHASE_CODE_MAP, resolveBstPurchaseCodeMap, signedAmount } from "../scenario-extractor.js";
+import { BST_PURCHASE_CODE_MAP, TAXI_PURCHASE_CODE_MAP, signedAmount } from "../scenario-extractor.js";
 import { taxiSpecialRateAllowance } from "./taxi.js";
 import {
   CONSOLIDATED_EXPENSES_FIELD,
@@ -49,7 +50,7 @@ const notAllowableFieldOf = (field) => `${field.replace(EXPENSE, "periodDisallow
 
 // Income beside the takings, on the account each chart keeps for it. The
 // Basic Sole Trader package counts every sales account as turnover.
-const OTHER_INCOME_ACCOUNTS = { taxi: "4001" };
+const OTHER_INCOME_ACCOUNTS = { taxi: accountOfLongCode("taxi", "other-business-income") };
 
 export const SINGLE_FILE_PRODUCTS = Object.keys(singleFileMapping.products);
 
@@ -64,9 +65,7 @@ export function singleFileMappingOf(product) {
   return mapping;
 }
 
-function purchaseCodeMapOf(book, product) {
-  return product === "taxi" ? TAXI_PURCHASE_CODE_MAP : resolveBstPurchaseCodeMap(book);
-}
+const salesAccountsOf = (entry) => entry.sales || [];
 
 // Miles in a mileage log are claimed. The miles a day's fares carry are
 // claimed too, by the Taxi Driver alone, whose sheet weighs the year's claim
@@ -113,7 +112,7 @@ export function buildSingleFileQuarterlyUpdates(book, lines, taxData, product, o
   );
   const quarterOf = quarterFinder(year, year.yearsMoved * 12, nominal);
 
-  const codeMap = purchaseCodeMapOf(book, product);
+  const codeMap = product === "taxi" ? TAXI_PURCHASE_CODE_MAP : BST_PURCHASE_CODE_MAP;
   const byCode = {};
   const bySalesAccount = {};
   const milesByQuarter = [0, 0, 0, 0];
@@ -123,7 +122,7 @@ export function buildSingleFileQuarterlyUpdates(book, lines, taxData, product, o
   const spent = [];
   const mileageField = mapping.quarterly.find((entry) => entry.mileage)?.field;
   const leftOut = outsideTheYear(outside, year);
-  const salesAccounts = new Set(mapping.quarterly.flatMap((entry) => entry.sales || []));
+  const salesAccounts = new Set(mapping.quarterly.flatMap((entry) => salesAccountsOf(entry)));
   const otherIncome = mapping.annual.find((entry) => entry.field === "adjustments.outstandingBusinessIncome");
   for (const line of counted) {
     if (line.sourceJournalID !== "purchases" && line.sourceJournalID !== "sales") continue;
@@ -186,7 +185,7 @@ export function buildSingleFileQuarterlyUpdates(book, lines, taxData, product, o
       }
     }
     for (let quarter = 0; quarter < 4; quarter++) {
-      for (const account of entry.sales || []) values[quarter] += bySalesAccount[account]?.[quarter] || 0;
+      for (const account of salesAccountsOf(entry)) values[quarter] += bySalesAccount[account]?.[quarter] || 0;
       if (codesCount) for (const code of entry.codes || []) values[quarter] += byCode[code]?.[quarter] || 0;
       if (mileageCounts) values[quarter] += mileageByQuarter[quarter];
     }

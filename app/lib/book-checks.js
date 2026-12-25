@@ -24,6 +24,7 @@ import {
   addBankLine,
   settleLineSide,
 } from "./diya-gl-edits.js";
+import { accountOfLongCode, accountOrderOf } from "./account-codes.js";
 import { LTD_PRODUCT_RULES } from "./book-checks/ltd.js";
 import { hasUnclearSide, takesOff } from "./line-direction.js";
 import { TAXI_PRODUCT_RULES } from "./book-checks/taxi.js";
@@ -88,7 +89,7 @@ function chartOf(book) {
   function listOf(side) {
     const section = accounts[side] || {};
     return Object.keys(section)
-      .sort()
+      .sort(accountOrderOf(book))
       .map((code) => ({ code, description: section[code].accountMainDescription || "Account " + code }));
   }
   return { sales: listOf("sales"), purchases: listOf("purchases") };
@@ -111,9 +112,9 @@ function reachesAnAccount(chart, line) {
 // declares first. A book whose chart declares nothing on that side, or
 // whose product has no entry here, gets no preferred code and falls back.
 const REPOST_PREFERRED = {
-  BasicSoleTrader: { sales: "4000", purchases: "5002" },
-  TaxiDriver: { sales: "4000", purchases: "6200" },
-  SelfEmployed: { sales: "4000", purchases: "5002" },
+  BasicSoleTrader: { sales: accountOfLongCode("bst", "sales-product-a"), purchases: accountOfLongCode("bst", "other-expenses") },
+  TaxiDriver: { sales: accountOfLongCode("taxi", "fares"), purchases: accountOfLongCode("taxi", "other-expenses") },
+  SelfEmployed: { sales: accountOfLongCode("se", "sales-product-a"), purchases: accountOfLongCode("se", "other-direct-costs") },
 };
 
 function repostAccount(ctx, journal) {
@@ -1170,7 +1171,7 @@ function propertyFieldMissingCheck(ctx) {
         return String(line.accountMainID);
       }),
     ),
-  ].sort();
+  ].sort(accountOrderOf(ctx.book));
   const fail = offenders.length > 0;
   return {
     id: "book-property-field-missing",
@@ -1616,7 +1617,8 @@ export function applyBookHelper({ book, lines }, checkId) {
 
 const RECEIPT_BANK_CODE = "DR";
 const PAYMENT_BANK_CODE = "CR";
-const CURRENT_ACCOUNT = "1200";
+// The Company and Self Employed charts give the current account the same number.
+const CURRENT_ACCOUNT = accountOfLongCode("ltd", "current-account");
 const SETTLEMENT_ENTRY_PREFIX = "SET-";
 
 const toPence = (amount) => Math.round((Number(amount) || 0) * 100);
@@ -1676,7 +1678,7 @@ const CUSTOMERS = {
   bankCode: RECEIPT_BANK_CODE,
   moneySide: "D",
   register: "debtors",
-  openingAccount: "1300",
+  openingAccount: accountOfLongCode("ltd", "trade-debtors"),
   openingKey: "tradeDebtors",
   openingSide: "D",
 };
@@ -1685,7 +1687,7 @@ const SUPPLIERS = {
   bankCode: PAYMENT_BANK_CODE,
   moneySide: "C",
   register: "creditors",
-  openingAccount: "2100",
+  openingAccount: accountOfLongCode("ltd", "trade-creditors"),
   openingKey: "tradeCreditors",
   openingSide: "C",
 };
@@ -1862,7 +1864,7 @@ function settleSide(ctx, side) {
 // two suggestions that add a bank entry are not offered on it.
 function settlementBankAccount(ctx) {
   const declared = (ctx.book && ctx.book.accounts && ctx.book.accounts.bank) || {};
-  const codes = Object.keys(declared).sort();
+  const codes = Object.keys(declared).sort(accountOrderOf(ctx.book));
   const code = codes.indexOf(CURRENT_ACCOUNT) === -1 ? codes[0] : CURRENT_ACCOUNT;
   if (!code) return null;
   return { code: code, description: declared[code].accountMainDescription || "Account " + code };

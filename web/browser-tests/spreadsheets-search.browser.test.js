@@ -109,6 +109,25 @@ test("no search shows the featured articles, and an opened article links its gui
   expect(await badges(page)).not.toContain("Guide");
 });
 
+test("words typed before the search index arrives reach the address and the results", async ({ page }) => {
+  let sendIndex;
+  const held = new Promise((resolve) => (sendIndex = resolve));
+  await page.route("**/search-index.json", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto(`${server.baseUrl}/knowledge-base.html?find=overdraft`, { waitUntil: "load" });
+  await expect(page.locator("#kb-search")).toHaveValue("overdraft");
+  await page.locator("#kb-search").fill("director's loan");
+  await expect(page).toHaveURL(/find=director/);
+  await expect(page.locator("#article-list a.kb-result")).toHaveCount(0);
+
+  sendIndex();
+  await expect(page.locator("#article-list a.kb-result").first()).toBeVisible();
+  await expect(page.locator("#kb-search")).toHaveValue("director's loan");
+  await expect(page.locator("#search-hint")).toHaveText(/^\d+ results?$/);
+});
+
 test("Back from a guide section returns to the search", async ({ page }) => {
   await search(page, "opening balances");
   await page.locator(`${results} a.kb-result`).first().click();

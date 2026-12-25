@@ -17,6 +17,7 @@ import { asReadFromWorkbook, linesOutsideYear } from "../lib/year-lines.js";
 import { loadDiyaGlData, diyaGlToScenario, extractTaxDataFromBook } from "../lib/diya-gl-loader.js";
 import { calculateFromDiyaGl } from "../lib/diya-gl-calculator.js";
 import { calculateExpectedTax } from "../lib/tax/income-tax.js";
+import { ACCOUNT_CODES } from "../lib/account-codes.js";
 import { JOURNAL_CODES, accountOfJournalCell } from "../lib/journal-codes.js";
 import { inYearJournalRows } from "../lib/journal-accounts.js";
 import { analyseCachedValues } from "../lib/cached-values.js";
@@ -190,12 +191,12 @@ describe("the package writer", () => {
   it("takes the accrual, the prepayment and the holiday pay accrual as six journal rows", () => {
     expect(scenario.journals).toEqual(inYearJournalRows(lines));
     expect(scenario.journals.map((row) => [row.account, row.debit, row.credit])).toEqual([
-      ["1350", 900, 0],
-      ["2350", 0, 1500],
-      ["5700", 0, 900],
-      ["5800", 1500, 0],
-      ["5101", 600, 0],
-      ["2350", 0, 600],
+      ["prepayments-and-accrued-income", 900, 0],
+      ["accruals-and-deferred-income", 0, 1500],
+      ["insurance", 0, 900],
+      ["legal-and-professional", 1500, 0],
+      ["casual-wages", 600, 0],
+      ["accruals-and-deferred-income", 0, 600],
     ]);
   });
 
@@ -210,8 +211,8 @@ describe("the package writer", () => {
   });
 
   it("refuses a journal on an account that has no code", () => {
-    const uncoded = { ...scenario.journals[0], account: "5900" };
-    expect(() => cellWrites({ ...scenario, journals: [uncoded] }, 2025, 3)).toThrow("Account 5900 has no journal code");
+    const uncoded = { ...scenario.journals[0], account: "fixed-asset-purchases" };
+    expect(() => cellWrites({ ...scenario, journals: [uncoded] }, 2025, 3)).toThrow("Account fixed-asset-purchases has no journal code");
   });
 
   it("moves the dates with the period of a package whose year ends in another month", () => {
@@ -236,6 +237,12 @@ describe("a package with journals, read back by the package reader", () => {
   }, 60000);
 });
 
+// An account's number, or its id where it never had a number.
+function earlierCell(ref, longCode) {
+  const { account } = ACCOUNT_CODES.ltd.find((entry) => entry.longCode === longCode);
+  return /^\d+$/.test(account) ? `<c r="${ref}"><v>${account}</v></c>` : `<c r="${ref}" t="inlineStr"><is><t>${account}</t></is></c>`;
+}
+
 // The sheet as packages wrote it before it had a column for each code: the
 // headings on row 4, the entries under them and the account numbers in C.
 async function withAccountNumbers(packageZip) {
@@ -246,9 +253,8 @@ async function withAccountNumbers(packageZip) {
   const up = (row) => Number(row) - 14;
   const xml = (await zip.file(sheet).async("string"))
     .replace(/<row r="([3-9]|1[0-7])".*?<\/row>/gs, "")
-    .replace(
-      /<c r="C(\d+)"[^>]*? t="inlineStr"[^>]*><is><t[^>]*>([A-Z]+)<\/t><\/is><\/c>/g,
-      (_, row, code) => `<c r="C${row}"><v>${accountOfJournalCell(code)}</v></c>`,
+    .replace(/<c r="C(\d+)"[^>]*? t="inlineStr"[^>]*><is><t[^>]*>([A-Z]+)<\/t><\/is><\/c>/g, (_, row, code) =>
+      earlierCell(`C${row}`, accountOfJournalCell(code)),
     )
     .replace(/<row r="(\d{2,})"/g, (_, row) => `<row r="${up(row)}"`)
     .replace(/<c r="([A-Z]+)(\d{2,})"/g, (_, column, row) => `<c r="${column}${up(row)}"`);
@@ -272,6 +278,35 @@ describe("a book with a journal on every code, read back by the package reader",
     const earlier = await withAccountNumbers(zip);
     expect(earlier.xml).toContain('<c r="C5"><v>1350</v></c>');
     expect((await readBookSource(earlier.zip, filename, { products: PRODUCTS })).lines).toEqual(read.lines);
+  }, 60000);
+
+  it("gives back a journal on J, bank interest paid, on the account it was entered on", async () => {
+    const { book, lines } = loadDiyaGlData(ACCRUALS_DIR);
+    const interest = (entryNumber, accountMainID, debitCreditCode) => ({
+      entryNumber,
+      sourceJournalID: "journal",
+      postingDate: "2026-03-31",
+      accountMainID,
+      debitCreditCode,
+      amount: 42.5,
+      documentType: "journal",
+      documentReference: "JNL-INT-001",
+      detailComment: "Overdraft interest not yet charged",
+      taxCode: "OS",
+      taxRate: 0,
+    });
+    const accounts = {
+      ...book.accounts,
+      purchases: { ...book.accounts.purchases, "bank-interest-paid": { accountMainDescription: "Bank interest paid" } },
+    };
+    const withInterest = [...lines, interest("INT-1", "bank-interest-paid", "D"), interest("INT-2", "accruals-and-deferred-income", "C")];
+    const { zip, filename } = await savePackageZip({ ...book, accounts }, withInterest);
+    const read = await readBookSource(zip, filename, { products: PRODUCTS });
+    const entry = read.lines.filter((line) => line.documentReference === "JNL-INT-001");
+    expect(entry.map((line) => [line.accountMainID, line.debitCreditCode, line.amount])).toEqual([
+      ["bank-interest-paid", "D", 42.5],
+      ["accruals-and-deferred-income", "C", 42.5],
+    ]);
   }, 60000);
 
   it("is refused by the row for a text that is no journal code", async () => {

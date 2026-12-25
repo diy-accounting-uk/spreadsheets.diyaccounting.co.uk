@@ -40,7 +40,7 @@ export { SE_ANCHORS } from "./anchors/se.js";
 
 // Loading a book that is already diya-gl, and turning it into a scenario.
 export { parseDiyaGlData, diyaGlToScenario, applyOffset } from "./diya-gl-loader.js";
-export { BST_SALES_ACCOUNTS, TAXI_PURCHASE_CODE_MAP, resolveBstPurchaseCodeMap } from "./scenario-extractor.js";
+export { BST_SALES_ACCOUNTS, BST_PURCHASE_CODE_MAP, TAXI_PURCHASE_CODE_MAP } from "./scenario-extractor.js";
 
 // Validating it.
 export { validateBook, validateLines, useSchemas, loadSchemasFrom } from "./diya-gl-schema.js";
@@ -56,7 +56,7 @@ export {
   canonicalLinesJsonl,
   orderedBookTopLevel,
   orderedLine,
-  compareLines,
+  lineOrderOf,
   useSchemas as useCanonicalSchemas,
   loadSchemasFrom as loadCanonicalSchemasFrom,
 } from "./diya-gl-canonical.js";
@@ -337,7 +337,14 @@ export {
 
 // What kind of account each account of a product's chart is, and for a
 // Company account the filed concept it feeds.
-export { accountClasses, accountClassesOfBook } from "./account-classes.js";
+export { accountClasses } from "./account-classes.js";
+
+// The account of a long code on a product's chart, so that a page names an account and holds no number.
+export { accountOfLongCode } from "./account-codes.js";
+export { migrateToV5 } from "./diya-gl-v5.js";
+
+// The order of a book's accounts, for a list of them.
+export { accountOrderOf, withAccountsInKeyOrder } from "./account-codes.js";
 
 // The filed accounts' lines by concept, from the published statements.
 export { accountsFacts, averageEmployees } from "./accounts-facts.js";

@@ -43,6 +43,7 @@ import {
   BUSINESS_NAME_CELL,
   BUSINESS_POSTCODE_CELL,
   BUSINESS_UTR_CELL,
+  CURRENT_ACCOUNT,
   DISALLOWABLE_PERCENT_CELLS,
   DISPOSAL_CATEGORY_ORDER,
   EXISTING_ASSET_ROWS,
@@ -226,7 +227,7 @@ export function composeWrites(scenario, targetStartYear) {
       const sheetName = MONTH_SHEETS[monthKey];
 
       for (const tx of transactions) {
-        const acct = tx.account || "1200";
+        const acct = tx.account || CURRENT_ACCOUNT;
         const fileName = BANK_ACCOUNT_FILES[acct];
         if (!fileName) {
           skips.push(skipped("bank", tx, `no workbook in the package keeps account "${acct}"`));

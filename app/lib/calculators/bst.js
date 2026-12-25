@@ -6,8 +6,14 @@
 // read returns, so app/products/bst.js's reportSections() and
 // checkCompliance() work unchanged on either source.
 
-import { BST_SALES_ACCOUNTS, CIS_DEDUCTION_FIELD, MONTH_ORDER, getMonthKey, signedAmount } from "../scenario-extractor.js";
-import { resolveBstPurchaseCodeMap } from "../scenario-extractor.js";
+import {
+  BST_PURCHASE_CODE_MAP,
+  BST_SALES_ACCOUNTS,
+  CIS_DEDUCTION_FIELD,
+  MONTH_ORDER,
+  getMonthKey,
+  signedAmount,
+} from "../scenario-extractor.js";
 import { fixedAssetAdditions, isLand } from "../scenario-loader.js";
 import { calculateIncomeTax } from "../tax/income-tax.js";
 import { calculateNIClass4 } from "../tax/national-insurance.js";
@@ -161,16 +167,9 @@ export function bstAssetsWrittenDown(scenario, taxData) {
 }
 
 export function calculateBstResults(book, lines, taxData, scenario, attribution) {
-  // A book's own declared chart can number its purchase accounts under a
-  // scheme other than the Basic Sole Trader master's own (see
-  // resolveBstPurchaseCodeMap in diya-gl-loader.js); this must resolve to
-  // the same map diyaGlToScenario used to build `scenario`, or the two
-  // disagree on which account lands under which code.
-  const purchaseCodeMap = resolveBstPurchaseCodeMap(book);
-
   // Filter to BST lines only
   const salesLines = lines.filter((l) => l.sourceJournalID === "sales" && BST_SALES_ACCOUNTS.has(String(l.accountMainID)));
-  const purchaseLines = lines.filter((l) => l.sourceJournalID === "purchases" && purchaseCodeMap[l.accountMainID] !== undefined);
+  const purchaseLines = lines.filter((l) => l.sourceJournalID === "purchases" && BST_PURCHASE_CODE_MAP[l.accountMainID] !== undefined);
 
   // Total sales (BST: gross, no VAT split)
   const totalSales = sheetRound(salesLines.reduce((s, l) => s + signedAmount(l), 0));
@@ -188,7 +187,7 @@ export function calculateBstResults(book, lines, taxData, scenario, attribution)
   // so the sheet can price the claim at its own Admin rates.
   const cashPurchaseLines = purchaseLines.filter((l) => !carriesBusinessMiles(l));
   const purchaseEntries = {};
-  const byCode = aggregateByCode(cashPurchaseLines, purchaseCodeMap, purchaseEntries);
+  const byCode = aggregateByCode(cashPurchaseLines, BST_PURCHASE_CODE_MAP, purchaseEntries);
 
   // The mileage claim the sheet makes of those miles. It reaches Motor
   // Expenses (verified against the template: PurchasesApr!G4 bands the running

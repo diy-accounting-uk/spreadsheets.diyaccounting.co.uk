@@ -20,6 +20,7 @@ import {
   payrollRecordOpened,
   payrollYearStart,
 } from "../../lib/payslips-layout.js";
+import { accountOfLongCode } from "../../lib/account-codes.js";
 import { periodShiftMonths, shiftMonths } from "../../lib/period-shift.js";
 import { isDirectorsPayslip, payslipLines, writePayslipsEmployee } from "../../lib/product-sheets/payslips.js";
 import { writeLedgerSheets } from "../../lib/product-sheets/ledgers.js";
@@ -958,7 +959,7 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
       for (const tx of transactions) {
         const d = shiftDate(parseDate(tx.date));
         const tabName = getTabForDate(d);
-        const acct = tx.account || "1200";
+        const acct = tx.account || accountOfLongCode("ltd", "current-account");
         const fileName = BANK_ACCOUNT_FILES[acct];
         if (!fileName) throw new Error(`Bank entry dated ${tx.date} names unknown account ${acct}`);
         if (!bankFileWrites[fileName]) bankFileWrites[fileName] = {};

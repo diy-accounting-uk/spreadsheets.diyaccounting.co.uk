@@ -19,6 +19,7 @@
 // box 5, or is owed it when box 5 is below zero. A match entry names a line
 // by its entryNumber, or a filed VAT return by its periodEnd in vatReturn.
 
+import { accountOfLongCode } from "./account-codes.js";
 import { filingsOf } from "./diya-gl-filings.js";
 import { takesOff } from "./line-direction.js";
 import { subcontractorPaymentFigures } from "./cis-report.js";
@@ -41,10 +42,10 @@ const COMMON_NAME_WORDS = new Set(["ltd", "limited", "plc", "llp", "co", "compan
 
 // The accounts that hold tax owed to or by HMRC, with the tax each holds.
 export const TAX_ACCOUNTS = {
-  2200: "VAT",
-  2300: "Corporation Tax",
-  2400: "PAYE and National Insurance",
-  2410: "CIS deductions",
+  [accountOfLongCode("ltd", "vat-liability")]: "VAT",
+  [accountOfLongCode("ltd", "corporation-tax-liability")]: "Corporation Tax",
+  [accountOfLongCode("ltd", "paye-and-ni-liability")]: "PAYE and National Insurance",
+  [accountOfLongCode("ltd", "cis-liability")]: "CIS deductions",
 };
 // What a payroll line owes HMRC: the figures it credits to PAYE.
 const PAYROLL_TAX_FIELDS = ["incomeTax", "employeeNI", "employerNI", "class1ANI", "studentLoan", "postgraduateLoan"];
@@ -279,7 +280,7 @@ function fit(bankLine, candidate, bankWords, bankLower) {
   return { score, reasons, days, evidence };
 }
 
-const CASH_ACCOUNT = "1220";
+const CASH_ACCOUNT = accountOfLongCode("ltd", "cash-account");
 const EVIDENCE = ["amount", "name", "reference"];
 
 // A bank line that names the same thing for the same amount and says nothing

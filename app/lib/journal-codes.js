@@ -8,63 +8,65 @@
 // account, Journals has that code too, apart from net wages due (NW here, W
 // there).
 
+import { longCodeOf } from "./account-codes.js";
+
 const ROWS = [
-  ["DR", "1300", 20, "Trade debtors"],
-  ["DDP", "1310", 20, "Doubtful debts provision"],
-  ["PA", "1350", 21, "Prepayments and accrued income"],
-  ["AC", "2350", 27, "Accruals and deferred income"],
-  ["CR", "2100", 28, "Trade creditors"],
-  ["NW", "2150", 29, "Net wages due"],
-  ["WD", "2160", 30, "Deductions from wages due"],
-  ["PN", "2170", 30, "Pension contributions due"],
-  ["DV", "3200", 31, "Dividends"],
-  ["RC", "2410", 32, "CIS liability"],
-  ["RV", "2200", 33, "VAT liability"],
-  ["RP", "2400", 34, "PAYE and NI liability"],
-  ["LDR", "1400", 37, "Long term debtors"],
-  ["PRV", "2700", 38, "Provisions for liabilities"],
-  ["DL", "2500", 39, "Directors loan account"],
-  ["LCR", "2600", 40, "Long term creditors"],
-  ["LN", "2610", 41, "Loans due within one year"],
-  ["RE", "3100", 43, "Retained earnings"],
-  ["CAP", "3300", 44, "Capital reserves"],
-  ["SA", "4000", 53, "Sales product A"],
-  ["SB", "4001", 54, "Sales product B"],
-  ["SC", "4002", 55, "Sales product C"],
-  ["OI", "4003", 56, "Other income"],
-  ["IG", "4004", 57, "Investment grants received"],
-  ["STK", "5000", 60, "Purchases of stock and materials"],
-  ["SUB", "5001", 61, "Subcontractors"],
-  ["ODC", "5002", 62, "Other direct costs"],
-  ["FX", "4900", 63, "Exchange gains and losses"],
-  ["CW", "5101", 65, "Casual wages (non-PAYE)"],
-  ["DW", "5100", 66, "Directors wages"],
-  ["RR", "5200", 68, "Rent and rates"],
-  ["LH", "5201", 69, "Light and heat"],
-  ["TR", "5300", 70, "Distribution and transport"],
-  ["EH", "5301", 71, "Equipment, tools and plant hire"],
-  ["RM", "5400", 72, "Repairs and maintenance"],
-  ["CM", "5401", 73, "Consumable materials"],
-  ["AD", "5500", 74, "Advertising and promotion"],
-  ["TPS", "5501", 75, "Telephone, postage and stationery"],
-  ["TH", "5600", 76, "Travel and hotels"],
-  ["MV", "5601", 77, "Motor vehicle expenses"],
-  ["IN", "5700", 78, "Insurance"],
-  ["LE", "5701", 79, "Leasing charges"],
-  ["LP", "5800", 80, "Legal and professional fees"],
-  ["INT", "5803", 80, "Interest payable"],
-  ["BW", "4005", 81, "Bad debts written off"],
+  ["DR", "trade-debtors", 20, "Trade debtors"],
+  ["DDP", "doubtful-debts-provision", 20, "Doubtful debts provision"],
+  ["PA", "prepayments-and-accrued-income", 21, "Prepayments and accrued income"],
+  ["AC", "accruals-and-deferred-income", 27, "Accruals and deferred income"],
+  ["CR", "trade-creditors", 28, "Trade creditors"],
+  ["NW", "net-wages-due", 29, "Net wages due"],
+  ["WD", "wage-deductions-due", 30, "Deductions from wages due"],
+  ["PN", "pension-contributions-due", 30, "Pension contributions due"],
+  ["DV", "dividends", 31, "Dividends"],
+  ["RC", "cis-liability", 32, "CIS liability"],
+  ["RV", "vat-liability", 33, "VAT liability"],
+  ["RP", "paye-and-ni-liability", 34, "PAYE and NI liability"],
+  ["LDR", "long-term-debtors", 37, "Long term debtors"],
+  ["PRV", "provisions-for-liabilities", 38, "Provisions for liabilities"],
+  ["DL", "directors-loan-account", 39, "Directors loan account"],
+  ["LCR", "long-term-creditors", 40, "Long term creditors"],
+  ["LN", "loans-due-within-one-year", 41, "Loans due within one year"],
+  ["RE", "retained-earnings", 43, "Retained earnings"],
+  ["CAP", "capital-reserves", 44, "Capital reserves"],
+  ["SA", "sales-product-a", 53, "Sales product A"],
+  ["SB", "sales-product-b", 54, "Sales product B"],
+  ["SC", "sales-product-c", 55, "Sales product C"],
+  ["OI", "other-income", 56, "Other income"],
+  ["IG", "investment-grants-received", 57, "Investment grants received"],
+  ["STK", "stock-and-materials", 60, "Purchases of stock and materials"],
+  ["SUB", "subcontractors", 61, "Subcontractors"],
+  ["ODC", "other-direct-costs", 62, "Other direct costs"],
+  ["FX", "exchange-differences", 63, "Exchange gains and losses"],
+  ["CW", "casual-wages", 65, "Casual wages (non-PAYE)"],
+  ["DW", "directors-wages", 66, "Directors wages"],
+  ["RR", "rent-and-rates", 68, "Rent and rates"],
+  ["LH", "light-and-heat", 69, "Light and heat"],
+  ["TR", "distribution-and-transport", 70, "Distribution and transport"],
+  ["EH", "equipment-hire", 71, "Equipment, tools and plant hire"],
+  ["RM", "repairs-and-maintenance", 72, "Repairs and maintenance"],
+  ["CM", "consumable-materials", 73, "Consumable materials"],
+  ["AD", "advertising", 74, "Advertising and promotion"],
+  ["TPS", "telephone-postage-and-stationery", 75, "Telephone, postage and stationery"],
+  ["TH", "travel-and-hotels", 76, "Travel and hotels"],
+  ["MV", "motor-expenses", 77, "Motor vehicle expenses"],
+  ["IN", "insurance", 78, "Insurance"],
+  ["LE", "leasing-charges", 79, "Leasing charges"],
+  ["LP", "legal-and-professional", 80, "Legal and professional fees"],
+  ["INT", "interest-payable", 80, "Interest payable"],
+  ["BW", "bad-debts-written-off", 81, "Bad debts written off"],
   ["J", "bank-interest-paid", 82, "Bank interest paid"],
-  ["DON", "5801", 84, "Charitable donations"],
-  ["GW", "5802", 85, "Goodwill written off"],
-  ["ENT", "5502", 90, "Business entertainment"],
+  ["DON", "charitable-donations", 84, "Charitable donations"],
+  ["GW", "goodwill-written-off", 85, "Goodwill written off"],
+  ["ENT", "business-entertainment", 90, "Business entertainment"],
 ];
 
 /** Every journal code, in trial balance order. */
 export const JOURNAL_CODES = ROWS.map(([code, account, trialBalanceRow, name]) => ({ code, account, trialBalanceRow, name }));
 
 const ACCOUNT_OF_CODE = new Map(JOURNAL_CODES.map(({ code, account }) => [code, account]));
-const TEXT_ACCOUNTS = new Set(JOURNAL_CODES.map(({ account }) => account).filter((account) => !/^\d+$/.test(account)));
+const NUMBER = /^\d+$/;
 
 const CODE_OF_ACCOUNT = new Map(JOURNAL_CODES.map(({ code, account }) => [account, code]));
 
@@ -78,14 +80,14 @@ export function journalCodeOf(account) {
 }
 
 /**
- * The Company account a cell of the Journals sheet names. A number is the
- * account's own number. A text is a short code, or the id of an account that
- * has no number.
+ * The Company account a cell of the Journals sheet names: a short code, the
+ * account's id, or the number that an older workbook names it by. A number
+ * the chart does not have stays as it is.
  * @param {string|number} value - the cell's value
- * @returns {string|undefined} undefined for a text that is neither
+ * @returns {string|undefined} undefined for a text that is none of these
  */
 export function accountOfJournalCell(value) {
   const text = String(value).trim();
-  if (typeof value === "number" || /^\d+$/.test(text) || TEXT_ACCOUNTS.has(text)) return text;
-  return ACCOUNT_OF_CODE.get(text.toUpperCase());
+  if (NUMBER.test(text)) return longCodeOf("ltd", text) ?? text;
+  return CODE_OF_ACCOUNT.has(text) ? text : ACCOUNT_OF_CODE.get(text.toUpperCase());
 }

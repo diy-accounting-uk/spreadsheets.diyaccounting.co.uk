@@ -4,7 +4,7 @@
 import { transactionVatRate } from "../../../lib/product-sheets/vat-rate.js";
 import { MONTH_SHEETS } from "../../../lib/scenario-loader.js";
 import { TAX_SHEET } from "../cell-map.js";
-import { MONTH_KEYS } from "../layout.js";
+import { CASH_ACCOUNT, CURRENT_ACCOUNT, MONTH_KEYS } from "../layout.js";
 import { MONTH_COLS, PURCHASES_MONTHLY_TIE_ROWS, SALES_BAD_DEBT_ROW, SALES_MONTHLY_TIE_ROWS } from "../reads.js";
 
 const pence = (value) => Math.round(value * 100) / 100;
@@ -25,7 +25,7 @@ export function checkLedgers(ctx) {
       let payments = 0;
       for (const transactions of Object.values(expected.bank)) {
         for (const tx of transactions) {
-          if ((tx.account || "1200") !== account) continue;
+          if ((tx.account || CURRENT_ACCOUNT) !== account) continue;
           if (tx.code === "BC") openingBC += tx.amount;
           else if (tx.direction === "in") receipts += tx.amount;
           else if (tx.direction === "out") payments += tx.amount;
@@ -34,8 +34,8 @@ export function checkLedgers(ctx) {
       const mar = results[`${fileName}!Mar`];
       if (mar) check(`${fileName} closing balance (Mar!A2)`, mar.A2 || 0, openingBC + receipts - payments);
     };
-    closingBalanceCheck("Bank.xlsx", "1200");
-    closingBalanceCheck("Cash.xlsx", "1220");
+    closingBalanceCheck("Bank.xlsx", CURRENT_ACCOUNT);
+    closingBalanceCheck("Cash.xlsx", CASH_ACCOUNT);
   }
 
   // ── Monthly P&L vs monthly Sales/Purchases (item 10) ──

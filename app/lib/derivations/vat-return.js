@@ -13,6 +13,7 @@
 // A Self Employed book's property lines go in the boxes the same way. The
 // workbook has no place for them, so they are left out of the reconciliation.
 
+import { accountOrderOf } from "../account-codes.js";
 import { calculateFromDiyaGl } from "../diya-gl-calculator.js";
 import { diyaGlToScenario } from "../diya-gl-loader.js";
 import { loadTaxDataForBook, productOf } from "../product-workbook.js";
@@ -446,6 +447,7 @@ function propertyLinesLeftOut(property) {
 // The sentence that tells a reader how the boxes part from the workbook's
 // VAT return, or null when no box does.
 function workbookDifferenceOf(
+  book,
   boxes,
   workbookBoxes,
   departing,
@@ -458,7 +460,7 @@ function workbookDifferenceOf(
     const codes = count > 0 ? `, and ${count} ${count === 1 ? "line is" : "lines are"} not standard rated (${codeCounts(departing)})` : "";
     const taken = [
       property.length > 0 && propertyLinesLeftOut(property),
-      besideWorkbook.length > 0 && noColumnWords(besideWorkbook),
+      besideWorkbook.length > 0 && noColumnWords(book, besideWorkbook),
       inWorkbookAlone > 0 && inWorkbookAloneWords(inWorkbookAlone),
       moved > 0 && taxPointWords(moved),
       beforeStart > 0 && beforeStartWords(beforeStart),
@@ -642,8 +644,8 @@ function vatOnOtherJournals(lines, from, to) {
     .map((line) => leftOutLine(line, line.taxAmount, VAT_OF_ANOTHER_JOURNAL[line.sourceJournalID]));
 }
 
-function noColumnWords(noColumn) {
-  const accounts = [...new Set(noColumn.map((line) => String(line.accountMainID)))].sort();
+function noColumnWords(book, noColumn) {
+  const accounts = [...new Set(noColumn.map((line) => String(line.accountMainID)))].sort(accountOrderOf(book));
   return (
     `The boxes take ${noColumn.length} ${noColumn.length === 1 ? "line" : "lines"} on ${accounts.length === 1 ? "account" : "accounts"} ` +
     `${accounts.join(", ")}, which the workbook's VAT return has no column for`
@@ -994,10 +996,10 @@ export function vatReturnFromResults(book, lines, taxData, results, { periodEnd,
   if (flatScheme) {
     const parts = boxDifferences(boxes, workbookBoxes);
     if (parts.length > 0) {
-      workbookDifference = `The book uses the VAT Flat Rate Scheme at ${flatPercents}, and the workbook's VAT return${property.length > 0 ? ", which leaves out the book's property lines," : ""} differs from it: ${parts.join(", ")}.${besideWorkbook.length > 0 ? ` ${noColumnWords(besideWorkbook)}.` : ""}${moved > 0 ? ` ${taxPointWords(moved)}.` : ""}`;
+      workbookDifference = `The book uses the VAT Flat Rate Scheme at ${flatPercents}, and the workbook's VAT return${property.length > 0 ? ", which leaves out the book's property lines," : ""} differs from it: ${parts.join(", ")}.${besideWorkbook.length > 0 ? ` ${noColumnWords(book, besideWorkbook)}.` : ""}${moved > 0 ? ` ${taxPointWords(moved)}.` : ""}`;
     }
   } else if (followsTaxCodes) {
-    workbookDifference = workbookDifferenceOf(boxes, workbookBoxes, departing, {
+    workbookDifference = workbookDifferenceOf(book, boxes, workbookBoxes, departing, {
       property,
       besideWorkbook,
       inWorkbookAlone,

@@ -27,7 +27,8 @@ import { SCHEDULE_ASSET_CLASSES } from "../products/ltd/layout.js";
 import { buildOpeningBalance, toV2OpeningBalances, isOpeningBalanceLine, OPENING_BALANCE_LINES } from "./scenario-extractor.js";
 import { taxTablesForProduct, productIdOf } from "./xlsx-exporter.js";
 import { accountClasses } from "./account-classes.js";
-import { migrateToV4 } from "./diya-gl-v4.js";
+import { accountOfLongCode, accountOrderOf } from "./account-codes.js";
+import { migrateToV5 } from "./diya-gl-v5.js";
 import { trialBalance } from "./book-queries.js";
 import { COMPANY_ACCOUNT_NAMES } from "./posting-rules.js";
 import { reverseEntry } from "./diya-gl-edits.js";
@@ -35,6 +36,9 @@ import { isInYearJournalLine } from "./journal-accounts.js";
 import { KEEP_UNTIL_FIELD } from "./diya-gl-retention.js";
 import { IMPORT_LOG_FIELD } from "./diya-gl-import-log.js";
 import { CHECK_ANSWERS_FIELD } from "./check-answers.js";
+
+const company = (longCode) => accountOfLongCode("ltd", longCode);
+const selfEmployed = (longCode) => accountOfLongCode("se", longCode);
 
 const OPENING_DOCUMENT_REFERENCE = "OB-001";
 const OPENING_BANK_REFERENCE = "BNK-BC-001";
@@ -340,7 +344,6 @@ function rolledIntangibleAssets(book, scenario) {
 // ── Company bank balances ──────────────────────────────────────────────────
 
 const FILE_OF_TRANSFER_CODE = Object.fromEntries(Object.entries(BANK_TRANSFER_CODES).map(([file, code]) => [code, file]));
-const ACCOUNT_OF_FILE = Object.fromEntries(Object.entries(BANK_ACCOUNT_FILES).map(([account, file]) => [file, account]));
 
 // The transfer legs the year's bank lines carry, as what each sheet says it
 // sent to each other sheet: a payment coded with another sheet's letter is
@@ -393,7 +396,7 @@ function ltdBankClosings(tb, lines, periodStart) {
       `The bank transfers leave ${roundPence(tb.EJ26 || 0)} on the intra transfers row, of which the lines account for ${roundPence(allocated)}`,
     );
   }
-  return Object.fromEntries(Object.entries(closings).map(([file, value]) => [ACCOUNT_OF_FILE[file], roundPence(value)]));
+  return Object.fromEntries(Object.entries(BANK_ACCOUNT_FILES).map(([account, file]) => [account, roundPence(closings[file])]));
 }
 
 // ── Opening entries ────────────────────────────────────────────────────────
@@ -402,11 +405,11 @@ const ACCOUNT_OF_OPENING_KEY = Object.fromEntries(Object.entries(OPENING_BALANCE
 const COMPANY_ACCOUNTS = accountClasses("ltd");
 
 const FIXED_ASSET_ACCOUNT_OF_CLASS = {
-  landBuildings: "0000",
-  plantMachinery: "0010",
-  fixturesFittings: "0020",
-  computerTechnology: "0030",
-  motorVehicles: "0040",
+  landBuildings: company("land-and-buildings"),
+  plantMachinery: company("plant-and-machinery"),
+  fixturesFittings: company("fixtures-and-fittings"),
+  computerTechnology: company("computer-equipment"),
+  motorVehicles: company("motor-vehicles"),
 };
 
 // One line of the opening journal: the account's balance on its natural
@@ -471,18 +474,18 @@ function ltdOpeningEntries({ book, results, lines, fixedAssets, periodStart, pri
     if (Math.abs(value) >= PENNY) balances[key] = roundPence(value);
   };
   set("stock", pub.E10 || 0);
-  // Row 20 carries trade debtors net of the doubtful debts provision (1310),
+  // Row 20 carries trade debtors net of the doubtful debts provision,
   // so the provision comes from its own account's balance and the debtors
   // are the row plus it.
-  const doubtfulDebts = -postedClosing(book, lines, "1310");
+  const doubtfulDebts = -postedClosing(book, lines, company("doubtful-debts-provision"));
   set("trade_debtors", (tb.EJ20 || 0) + doubtfulDebts);
-  set("prepayments_accrued_income", postedClosing(book, lines, "1350"));
+  set("prepayments_accrued_income", postedClosing(book, lines, company("prepayments-and-accrued-income")));
   set("doubtful_debts_provision", doubtfulDebts);
   const bankBalances = ltdBankClosings(tb, lines, periodStart);
   for (const [account, balance] of Object.entries(bankBalances)) set(OPENING_BALANCE_LINES[account].key, balance);
   set("long_term_debtors", longTermDebtorsClosing(lines, periodStart, priorOpening));
   set("trade_creditors", -(tb.EJ28 || 0));
-  set("accruals_deferred_income", -postedClosing(book, lines, "2350"));
+  set("accruals_deferred_income", -postedClosing(book, lines, company("accruals-and-deferred-income")));
   set("net_wages_due", -(tb.EJ29 || 0));
   const pensionContributionsDue = pensionContributionsClosing(lines, priorOpening);
   set("wage_deductions_due", -(tb.EJ30 || 0) - pensionContributionsDue);
@@ -497,7 +500,7 @@ function ltdOpeningEntries({ book, results, lines, fixedAssets, periodStart, pri
   // year's move of the parts due within one year to row 41; the next year
   // opens with each whole, the leases at the Leases sheet's closing liability.
   // Row 41 less the hire purchase (HPfinance M2) and lease (Leases AC15) parts
-  // is the loans' part due within one year, which opens on 2610 so the next
+  // is the loans' part due within one year, which opens on loans-due-within-one-year so the next
   // year's previous-year column keeps it within one year.
   const leaseLiability = results["Fixedassets.xlsx!Leases"]?.W15 || 0;
   const loansDueWithinOneYear =
@@ -522,7 +525,7 @@ function ltdOpeningEntries({ book, results, lines, fixedAssets, periodStart, pri
     costByClass[account] = (costByClass[account] || 0) + asset.cost;
     depreciationByClass[account] = (depreciationByClass[account] || 0) + (asset.accumulatedDepreciation || 0);
   }
-  for (const account of Object.keys(costByClass).sort()) {
+  for (const account of Object.keys(costByClass).sort(accountOrderOf(book))) {
     // An entry for a pool alone has no cost, and an account with no balance opens on nothing.
     if (Math.abs(costByClass[account]) < PENNY) continue;
     entries.push({ journal: "journal", ...journalLine(account, costByClass[account], "D", `${COMPANY_ACCOUNT_NAMES[account]} cost`) });
@@ -533,17 +536,20 @@ function ltdOpeningEntries({ book, results, lines, fixedAssets, periodStart, pri
       });
     }
   }
-  // The intangible assets open on account 0050: the cost the year closes on
+  // The intangible assets open on their own account: the cost the year closes on
   // as a debit, its accumulated amortisation as a credit. They come from the
-  // trial balance, not the register, so an asset the book opens on 0050
+  // trial balance, not the register, so an asset the book opens on intangible-assets
   // without a register entry carries too.
   const intangibleCost = tb.EJ4 || 0;
   const intangibleAmortisation = -(tb.EJ5 || 0);
   if (Math.abs(intangibleCost) >= PENNY) {
-    entries.push({ journal: "journal", ...journalLine("0050", intangibleCost, "D", "Intangible assets cost") });
+    entries.push({ journal: "journal", ...journalLine(company("intangible-assets"), intangibleCost, "D", "Intangible assets cost") });
   }
   if (Math.abs(intangibleAmortisation) >= PENNY) {
-    entries.push({ journal: "journal", ...journalLine("0050", intangibleAmortisation, "C", "Intangible assets accumulated amortisation") });
+    entries.push({
+      journal: "journal",
+      ...journalLine(company("intangible-assets"), intangibleAmortisation, "C", "Intangible assets accumulated amortisation"),
+    });
   }
   for (const [key, balance] of Object.entries(balances)) {
     const account = ACCOUNT_OF_OPENING_KEY[key];
@@ -553,7 +559,7 @@ function ltdOpeningEntries({ book, results, lines, fixedAssets, periodStart, pri
     });
   }
   const debits = entries.reduce((sum, entry) => sum + (entry.side === "D" ? entry.amount : -entry.amount), 0);
-  entries.push({ journal: "journal", ...journalLine("3100", debits, "C", "Retained earnings brought forward") });
+  entries.push({ journal: "journal", ...journalLine(company("retained-earnings"), debits, "C", "Retained earnings brought forward") });
   return { entries: [...entries, ...bankEntries(bankBalances)], bankBalances };
 }
 
@@ -590,8 +596,8 @@ export function pensionContributionsClosing(lines, priorOpening) {
 function seBankClosings(results) {
   const closings = {};
   for (const [account, file] of [
-    ["1200", "Bank.xlsx"],
-    ["1220", "Cash.xlsx"],
+    [selfEmployed("current-account"), "Bank.xlsx"],
+    [selfEmployed("cash-account"), "Cash.xlsx"],
   ]) {
     const key = Object.keys(results).find((name) => name.startsWith(`${file}!`) && typeof results[name]?.A2 === "number");
     if (key) closings[account] = roundPence(results[key].A2);
@@ -879,7 +885,7 @@ export function rollForward(book, lines, rateData, deps = {}) {
     delete rolled.openingBalances;
   }
 
-  return migrateToV4(withDayDates(rolled), rolledLines);
+  return migrateToV5(withDayDates(rolled), rolledLines);
 }
 
 // Each partner still in the business at the year end opens the next year on
@@ -956,23 +962,23 @@ function retainedEarningsPair(prior, priorBook, priorLines, rolledLines, { accou
   const opening = buildOpeningBalance(priorLines.filter(isOpeningBalanceLine)).retained_earnings || 0;
   const declared = (priorBook.dividends || []).reduce((total, dividend) => total + (dividend.amount || 0), 0);
   const broughtForward = rolledLines
-    .filter((line) => isOpeningBalanceLine(line) && line.accountMainID === "3100")
+    .filter((line) => isOpeningBalanceLine(line) && line.accountMainID === company("retained-earnings"))
     .reduce((total, line) => total + (line.debitCreditCode === "D" ? -line.amount : line.amount), 0);
   const profitAfterTax = (prior.get(`${PPL}profit-after-tax`) ?? 0) + accounts.profitAfterTax.difference;
-  return ["openingJournal.3100", opening + profitAfterTax - declared, broughtForward];
+  return [`openingJournal.${company("retained-earnings")}`, opening + profitAfterTax - declared, broughtForward];
 }
 
 // The opening balances of called up share capital not paid (1500, trial
 // balance row 36), provisions for liabilities (2700, row 38), deferred tax
-// (2710, row 45) and intangible assets (0050, rows 4 and 5, cost less
+// (row 45) and intangible assets (rows 4 and 5, cost less
 // amortisation) against the year's closing rows, debit less credit, for each
 // that either side holds.
 function registerAccountPairs(prior, rolledLines, { accounts }) {
   return [
-    ["1500", ["EJ36"], 0],
-    ["2700", ["EJ38"], 0],
-    ["2710", ["EJ45"], -accounts.deferredTaxProvision.difference],
-    ["0050", ["EJ4", "EJ5"], 0],
+    [company("share-capital-not-paid"), ["EJ36"], 0],
+    [company("provisions-for-liabilities"), ["EJ38"], 0],
+    [company("deferred-tax"), ["EJ45"], -accounts.deferredTaxProvision.difference],
+    [company("intangible-assets"), ["EJ4", "EJ5"], 0],
   ]
     .map(([account, cells, difference]) => [
       `openingJournal.${account}`,
@@ -982,11 +988,11 @@ function registerAccountPairs(prior, rolledLines, { accounts }) {
     .filter(([, expected, actual]) => Math.abs(expected) >= PENNY || Math.abs(actual) >= PENNY);
 }
 
-// The opening balances of prepayments and accrued income (1350) and accruals
-// and deferred income (2350) against the year's closing ones, for each that
+// The opening balances of prepayments and accrued income and accruals
+// and deferred income against the year's closing ones, for each that
 // either side holds.
 function accrualPairs(priorBook, priorLines, rolledLines) {
-  return ["1350", "2350"]
+  return [company("prepayments-and-accrued-income"), company("accruals-and-deferred-income")]
     .map((account) => [`openingJournal.${account}`, postedClosing(priorBook, priorLines, account), openingOn(rolledLines, account)])
     .filter(([, expected, actual]) => Math.abs(expected) >= PENNY || Math.abs(actual) >= PENNY);
 }

@@ -58,9 +58,13 @@ import {
 } from "../lib/cheese-shop-company.js";
 import { l8, DRIVER, DELIVERY_FEE, VAN, DRIVER_YEAR_START, DRIVER_YEAR_END } from "../lib/cheese-shop-driver.js";
 import { directorsLoanStatement } from "../lib/directors-loan.js";
+import { accountOfLongCode } from "../lib/account-codes.js";
 import { extractTaxDataFromBook } from "../lib/diya-gl-loader.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
+// The same on the Self Employed chart and the Company's.
+const CURRENT_ACCOUNT = accountOfLongCode("ltd", "current-account");
+const CASH_ACCOUNT = accountOfLongCode("ltd", "cash-account");
 export const LADDER_DIR = "examples/cheese-shop";
 
 const TOML_HEADER = "# SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0\n# Copyright (C) 2006-2026 DIY Accounting Limited\n";
@@ -234,8 +238,8 @@ function openingTable(book) {
     ["Stock", "Financialaccounts.xlsx", ob.stock],
     ["Owed by customers", "debtors register", ob.tradeDebtors],
     ["Owed to suppliers", "creditors register", ob.tradeCreditors],
-    ["Current account", "Bank.xlsx", ob.bankAccounts[1200] || 0],
-    ["Cash in the till", "Cash.xlsx", ob.bankAccounts[1220] || 0],
+    ["Current account", "Bank.xlsx", ob.bankAccounts[CURRENT_ACCOUNT] || 0],
+    ["Cash in the till", "Cash.xlsx", ob.bankAccounts[CASH_ACCOUNT] || 0],
   ];
   const assets = book.fixedAssets.filter((asset) => asset.acquiredDate < book.documentInfo.periodCoveredStart);
   const assetLines = assets.map(
@@ -392,8 +396,8 @@ function companyOpeningTable(book) {
     ["Stock", "OpenAccounts", ob.stock],
     ["Owed by customers", "debtors register", ob.tradeDebtors || 0],
     ["Owed to suppliers", "creditors register", ob.tradeCreditors || 0],
-    ["Current account", "Currentaccount.xlsx", ob.bankAccounts[1200] || 0],
-    ["Cash in the till", "Cashaccount.xlsx", ob.bankAccounts[1220] || 0],
+    ["Current account", "Currentaccount.xlsx", ob.bankAccounts[CURRENT_ACCOUNT] || 0],
+    ["Cash in the till", "Cashaccount.xlsx", ob.bankAccounts[CASH_ACCOUNT] || 0],
   ];
   if (ob.directorsLoan) rows.push(["Owed to the director, director's loan account", "OpenAccounts", ob.directorsLoan]);
   if (ob.vatDue) rows.push(["VAT owed to HMRC (repaid when negative)", "OpenAccounts", ob.vatDue]);
@@ -507,7 +511,7 @@ function readmeL7(step, figure, dirName, book, returns, lines) {
   const benefits = book.employees.flatMap((employee) => (employee.benefitsInKind || []).map((benefit) => [employee.name, benefit]));
   const loan = directorsLoanStatement(book, lines, extractTaxDataFromBook(book, "ltd"));
   const s455 = loan.s455.outstanding.reduce((total, advance) => total + advance.tax, 0);
-  const [aprilStatement] = book["diya-gl:statementBalances"][1200];
+  const [aprilStatement] = book["diya-gl:statementBalances"][CURRENT_ACCOUNT];
   const asset = (id) => L7_ASSETS.find((entry) => entry.asset.assetID === id).asset;
   const class1A = book.employees
     .flatMap((employee) => employee.benefitsInKind || [])

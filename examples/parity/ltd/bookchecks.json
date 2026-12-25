@@ -226,98 +226,98 @@
       {
         "entryNumber": "BNK-0009",
         "postingDate": "2027-03-01",
-        "accountMainID": "1200",
+        "accountMainID": "current-account",
         "detail": "Director",
         "amount": 1000
       },
       {
         "entryNumber": "BNK-0019",
         "postingDate": "2027-04-01",
-        "accountMainID": "1200",
+        "accountMainID": "current-account",
         "detail": "Director",
         "amount": 1000
       },
       {
         "entryNumber": "BNK-0030",
         "postingDate": "2027-05-01",
-        "accountMainID": "1200",
+        "accountMainID": "current-account",
         "detail": "Director",
         "amount": 1000
       },
       {
         "entryNumber": "BNK-0043",
         "postingDate": "2027-06-01",
-        "accountMainID": "1200",
+        "accountMainID": "current-account",
         "detail": "Director",
         "amount": 1000
       },
       {
         "entryNumber": "BNK-0057",
         "postingDate": "2027-07-01",
-        "accountMainID": "1200",
+        "accountMainID": "current-account",
         "detail": "Director",
         "amount": 1000
       },
       {
         "entryNumber": "BNK-0066",
         "postingDate": "2027-08-01",
-        "accountMainID": "1200",
+        "accountMainID": "current-account",
         "detail": "Director",
         "amount": 1000
       },
       {
         "entryNumber": "BNK-0079",
         "postingDate": "2027-09-01",
-        "accountMainID": "1200",
+        "accountMainID": "current-account",
         "detail": "Director",
         "amount": 1000
       },
       {
         "entryNumber": "BNK-0093",
         "postingDate": "2027-10-01",
-        "accountMainID": "1200",
+        "accountMainID": "current-account",
         "detail": "Director",
         "amount": 1000
       },
       {
         "entryNumber": "BNK-0103",
         "postingDate": "2027-11-01",
-        "accountMainID": "1200",
+        "accountMainID": "current-account",
         "detail": "Director",
         "amount": 1000
       },
       {
         "entryNumber": "BNK-0110",
         "postingDate": "2027-12-15",
-        "accountMainID": "1200",
+        "accountMainID": "current-account",
         "detail": "Director loan",
         "amount": 5000
       },
       {
         "entryNumber": "BNK-0115",
         "postingDate": "2027-12-01",
-        "accountMainID": "1200",
+        "accountMainID": "current-account",
         "detail": "Director",
         "amount": 1000
       },
       {
         "entryNumber": "BNK-0127",
         "postingDate": "2028-01-01",
-        "accountMainID": "1200",
+        "accountMainID": "current-account",
         "detail": "Director",
         "amount": 1000
       },
       {
         "entryNumber": "BNK-0136",
         "postingDate": "2028-02-01",
-        "accountMainID": "1200",
+        "accountMainID": "current-account",
         "detail": "Director",
         "amount": 1000
       },
       {
         "entryNumber": "JNL-0015",
         "postingDate": "2027-03-01",
-        "accountMainID": "2500",
+        "accountMainID": "directors-loan-account",
         "detail": "Opening balances",
         "amount": 20000
       }
@@ -401,12 +401,12 @@
     "label": "Every goodwill purchase is on the intangible asset register",
     "result": "warn",
     "actual": 1,
-    "consequence": "A purchase on 5802 names no intangible asset on the register, so its cost is written off in the year it is bought. Goodwill and other intangible assets are capitalised and amortised over their useful life, ten years when it cannot be estimated reliably (FRS 105 13.15, FRS 102 18.20).",
+    "consequence": "A purchase on goodwill-written-off names no intangible asset on the register, so its cost is written off in the year it is bought. Goodwill and other intangible assets are capitalised and amortised over their useful life, ten years when it cannot be estimated reliably (FRS 105 13.15, FRS 102 18.20).",
     "offenders": [
       {
         "entryNumber": "PUR-0104",
         "postingDate": "2027-06-01",
-        "accountMainID": "5802",
+        "accountMainID": "goodwill-written-off",
         "detail": "J. Smith Consulting",
         "amount": 3000
       }
@@ -487,7 +487,7 @@
   {
     "id": "book-ltd-loan-interest-in-administrative-expenses",
     "tier": "warning",
-    "label": "No line is coded as loan interest (5803)",
+    "label": "No line is coded as loan interest (interest-payable)",
     "result": "warn",
     "actual": 750,
     "consequence": "The published profit and loss shows loan interest of £750.00 in administrative expenses and not in interest payable, so interest payable is understated by that amount.",
@@ -495,28 +495,28 @@
       {
         "entryNumber": "PUR-0098",
         "postingDate": "2027-05-30",
-        "accountMainID": "5803",
+        "accountMainID": "interest-payable",
         "detail": "Directors loan",
         "amount": 250
       },
       {
         "entryNumber": "PUR-0199",
         "postingDate": "2027-08-30",
-        "accountMainID": "5803",
+        "accountMainID": "interest-payable",
         "detail": "Directors loan",
         "amount": 208
       },
       {
         "entryNumber": "PUR-0299",
         "postingDate": "2027-11-30",
-        "accountMainID": "5803",
+        "accountMainID": "interest-payable",
         "detail": "Directors loan",
         "amount": 167
       },
       {
         "entryNumber": "PUR-0396",
         "postingDate": "2028-02-29",
-        "accountMainID": "5803",
+        "accountMainID": "interest-payable",
         "detail": "Directors loan",
         "amount": 125
       }
@@ -534,7 +534,7 @@
   {
     "id": "book-ltd-long-term-debtor-credit",
     "tier": "warning",
-    "label": "Long-term debtors (1400) close in debit or at nil",
+    "label": "Long-term debtors (long-term-debtors) close in debit or at nil",
     "result": "pass",
     "actual": 0,
     "consequence": null,
@@ -561,7 +561,7 @@
   {
     "id": "book-ltd-provision-debit-balance",
     "tier": "warning",
-    "label": "Provisions for liabilities (2700) close in credit or at nil",
+    "label": "Provisions for liabilities (provisions-for-liabilities) close in credit or at nil",
     "result": "pass",
     "actual": 0,
     "consequence": null,

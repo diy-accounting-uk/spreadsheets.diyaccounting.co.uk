@@ -14,16 +14,18 @@ import {
   SE_PURCHASE_CODE_MAP,
   LTD_PURCHASE_CODE_MAP,
   LTD_SALES_CODE_MAP,
+  SALES_CODE_MAP,
   PAYSLIPS_STATUTORY_PAY_KINDS,
 } from "./scenario-extractor.js";
 import { calculateMileageAllowance } from "./tax/mileage.js";
 import { REDUCED_VAT_RATE } from "./product-sheets/vat-rate.js";
 import { flatRateFieldsOfMarkers, isMarkerSet } from "./flat-rate-scheme.js";
-import { accountClassesOfBook } from "./account-classes.js";
+import { accountClasses } from "./account-classes.js";
+import { accountOfLongCode, chartOfBook, isOnChart, longCodeOf, withAccountsInKeyOrder } from "./account-codes.js";
 import { accountOfJournalCell } from "./journal-codes.js";
 import { everyLeaseOnBalanceSheet, leaseAt } from "./leases.js";
 import { LOAN_JOURNAL_REFERENCE_PREFIX } from "./loans.js";
-import { bookAsV4 } from "./diya-gl-v4.js";
+import { bookAsV5 } from "./diya-gl-v5.js";
 import { asReadFromWorkbook } from "./year-lines.js";
 import { NoEntriesError } from "./no-entries-error.js";
 import { PRIOR_YEAR_PROFIT_AND_LOSS_ROWS, ltdBankEntryOfRow } from "./ltd-layout.js";
@@ -50,10 +52,16 @@ import { parse as parseTOML } from "smol-toml";
 import unrepresentable from "../data/roundtrip-unrepresentable.json" with { type: "json" };
 import { SAMPLE_PROPERTY, sampleMarkerOf } from "./workbook-sample-marker.js";
 import { NEW_BOOK_CHARTS } from "./diya-gl-new-book.js";
+import { POSTING_ACCOUNTS } from "./posting-rules.js";
+
+const company = (longCode) => accountOfLongCode("ltd", longCode);
+const selfEmployed = (longCode) => accountOfLongCode("se", longCode);
+const basicSoleTrader = (longCode) => accountOfLongCode("bst", longCode);
+const taxiDriver = (longCode) => accountOfLongCode("taxi", longCode);
 
 // The column the writer parks a row's own accountMainID in and the exporter
-// reads back. Several accounts share one code letter -- SE sends 5501, 5301,
-// 5201, 5803, 5701 and 5700 all to "g", "o" or "y" -- so the letter the
+// reads back. Several accounts share one code letter -- SE sends general-admin, equipment-hire,
+// light-and-heat, interest-payable, leasing-charges and insurance all to "g", "o" or "y" -- so the letter the
 // analysis columns key on cannot say which account a row came from. The
 // column sits clear of every transaction sheet's own layout and inside the
 // 256-column limit the xls recalculation roundtrip imposes, and no formula
@@ -342,6 +350,20 @@ function accountAt(xml, row, sharedStrings, reverseMap, codeStr, fallback) {
   return textAt(xml, `${ACCOUNT_ID_COLUMN}${row}`, sharedStrings) || reverseMap[codeStr] || fallback;
 }
 
+// The carrier column of a workbook written before accounts went by their long
+// codes holds the account's number, which the chart of its product turns into
+// the long code. A Basic Sole Trader workbook may be kept on the Taxi Driver
+// chart, which the numbers its rows carry say.
+function namedByLongCode(lines, product) {
+  const accounts = { sales: {}, purchases: {} };
+  for (const { sourceJournalID, accountMainID } of lines) {
+    if (accounts[sourceJournalID] && /^\d+$/.test(accountMainID)) accounts[sourceJournalID][accountMainID] = {};
+  }
+  const chart = chartOfBook({ entityInformation: { "diya-gl:product": SCHEMA_PRODUCT_NAMES[product] }, accounts });
+  for (const line of lines) line.accountMainID = longCodeOf(chart, line.accountMainID) ?? line.accountMainID;
+  return lines;
+}
+
 // The anchor guard (which sheets and header cells a BST file must still
 // carry before any extractor reads it) lives in app/lib/anchors/bst.js and
 // app/lib/anchors/run.js: BST_ANCHORS is the table, validateAnchors() is the
@@ -386,7 +408,7 @@ export async function extractBstTransactions(xlsxBuffer, extractionMap) {
       const line = {
         sourceJournalID: "sales",
         postingDate: excelSerialToDate(dateVal),
-        accountMainID: textAt(xml, `${column.accountMainID}${row}`, sharedStrings) || "4000",
+        accountMainID: textAt(xml, `${column.accountMainID}${row}`, sharedStrings) || basicSoleTrader("sales-product-a"),
         amount,
         detailComment: typeof customer === "string" ? customer : "",
         entryNumber: nextEntryNumber("sales"),
@@ -438,7 +460,7 @@ export async function extractBstTransactions(xlsxBuffer, extractionMap) {
       const line = {
         sourceJournalID: "purchases",
         postingDate: excelSerialToDate(dateVal),
-        accountMainID: accountAt(xml, row, sharedStrings, reversePurchase, codeStr, "5002"),
+        accountMainID: accountAt(xml, row, sharedStrings, reversePurchase, codeStr, basicSoleTrader("other-expenses")),
         amount: claimsMileage ? Math.round(claimed * 100) / 100 : amount,
         detailComment: typeof supplier === "string" ? supplier : "",
         entryNumber: nextEntryNumber("purchases"),
@@ -456,7 +478,7 @@ export async function extractBstTransactions(xlsxBuffer, extractionMap) {
     }
   }
 
-  return lines;
+  return namedByLongCode(lines, "bst");
 }
 
 // The Taxi Driver Sales tabs are laid out a week at a time: a row per day,
@@ -469,7 +491,7 @@ const TAXI_SALES_COLUMNS = { customer: "C", mileage: "D", takings: "E", otherInc
 
 // The account a Sales tab's other-income column posts to, and the captions
 // the rental and other-income rows carry in column B.
-const TAXI_OTHER_INCOME_ACCOUNT = "4001";
+const TAXI_OTHER_INCOME_ACCOUNT = taxiDriver("other-business-income");
 const TAXI_RENTAL_CAPTION = "Rental due";
 const TAXI_OTHER_INCOME_CAPTION = "Any other income";
 
@@ -484,11 +506,11 @@ const TAXI_PURCHASE_LAST_ROW = 204;
 // The account a taxi purchase falls to when its row carries a code letter the
 // chart does not name. Other expenses is the column the sheet itself keeps
 // for a cost with no home of its own.
-const TAXI_OTHER_EXPENSES_ACCOUNT = "6200";
+const TAXI_OTHER_EXPENSES_ACCOUNT = taxiDriver("other-expenses");
 
 // The Taxi Driver chart has one sales account, and the Sales tabs carry no
 // analysis code to say otherwise.
-const TAXI_SALES_ACCOUNT = "4000";
+const TAXI_SALES_ACCOUNT = taxiDriver("fares");
 
 // Which cell of a Taxi row extractTaxiTransactions() reads each line field
 // from, recorded through extractionMap.recordLine() the same way the BST
@@ -680,7 +702,7 @@ export async function extractTaxiTransactions(xlsxBuffer, extractionMap) {
     }
   }
 
-  return lines;
+  return namedByLongCode(lines, "taxi");
 }
 
 // The approved mileage rates the generator injected into the Admin sheet, in
@@ -852,7 +874,7 @@ export async function extractMultiFileTransactions(set, product, extractionMap) 
       const line = {
         sourceJournalID: "sales",
         postingDate: excelSerialToDate(dateVal),
-        accountMainID: accountAt(xml, row, salesStrings, REVERSE_SALES, codeStr, "4000"),
+        accountMainID: accountAt(xml, row, salesStrings, REVERSE_SALES, codeStr, accountOfLongCode(product, "sales-product-a")),
         amount,
         detailComment: typeof customer === "string" ? customer : "",
         entryNumber: nextEntryNumber("sales"),
@@ -930,7 +952,7 @@ export async function extractMultiFileTransactions(set, product, extractionMap) 
       const line = {
         sourceJournalID: "purchases",
         postingDate: excelSerialToDate(dateVal),
-        accountMainID: accountAt(xml, row, purchasesStrings, reversePurchase, codeStr, "5002"),
+        accountMainID: accountAt(xml, row, purchasesStrings, reversePurchase, codeStr, accountOfLongCode(product, "other-direct-costs")),
         amount: claimsMileage ? Math.round(claimed * 100) / 100 : amount,
         detailComment: typeof supplier === "string" ? supplier : "",
         entryNumber: nextEntryNumber("purchases"),
@@ -954,7 +976,7 @@ export async function extractMultiFileTransactions(set, product, extractionMap) 
     }
   }
 
-  return lines;
+  return namedByLongCode(lines, product);
 }
 
 // Bank file → account ID mapping per product, with the payment-block columns
@@ -972,14 +994,14 @@ const BANK_RECEIPT_REFERENCE_COLUMN = "C";
 const BANK_RECEIPT_COMMENT_COLUMN = "D";
 const BANK_FILES = {
   se: [
-    { file: "Bank.xlsx", accountID: "1200", payment: SE_BANK_PAYMENT_COLS },
-    { file: "Cash.xlsx", accountID: "1220", payment: SE_CASH_PAYMENT_COLS },
+    { file: "Bank.xlsx", accountID: selfEmployed("current-account"), payment: SE_BANK_PAYMENT_COLS },
+    { file: "Cash.xlsx", accountID: selfEmployed("cash-account"), payment: SE_CASH_PAYMENT_COLS },
   ],
   ltd: [
-    { file: "Currentaccount.xlsx", accountID: "1200", payment: LTD_STATEMENT_PAYMENT_COLS },
-    { file: "Savingaccount.xlsx", accountID: "1210", payment: LTD_STATEMENT_PAYMENT_COLS },
-    { file: "Cashaccount.xlsx", accountID: "1220", payment: LTD_CASH_PAYMENT_COLS },
-    { file: "Creditcardaccount.xlsx", accountID: "1230", payment: LTD_STATEMENT_PAYMENT_COLS },
+    { file: "Currentaccount.xlsx", accountID: company("current-account"), payment: LTD_STATEMENT_PAYMENT_COLS },
+    { file: "Savingaccount.xlsx", accountID: company("savings-account"), payment: LTD_STATEMENT_PAYMENT_COLS },
+    { file: "Cashaccount.xlsx", accountID: company("cash-account"), payment: LTD_CASH_PAYMENT_COLS },
+    { file: "Creditcardaccount.xlsx", accountID: company("credit-card-account"), payment: LTD_STATEMENT_PAYMENT_COLS },
   ],
 };
 
@@ -1153,6 +1175,9 @@ export async function extractBankTransactions(set, product, period, extractionMa
   return lines;
 }
 
+// The account a payslip row posts to when it states none.
+const UNNAMED_WAGES_ACCOUNTS = { ltd: company("casual-wages"), se: selfEmployed("wages-and-salaries") };
+
 /**
  * Extract payroll transactions from Payslips.xlsx monthly tabs.
  *
@@ -1162,12 +1187,13 @@ export async function extractBankTransactions(set, product, period, extractionMa
  * in the package's year -- reading fixed rows instead loses every 5- and
  * 6-week month outright.
  * @param {Object} set - the populated package's workbooks
+ * @param {string} product - se or ltd
  * @param {Object} [extractionMap] - a bstExtractionMap(), recorded into as
  *   each row is read, file "Payslips.xlsx". The posting date sits one row
  *   above the block (wagesPaidCell) rather than beside the entry row, so it
  *   is not one of the region's own columns and carries no line attribution.
  */
-export async function extractPayrollTransactions(set, extractionMap) {
+export async function extractPayrollTransactions(set, product, extractionMap) {
   if (!set.has("Payslips.xlsx")) return [];
 
   const zip = await set.zip("Payslips.xlsx");
@@ -1220,7 +1246,7 @@ export async function extractPayrollTransactions(set, extractionMap) {
       const line = {
         "sourceJournalID": "payroll",
         postingDate,
-        "accountMainID": textAt(xml, `${ACCOUNT_ID_COLUMN}${row}`, sharedStrings) || "5101",
+        "accountMainID": textAt(xml, `${ACCOUNT_ID_COLUMN}${row}`, sharedStrings) || UNNAMED_WAGES_ACCOUNTS[product],
         "amount": grossPay,
         "detailComment": typeof name === "string" ? name : "",
         "diya-gl:grossPay": grossPay,
@@ -1246,7 +1272,7 @@ export async function extractPayrollTransactions(set, extractionMap) {
     }
   }
 
-  return lines;
+  return namedByLongCode(lines, product);
 }
 
 // OpenAccounts cell → journal entry mapping for Ltd. Inverts the cell map
@@ -1254,45 +1280,45 @@ export async function extractPayrollTransactions(set, extractionMap) {
 // accumulated depreciation (row 13, M-Q) per class, bank across G18-J18,
 // tax creditors across G26-I26, everything else a single figure in column E.
 const OA_JOURNAL_MAP = [
-  { cell: "G18", accountMainID: "1200", dc: "D", comment: "Current account opening balance" },
-  { cell: "H18", accountMainID: "1210", dc: "D", comment: "Savings account opening balance" },
-  { cell: "I18", accountMainID: "1230", dc: "D", comment: "Credit card account opening balance" },
-  { cell: "J18", accountMainID: "1220", dc: "D", comment: "Cash account opening balance" },
-  { cell: "G13", accountMainID: "0000", dc: "D", comment: "Land and buildings cost" },
-  { cell: "M13", accountMainID: "0000", dc: "C", comment: "Land and buildings accumulated depreciation" },
-  { cell: "H13", accountMainID: "0010", dc: "D", comment: "Plant and machinery cost" },
-  { cell: "N13", accountMainID: "0010", dc: "C", comment: "Plant and machinery accumulated depreciation" },
-  { cell: "I13", accountMainID: "0020", dc: "D", comment: "Fixtures and fittings cost" },
-  { cell: "O13", accountMainID: "0020", dc: "C", comment: "Fixtures and fittings accumulated depreciation" },
-  { cell: "J13", accountMainID: "0030", dc: "D", comment: "Computer equipment cost" },
-  { cell: "P13", accountMainID: "0030", dc: "C", comment: "Computer equipment accumulated depreciation" },
-  { cell: "K13", accountMainID: "0040", dc: "D", comment: "Motor vehicle cost" },
-  { cell: "Q13", accountMainID: "0040", dc: "C", comment: "Motor vehicle accumulated depreciation" },
-  { cell: "L13", accountMainID: "0050", dc: "D", comment: "Intangible assets cost" },
-  { cell: "R13", accountMainID: "0050", dc: "C", comment: "Intangible assets accumulated amortisation" },
-  { cell: "E15", accountMainID: "1100", dc: "D", comment: "Opening stock" },
-  { cell: "E16", accountMainID: "1300", dc: "D", comment: "Trade debtors" },
-  { cell: "E40", accountMainID: "1310", dc: "C", comment: "Doubtful debts provision" },
-  { cell: "E17", accountMainID: "1350", dc: "D", comment: "Prepayments and accrued income" },
-  { cell: "E28", accountMainID: "1400", dc: "D", comment: "Long term debtors" },
-  { cell: "E39", accountMainID: "1500", dc: "D", comment: "Called up share capital not paid" },
-  { cell: "E20", accountMainID: "2100", dc: "C", comment: "Trade creditors" },
-  { cell: "E21", accountMainID: "2150", dc: "C", comment: "Net wages due" },
-  { cell: "E22", accountMainID: "2160", dc: "C", comment: "Wage deductions due" },
-  { cell: "E23", accountMainID: "3200", dc: "C", comment: "Dividends due" },
-  { cell: "E24", accountMainID: "2300", dc: "C", comment: "Corporation Tax liability" },
-  { cell: "E25", accountMainID: "2170", dc: "C", comment: "Pension contributions due" },
-  { cell: "E27", accountMainID: "2350", dc: "C", comment: "Accruals and deferred income" },
-  { cell: "G26", accountMainID: "2400", dc: "C", comment: "PAYE due" },
-  { cell: "H26", accountMainID: "2200", dc: "C", comment: "VAT liability" },
-  { cell: "I26", accountMainID: "2410", dc: "C", comment: "CIS due" },
-  { cell: "E30", accountMainID: "2500", dc: "C", comment: "Directors loan" },
-  { cell: "E31", accountMainID: "2600", dc: "C", comment: "Long term creditors" },
-  { cell: "E36", accountMainID: "2700", dc: "C", comment: "Provisions for liabilities" },
-  { cell: "E38", accountMainID: "2710", dc: "C", comment: "Deferred tax" },
-  { cell: "E33", accountMainID: "3000", dc: "C", comment: "Share capital" },
-  { cell: "E34", accountMainID: "3100", dc: "C", comment: "Retained earnings" },
-  { cell: "E35", accountMainID: "3300", dc: "C", comment: "Capital reserves" },
+  { cell: "G18", accountMainID: company("current-account"), dc: "D", comment: "Current account opening balance" },
+  { cell: "H18", accountMainID: company("savings-account"), dc: "D", comment: "Savings account opening balance" },
+  { cell: "I18", accountMainID: company("credit-card-account"), dc: "D", comment: "Credit card account opening balance" },
+  { cell: "J18", accountMainID: company("cash-account"), dc: "D", comment: "Cash account opening balance" },
+  { cell: "G13", accountMainID: company("land-and-buildings"), dc: "D", comment: "Land and buildings cost" },
+  { cell: "M13", accountMainID: company("land-and-buildings"), dc: "C", comment: "Land and buildings accumulated depreciation" },
+  { cell: "H13", accountMainID: company("plant-and-machinery"), dc: "D", comment: "Plant and machinery cost" },
+  { cell: "N13", accountMainID: company("plant-and-machinery"), dc: "C", comment: "Plant and machinery accumulated depreciation" },
+  { cell: "I13", accountMainID: company("fixtures-and-fittings"), dc: "D", comment: "Fixtures and fittings cost" },
+  { cell: "O13", accountMainID: company("fixtures-and-fittings"), dc: "C", comment: "Fixtures and fittings accumulated depreciation" },
+  { cell: "J13", accountMainID: company("computer-equipment"), dc: "D", comment: "Computer equipment cost" },
+  { cell: "P13", accountMainID: company("computer-equipment"), dc: "C", comment: "Computer equipment accumulated depreciation" },
+  { cell: "K13", accountMainID: company("motor-vehicles"), dc: "D", comment: "Motor vehicle cost" },
+  { cell: "Q13", accountMainID: company("motor-vehicles"), dc: "C", comment: "Motor vehicle accumulated depreciation" },
+  { cell: "L13", accountMainID: company("intangible-assets"), dc: "D", comment: "Intangible assets cost" },
+  { cell: "R13", accountMainID: company("intangible-assets"), dc: "C", comment: "Intangible assets accumulated amortisation" },
+  { cell: "E15", accountMainID: company("stock"), dc: "D", comment: "Opening stock" },
+  { cell: "E16", accountMainID: company("trade-debtors"), dc: "D", comment: "Trade debtors" },
+  { cell: "E40", accountMainID: company("doubtful-debts-provision"), dc: "C", comment: "Doubtful debts provision" },
+  { cell: "E17", accountMainID: company("prepayments-and-accrued-income"), dc: "D", comment: "Prepayments and accrued income" },
+  { cell: "E28", accountMainID: company("long-term-debtors"), dc: "D", comment: "Long term debtors" },
+  { cell: "E39", accountMainID: company("share-capital-not-paid"), dc: "D", comment: "Called up share capital not paid" },
+  { cell: "E20", accountMainID: company("trade-creditors"), dc: "C", comment: "Trade creditors" },
+  { cell: "E21", accountMainID: company("net-wages-due"), dc: "C", comment: "Net wages due" },
+  { cell: "E22", accountMainID: company("wage-deductions-due"), dc: "C", comment: "Wage deductions due" },
+  { cell: "E23", accountMainID: company("dividends"), dc: "C", comment: "Dividends due" },
+  { cell: "E24", accountMainID: company("corporation-tax-liability"), dc: "C", comment: "Corporation Tax liability" },
+  { cell: "E25", accountMainID: company("pension-contributions-due"), dc: "C", comment: "Pension contributions due" },
+  { cell: "E27", accountMainID: company("accruals-and-deferred-income"), dc: "C", comment: "Accruals and deferred income" },
+  { cell: "G26", accountMainID: company("paye-and-ni-liability"), dc: "C", comment: "PAYE due" },
+  { cell: "H26", accountMainID: company("vat-liability"), dc: "C", comment: "VAT liability" },
+  { cell: "I26", accountMainID: company("cis-liability"), dc: "C", comment: "CIS due" },
+  { cell: "E30", accountMainID: company("directors-loan-account"), dc: "C", comment: "Directors loan" },
+  { cell: "E31", accountMainID: company("long-term-creditors"), dc: "C", comment: "Long term creditors" },
+  { cell: "E36", accountMainID: company("provisions-for-liabilities"), dc: "C", comment: "Provisions for liabilities" },
+  { cell: "E38", accountMainID: company("deferred-tax"), dc: "C", comment: "Deferred tax" },
+  { cell: "E33", accountMainID: company("share-capital"), dc: "C", comment: "Share capital" },
+  { cell: "E34", accountMainID: company("retained-earnings"), dc: "C", comment: "Retained earnings" },
+  { cell: "E35", accountMainID: company("capital-reserves"), dc: "C", comment: "Capital reserves" },
 ];
 
 // SE existing (opening) fixed asset rows on the Fixedassets.xlsx Schedule:
@@ -1306,12 +1332,12 @@ const OA_JOURNAL_MAP = [
 // brought forward, U and V=the date and proceeds of an in-year disposal.
 const SCHEDULE_EXISTING_ASSET_ROWS = {
   se: [
-    { assetClass: "landBuildings", accountMainID: "0000", rows: [8, 9, 10] },
-    { assetClass: "plantMachinery", accountMainID: "0010", rows: [14, 15, 16, 17, 18] },
-    { assetClass: "fixturesFittings", accountMainID: "0020", rows: [22, 23, 24, 25, 26] },
-    { assetClass: "computerTechnology", accountMainID: "0030", rows: [30, 31, 32, 33, 34] },
-    { assetClass: "motorVehicles", accountMainID: "0040", rows: [38, 39, 40, 41, 42, 44, 45, 46, 47, 48] },
-    { assetClass: "motorVehicles", accountMainID: "0040", van: true, rows: [50, 51, 52, 53, 54] },
+    { assetClass: "landBuildings", accountMainID: selfEmployed("land-and-buildings"), rows: [8, 9, 10] },
+    { assetClass: "plantMachinery", accountMainID: selfEmployed("plant-and-machinery"), rows: [14, 15, 16, 17, 18] },
+    { assetClass: "fixturesFittings", accountMainID: selfEmployed("fixtures-and-fittings"), rows: [22, 23, 24, 25, 26] },
+    { assetClass: "computerTechnology", accountMainID: selfEmployed("computer-equipment"), rows: [30, 31, 32, 33, 34] },
+    { assetClass: "motorVehicles", accountMainID: selfEmployed("motor-vehicles"), rows: [38, 39, 40, 41, 42, 44, 45, 46, 47, 48] },
+    { assetClass: "motorVehicles", accountMainID: selfEmployed("motor-vehicles"), van: true, rows: [50, 51, 52, 53, 54] },
   ],
   ltd: [
     { assetClass: "landBuildings", rows: [8, 9, 10] },
@@ -1755,7 +1781,7 @@ async function leaseRegisterFrom(set, product, everyLeaseOn) {
 }
 
 // The lease liabilities at the year start, the part of OpenAccounts E31 that
-// is 2620 rather than 2600: each lease row's figure the Leases sheet works out
+// is finance-lease-liabilities rather than long-term-creditors: each lease row's figure the Leases sheet works out
 // in V, from its own inputs, so a package saved without a recalculation reads
 // the same.
 async function openingLeaseLiability(set, periodStart) {
@@ -1952,14 +1978,14 @@ export async function extractJournalEntries(set, product, period, extractionMap)
   }
 
   // OpenAccounts E31 holds the long term creditors and the lease liabilities
-  // together; the Leases sheet's liability at the year start is 2620's part.
+  // together; the Leases sheet's liability at the year start is the second one's part.
   const leaseOpening = await openingLeaseLiability(set, period.start);
-  const longTerm = lines.find((line) => line.accountMainID === "2600" && line.documentReference === "OB-001");
+  const longTerm = lines.find((line) => line.accountMainID === company("long-term-creditors") && line.documentReference === "OB-001");
   if (leaseOpening > 0 && longTerm) {
     const rest = (longTerm.debitCreditCode === "C" ? longTerm.amount : -longTerm.amount) - leaseOpening;
     lines.push({
       ...longTerm,
-      accountMainID: "2620",
+      accountMainID: company("finance-lease-liabilities"),
       amount: leaseOpening,
       debitCreditCode: "C",
       lineItemComment: "Finance lease liabilities",
@@ -1970,15 +1996,15 @@ export async function extractJournalEntries(set, product, period, extractionMap)
     else Object.assign(longTerm, { amount: Math.abs(rest), debitCreditCode: rest >= 0 ? "C" : "D" });
   }
 
-  // OpenAccounts G31 is the part of E31 the loans owe within one year, 2610's
+  // OpenAccounts G31 is the part of E31 the loans owe within one year, the
   // opening.
   const loansWithinOneYear = readCellValue(xml, OPENING_LOANS_WITHIN_ONE_YEAR_CELL, sharedStrings);
-  const longTermLeft = lines.find((line) => line.accountMainID === "2600" && line.documentReference === "OB-001");
+  const longTermLeft = lines.find((line) => line.accountMainID === company("long-term-creditors") && line.documentReference === "OB-001");
   if (typeof loansWithinOneYear === "number" && Math.abs(loansWithinOneYear) >= 0.005 && longTermLeft) {
     const rest = (longTermLeft.debitCreditCode === "C" ? longTermLeft.amount : -longTermLeft.amount) - loansWithinOneYear;
     lines.push({
       ...longTermLeft,
-      accountMainID: "2610",
+      accountMainID: company("loans-due-within-one-year"),
       amount: Math.abs(loansWithinOneYear),
       debitCreditCode: loansWithinOneYear >= 0 ? "C" : "D",
       lineItemComment: "Loans due within one year",
@@ -2111,7 +2137,7 @@ export async function extractLines(set, product, extractionMap) {
   const period = periodCovered(await extractPeriodStartMonth(set, product), journalLines, await statedAccountingPeriod(set, product));
   return journalLines.concat(
     await extractBankTransactions(set, product, period, extractionMap),
-    await extractPayrollTransactions(set, extractionMap),
+    await extractPayrollTransactions(set, product, extractionMap),
     await extractJournalEntries(set, product, period, extractionMap),
   );
 }
@@ -2414,7 +2440,12 @@ const OPENING_ASSET_CLASS_COLUMNS = {
   computerTechnology: { cost: "J", depreciation: "P" },
   motorVehicles: { cost: "K", depreciation: "Q" },
 };
-const OPENING_BANK_CELLS = { 1200: "G18", 1210: "H18", 1230: "I18", 1220: "J18" };
+const OPENING_BANK_CELLS = {
+  [company("current-account")]: "G18",
+  [company("savings-account")]: "H18",
+  [company("credit-card-account")]: "I18",
+  [company("cash-account")]: "J18",
+};
 const OPENING_SCALAR_CELLS = {
   stock: "E15",
   tradeDebtors: "E16",
@@ -2519,10 +2550,19 @@ export function analysisHeadings(xml, sharedStrings) {
 }
 
 // A bank account's own name, from the workbook it is kept in.
-const BANK_ACCOUNT_NAMES = { 1200: "Current account", 1210: "Savings account", 1220: "Cash account", 1230: "Credit card account" };
+const BANK_ACCOUNT_NAMES = {
+  [company("current-account")]: "Current account",
+  [company("savings-account")]: "Savings account",
+  [company("cash-account")]: "Cash account",
+  [company("credit-card-account")]: "Credit card account",
+};
+
+// Where a book declares an account that only the posting rules add, such as
+// bank interest paid, when a journal names it.
+const TABLE_OF_CLASS = { income: "sales", expense: "purchases" };
 
 function chartOfAccounts(lines, salesHeadings, purchaseHeadings, product) {
-  const salesCodes = LTD_SALES_CODE_MAP;
+  const salesCodes = SALES_CODE_MAP;
   const purchaseCodes =
     product === "ltd"
       ? LTD_PURCHASE_CODE_MAP
@@ -2538,12 +2578,13 @@ function chartOfAccounts(lines, salesHeadings, purchaseHeadings, product) {
     accounts[section][code] = account;
   };
 
-  // A Basic Sole Trader workbook may be kept on the Taxi Driver chart, which
-  // the purchase accounts its lines carry say, as a book's declared chart does.
-  const purchaseAccounts = lines.filter((line) => line.sourceJournalID === "purchases").map((line) => [String(line.accountMainID), {}]);
-  const classes = accountClassesOfBook({ accounts: { purchases: Object.fromEntries(purchaseAccounts) } }, product);
+  const classes = accountClasses(product);
+  const chart = chartOfBook({
+    entityInformation: { "diya-gl:product": SCHEMA_PRODUCT_NAMES[product] },
+    accounts: { sales: {}, purchases: Object.fromEntries(lines.map((line) => [String(line.accountMainID), {}])) },
+  });
   for (const code of new Set(lines.map((line) => String(line.accountMainID)))) {
-    const section = classes.get(code)?.chartTable;
+    const section = classes.get(code)?.chartTable ?? TABLE_OF_CLASS[classes.get(code)?.accountClass];
     if (!section) throw new Error(`Account ${code} has no chart table on the ${product} chart`);
     const analysis =
       section === "sales" ? salesHeadings[salesCodes[code]] : section === "purchases" ? purchaseHeadings[purchaseCodes[code]] : null;
@@ -2554,7 +2595,7 @@ function chartOfAccounts(lines, salesHeadings, purchaseHeadings, product) {
     // no analysis column for a code (the Basic Sole Trader Sales tab keeps
     // every sale in one column) leaves the name the product's own chart gives
     // the code, and the code where that chart has no such account.
-    const standardName = NEW_BOOK_CHARTS[product]?.[section]?.[code]?.accountMainDescription;
+    const standardName = NEW_BOOK_CHARTS[chart]?.[section]?.[code]?.accountMainDescription ?? POSTING_ACCOUNTS[code];
     const account = { accountMainDescription: name || standardName || `Account ${code}` };
     // A code in the bank range is a bank account because the package keeps a
     // bank workbook for it, which is the same fact that put it in this
@@ -2580,6 +2621,7 @@ function chartOfAccounts(lines, salesHeadings, purchaseHeadings, product) {
   ]) {
     const soleAccountForLetter = new Map();
     for (const [code, letter] of Object.entries(codeMap)) {
+      if (!isOnChart(chart, code)) continue;
       soleAccountForLetter.set(letter, soleAccountForLetter.has(letter) ? undefined : String(code));
     }
     for (const [letter, analysis] of Object.entries(headings)) {
@@ -3100,7 +3142,7 @@ export async function ltdNotCarried(set, book, trialBalanceAccounts = []) {
   // purchase withholds, the net wages a payslip owes) has no line, column or
   // opening cell of its own, so the reader declares no account for it and
   // the trial balance row has no name.
-  const classes = accountClassesOfBook(book, "ltd");
+  const classes = accountClasses("ltd");
   for (const { account, name } of trialBalanceAccounts) {
     if (name) continue;
     const table = classes.get(account)?.chartTable;
@@ -3501,7 +3543,7 @@ export async function extractBook(set, product, lines, cellMap, options = {}) {
         periodCovered(await extractPeriodStartMonth(set, product), lines, await statedAccountingPeriod(set, product));
   const starts = monthStarts(period.start);
   Object.assign(entityInformation, flatRateFieldsOfMarkers(flatRateMarkers.map((marker, index) => ({ from: starts[index], marker }))));
-  const book = bookAsV4({
+  const book = bookAsV5({
     documentInfo: {
       entriesType: "journal",
       language: "en",
@@ -3598,7 +3640,7 @@ export async function extractBook(set, product, lines, cellMap, options = {}) {
   if (sample) book[SAMPLE_PROPERTY] = sample;
 
   if (Object.keys(tax).length > 0) book.tax = tax;
-  return asReadFromWorkbook(book);
+  return asReadFromWorkbook(withAccountsInKeyOrder(book));
 }
 
 // ─── The extraction map ─────────────────────────────────────────────────

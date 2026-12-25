@@ -922,7 +922,7 @@ supplier = "Vodafone"
 description = "Mobile phone and data plan"
 code = "g"
 amount = 30
-account = "5700"
+account = "general-admin"
 
 [[purchases.apr]]
 date = 2025-04-06
@@ -930,7 +930,7 @@ supplier = "DVLA"
 description = "Annual road tax"
 code = "t"
 amount = 180
-account = "5400"
+account = "road-tax-and-insurance"
 
 [[purchases.apr]]
 date = 2025-04-08
@@ -938,7 +938,7 @@ supplier = "Shell"
 description = "Diesel fuel"
 code = "d"
 amount = 52
-account = "5100"
+account = "fuel"
 
 [[purchases.apr]]
 date = 2025-04-08
@@ -946,7 +946,7 @@ supplier = "Council Licensing"
 description = "Private hire driver licence renewal"
 code = "l"
 amount = 400
-account = "5900"
+account = "legal-and-professional"
 
 [[purchases.apr]]
 date = 2025-04-10
@@ -954,7 +954,7 @@ supplier = "Admiral Insurance"
 description = "Annual car insurance"
 code = "t"
 amount = 1400
-account = "5400"
+account = "road-tax-and-insurance"
 
 [[purchases.apr]]
 date = 2025-04-15
@@ -962,7 +962,7 @@ supplier = "BP"
 description = "Diesel fuel"
 code = "d"
 amount = 55
-account = "5100"
+account = "fuel"
 
 [[purchases.apr]]
 date = 2025-04-22
@@ -970,7 +970,7 @@ supplier = "Texaco"
 description = "Diesel fuel"
 code = "d"
 amount = 58
-account = "5100"
+account = "fuel"
 
 [[purchases.apr]]
 date = 2025-04-25
@@ -978,7 +978,7 @@ supplier = "Hand Car Wash"
 description = "Monthly car wash"
 code = "r"
 amount = 15
-account = "5300"
+account = "repairs-and-maintenance"
 
 [[purchases.apr]]
 date = 2025-04-29
@@ -986,7 +986,7 @@ supplier = "Shell"
 description = "Diesel fuel"
 code = "d"
 amount = 60
-account = "5100"
+account = "fuel"
 
 [[purchases.may]]
 date = 2025-05-01
@@ -994,7 +994,7 @@ supplier = "Vodafone"
 description = "Mobile phone and data plan"
 code = "g"
 amount = 30
-account = "5700"
+account = "general-admin"
 
 [[purchases.may]]
 date = 2025-05-06
@@ -1002,7 +1002,7 @@ supplier = "BP"
 description = "Diesel fuel"
 code = "d"
 amount = 53
-account = "5100"
+account = "fuel"
 
 [[purchases.may]]
 date = 2025-05-10
@@ -1011,7 +1011,7 @@ reference = "AMZ-0510"
 description = "Nextbase dashcam"
 code = "f"
 amount = 200
-account = "7000"
+account = "fixed-asset-purchases"
 
 [[purchases.may]]
 date = 2025-05-13
@@ -1019,7 +1019,7 @@ supplier = "Texaco"
 description = "Diesel fuel"
 code = "d"
 amount = 56
-account = "5100"
+account = "fuel"
 
 [[purchases.may]]
 date = 2025-05-18
@@ -1027,7 +1027,7 @@ supplier = "NCP Parking"
 description = "Airport pickup parking"
 code = "g"
 amount = 10
-account = "5700"
+account = "general-admin"
 
 [[purchases.may]]
 date = 2025-05-20
@@ -1035,7 +1035,7 @@ supplier = "Shell"
 description = "Diesel fuel"
 code = "d"
 amount = 59
-account = "5100"
+account = "fuel"
 
 [[purchases.may]]
 date = 2025-05-25
@@ -1043,7 +1043,7 @@ supplier = "Hand Car Wash"
 description = "Monthly car wash"
 code = "r"
 amount = 15
-account = "5300"
+account = "repairs-and-maintenance"
 
 [[purchases.may]]
 date = 2025-05-27
@@ -1051,7 +1051,7 @@ supplier = "BP"
 description = "Diesel fuel"
 code = "d"
 amount = 62
-account = "5100"
+account = "fuel"
 
 [[purchases.jun]]
 date = 2025-06-01
@@ -1059,7 +1059,7 @@ supplier = "Vodafone"
 description = "Mobile phone and data plan"
 code = "g"
 amount = 30
-account = "5700"
+account = "general-admin"
 
 [[purchases.jun]]
 date = 2025-06-03
@@ -1067,7 +1067,7 @@ supplier = "Texaco"
 description = "Diesel fuel"
 code = "d"
 amount = 51
-account = "5100"
+account = "fuel"
 
 [[purchases.jun]]
 date = 2025-06-10
@@ -1075,7 +1075,7 @@ supplier = "Shell"
 description = "Diesel fuel"
 code = "d"
 amount = 54
-account = "5100"
+account = "fuel"
 
 [[purchases.jun]]
 date = 2025-06-15
@@ -1083,7 +1083,7 @@ supplier = "SignWorks"
 description = "Vehicle door signage"
 code = "a"
 amount = 150
-account = "5800"
+account = "advertising"
 
 [[purchases.jun]]
 date = 2025-06-17
@@ -1091,7 +1091,7 @@ supplier = "BP"
 description = "Diesel fuel"
 code = "d"
 amount = 57
-account = "5100"
+account = "fuel"
 
 [[purchases.jun]]
 date = 2025-06-24
@@ -1099,7 +1099,7 @@ supplier = "Texaco"
 description = "Diesel fuel"
 code = "d"
 amount = 61
-account = "5100"
+account = "fuel"
 
 [[purchases.jun]]
 date = 2025-06-25
@@ -1107,7 +1107,7 @@ supplier = "Hand Car Wash"
 description = "Monthly car wash"
 code = "r"
 amount = 15
-account = "5300"
+account = "repairs-and-maintenance"
 
 [[purchases.jul]]
 date = 2025-07-01
@@ -1115,7 +1115,7 @@ supplier = "Shell"
 description = "Diesel fuel"
 code = "d"
 amount = 55
-account = "5100"
+account = "fuel"
 
 [[purchases.jul]]
 date = 2025-07-01
@@ -1123,7 +1123,7 @@ supplier = "Vodafone"
 description = "Mobile phone and data plan"
 code = "g"
 amount = 30
-account = "5700"
+account = "general-admin"
 
 [[purchases.jul]]
 date = 2025-07-08
@@ -1131,7 +1131,7 @@ supplier = "BP"
 description = "Diesel fuel"
 code = "d"
 amount = 58
-account = "5100"
+account = "fuel"
 
 [[purchases.jul]]
 date = 2025-07-12
@@ -1139,7 +1139,7 @@ supplier = "Toyota Service"
 description = "Interim service"
 code = "r"
 amount = 170
-account = "5300"
+account = "repairs-and-maintenance"
 
 [[purchases.jul]]
 date = 2025-07-15
@@ -1147,7 +1147,7 @@ supplier = "Texaco"
 description = "Diesel fuel"
 code = "d"
 amount = 52
-account = "5100"
+account = "fuel"
 
 [[purchases.jul]]
 date = 2025-07-18
@@ -1155,7 +1155,7 @@ supplier = "NCP Parking"
 description = "Airport pickup parking"
 code = "g"
 amount = 10
-account = "5700"
+account = "general-admin"
 
 [[purchases.jul]]
 date = 2025-07-22
@@ -1163,7 +1163,7 @@ supplier = "Shell"
 description = "Diesel fuel"
 code = "d"
 amount = 60
-account = "5100"
+account = "fuel"
 
 [[purchases.jul]]
 date = 2025-07-25
@@ -1171,7 +1171,7 @@ supplier = "Hand Car Wash"
 description = "Monthly car wash"
 code = "r"
 amount = 15
-account = "5300"
+account = "repairs-and-maintenance"
 
 [[purchases.aug]]
 date = 2025-08-01
@@ -1179,7 +1179,7 @@ supplier = "Vodafone"
 description = "Mobile phone and data plan"
 code = "g"
 amount = 30
-account = "5700"
+account = "general-admin"
 
 [[purchases.aug]]
 date = 2025-08-05
@@ -1187,7 +1187,7 @@ supplier = "BP"
 description = "Diesel fuel"
 code = "d"
 amount = 54
-account = "5100"
+account = "fuel"
 
 [[purchases.aug]]
 date = 2025-08-12
@@ -1195,7 +1195,7 @@ supplier = "Texaco"
 description = "Diesel fuel"
 code = "d"
 amount = 57
-account = "5100"
+account = "fuel"
 
 [[purchases.aug]]
 date = 2025-08-19
@@ -1203,7 +1203,7 @@ supplier = "Shell"
 description = "Diesel fuel"
 code = "d"
 amount = 61
-account = "5100"
+account = "fuel"
 
 [[purchases.aug]]
 date = 2025-08-25
@@ -1211,7 +1211,7 @@ supplier = "Hand Car Wash"
 description = "Monthly car wash"
 code = "r"
 amount = 15
-account = "5300"
+account = "repairs-and-maintenance"
 
 [[purchases.aug]]
 date = 2025-08-26
@@ -1219,7 +1219,7 @@ supplier = "BP"
 description = "Diesel fuel"
 code = "d"
 amount = 53
-account = "5100"
+account = "fuel"
 
 [[purchases.sep]]
 date = 2025-09-01
@@ -1227,7 +1227,7 @@ supplier = "Vodafone"
 description = "Mobile phone and data plan"
 code = "g"
 amount = 30
-account = "5700"
+account = "general-admin"
 
 [[purchases.sep]]
 date = 2025-09-02
@@ -1235,7 +1235,7 @@ supplier = "Texaco"
 description = "Diesel fuel"
 code = "d"
 amount = 56
-account = "5100"
+account = "fuel"
 
 [[purchases.sep]]
 date = 2025-09-09
@@ -1243,7 +1243,7 @@ supplier = "Shell"
 description = "Diesel fuel"
 code = "d"
 amount = 59
-account = "5100"
+account = "fuel"
 
 [[purchases.sep]]
 date = 2025-09-16
@@ -1251,7 +1251,7 @@ supplier = "BP"
 description = "Diesel fuel"
 code = "d"
 amount = 62
-account = "5100"
+account = "fuel"
 
 [[purchases.sep]]
 date = 2025-09-18
@@ -1259,7 +1259,7 @@ supplier = "NCP Parking"
 description = "Airport pickup parking"
 code = "g"
 amount = 10
-account = "5700"
+account = "general-admin"
 
 [[purchases.sep]]
 date = 2025-09-23
@@ -1267,7 +1267,7 @@ supplier = "Texaco"
 description = "Diesel fuel"
 code = "d"
 amount = 51
-account = "5100"
+account = "fuel"
 
 [[purchases.sep]]
 date = 2025-09-25
@@ -1275,7 +1275,7 @@ supplier = "Hand Car Wash"
 description = "Monthly car wash"
 code = "r"
 amount = 15
-account = "5300"
+account = "repairs-and-maintenance"
 
 [[purchases.oct]]
 date = 2025-10-01
@@ -1283,7 +1283,7 @@ supplier = "Vodafone"
 description = "Mobile phone and data plan"
 code = "g"
 amount = 30
-account = "5700"
+account = "general-admin"
 
 [[purchases.oct]]
 date = 2025-10-07
@@ -1291,7 +1291,7 @@ supplier = "Shell"
 description = "Diesel fuel"
 code = "d"
 amount = 53
-account = "5100"
+account = "fuel"
 
 [[purchases.oct]]
 date = 2025-10-14
@@ -1299,7 +1299,7 @@ supplier = "BP"
 description = "Diesel fuel"
 code = "d"
 amount = 56
-account = "5100"
+account = "fuel"
 
 [[purchases.oct]]
 date = 2025-10-15
@@ -1307,7 +1307,7 @@ supplier = "Kwik Fit"
 description = "MOT test"
 code = "r"
 amount = 55
-account = "5300"
+account = "repairs-and-maintenance"
 
 [[purchases.oct]]
 date = 2025-10-20
@@ -1315,7 +1315,7 @@ supplier = "Hand Car Wash"
 description = "Monthly car wash"
 code = "r"
 amount = 15
-account = "5300"
+account = "repairs-and-maintenance"
 
 [[purchases.oct]]
 date = 2025-10-21
@@ -1323,7 +1323,7 @@ supplier = "Texaco"
 description = "Diesel fuel"
 code = "d"
 amount = 59
-account = "5100"
+account = "fuel"
 
 [[purchases.oct]]
 date = 2025-10-28
@@ -1331,7 +1331,7 @@ supplier = "Shell"
 description = "Diesel fuel"
 code = "d"
 amount = 55
-account = "5100"
+account = "fuel"
 
 [[purchases.nov]]
 date = 2025-11-01
@@ -1339,7 +1339,7 @@ supplier = "Vodafone"
 description = "Mobile phone and data plan"
 code = "g"
 amount = 30
-account = "5700"
+account = "general-admin"
 
 [[purchases.nov]]
 date = 2025-11-04
@@ -1347,7 +1347,7 @@ supplier = "BP"
 description = "Diesel fuel"
 code = "d"
 amount = 52
-account = "5100"
+account = "fuel"
 
 [[purchases.nov]]
 date = 2025-11-11
@@ -1355,7 +1355,7 @@ supplier = "Texaco"
 description = "Diesel fuel"
 code = "d"
 amount = 58
-account = "5100"
+account = "fuel"
 
 [[purchases.nov]]
 date = 2025-11-18
@@ -1363,7 +1363,7 @@ supplier = "Shell"
 description = "Diesel fuel"
 code = "d"
 amount = 61
-account = "5100"
+account = "fuel"
 
 [[purchases.nov]]
 date = 2025-11-18
@@ -1371,7 +1371,7 @@ supplier = "NCP Parking"
 description = "Airport pickup parking"
 code = "g"
 amount = 10
-account = "5700"
+account = "general-admin"
 
 [[purchases.nov]]
 date = 2025-11-20
@@ -1379,7 +1379,7 @@ supplier = "Hand Car Wash"
 description = "Monthly car wash"
 code = "r"
 amount = 15
-account = "5300"
+account = "repairs-and-maintenance"
 
 [[purchases.nov]]
 date = 2025-11-25
@@ -1387,7 +1387,7 @@ supplier = "BP"
 description = "Diesel fuel"
 code = "d"
 amount = 54
-account = "5100"
+account = "fuel"
 
 [[purchases.dec]]
 date = 2025-12-01
@@ -1395,7 +1395,7 @@ supplier = "Vodafone"
 description = "Mobile phone and data plan"
 code = "g"
 amount = 30
-account = "5700"
+account = "general-admin"
 
 [[purchases.dec]]
 date = 2025-12-02
@@ -1403,7 +1403,7 @@ supplier = "Texaco"
 description = "Diesel fuel"
 code = "d"
 amount = 57
-account = "5100"
+account = "fuel"
 
 [[purchases.dec]]
 date = 2025-12-09
@@ -1411,7 +1411,7 @@ supplier = "Shell"
 description = "Diesel fuel"
 code = "d"
 amount = 60
-account = "5100"
+account = "fuel"
 
 [[purchases.dec]]
 date = 2025-12-16
@@ -1419,7 +1419,7 @@ supplier = "BP"
 description = "Diesel fuel"
 code = "d"
 amount = 53
-account = "5100"
+account = "fuel"
 
 [[purchases.dec]]
 date = 2025-12-20
@@ -1427,7 +1427,7 @@ supplier = "Hand Car Wash"
 description = "Monthly car wash"
 code = "r"
 amount = 15
-account = "5300"
+account = "repairs-and-maintenance"
 
 [[purchases.dec]]
 date = 2025-12-23
@@ -1435,7 +1435,7 @@ supplier = "Texaco"
 description = "Diesel fuel"
 code = "d"
 amount = 56
-account = "5100"
+account = "fuel"
 
 [[purchases.jan]]
 date = 2026-01-01
@@ -1443,7 +1443,7 @@ supplier = "Vodafone"
 description = "Mobile phone and data plan"
 code = "g"
 amount = 30
-account = "5700"
+account = "general-admin"
 
 [[purchases.jan]]
 date = 2026-01-06
@@ -1451,7 +1451,7 @@ supplier = "Shell"
 description = "Diesel fuel"
 code = "d"
 amount = 55
-account = "5100"
+account = "fuel"
 
 [[purchases.jan]]
 date = 2026-01-10
@@ -1459,7 +1459,7 @@ supplier = "Toyota Service"
 description = "Full service"
 code = "r"
 amount = 175
-account = "5300"
+account = "repairs-and-maintenance"
 
 [[purchases.jan]]
 date = 2026-01-13
@@ -1467,7 +1467,7 @@ supplier = "BP"
 description = "Diesel fuel"
 code = "d"
 amount = 58
-account = "5100"
+account = "fuel"
 
 [[purchases.jan]]
 date = 2026-01-18
@@ -1475,7 +1475,7 @@ supplier = "NCP Parking"
 description = "Airport pickup parking"
 code = "g"
 amount = 10
-account = "5700"
+account = "general-admin"
 
 [[purchases.jan]]
 date = 2026-01-20
@@ -1483,7 +1483,7 @@ supplier = "Texaco"
 description = "Diesel fuel"
 code = "d"
 amount = 52
-account = "5100"
+account = "fuel"
 
 [[purchases.jan]]
 date = 2026-01-20
@@ -1491,7 +1491,7 @@ supplier = "Hand Car Wash"
 description = "Monthly car wash"
 code = "r"
 amount = 15
-account = "5300"
+account = "repairs-and-maintenance"
 
 [[purchases.jan]]
 date = 2026-01-25
@@ -1499,7 +1499,7 @@ supplier = "TaxAssist Accountants"
 description = "Annual accounts preparation"
 code = "l"
 amount = 350
-account = "5900"
+account = "legal-and-professional"
 
 [[purchases.jan]]
 date = 2026-01-27
@@ -1507,7 +1507,7 @@ supplier = "Shell"
 description = "Diesel fuel"
 code = "d"
 amount = 60
-account = "5100"
+account = "fuel"
 
 [[purchases.feb]]
 date = 2026-02-01
@@ -1515,7 +1515,7 @@ supplier = "Vodafone"
 description = "Mobile phone and data plan"
 code = "g"
 amount = 30
-account = "5700"
+account = "general-admin"
 
 [[purchases.feb]]
 date = 2026-02-03
@@ -1523,7 +1523,7 @@ supplier = "BP"
 description = "Diesel fuel"
 code = "d"
 amount = 54
-account = "5100"
+account = "fuel"
 
 [[purchases.feb]]
 date = 2026-02-10
@@ -1531,7 +1531,7 @@ supplier = "Texaco"
 description = "Diesel fuel"
 code = "d"
 amount = 57
-account = "5100"
+account = "fuel"
 
 [[purchases.feb]]
 date = 2026-02-17
@@ -1539,7 +1539,7 @@ supplier = "Shell"
 description = "Diesel fuel"
 code = "d"
 amount = 61
-account = "5100"
+account = "fuel"
 
 [[purchases.feb]]
 date = 2026-02-20
@@ -1547,7 +1547,7 @@ supplier = "Hand Car Wash"
 description = "Monthly car wash"
 code = "r"
 amount = 15
-account = "5300"
+account = "repairs-and-maintenance"
 
 [[purchases.feb]]
 date = 2026-02-24
@@ -1555,7 +1555,7 @@ supplier = "BP"
 description = "Diesel fuel"
 code = "d"
 amount = 53
-account = "5100"
+account = "fuel"
 
 [[purchases.mar]]
 date = 2026-03-01
@@ -1563,7 +1563,7 @@ supplier = "Vodafone"
 description = "Mobile phone and data plan"
 code = "g"
 amount = 30
-account = "5700"
+account = "general-admin"
 
 [[purchases.mar]]
 date = 2026-03-18
@@ -1571,7 +1571,7 @@ supplier = "NCP Parking"
 description = "Airport pickup parking"
 code = "g"
 amount = 10
-account = "5700"
+account = "general-admin"
 
 [[purchases.mar]]
 date = 2026-03-20
@@ -1579,7 +1579,7 @@ supplier = "Hand Car Wash"
 description = "Monthly car wash"
 code = "r"
 amount = 15
-account = "5300"
+account = "repairs-and-maintenance"
 
 [[purchases.mar]]
 date = 2026-03-31
@@ -1588,7 +1588,7 @@ description = "March business miles claimed at the approved rate in place of fue
 code = "d"
 amount = 418.5
 mileage = 1674
-account = "5100"
+account = "fuel"
 
 [[fixed_asset_additions]]
 date = 2025-05-10

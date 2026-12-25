@@ -11,6 +11,8 @@ import { describe, it, expect } from "vitest";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
+import { chartOfBook, longCodeOf } from "../lib/account-codes.js";
+import { NEW_BOOK_CHARTS } from "../lib/diya-gl-new-book.js";
 import { validateLines } from "../lib/diya-gl-schema.js";
 import {
   importPayrollJournal,
@@ -159,6 +161,31 @@ describe("importPayrollJournal", () => {
     const [mike, davies] = importPayrollJournal(withDirectors, lines, { text: BRIGHTPAY }, { reference: "May 2025" }).proposedLines;
     expect(mike.accountMainID).toBe("5100");
     expect(davies.accountMainID).toBe("5101");
+  });
+
+  it.each([
+    ["Company", NEW_BOOK_CHARTS.ltd, { director: "directors-wages", employee: "casual-wages" }],
+    ["SelfEmployed", NEW_BOOK_CHARTS.se, { director: "wages-and-salaries", employee: "wages-and-salaries" }],
+    ["BasicSoleTrader", NEW_BOOK_CHARTS.bst, { director: "employee-costs", employee: "employee-costs" }],
+    ["TaxiDriver", NEW_BOOK_CHARTS.taxi, { director: "employee-costs", employee: "employee-costs" }],
+    ["BasicSoleTrader", NEW_BOOK_CHARTS.taxi, { director: "employee-costs", employee: "employee-costs" }],
+  ])("posts wages to the wage account of the chart a %s book is on", (product, accounts, longCodes) => {
+    const onChart = { ...book, entityInformation: { ...book.entityInformation, "diya-gl:product": product }, accounts };
+    const [mike, davies] = importPayrollJournal(onChart, [], { text: BRIGHTPAY }, { reference: "May 2025" }).proposedLines;
+    const longCode = (line) => longCodeOf(chartOfBook(onChart), line.accountMainID);
+    expect({ director: longCode(mike), employee: longCode(davies) }).toEqual(longCodes);
+  });
+
+  it("refuses a book whose chart declares no wage account, and takes the one the import names", () => {
+    const { 5500: _employeeCosts, ...purchases } = NEW_BOOK_CHARTS.taxi.purchases;
+    const taxi = {
+      ...book,
+      entityInformation: { ...book.entityInformation, "diya-gl:product": "TaxiDriver" },
+      accounts: { ...NEW_BOOK_CHARTS.taxi, purchases },
+    };
+    expect(() => importPayrollJournal(taxi, [], { text: BRIGHTPAY }, { reference: "May 2025" })).toThrow(/declares no wage account/);
+    const named = importPayrollJournal(taxi, [], { text: BRIGHTPAY }, { reference: "May 2025", accountMainID: "6200" });
+    expect(named.proposedLines.map((line) => line.accountMainID)).toEqual(["6200", "6200"]);
   });
 
   it("adds nothing when a row fails the net pay check or names no employee, and says which rows", () => {

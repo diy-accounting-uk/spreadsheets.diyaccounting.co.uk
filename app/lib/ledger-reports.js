@@ -24,7 +24,8 @@ import { takesOff } from "./line-direction.js";
 import { isPosted } from "./posting-status.js";
 import { isLtdBookOpeningBankLine } from "./ltd-layout.js";
 import { postingAccountNames, postingsOf, reasonApart, yearEndPostings } from "./posting-rules.js";
-import { accountClassesOfBook } from "./account-classes.js";
+import { accountClasses } from "./account-classes.js";
+import { accountOrderOf } from "./account-codes.js";
 import { dueDateOf, isInvoice } from "./diya-gl-owed.js";
 import { settledPence, MATCH_FIELD } from "./diya-gl-match.js";
 
@@ -284,8 +285,9 @@ function cashBook(book, lines, { from, to, bankAccountID }) {
       balance: pence(running.get(move.id)),
     });
   }
+  const byAccount = accountOrderOf(book);
   const accountList = [...accounts.values()]
-    .sort((a, b) => (a.bankAccountID < b.bankAccountID ? -1 : 1))
+    .sort((a, b) => byAccount(a.bankAccountID, b.bankAccountID))
     .map((account) => ({
       bankAccountID: account.bankAccountID,
       name: account.name,
@@ -477,8 +479,8 @@ export function statement(book, lines, side, counterparty, { from, to } = {}) {
  * `openingPayments`, as each statement's earlier items collapse into its
  * opening balance. The statements' closing balances, the opening balance the
  * opening journal carries, less the unattributed opening payments and
- * payments, are the control account's balance (trade debtors 1300, trade
- * creditors 2100).
+ * payments, are the control account's balance (trade debtors, trade
+ * creditors).
  * @param {Object} book
  * @param {Array} lines
  * @param {string} side - customer or supplier
@@ -543,7 +545,9 @@ function tradeLines(lines, journal, { from, to }) {
   return picked;
 }
 
-function rankGroups(picked, keyOf, top) {
+const byText = (a, b) => (a < b ? -1 : 1);
+
+function rankGroups(picked, keyOf, top, byKey = byText) {
   const groups = new Map();
   for (const item of picked) {
     const key = keyOf(item.line);
@@ -554,7 +558,7 @@ function rankGroups(picked, keyOf, top) {
     group.vat += item.vat;
     group.entryNumbers.push(item.line.entryNumber);
   }
-  const ordered = [...groups.values()].sort((a, b) => b.gross - b.vat - (a.gross - a.vat) || (a.key < b.key ? -1 : 1));
+  const ordered = [...groups.values()].sort((a, b) => b.gross - b.vat - (a.gross - a.vat) || byKey(a.key, b.key));
   return top ? ordered.slice(0, top) : ordered;
 }
 
@@ -608,7 +612,7 @@ export function spendByCategory(book, lines, { top, from, to } = {}) {
   const picked = tradeLines(lines, "purchases", { from, to });
   const total = tradeTotals(picked);
   const names = postingAccountNames(book);
-  const rows = rankGroups(picked, (line) => String(line.accountMainID), top).map((group) => ({
+  const rows = rankGroups(picked, (line) => String(line.accountMainID), top, accountOrderOf(book)).map((group) => ({
     accountMainID: group.key,
     name: names[group.key] ?? null,
     count: group.count,
@@ -658,7 +662,7 @@ function matchedByBankLine(bankLines) {
  * note, settles the oldest due items of the same name; what no item of that
  * name can take is `unallocated` and is taken off the total. Buckets count
  * days past due: not yet due, 1 to 30, 31 to 60, 61 to 90, over 90. The total
- * is the control account's closing balance (trade debtors 1300, trade
+ * is the control account's closing balance (trade debtors, trade
  * creditors 2100 as an amount owed).
  * @param {Object} book
  * @param {Array} lines
@@ -671,7 +675,7 @@ export function agedBalances(book, lines, side, { asOf } = {}) {
   const asOfDay = asOf ? assertDay(asOf, "asOf") : day(book?.documentInfo?.periodCoveredEnd);
   if (!asOfDay) throw new Error("agedBalances needs a day: asOf, or the book's periodCoveredEnd");
   const apart = [];
-  // Only a posted line settles anything by a match, as only a posted line moves 1300 and 2100.
+  // Only a posted line settles anything by a match, as only a posted line moves trade-debtors and trade-creditors.
   const dated = lines.filter((line) => line.postingDate && day(line.postingDate) <= asOfDay && isPosted(line));
   const settled = settledPence(dated);
   const matchedOut = matchedByBankLine(dated);
@@ -1165,7 +1169,7 @@ function profitAndLossPlacement(classes, account) {
 export function keyFigures(book, lines, { from, to } = {}) {
   assertCompany(book, "key figures");
   const range = periodOf(book, { from, to });
-  const classes = accountClassesOfBook(book, "ltd");
+  const classes = accountClasses("ltd");
   const parts = { turnover: 0, costOfSales: 0, overheads: 0, otherCharges: 0 };
   const tb = trialBalance(book, lines, range);
   for (const row of tb.accounts) {
@@ -1229,7 +1233,7 @@ export function budgetAgainstActual(book, lines, { from, to, kind = "budget" } =
   assertCompany(book, "budget");
   if (!BUDGET_KINDS.includes(kind)) throw new Error(`kind must be budget or forecast, got "${kind}"`);
   const range = periodOf(book, { from, to });
-  const classes = accountClassesOfBook(book, "ltd");
+  const classes = accountClasses("ltd");
   const names = postingAccountNames(book);
   const months = monthsBetween(range.from, range.to);
   const apart = [];
@@ -1280,14 +1284,15 @@ export function budgetAgainstActual(book, lines, { from, to, kind = "budget" } =
     return { budget: side("budgetExact"), actual: side("actualExact") };
   };
 
-  const accountIDs = [...new Set(placed.map((row) => String(row.accountMainID)))].sort();
+  const accountsOf = (rows) => [...new Set(rows.map((row) => String(row.accountMainID)))].sort(accountOrderOf(book));
+  const accountIDs = accountsOf(placed);
   const accountEntries = accountIDs.map((id) => {
     const accountClass = profitAndLossPlacement(classes, id).accountClass;
     const budgetExact = placed.filter((row) => String(row.accountMainID) === id).reduce((sum, row) => sum + exactOf(row.amount), 0);
     return { accountMainID: id, accountClass, budgetExact, actualExact: allActual.get(id) ?? 0 };
   });
   const monthRows = months.map((month) => {
-    const entries = [...new Set(placed.filter((row) => row.month === month).map((row) => String(row.accountMainID)))].sort().map((id) => {
+    const entries = accountsOf(placed.filter((row) => row.month === month)).map((id) => {
       const accountClass = profitAndLossPlacement(classes, id).accountClass;
       const budgetExact = placed
         .filter((row) => row.month === month && String(row.accountMainID) === id)

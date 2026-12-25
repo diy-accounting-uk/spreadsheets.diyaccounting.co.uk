@@ -60,7 +60,7 @@ const COMPANY_DELIVERIES = "Delivery (5001)";
 // lesson's video works in heads the same figures Purchases Sub Contractors.
 function entryWords(lesson, entry) {
   const { accounts } = LADDER_BOOKS[lesson.scenario].book;
-  if (accounts.purchases["5001"]?.accountMainDescription !== "Delivery") return entry.words;
+  if (accounts.purchases.subcontractors?.accountMainDescription !== "Delivery") return entry.words;
   return entry.words.replace(COMPANY_DELIVERIES, `${COMPANY_DELIVERIES}, which the workbook calls Purchases Sub Contractors`);
 }
 

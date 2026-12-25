@@ -1,18 +1,19 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2006-2026 DIY Accounting Limited
 //
-// account-codes.js — the long code of each account of each product's chart,
-// such as "trade-debtors" for the Company's 1300. A number means what its
-// own chart says it means: 5100 is fuel on the Taxi Driver chart and the
-// directors' wages on the Company's. A long code means one thing on every
-// chart. The code names the account; the book's accountMainDescription keeps
-// the person's own name for it.
+// account-codes.js — the accounts of each product's chart. An account's id is
+// its long code, such as "trade-debtors", in memory and in files. A long code
+// means one thing on every chart. The code names the account; the book's
+// accountMainDescription keeps the person's own name for it.
+//
+// The numbers here are for the two readers of older files: a book before
+// diya-gl/5, and a workbook. A number means what its own chart says it means:
+// 5100 is fuel on the Taxi Driver chart and the directors' wages on the
+// Company's. The numbers also give the accounts their order.
 //
 // A Basic Sole Trader book kept on the Taxi Driver chart takes the taxi
 // chart's codes, so that chart also holds the sales accounts 4002 to 4005
 // that only such a book declares.
-
-import { propertyAccount } from "./property-accounts.js";
 
 // What each long code means, on every chart.
 const NAME_OF_LONG_CODE = {
@@ -53,6 +54,7 @@ const NAME_OF_LONG_CODE = {
   "finance-lease-liabilities": "Finance lease liabilities",
   "provisions-for-liabilities": "Provisions for liabilities",
   "deferred-tax": "Deferred tax",
+  "suspense-account": "Suspense account",
   "share-capital": "Share capital",
   "retained-earnings": "Retained earnings",
   "dividends": "Dividends",
@@ -243,8 +245,6 @@ const COMPANY_PURCHASES = {
   5900: "fixed-asset-purchases",
 };
 
-const { 5502: _companyOnly, ...BASIC_SOLE_TRADER_START } = COMPANY_PURCHASES;
-
 // The accounts the posting rules add to the Company's chart have no number:
 // they go by their long code already.
 const POSTING_ACCOUNTS = [
@@ -304,6 +304,7 @@ const CHARTS = {
         2620: "finance-lease-liabilities",
         2700: "provisions-for-liabilities",
         2710: "deferred-tax",
+        9999: "suspense-account",
       },
     ],
     ["bank", { 1200: "current-account", 1210: "savings-account", 1220: "cash-account", 1230: "credit-card-account" }],
@@ -340,7 +341,7 @@ const CHARTS = {
     [
       "purchases",
       {
-        ...BASIC_SOLE_TRADER_START,
+        ...COMPANY_PURCHASES,
         5001: "direct-costs",
         5002: "other-expenses",
         5101: "employee-costs",
@@ -361,6 +362,7 @@ const CHARTS = {
         5300: "repairs-and-maintenance",
         5400: "road-tax-and-insurance",
         5500: "employee-costs",
+        5502: "business-entertainment",
         5600: "premises-costs",
         5700: "general-admin",
         5800: "advertising",
@@ -376,9 +378,9 @@ const CHARTS = {
 };
 
 /**
- * Each chart's accounts: the number (or, for an account no book declares, the
- * id the posting rules use), its long code, what the account is, and the
- * chart table a book declares it in.
+ * Each chart's accounts: the number an older file names it by (its long code
+ * where it never had one), its long code, what the account is, and the chart
+ * table a book declares it in.
  * @type {Object<string, Array<{account: string, longCode: string, name: string, chartTable: string|null}>>}
  */
 export const ACCOUNT_CODES = Object.fromEntries(
@@ -398,7 +400,7 @@ const BY_LONG_CODE = Object.fromEntries(
 );
 
 /**
- * An account's long code.
+ * The long code of an account that an older file names by its number.
  * @param {string} chart - ltd, se, bst or taxi
  * @param {string|number} account - the account's number
  * @returns {string|undefined} undefined for an account the chart does not have
@@ -408,13 +410,38 @@ export function longCodeOf(chart, account) {
 }
 
 /**
- * The account of a long code.
+ * The id of an account the chart has: its long code.
  * @param {string} chart - ltd, se, bst or taxi
  * @param {string} longCode
- * @returns {string|undefined} undefined for a long code the chart does not have
+ * @returns {string}
+ * @throws {Error} for a long code the chart does not have
  */
 export function accountOfLongCode(chart, longCode) {
-  return BY_LONG_CODE[chart].get(longCode)?.account;
+  if (!isOnChart(chart, longCode)) throw new Error(`"${longCode}" is not an account of the ${chart} chart`);
+  return longCode;
+}
+
+/**
+ * Whether a chart has an account, by its long code.
+ * @param {string} chart - ltd, se, bst or taxi
+ * @param {string} longCode
+ * @returns {boolean}
+ */
+export function isOnChart(chart, longCode) {
+  return BY_LONG_CODE[chart].has(longCode);
+}
+
+/**
+ * The account that stands on another chart where an account stands on its
+ * own: the Company's "casual-wages" is the Self Employed "wages-and-salaries".
+ * It is for a book of one product drawn from the book of another.
+ * @param {string} from - the account's own chart
+ * @param {string} to - the other chart
+ * @param {string} longCode
+ * @returns {string|undefined} undefined for an account the other chart does not have
+ */
+export function accountOnChart(from, to, longCode) {
+  return longCodeOf(to, BY_LONG_CODE[from].get(longCode)?.account);
 }
 
 const CHART_OF_PRODUCT = { Company: "ltd", SelfEmployed: "se", BasicSoleTrader: "bst", TaxiDriver: "taxi" };
@@ -422,16 +449,111 @@ const CHART_OF_PRODUCT = { Company: "ltd", SelfEmployed: "se", BasicSoleTrader: 
 /**
  * The chart a book's accounts are on, whether it names them by number or by
  * long code: its product's, or the taxi chart for a Basic Sole Trader book
- * that declares an account only the taxi chart has.
+ * that declares an account only the taxi chart has. An account on neither
+ * chart says nothing about which one it is.
  * @param {Object} book - parsed book.toml
  * @returns {string|undefined} undefined for a book that declares no product with a chart
  */
 export function chartOfBook(book) {
   const chart = CHART_OF_PRODUCT[book?.entityInformation?.["diya-gl:product"]];
   if (chart !== "bst") return chart;
+  const has = (name, account) => BY_ACCOUNT[name].has(account) || BY_LONG_CODE[name].has(account);
   const declared = ["sales", "purchases"]
     .flatMap((table) => Object.keys(book.accounts?.[table] || {}))
-    .filter((account) => !propertyAccount(account));
-  const isOn = (name) => declared.every((account) => BY_ACCOUNT[name].has(account) || BY_LONG_CODE[name].has(account));
+    .filter((account) => has("bst", account) || has("taxi", account));
+  const isOn = (name) => declared.every((account) => has(name, account));
   return !isOn("bst") && isOn("taxi") ? "taxi" : "bst";
+}
+
+// Where an account stands: numbers in order, then the ids the posting rules
+// use, then any other id. A long code stands where its number does, and a
+// number of the book's own stands between the chart's numbers.
+function placeOf(chart, account) {
+  const id = String(account);
+  const entry = chart && (BY_ACCOUNT[chart].get(id) ?? BY_LONG_CODE[chart].get(id));
+  const place = entry?.account ?? id;
+  return { isOutside: !entry && id !== "" && !/^\d/.test(id), place };
+}
+
+/**
+ * The order of a book's accounts, for a sort: that of its chart, whether an
+ * account goes by its number or by its long code.
+ * @param {Object} [book] - parsed book.toml; without one, the order of the ids themselves
+ * @returns {(a: string|number, b: string|number) => number}
+ */
+export function accountOrderOf(book) {
+  return accountOrderOfChart(chartOfBook(book));
+}
+
+/**
+ * The order of a chart's accounts, for a sort where no book is at hand.
+ * @param {string} [chart] - ltd, se, bst or taxi
+ * @returns {(a: string|number, b: string|number) => number}
+ */
+export function accountOrderOfChart(chart) {
+  return (a, b) => {
+    const left = placeOf(chart, a);
+    const right = placeOf(chart, b);
+    if (left.isOutside !== right.isOutside) return left.isOutside ? 1 : -1;
+    return left.place < right.place ? -1 : left.place > right.place ? 1 : 0;
+  };
+}
+
+const ANY = "*";
+/** The places of a book's tables that are keyed by account; "*" is any key. */
+export const KEYED_BY_ACCOUNT = [["accounts", ANY], ["openingBalances", "bankAccounts"], ["diya-gl:statementBalances"]];
+
+/**
+ * Whether the keys of a book's table are accounts.
+ * @param {string[]} path - the table's place in the book, such as ["accounts", "sales"]
+ * @returns {boolean}
+ */
+export function isKeyedByAccount(path) {
+  return KEYED_BY_ACCOUNT.some(
+    (pattern) => pattern.length === path.length && pattern.every((segment, index) => segment === ANY || segment === path[index]),
+  );
+}
+
+// JavaScript lists an object's whole-number keys first, in number order, and
+// the rest ("0010" among them) as they were added.
+const WHOLE_NUMBER = /^(0|[1-9]\d*)$/;
+
+function entriesInKeyOrder(chart, table) {
+  const numberOf = (key) => {
+    const { place } = placeOf(chart, key);
+    return WHOLE_NUMBER.test(place) ? Number(place) : Infinity;
+  };
+  return Object.entries(table).sort(([a], [b]) => (numberOf(a) === numberOf(b) ? 0 : numberOf(a) - numberOf(b)));
+}
+
+/**
+ * The entries of a table keyed by account, in the order that the accounts'
+ * numbers give its keys. A number of the book's own keeps its place among
+ * long codes here, which it cannot do as the key of an object.
+ * @param {Object} book - parsed book.toml
+ * @param {Object} [table] - one of the book's tables, keyed by account
+ * @returns {Array<[string, *]>}
+ */
+export function accountEntriesOf(book, table) {
+  return entriesInKeyOrder(chartOfBook(book), table || {});
+}
+
+/**
+ * The book with each table that is keyed by account built in the order that
+ * the accounts' numbers give its keys, so that a reader of long codes lists
+ * the same accounts in the same order.
+ * @param {Object} book - parsed book.toml
+ * @returns {Object}
+ */
+export function withAccountsInKeyOrder(book) {
+  const chart = chartOfBook(book);
+  const ordered = (value, path) => {
+    if (value === null || typeof value !== "object" || Array.isArray(value)) return value;
+    if (isKeyedByAccount(path)) return Object.fromEntries(entriesInKeyOrder(chart, value));
+    if (!KEYED_BY_ACCOUNT.some((pattern) => path.length < pattern.length && path.every((segment, index) => segment === pattern[index]))) {
+      return value;
+    }
+    return Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, ordered(inner, [...path, key])]));
+  };
+  return ordered(book, []);
 }

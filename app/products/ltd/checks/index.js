@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2006-2026 DIY Accounting Limited
 
+import { accountOfLongCode } from "../../../lib/account-codes.js";
 import { checkSalesinvoice } from "../../../lib/product-sheets/salesinvoice.js";
 import { vatRateFor } from "../../../lib/product-sheets/vat-rate.js";
 import { PROFIT_BRIDGE_CHECK, categoryNettingCheckName } from "../../../lib/report-generator.js";
@@ -230,10 +231,14 @@ export function checkCompliance(results, expected, taxData, calculateExpectedTax
     }
   }
   // The listing names what customers owe on the sales ledger; an in-year
-  // journal on trade debtors (1300) moves the balance sheet line beside it.
+  // journal on trade debtors moves the balance sheet line beside it.
   if (expected.closing_debtors && pubBS) {
     const total = expected.closing_debtors.reduce((s, d) => s + d.amount, 0);
-    check("Published balance sheet: trade debtors = closing debtors", pubBS.E11 || 0, total + journalDebit("1300"));
+    check(
+      "Published balance sheet: trade debtors = closing debtors",
+      pubBS.E11 || 0,
+      total + journalDebit(accountOfLongCode("ltd", "trade-debtors")),
+    );
   }
 
   // The same figure again, from the ledger rather than the listing: the
@@ -256,7 +261,7 @@ export function checkCompliance(results, expected, taxData, calculateExpectedTax
     check(
       "Published balance sheet: trade debtors = opening debtors plus invoices less customer receipts and the CIS suffered",
       num(pubBS.E11),
-      broughtForward + invoiced - cisSuffered + netBankPayments("DR") + journalDebit("1300"),
+      broughtForward + invoiced - cisSuffered + netBankPayments("DR") + journalDebit(accountOfLongCode("ltd", "trade-debtors")),
     );
   }
 

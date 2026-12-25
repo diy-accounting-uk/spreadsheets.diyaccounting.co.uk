@@ -45,8 +45,18 @@
   // The account each row posts to, by product: sales on Sales Product A and B, costs on the
   // product's purchases account (scenario-extractor.js's code maps carry both products).
   var ACCOUNTS = {
-    se: { "uk-sales": "4000", "eu-sales": "4001", "uk-costs": "5000", "eu-costs": "5000" },
-    ltd: { "uk-sales": "4000", "eu-sales": "4001", "uk-costs": "5000", "eu-costs": "5000" },
+    se: {
+      "uk-sales": "sales-product-a",
+      "eu-sales": "sales-product-b",
+      "uk-costs": "stock-and-materials",
+      "eu-costs": "stock-and-materials",
+    },
+    ltd: {
+      "uk-sales": "sales-product-a",
+      "eu-sales": "sales-product-b",
+      "uk-costs": "stock-and-materials",
+      "eu-costs": "stock-and-materials",
+    },
   };
 
   var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];

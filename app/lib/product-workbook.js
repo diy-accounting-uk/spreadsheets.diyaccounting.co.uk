@@ -34,7 +34,7 @@ import { withoutStaleCalcChainEntries } from "./calc-chain.js";
 import { calculateLinkCells } from "./diya-gl-calculator.js";
 import { diyaGlToScenario } from "./diya-gl-loader.js";
 import { linesOutsideYear } from "./year-lines.js";
-import { LTD_SALES_CODE_MAP } from "./scenario-extractor.js";
+import { SALES_CODE_MAP } from "./scenario-extractor.js";
 import { nodeResourceLoader } from "./app-resources.js";
 import { loadPayrollYear } from "./payroll-year.js";
 import { SCHEMA_PRODUCT_NAMES } from "./xlsx-exporter.js";
@@ -224,7 +224,7 @@ export async function resolveInputs(book, lines, options = {}) {
   // The takings sheet has a row for each day of its year. A fare of another
   // year is refused by its date, so that no workbook is written without it.
   const { leftOut } = linesOutsideYear(book, lines);
-  const fares = leftOut.filter((line) => product === "taxi" && LTD_SALES_CODE_MAP[line.account]);
+  const fares = leftOut.filter((line) => product === "taxi" && SALES_CODE_MAP[line.account]);
   if (fares.length > 0) throw new TaxiDateOffGridError([...new Set(fares.map((line) => line.date))].sort());
 
   const scenario = diyaGlToScenario(book, lines, product);

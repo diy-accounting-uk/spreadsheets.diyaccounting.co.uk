@@ -70,6 +70,7 @@ import { pairDisposalsWithAssets } from "../asset-disposals.js";
 import { isDirectorsPayslip, payslipLines } from "../product-sheets/payslips.js";
 import { registerNominalValue } from "../share-nominal.js";
 import { isPriorPeriodAdjustment, postsAsInYearJournal } from "../journal-accounts.js";
+import { accountOfLongCode } from "../account-codes.js";
 import { JOURNAL_CODES } from "../journal-codes.js";
 import { leaseAt, leaseAtCommencement, paymentMonthsBetween } from "../leases.js";
 import { withLoanYearEndLines } from "../loans.js";
@@ -115,6 +116,7 @@ const SALES_CIS_COLUMN = "V";
 const PURCHASES_CIS_COLUMN = "AK";
 
 // The trial balance row of each account an in-year journal can post to.
+const CURRENT_ACCOUNT = accountOfLongCode("ltd", "current-account");
 const JOURNAL_ROWS = new Map(JOURNAL_CODES.map(({ account, trialBalanceRow }) => [account, trialBalanceRow]));
 
 // The last balance sheet row of the trial balance; the profit and loss rows
@@ -570,7 +572,7 @@ function bankMonthTotals(scenario, tabs, periodStart, entries) {
   }
   for (const transactions of Object.values(scenario.bank || {})) {
     for (const transaction of transactions) {
-      const fileName = BANK_ACCOUNT_FILES[transaction.account || "1200"];
+      const fileName = BANK_ACCOUNT_FILES[transaction.account || CURRENT_ACCOUNT];
       if (!fileName) continue;
       const file = files[fileName];
       if (isLtdOpeningBankLine(transaction.code, parseDate(transaction.date), periodStart)) {
@@ -2255,7 +2257,7 @@ function buildTrialBalance(input) {
   tb.D14 = -(openingDepreciation.computer_technology || 0);
   tb.D15 = -(openingDepreciation.motor_vehicles || 0);
   tb.D19 = openingBalance.stock || 0;
-  // Trade debtors open net of the doubtful debts provision (1310), which
+  // Trade debtors open net of the doubtful debts provision, which
   // shares row 20 (D20 = OpenAccounts E16 - E40).
   tb.D20 = (openingBalance.trade_debtors || 0) - (openingBalance.doubtful_debts_provision || 0);
   tb.D21 = openingBalance.prepayments_accrued_income || 0;
@@ -2353,7 +2355,7 @@ function buildTrialBalance(input) {
   monthly[TRIAL_BALANCE_DONATIONS_ROW] = purchasesMonthly(PURCHASE_ANALYSIS_COLUMNS[DONATIONS_CODE]);
   // Goodwill written off, with the year's amortisation of the intangible
   // register a twelfth a month, less the register's additions, which the
-  // purchases on 5802 bought and row 4 now carries at cost.
+  // purchases on goodwill-written-off bought and row 4 now carries at cost.
   monthly[85] = purchasesMonthly("AH").map((value) => value + (intangibles.N - intangibles.L) / 12);
   // Depreciation and the loss on disposal reach the books a twelfth a month.
   const lossOnDisposal = blocks.whole.W - blocks.whole.X - blocks.whole.V + intangibles.S;

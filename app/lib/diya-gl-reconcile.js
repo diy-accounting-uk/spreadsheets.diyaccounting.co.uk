@@ -14,6 +14,7 @@
 // money as banked, so every one not paid in cash moves the one account
 // BOOK_BANK_ACCOUNT. Nothing here reads or writes a file.
 
+import { accountOfLongCode } from "./account-codes.js";
 import { isPosted } from "./posting-status.js";
 import { takesOff } from "./line-direction.js";
 import { trialBalance, trialBalanceAccountLines } from "./book-queries.js";
@@ -315,7 +316,7 @@ export function signOffBankReconciliation(book, lines, params) {
 
 // ── A Company's VAT control account and control accounts ──────────────────
 
-const VAT_ACCOUNT = "2200";
+const VAT_ACCOUNT = accountOfLongCode("ltd", "vat-liability");
 
 function refuseNotCompany(book, name) {
   if (!isCompany(book))
@@ -325,7 +326,7 @@ function refuseNotCompany(book, name) {
 }
 
 /**
- * A Company's VAT control account (2200) for each VAT return the book's
+ * A Company's VAT control account for each VAT return the book's
  * filings register holds: the output VAT the sales credit to it, the input
  * VAT the purchases debit, their net against the return's box 5, the
  * payments to or from HMRC through the bank, and the balance at the
@@ -378,16 +379,25 @@ export function vatControlAccount(book, lines) {
 
 /** A Company's control accounts, each with what its balance should be at a period's end. */
 export const CONTROL_ACCOUNTS = [
-  { account: "1300", role: "trade debtors", target: "open sales" },
-  { account: "2100", role: "trade creditors", target: "open purchases" },
-  { account: "2200", role: "VAT", target: "the last VAT return not yet paid" },
-  { account: "2400", role: "PAYE and National Insurance", target: "the last month's PAYE not yet paid" },
-  { account: "2410", role: "CIS deductions", target: "the last month's CIS not yet paid" },
-  { account: "2150", role: "net wages", target: "zero" },
-  { account: "2160", role: "wage deductions", target: "zero" },
-  { account: "2170", role: "pension contributions", target: "the last month's contributions not yet paid" },
+  { account: accountOfLongCode("ltd", "trade-debtors"), role: "trade debtors", target: "open sales" },
+  { account: accountOfLongCode("ltd", "trade-creditors"), role: "trade creditors", target: "open purchases" },
+  { account: VAT_ACCOUNT, role: "VAT", target: "the last VAT return not yet paid" },
+  {
+    account: accountOfLongCode("ltd", "paye-and-ni-liability"),
+    role: "PAYE and National Insurance",
+    target: "the last month's PAYE not yet paid",
+  },
+  { account: accountOfLongCode("ltd", "cis-liability"), role: "CIS deductions", target: "the last month's CIS not yet paid" },
+  { account: accountOfLongCode("ltd", "net-wages-due"), role: "net wages", target: "zero" },
+  { account: accountOfLongCode("ltd", "wage-deductions-due"), role: "wage deductions", target: "zero" },
+  {
+    account: accountOfLongCode("ltd", "pension-contributions-due"),
+    role: "pension contributions",
+    target: "the last month's contributions not yet paid",
+  },
 ];
 
+const SUSPENSE_ACCOUNT = accountOfLongCode("ltd", "suspense-account");
 const SUSPENSE_PATTERN = /suspense/i;
 
 /**
@@ -412,7 +422,7 @@ export function controlAccounts(book, lines, { to } = {}) {
   const nameOf = (account) => rows.find((one) => one.account === account)?.name ?? null;
   const suspense = Object.values(book.accounts || {})
     .flatMap((group) => Object.entries(group || {}))
-    .filter(([account, declared]) => account === "9999" || SUSPENSE_PATTERN.test(declared?.accountMainDescription ?? ""))
+    .filter(([account, declared]) => account === SUSPENSE_ACCOUNT || SUSPENSE_PATTERN.test(declared?.accountMainDescription ?? ""))
     .map(([account]) => ({ account, role: "suspense", target: "zero" }));
   const accounts = [...CONTROL_ACCOUNTS, ...suspense].map(({ account, role, target }) => ({
     account,

@@ -1486,9 +1486,9 @@ An in-year journal line posts its own debit or credit to its own account, in the
 income (1350) and accruals and deferred income (2350) are the accounts an accrual or a
 prepayment posts to; the published balance sheet shows them at PubBalSht E14 and F32. A
 package carries the lines on the Journals sheet of `Financialaccounts.xlsx`, one row a line from
-row 19, with a short code for the account in column C: `PA` is 1350, `AC` is 2350, `LP` is legal and
-professional fees (5800) and `INT` is interest payable (5803). Each code has a column of its own, from
-column L, and rows 3 to 14 of it hold the total of each month, which the `TrialBalance` sheet takes by
+row 19, with a short code for the account in column C: `PA` is `prepayments-and-accrued-income`, `AC` is
+`accruals-and-deferred-income`, `LP` is `legal-and-professional` and `INT` is `interest-payable`. Each code
+has a column of its own, from column L, and rows 3 to 14 of it hold the total of each month, which the `TrialBalance` sheet takes by
 the code in its column A. A row with no code, or with one that is not in the list, reaches no
 column. `Journals!J16` adds the debits and the credits of those rows together, and is 0 when there are
 none. Reading a package takes a short code or an account number in column C and refuses any other text.
@@ -2610,9 +2610,9 @@ them (section 16), each carrying `diya-gl:payrollJournal`:
 {"entryNumber":"TXN-0101","sourceJournalID":"payroll","postingDate":"2025-04-28","accountMainID":"5101","amount":2600,"documentType":"payslip","documentReference":"April 2025-EMP002","detailComment":"Tom Davies","lineItemComment":"Payroll journal April 2025","diya-gl:employeeID":"EMP002","diya-gl:grossPay":2600,"diya-gl:incomeTax":310.5,"diya-gl:employeeNI":124.16,"diya-gl:employerNI":0,"diya-gl:netPay":2062.14,"diya-gl:studentLoan":20,"diya-gl:pensionEmployee":83.2,"diya-gl:pensionEmployer":62.4,"diya-gl:taxMonth":1,"postingStatus":"proposed","diya-gl:payrollJournal":{"provider":"brightpay","reference":"April 2025","row":3}}
 ```
 
-A director's line goes to the directors' wages account (5100) and anyone else's to wages and
-salaries (5101), whichever of the two the book's chart declares; the import's `accountMainID` names
-another. `confirmPayrollLines` posts the proposed lines of one journal (by its `reference`) or the
+A director's line goes to the directors' wages account (5100) and anyone else's to the employees'
+wages (5101), whichever of the two the book's chart declares. On the Taxi Driver chart, where 5100 is
+fuel, every line goes to employee costs (5500). The import's `accountMainID` names another. `confirmPayrollLines` posts the proposed lines of one journal (by its `reference`) or the
 lines named by `entryNumbers`; the `edit_lines` tool runs it.
 
 ## 40. Answering a Check

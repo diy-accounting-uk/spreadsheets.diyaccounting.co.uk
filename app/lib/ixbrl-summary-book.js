@@ -14,12 +14,13 @@
 // figures. The tax and profit after tax of the book can differ from the file;
 // the `differences` list names each place the book and the file part.
 
+import { accountOfLongCode } from "./account-codes.js";
 import { buildNewBook } from "./diya-gl-new-book.js";
 import { diyaGlToScenario } from "./diya-gl-loader.js";
 import { calculateFromDiyaGl } from "./diya-gl-calculator.js";
 import { buildOpeningBalance, toV2OpeningBalances } from "./scenario-extractor.js";
 import { FIXED_ASSET_ACCOUNTS, FIXED_ASSET_CLASSES, IxbrlError, natureProfitBeforeTax } from "./ixbrl-accounts.js";
-import { bookAsV4 } from "./diya-gl-v4.js";
+import { bookAsV5 } from "./diya-gl-v5.js";
 
 // The register's class name for each class the accounts note uses.
 const REGISTER_CLASS = {
@@ -363,7 +364,7 @@ class LineWriter {
     this.add({
       "sourceJournalID": "bank",
       "postingDate": date,
-      "accountMainID": "1200",
+      "accountMainID": accountOfLongCode("ltd", "current-account"),
       "debitCreditCode": receipt ? "D" : "C",
       "amount": money(amount),
       "documentType": "bank-statement",
@@ -373,7 +374,7 @@ class LineWriter {
       "taxCode": "OS",
       "taxRate": 0,
       "diya-gl:bankCode": code,
-      "diya-gl:bankAccountID": "1200",
+      "diya-gl:bankAccountID": accountOfLongCode("ltd", "current-account"),
     });
   }
 }
@@ -392,20 +393,55 @@ function openingJournal(writer, date, opening, assetClasses, openingGap) {
       `${CLASS_LABEL[entry.className]}, depreciation`,
     );
   }
-  writer.journal(date, reference, "1100", "D", opening.stock, "Stock");
-  writer.journal(date, reference, "1300", "D", opening.debtors, "Debtors");
-  writer.journal(date, reference, "1200", opening.cash >= 0 ? "D" : "C", Math.abs(opening.cash), "Current account");
-  writer.journal(date, reference, "2100", "C", opening.creditors, "Creditors falling due within one year");
-  writer.journal(date, reference, "2300", "C", opening.corporationTax, "Corporation Tax");
-  writer.journal(date, reference, "2600", "C", opening.afterOneYear, "Creditors falling due after more than one year");
-  writer.journal(date, reference, "2700", "C", opening.provisions, "Provisions for liabilities");
-  writer.journal(date, reference, "3000", "C", opening.shareCapital, "Called up share capital");
-  writer.journal(date, reference, "3100", opening.retained >= 0 ? "C" : "D", Math.abs(opening.retained), "Profit and loss account");
+  writer.journal(date, reference, accountOfLongCode("ltd", "stock"), "D", opening.stock, "Stock");
+  writer.journal(date, reference, accountOfLongCode("ltd", "trade-debtors"), "D", opening.debtors, "Debtors");
+  writer.journal(
+    date,
+    reference,
+    accountOfLongCode("ltd", "current-account"),
+    opening.cash >= 0 ? "D" : "C",
+    Math.abs(opening.cash),
+    "Current account",
+  );
+  writer.journal(
+    date,
+    reference,
+    accountOfLongCode("ltd", "trade-creditors"),
+    "C",
+    opening.creditors,
+    "Creditors falling due within one year",
+  );
+  writer.journal(date, reference, accountOfLongCode("ltd", "corporation-tax-liability"), "C", opening.corporationTax, "Corporation Tax");
+  writer.journal(
+    date,
+    reference,
+    accountOfLongCode("ltd", "long-term-creditors"),
+    "C",
+    opening.afterOneYear,
+    "Creditors falling due after more than one year",
+  );
+  writer.journal(
+    date,
+    reference,
+    accountOfLongCode("ltd", "provisions-for-liabilities"),
+    "C",
+    opening.provisions,
+    "Provisions for liabilities",
+  );
+  writer.journal(date, reference, accountOfLongCode("ltd", "share-capital"), "C", opening.shareCapital, "Called up share capital");
+  writer.journal(
+    date,
+    reference,
+    accountOfLongCode("ltd", "retained-earnings"),
+    opening.retained >= 0 ? "C" : "D",
+    Math.abs(opening.retained),
+    "Profit and loss account",
+  );
   if (openingGap) {
     writer.journal(
       date,
       reference,
-      "3100",
+      accountOfLongCode("ltd", "retained-earnings"),
       "C",
       openingGap.noteNetBookValue - openingGap.balanceSheetValue,
       `Fixed asset note opening net book value ${openingGap.noteNetBookValue} above the prior-year balance sheet's fixed assets of ${openingGap.balanceSheetValue}`,
@@ -424,26 +460,62 @@ function profitAndLossLines(profitAndLoss, { stockMovement, depreciation, tagged
   const add = (concept, journal, account, amount, label) => {
     if (amount !== undefined && amount !== 0) posts.push({ concept, journal, account, amount, label });
   };
-  add("TurnoverRevenue", "sales", "4000", profitAndLoss.turnover, "Turnover");
-  add("OtherOperatingIncomeFormat2", "sales", "4003", profitAndLoss.otherOperatingIncome, "Other operating income");
-  add("OtherOperatingIncomeFormat1", "sales", "4003", profitAndLoss.otherOperatingIncomeFormat1, "Other operating income");
-  add("OwnWorkCapitalised", "sales", "4003", profitAndLoss.ownWorkCapitalised, "Own work capitalised");
+  add("TurnoverRevenue", "sales", accountOfLongCode("ltd", "sales-product-a"), profitAndLoss.turnover, "Turnover");
+  add(
+    "OtherOperatingIncomeFormat2",
+    "sales",
+    accountOfLongCode("ltd", "other-income"),
+    profitAndLoss.otherOperatingIncome,
+    "Other operating income",
+  );
+  add(
+    "OtherOperatingIncomeFormat1",
+    "sales",
+    accountOfLongCode("ltd", "other-income"),
+    profitAndLoss.otherOperatingIncomeFormat1,
+    "Other operating income",
+  );
+  add("OwnWorkCapitalised", "sales", accountOfLongCode("ltd", "other-income"), profitAndLoss.ownWorkCapitalised, "Own work capitalised");
   const costOfSales = profitAndLoss.costOfSales !== undefined ? profitAndLoss.costOfSales : profitAndLoss.rawMaterialsConsumables;
   const costConcept = profitAndLoss.costOfSales !== undefined ? "CostSales" : "RawMaterialsConsumablesUsed";
   // The engine takes the stock movement off the purchases; a stated change in stocks is that movement already.
   const changeInStocks = n(profitAndLoss.changeInStocks);
   if (costOfSales !== undefined || stockMovement !== 0 || changeInStocks !== 0)
-    add(costConcept, "purchases", "5000", n(costOfSales) + stockMovement - changeInStocks, "Cost of sales");
-  add("OtherExternalCharges", "purchases", "5001", profitAndLoss.otherExternalCharges, "Other external charges");
-  add("StaffCostsEmployeeBenefitsExpense", "purchases", "5101", profitAndLoss.staffCosts, "Staff costs");
-  add("InterestPayableSimilarChargesFinanceCosts", "purchases", "5803", profitAndLoss.interestPayable, "Interest payable");
-  add("DistributionCosts", "purchases", "5501", profitAndLoss.distributionCosts, "Distribution costs");
+    add(
+      costConcept,
+      "purchases",
+      accountOfLongCode("ltd", "stock-and-materials"),
+      n(costOfSales) + stockMovement - changeInStocks,
+      "Cost of sales",
+    );
+  add(
+    "OtherExternalCharges",
+    "purchases",
+    accountOfLongCode("ltd", "subcontractors"),
+    profitAndLoss.otherExternalCharges,
+    "Other external charges",
+  );
+  add("StaffCostsEmployeeBenefitsExpense", "purchases", accountOfLongCode("ltd", "casual-wages"), profitAndLoss.staffCosts, "Staff costs");
+  add(
+    "InterestPayableSimilarChargesFinanceCosts",
+    "purchases",
+    accountOfLongCode("ltd", "interest-payable"),
+    profitAndLoss.interestPayable,
+    "Interest payable",
+  );
+  add(
+    "DistributionCosts",
+    "purchases",
+    accountOfLongCode("ltd", "telephone-postage-and-stationery"),
+    profitAndLoss.distributionCosts,
+    "Distribution costs",
+  );
   if (profitAndLoss.administrativeExpenses !== undefined) {
     // The engine works the gain or loss on disposal from the sale, so it comes out of the expenses the file nets it into.
     add(
       "AdministrativeExpenses",
       "purchases",
-      "5501",
+      accountOfLongCode("ltd", "telephone-postage-and-stationery"),
       profitAndLoss.administrativeExpenses - depreciation + disposalResult,
       "Administrative expenses",
     );
@@ -454,7 +526,7 @@ function profitAndLossLines(profitAndLoss, { stockMovement, depreciation, tagged
     add(
       "OtherOperatingExpensesFormat2",
       "purchases",
-      "5501",
+      accountOfLongCode("ltd", "telephone-postage-and-stationery"),
       profitAndLoss.otherOperatingExpenses - extraCharge + (profitAndLoss.administrativeExpenses === undefined ? disposalResult : 0),
       "Other operating expenses",
     );
@@ -483,26 +555,41 @@ function bookShell(accounts, period, taxData, extras) {
   book.documentInfo.entriesComment = extras.comment;
   if (accounts.principalActivity) book.entityInformation.organizationDescription = accounts.principalActivity;
   if (number) book.entityInformation["diya-gl:companyNumber"] = number;
-  book.accounts.purchases["5001"] = { "accountMainDescription": "Sub contractors", "diya-gl:column": "P" };
-  book.accounts.purchases["5101"] = { "accountMainDescription": "Employee wages (non-PAYE)", "diya-gl:column": "S" };
-  book.accounts.purchases["5501"] = { "accountMainDescription": "General admin", "diya-gl:column": "AA" };
-  book.accounts.purchases["5803"] = { "accountMainDescription": "Interest payable", "diya-gl:column": "AF" };
-  book.accounts.sales["4006"] = { accountMainDescription: "Fixed asset sales" };
-  book.accounts.capital = { 3000: { accountMainDescription: "Share capital" }, 3100: { accountMainDescription: "Retained earnings" } };
+  book.accounts.purchases[accountOfLongCode("ltd", "subcontractors")] = {
+    "accountMainDescription": "Sub contractors",
+    "diya-gl:column": "P",
+  };
+  book.accounts.purchases[accountOfLongCode("ltd", "casual-wages")] = {
+    "accountMainDescription": "Employee wages (non-PAYE)",
+    "diya-gl:column": "S",
+  };
+  book.accounts.purchases[accountOfLongCode("ltd", "telephone-postage-and-stationery")] = {
+    "accountMainDescription": "General admin",
+    "diya-gl:column": "AA",
+  };
+  book.accounts.purchases[accountOfLongCode("ltd", "interest-payable")] = {
+    "accountMainDescription": "Interest payable",
+    "diya-gl:column": "AF",
+  };
+  book.accounts.sales[accountOfLongCode("ltd", "fixed-asset-sales")] = { accountMainDescription: "Fixed asset sales" };
+  book.accounts.capital = {
+    [accountOfLongCode("ltd", "share-capital")]: { accountMainDescription: "Share capital" },
+    [accountOfLongCode("ltd", "retained-earnings")]: { accountMainDescription: "Retained earnings" },
+  };
   book.accounts.assets = {
-    "0000": { accountMainDescription: "Land and buildings" },
-    "0010": { accountMainDescription: "Plant and machinery" },
-    "0020": { accountMainDescription: "Fixtures and fittings" },
-    "0030": { accountMainDescription: "Computer equipment" },
-    "0040": { accountMainDescription: "Motor vehicles" },
-    "1100": { accountMainDescription: "Stock" },
-    "1300": { accountMainDescription: "Trade debtors" },
+    [accountOfLongCode("ltd", "land-and-buildings")]: { accountMainDescription: "Land and buildings" },
+    [accountOfLongCode("ltd", "plant-and-machinery")]: { accountMainDescription: "Plant and machinery" },
+    [accountOfLongCode("ltd", "fixtures-and-fittings")]: { accountMainDescription: "Fixtures and fittings" },
+    [accountOfLongCode("ltd", "computer-equipment")]: { accountMainDescription: "Computer equipment" },
+    [accountOfLongCode("ltd", "motor-vehicles")]: { accountMainDescription: "Motor vehicles" },
+    [accountOfLongCode("ltd", "stock")]: { accountMainDescription: "Stock" },
+    [accountOfLongCode("ltd", "trade-debtors")]: { accountMainDescription: "Trade debtors" },
   };
   book.accounts.liabilities = {
-    2100: { accountMainDescription: "Trade creditors" },
-    2300: { accountMainDescription: "Corporation Tax liability" },
-    2600: { accountMainDescription: "Creditors due after more than one year" },
-    2700: { accountMainDescription: "Provisions for liabilities" },
+    [accountOfLongCode("ltd", "trade-creditors")]: { accountMainDescription: "Trade creditors" },
+    [accountOfLongCode("ltd", "corporation-tax-liability")]: { accountMainDescription: "Corporation Tax liability" },
+    [accountOfLongCode("ltd", "long-term-creditors")]: { accountMainDescription: "Creditors due after more than one year" },
+    [accountOfLongCode("ltd", "provisions-for-liabilities")]: { accountMainDescription: "Provisions for liabilities" },
   };
   if (accounts.directors.length > 0) book.directors = accounts.directors.map((name) => ({ name, role: "Director" }));
   return book;
@@ -592,7 +679,7 @@ async function buildYear(accounts, which, deps) {
       stated.push({
         concept: "NetAssetsLiabilities",
         journal: "sales",
-        account: "4000",
+        account: accountOfLongCode("ltd", "sales-product-a"),
         amount: derivedBeforeTax,
         label: "Profit for the year, from the movement in net assets",
       });
@@ -602,8 +689,8 @@ async function buildYear(accounts, which, deps) {
       post.amount >= 0
         ? post
         : post.journal === "sales"
-          ? { ...post, journal: "purchases", account: "5501", amount: -post.amount }
-          : { ...post, journal: "sales", account: "4003", amount: -post.amount },
+          ? { ...post, journal: "purchases", account: accountOfLongCode("ltd", "telephone-postage-and-stationery"), amount: -post.amount }
+          : { ...post, journal: "sales", account: accountOfLongCode("ltd", "other-income"), amount: -post.amount },
     );
     return {
       usable,
@@ -635,7 +722,7 @@ async function buildYear(accounts, which, deps) {
         "purchases",
         period.end,
         referenceFor("PropertyPlantEquipmentAdditions", "AdditionsOtherThanThroughBusinessCombinationsPropertyPlantEquipment"),
-        "5900",
+        accountOfLongCode("ltd", "fixed-asset-purchases"),
         purchase.cost,
         purchase.className ? `${CLASS_LABEL[purchase.className]}, additions` : "Fixed asset additions",
         purchase.className ? boughtAssetID(purchase.className) : undefined,
@@ -643,7 +730,14 @@ async function buildYear(accounts, which, deps) {
     }
 
     for (const sale of assets.sales)
-      writer.invoice("sales", period.end, referenceFor("DisposalsPropertyPlantEquipment"), "4006", sale.proceeds, "Fixed asset sale");
+      writer.invoice(
+        "sales",
+        period.end,
+        referenceFor("DisposalsPropertyPlantEquipment"),
+        accountOfLongCode("ltd", "fixed-asset-sales"),
+        sale.proceeds,
+        "Fixed asset sale",
+      );
 
     const receiptsFromCustomers = posted.usableSales - (closingSheet.debtors - openingSheet.debtors);
     if (receiptsFromCustomers >= 0)
@@ -664,7 +758,7 @@ async function buildYear(accounts, which, deps) {
     writer.journal(
       period.end,
       referenceFor("ProvisionsForLiabilitiesBalanceSheetSubtotal"),
-      "2100",
+      accountOfLongCode("ltd", "trade-creditors"),
       "D",
       provisionsMovement,
       "Provisions for liabilities made in the year",
@@ -673,7 +767,7 @@ async function buildYear(accounts, which, deps) {
     writer.journal(
       period.end,
       referenceFor("ProvisionsForLiabilitiesBalanceSheetSubtotal"),
-      "2700",
+      accountOfLongCode("ltd", "provisions-for-liabilities"),
       "C",
       provisionsMovement,
       "Provisions for liabilities made in the year",
@@ -795,9 +889,9 @@ export async function buildIxbrlSummaryBooks(accounts, deps = {}) {
   const current = await buildYear(withPrior, "current", deps);
   const prior = await buildYear(withPrior, "prior", deps);
   return {
-    book: bookAsV4(current.book),
+    book: bookAsV5(current.book),
     lines: current.lines,
-    comparative: { book: bookAsV4(prior.book), lines: prior.lines },
+    comparative: { book: bookAsV5(prior.book), lines: prior.lines },
     differences: [...current.differences, ...prior.differences],
   };
 }

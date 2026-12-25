@@ -11,6 +11,10 @@
 // reaches the filesystem through spreadsheet-runner.js and xlsx-exporter.js.
 // Nothing here touches the filesystem.
 
+import { accountOfLongCode } from "./account-codes.js";
+
+const company = (longCode) => accountOfLongCode("ltd", longCode);
+
 // The twelve month tab names in the order a package prints them, starting
 // from the month after year end (yearEndMonth 1-indexed, Jan=1). A March
 // year end (3) gives Apr..Mar, the template's own order; an October year end
@@ -26,10 +30,10 @@ export function monthTabOrder(yearEndMonth) {
 }
 
 const BANK_ACCOUNT_FILES = {
-  1200: "Currentaccount.xlsx",
-  1210: "Savingaccount.xlsx",
-  1220: "Cashaccount.xlsx",
-  1230: "Creditcardaccount.xlsx",
+  [company("current-account")]: "Currentaccount.xlsx",
+  [company("savings-account")]: "Savingaccount.xlsx",
+  [company("cash-account")]: "Cashaccount.xlsx",
+  [company("credit-card-account")]: "Creditcardaccount.xlsx",
 };
 
 // Transfer code letter each bank workbook stands for. A workbook analyses

@@ -11,8 +11,6 @@
 
   // The Payslips workbook's month tabs have a line for each of this many employees.
   var PAYSLIP_EMPLOYEE_LINES = 5;
-  // The wage account a director's pay posts to; every other wage account is an employee's.
-  var DIRECTORS_WAGES_ACCOUNT = "5100";
 
   function esc(text) {
     return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -45,6 +43,12 @@
 
   function isoDate(value) {
     return value instanceof Date ? value.toISOString().slice(0, 10) : String(value).slice(0, 10);
+  }
+
+  // The wage account a director's pay posts to; every other wage account is an employee's.
+  function isDirectorsWages(account) {
+    var context = global.DIYA_GL_SNAPSHOT.context;
+    return account === context.engine.accountOfLongCode(context.manifest.id, "directors-wages");
   }
 
   /**
@@ -80,7 +84,7 @@
       taxCode: payslip.taxCode || "",
       niCategory: payslip.niCategory || "A",
       startDate: joined,
-      isDirector: payslip.account === DIRECTORS_WAGES_ACCOUNT,
+      isDirector: isDirectorsWages(payslip.account),
     };
     return { book: Object.assign({}, book, { employees: employees.concat(employee) }), employeeID: employee.employeeID, added: name };
   }

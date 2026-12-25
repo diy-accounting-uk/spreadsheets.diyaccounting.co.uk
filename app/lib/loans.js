@@ -6,22 +6,23 @@
 // interest charge, and the pounds journals the year end writes to the
 // Journals sheet: the arrangement fee off its expense line onto the loan, the
 // interest charge less the interest paid onto the loan, and the part due
-// within one year to 2610.
+// within one year to loans due within one year.
 
+import { accountOfLongCode } from "./account-codes.js";
 import { isPosted } from "./posting-status.js";
 import { isOpeningBalanceLine } from "./scenario-extractor.js";
 import { takesOff } from "./line-direction.js";
 
-const LONG_TERM_CREDITORS = "2600";
-const LOANS_WITHIN_ONE_YEAR = "2610";
+const LONG_TERM_CREDITORS = accountOfLongCode("ltd", "long-term-creditors");
+const LOANS_WITHIN_ONE_YEAR = accountOfLongCode("ltd", "loans-due-within-one-year");
 const INTEREST_PAYABLE = "bank-interest-paid";
 
 /** The accounts the loan register's year-end journals post to, besides the fee's purchase account. */
 export const LOAN_JOURNAL_ACCOUNTS = [LONG_TERM_CREDITORS, LOANS_WITHIN_ONE_YEAR, INTEREST_PAYABLE];
 const PAYMENTS_A_YEAR = { monthly: 12, quarterly: 4, annually: 1 };
 const PENNY = 0.005;
-// The name the year-end journal that returns the opening loans' part to 2600
-// goes by, in place of a loan's own id.
+// The name the year-end journal that returns the opening loans' part to long
+// term creditors goes by, in place of a loan's own id.
 const OPENING_PART_ID = "OPENING";
 
 /**
@@ -271,12 +272,12 @@ function journalLine(loanID, index, date, account, side, amount, reason) {
 /**
  * The pounds journals the year end writes for each loan, dated the last day
  * of the year: a purchase line's arrangement fee moved from its expense
- * account onto 2600; the interest charge less the interest paid on bank code
- * J, debited to interest payable (TrialBalance row 82) and credited to 2600;
- * and the part the lender can require within twelve months (dueWithinOneYear)
- * moved from 2600 to 2610. The part the opening journal carried on 2610 goes
- * back to 2600 first, so 2610 closes on the year's own parts. Each pair
- * balances.
+ * account onto long term creditors; the interest charge less the interest paid
+ * on bank code J, debited to interest payable (TrialBalance row 82) and
+ * credited to long term creditors; and the part the lender can require within
+ * twelve months (dueWithinOneYear) moved from there to loans due within one
+ * year. The part the opening journal carried on that account goes back first,
+ * so it closes on the year's own parts. Each pair balances.
  * @param {Object} book - a Company book
  * @param {Array} lines
  * @returns {Array<Object>} journal lines

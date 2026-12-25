@@ -95,7 +95,7 @@ description = "Mobile phone and data plan"
 payment = "Bank"
 code = "g"
 amount = 30
-account = "5700"
+account = "general-admin"
 
 [[purchases.apr]]
 date = 2025-04-06
@@ -104,7 +104,7 @@ description = "Annual road tax"
 payment = "Bank"
 code = "o"
 amount = 180
-account = "5400"
+account = "road-tax-and-insurance"
 
 [[purchases.apr]]
 date = 2025-04-08
@@ -113,7 +113,7 @@ description = "Diesel fuel"
 payment = "Bank"
 code = "m"
 amount = 52
-account = "5100"
+account = "fuel"
 
 [[purchases.apr]]
 date = 2025-04-08
@@ -122,7 +122,7 @@ description = "Private hire driver licence renewal"
 payment = "Bank"
 code = "l"
 amount = 400
-account = "5900"
+account = "legal-and-professional"
 
 [[purchases.apr]]
 date = 2025-04-10
@@ -131,7 +131,7 @@ description = "Annual car insurance"
 payment = "Bank"
 code = "o"
 amount = 1400
-account = "5400"
+account = "road-tax-and-insurance"
 
 [[purchases.apr]]
 date = 2025-04-15
@@ -140,7 +140,7 @@ description = "Diesel fuel"
 payment = "Bank"
 code = "m"
 amount = 55
-account = "5100"
+account = "fuel"
 
 [[purchases.apr]]
 date = 2025-04-22
@@ -149,7 +149,7 @@ description = "Diesel fuel"
 payment = "Bank"
 code = "m"
 amount = 58
-account = "5100"
+account = "fuel"
 
 [[purchases.apr]]
 date = 2025-04-25
@@ -158,7 +158,7 @@ description = "Monthly car wash"
 payment = "Bank"
 code = "r"
 amount = 15
-account = "5300"
+account = "repairs-and-maintenance"
 
 [[purchases.apr]]
 date = 2025-04-29
@@ -167,7 +167,7 @@ description = "Diesel fuel"
 payment = "Bank"
 code = "m"
 amount = 60
-account = "5100"
+account = "fuel"
 
 [[purchases.may]]
 date = 2025-05-01
@@ -176,7 +176,7 @@ description = "Mobile phone and data plan"
 payment = "Bank"
 code = "g"
 amount = 30
-account = "5700"
+account = "general-admin"
 
 [[purchases.may]]
 date = 2025-05-06
@@ -185,7 +185,7 @@ description = "Diesel fuel"
 payment = "Bank"
 code = "m"
 amount = 53
-account = "5100"
+account = "fuel"
 
 [[purchases.may]]
 date = 2025-05-10
@@ -195,7 +195,7 @@ description = "Nextbase dashcam"
 payment = "Bank"
 code = "f"
 amount = 200
-account = "7000"
+account = "fixed-asset-purchases"
 
 [[purchases.may]]
 date = 2025-05-13
@@ -204,7 +204,7 @@ description = "Diesel fuel"
 payment = "Bank"
 code = "m"
 amount = 56
-account = "5100"
+account = "fuel"
 
 [[purchases.may]]
 date = 2025-05-18
@@ -213,7 +213,7 @@ description = "Airport pickup parking"
 payment = "Bank"
 code = "g"
 amount = 10
-account = "5700"
+account = "general-admin"
 
 [[purchases.may]]
 date = 2025-05-20
@@ -222,7 +222,7 @@ description = "Diesel fuel"
 payment = "Bank"
 code = "m"
 amount = 59
-account = "5100"
+account = "fuel"
 
 [[purchases.may]]
 date = 2025-05-25
@@ -231,7 +231,7 @@ description = "Monthly car wash"
 payment = "Bank"
 code = "r"
 amount = 15
-account = "5300"
+account = "repairs-and-maintenance"
 
 [[purchases.may]]
 date = 2025-05-27
@@ -240,7 +240,7 @@ description = "Diesel fuel"
 payment = "Bank"
 code = "m"
 amount = 62
-account = "5100"
+account = "fuel"
 
 [[purchases.jun]]
 date = 2025-06-01
@@ -249,7 +249,7 @@ description = "Mobile phone and data plan"
 payment = "Bank"
 code = "g"
 amount = 30
-account = "5700"
+account = "general-admin"
 
 [[purchases.jun]]
 date = 2025-06-03
@@ -258,7 +258,7 @@ description = "Diesel fuel"
 payment = "Bank"
 code = "m"
 amount = 51
-account = "5100"
+account = "fuel"
 
 [[purchases.jun]]
 date = 2025-06-10
@@ -267,7 +267,7 @@ description = "Diesel fuel"
 payment = "Bank"
 code = "m"
 amount = 54
-account = "5100"
+account = "fuel"
 
 [[purchases.jun]]
 date = 2025-06-15
@@ -276,7 +276,7 @@ description = "Vehicle door signage"
 payment = "Bank"
 code = "a"
 amount = 150
-account = "5800"
+account = "advertising"
 
 [[purchases.jun]]
 date = 2025-06-17
@@ -285,7 +285,7 @@ description = "Diesel fuel"
 payment = "Bank"
 code = "m"
 amount = 57
-account = "5100"
+account = "fuel"
 
 [[purchases.jun]]
 date = 2025-06-24
@@ -294,7 +294,7 @@ description = "Diesel fuel"
 payment = "Bank"
 code = "m"
 amount = 61
-account = "5100"
+account = "fuel"
 
 [[purchases.jun]]
 date = 2025-06-25
@@ -303,7 +303,7 @@ description = "Monthly car wash"
 payment = "Bank"
 code = "r"
 amount = 15
-account = "5300"
+account = "repairs-and-maintenance"
 
 [[purchases.jul]]
 date = 2025-07-01
@@ -312,7 +312,7 @@ description = "Diesel fuel"
 payment = "Bank"
 code = "m"
 amount = 55
-account = "5100"
+account = "fuel"
 
 [[purchases.jul]]
 date = 2025-07-01
@@ -321,7 +321,7 @@ description = "Mobile phone and data plan"
 payment = "Bank"
 code = "g"
 amount = 30
-account = "5700"
+account = "general-admin"
 
 [[purchases.jul]]
 date = 2025-07-08
@@ -330,7 +330,7 @@ description = "Diesel fuel"
 payment = "Bank"
 code = "m"
 amount = 58
-account = "5100"
+account = "fuel"
 
 [[purchases.jul]]
 date = 2025-07-12
@@ -339,7 +339,7 @@ description = "Interim service"
 payment = "Bank"
 code = "r"
 amount = 170
-account = "5300"
+account = "repairs-and-maintenance"
 
 [[purchases.jul]]
 date = 2025-07-15
@@ -348,7 +348,7 @@ description = "Diesel fuel"
 payment = "Bank"
 code = "m"
 amount = 52
-account = "5100"
+account = "fuel"
 
 [[purchases.jul]]
 date = 2025-07-18
@@ -357,7 +357,7 @@ description = "Airport pickup parking"
 payment = "Bank"
 code = "g"
 amount = 10
-account = "5700"
+account = "general-admin"
 
 [[purchases.jul]]
 date = 2025-07-22
@@ -366,7 +366,7 @@ description = "Diesel fuel"
 payment = "Bank"
 code = "m"
 amount = 60
-account = "5100"
+account = "fuel"
 
 [[purchases.jul]]
 date = 2025-07-25
@@ -375,7 +375,7 @@ description = "Monthly car wash"
 payment = "Bank"
 code = "r"
 amount = 15
-account = "5300"
+account = "repairs-and-maintenance"
 
 [[purchases.aug]]
 date = 2025-08-01
@@ -384,7 +384,7 @@ description = "Mobile phone and data plan"
 payment = "Bank"
 code = "g"
 amount = 30
-account = "5700"
+account = "general-admin"
 
 [[purchases.aug]]
 date = 2025-08-05
@@ -393,7 +393,7 @@ description = "Diesel fuel"
 payment = "Bank"
 code = "m"
 amount = 54
-account = "5100"
+account = "fuel"
 
 [[purchases.aug]]
 date = 2025-08-12
@@ -402,7 +402,7 @@ description = "Diesel fuel"
 payment = "Bank"
 code = "m"
 amount = 57
-account = "5100"
+account = "fuel"
 
 [[purchases.aug]]
 date = 2025-08-19
@@ -411,7 +411,7 @@ description = "Diesel fuel"
 payment = "Bank"
 code = "m"
 amount = 61
-account = "5100"
+account = "fuel"
 
 [[purchases.aug]]
 date = 2025-08-25
@@ -420,7 +420,7 @@ description = "Monthly car wash"
 payment = "Bank"
 code = "r"
 amount = 15
-account = "5300"
+account = "repairs-and-maintenance"
 
 [[purchases.aug]]
 date = 2025-08-26
@@ -429,7 +429,7 @@ description = "Diesel fuel"
 payment = "Bank"
 code = "m"
 amount = 53
-account = "5100"
+account = "fuel"
 
 [[purchases.sep]]
 date = 2025-09-01
@@ -438,7 +438,7 @@ description = "Mobile phone and data plan"
 payment = "Bank"
 code = "g"
 amount = 30
-account = "5700"
+account = "general-admin"
 
 [[purchases.sep]]
 date = 2025-09-02
@@ -447,7 +447,7 @@ description = "Diesel fuel"
 payment = "Bank"
 code = "m"
 amount = 56
-account = "5100"
+account = "fuel"
 
 [[purchases.sep]]
 date = 2025-09-09
@@ -456,7 +456,7 @@ description = "Diesel fuel"
 payment = "Bank"
 code = "m"
 amount = 59
-account = "5100"
+account = "fuel"
 
 [[purchases.sep]]
 date = 2025-09-16
@@ -465,7 +465,7 @@ description = "Diesel fuel"
 payment = "Bank"
 code = "m"
 amount = 62
-account = "5100"
+account = "fuel"
 
 [[purchases.sep]]
 date = 2025-09-18
@@ -474,7 +474,7 @@ description = "Airport pickup parking"
 payment = "Bank"
 code = "g"
 amount = 10
-account = "5700"
+account = "general-admin"
 
 [[purchases.sep]]
 date = 2025-09-23
@@ -483,7 +483,7 @@ description = "Diesel fuel"
 payment = "Bank"
 code = "m"
 amount = 51
-account = "5100"
+account = "fuel"
 
 [[purchases.sep]]
 date = 2025-09-25
@@ -492,7 +492,7 @@ description = "Monthly car wash"
 payment = "Bank"
 code = "r"
 amount = 15
-account = "5300"
+account = "repairs-and-maintenance"
 
 [[purchases.oct]]
 date = 2025-10-01
@@ -501,7 +501,7 @@ description = "Mobile phone and data plan"
 payment = "Bank"
 code = "g"
 amount = 30
-account = "5700"
+account = "general-admin"
 
 [[purchases.oct]]
 date = 2025-10-07
@@ -510,7 +510,7 @@ description = "Diesel fuel"
 payment = "Bank"
 code = "m"
 amount = 53
-account = "5100"
+account = "fuel"
 
 [[purchases.oct]]
 date = 2025-10-14
@@ -519,7 +519,7 @@ description = "Diesel fuel"
 payment = "Bank"
 code = "m"
 amount = 56
-account = "5100"
+account = "fuel"
 
 [[purchases.oct]]
 date = 2025-10-15
@@ -528,7 +528,7 @@ description = "MOT test"
 payment = "Bank"
 code = "r"
 amount = 55
-account = "5300"
+account = "repairs-and-maintenance"
 
 [[purchases.oct]]
 date = 2025-10-20
@@ -537,7 +537,7 @@ description = "Monthly car wash"
 payment = "Bank"
 code = "r"
 amount = 15
-account = "5300"
+account = "repairs-and-maintenance"
 
 [[purchases.oct]]
 date = 2025-10-21
@@ -546,7 +546,7 @@ description = "Diesel fuel"
 payment = "Bank"
 code = "m"
 amount = 59
-account = "5100"
+account = "fuel"
 
 [[purchases.oct]]
 date = 2025-10-28
@@ -555,7 +555,7 @@ description = "Diesel fuel"
 payment = "Bank"
 code = "m"
 amount = 55
-account = "5100"
+account = "fuel"
 
 [[purchases.nov]]
 date = 2025-11-01
@@ -564,7 +564,7 @@ description = "Mobile phone and data plan"
 payment = "Bank"
 code = "g"
 amount = 30
-account = "5700"
+account = "general-admin"
 
 [[purchases.nov]]
 date = 2025-11-04
@@ -573,7 +573,7 @@ description = "Diesel fuel"
 payment = "Bank"
 code = "m"
 amount = 52
-account = "5100"
+account = "fuel"
 
 [[purchases.nov]]
 date = 2025-11-11
@@ -582,7 +582,7 @@ description = "Diesel fuel"
 payment = "Bank"
 code = "m"
 amount = 58
-account = "5100"
+account = "fuel"
 
 [[purchases.nov]]
 date = 2025-11-18
@@ -591,7 +591,7 @@ description = "Diesel fuel"
 payment = "Bank"
 code = "m"
 amount = 61
-account = "5100"
+account = "fuel"
 
 [[purchases.nov]]
 date = 2025-11-18
@@ -600,7 +600,7 @@ description = "Airport pickup parking"
 payment = "Bank"
 code = "g"
 amount = 10
-account = "5700"
+account = "general-admin"
 
 [[purchases.nov]]
 date = 2025-11-20
@@ -609,7 +609,7 @@ description = "Monthly car wash"
 payment = "Bank"
 code = "r"
 amount = 15
-account = "5300"
+account = "repairs-and-maintenance"
 
 [[purchases.nov]]
 date = 2025-11-25
@@ -618,7 +618,7 @@ description = "Diesel fuel"
 payment = "Bank"
 code = "m"
 amount = 54
-account = "5100"
+account = "fuel"
 
 [[purchases.dec]]
 date = 2025-12-01
@@ -627,7 +627,7 @@ description = "Mobile phone and data plan"
 payment = "Bank"
 code = "g"
 amount = 30
-account = "5700"
+account = "general-admin"
 
 [[purchases.dec]]
 date = 2025-12-02
@@ -636,7 +636,7 @@ description = "Diesel fuel"
 payment = "Bank"
 code = "m"
 amount = 57
-account = "5100"
+account = "fuel"
 
 [[purchases.dec]]
 date = 2025-12-09
@@ -645,7 +645,7 @@ description = "Diesel fuel"
 payment = "Bank"
 code = "m"
 amount = 60
-account = "5100"
+account = "fuel"
 
 [[purchases.dec]]
 date = 2025-12-16
@@ -654,7 +654,7 @@ description = "Diesel fuel"
 payment = "Bank"
 code = "m"
 amount = 53
-account = "5100"
+account = "fuel"
 
 [[purchases.dec]]
 date = 2025-12-20
@@ -663,7 +663,7 @@ description = "Monthly car wash"
 payment = "Bank"
 code = "r"
 amount = 15
-account = "5300"
+account = "repairs-and-maintenance"
 
 [[purchases.dec]]
 date = 2025-12-23
@@ -672,7 +672,7 @@ description = "Diesel fuel"
 payment = "Bank"
 code = "m"
 amount = 56
-account = "5100"
+account = "fuel"
 
 [[purchases.jan]]
 date = 2026-01-01
@@ -681,7 +681,7 @@ description = "Mobile phone and data plan"
 payment = "Bank"
 code = "g"
 amount = 30
-account = "5700"
+account = "general-admin"
 
 [[purchases.jan]]
 date = 2026-01-06
@@ -690,7 +690,7 @@ description = "Diesel fuel"
 payment = "Bank"
 code = "m"
 amount = 55
-account = "5100"
+account = "fuel"
 
 [[purchases.jan]]
 date = 2026-01-10
@@ -699,7 +699,7 @@ description = "Full service"
 payment = "Bank"
 code = "r"
 amount = 175
-account = "5300"
+account = "repairs-and-maintenance"
 
 [[purchases.jan]]
 date = 2026-01-13
@@ -708,7 +708,7 @@ description = "Diesel fuel"
 payment = "Bank"
 code = "m"
 amount = 58
-account = "5100"
+account = "fuel"
 
 [[purchases.jan]]
 date = 2026-01-18
@@ -717,7 +717,7 @@ description = "Airport pickup parking"
 payment = "Bank"
 code = "g"
 amount = 10
-account = "5700"
+account = "general-admin"
 
 [[purchases.jan]]
 date = 2026-01-20
@@ -726,7 +726,7 @@ description = "Diesel fuel"
 payment = "Bank"
 code = "m"
 amount = 52
-account = "5100"
+account = "fuel"
 
 [[purchases.jan]]
 date = 2026-01-20
@@ -735,7 +735,7 @@ description = "Monthly car wash"
 payment = "Bank"
 code = "r"
 amount = 15
-account = "5300"
+account = "repairs-and-maintenance"
 
 [[purchases.jan]]
 date = 2026-01-25
@@ -744,7 +744,7 @@ description = "Annual accounts preparation"
 payment = "Bank"
 code = "l"
 amount = 350
-account = "5900"
+account = "legal-and-professional"
 
 [[purchases.jan]]
 date = 2026-01-27
@@ -753,7 +753,7 @@ description = "Diesel fuel"
 payment = "Bank"
 code = "m"
 amount = 60
-account = "5100"
+account = "fuel"
 
 [[purchases.feb]]
 date = 2026-02-01
@@ -762,7 +762,7 @@ description = "Mobile phone and data plan"
 payment = "Bank"
 code = "g"
 amount = 30
-account = "5700"
+account = "general-admin"
 
 [[purchases.feb]]
 date = 2026-02-03
@@ -771,7 +771,7 @@ description = "Diesel fuel"
 payment = "Bank"
 code = "m"
 amount = 54
-account = "5100"
+account = "fuel"
 
 [[purchases.feb]]
 date = 2026-02-10
@@ -780,7 +780,7 @@ description = "Diesel fuel"
 payment = "Bank"
 code = "m"
 amount = 57
-account = "5100"
+account = "fuel"
 
 [[purchases.feb]]
 date = 2026-02-17
@@ -789,7 +789,7 @@ description = "Diesel fuel"
 payment = "Bank"
 code = "m"
 amount = 61
-account = "5100"
+account = "fuel"
 
 [[purchases.feb]]
 date = 2026-02-20
@@ -798,7 +798,7 @@ description = "Monthly car wash"
 payment = "Bank"
 code = "r"
 amount = 15
-account = "5300"
+account = "repairs-and-maintenance"
 
 [[purchases.feb]]
 date = 2026-02-24
@@ -807,7 +807,7 @@ description = "Diesel fuel"
 payment = "Bank"
 code = "m"
 amount = 53
-account = "5100"
+account = "fuel"
 
 [[purchases.mar]]
 date = 2026-03-01
@@ -816,7 +816,7 @@ description = "Mobile phone and data plan"
 payment = "Bank"
 code = "g"
 amount = 30
-account = "5700"
+account = "general-admin"
 
 [[purchases.mar]]
 date = 2026-03-18
@@ -825,7 +825,7 @@ description = "Airport pickup parking"
 payment = "Bank"
 code = "g"
 amount = 10
-account = "5700"
+account = "general-admin"
 
 [[purchases.mar]]
 date = 2026-03-20
@@ -834,7 +834,7 @@ description = "Monthly car wash"
 payment = "Bank"
 code = "r"
 amount = 15
-account = "5300"
+account = "repairs-and-maintenance"
 
 [[purchases.mar]]
 date = 2026-03-31
@@ -843,7 +843,7 @@ description = "March business miles claimed at the approved rate in place of fue
 code = "m"
 amount = 418.5
 mileage = 1674
-account = "5100"
+account = "fuel"
 
 [[fixed_asset_additions]]
 date = 2025-05-10

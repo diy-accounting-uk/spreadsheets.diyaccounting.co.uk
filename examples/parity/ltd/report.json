@@ -4,7 +4,7 @@
   "scenario": "Exported from ltd package",
   "yearEnd": "2028-02-29",
   "provenance": {
-    "formatVersion": "diya-gl/4",
+    "formatVersion": "diya-gl/5",
     "engineVersion": "1.2.123+552c75cf7",
     "taxDataHash": "979e9d75bb52",
     "templateHash": "8c3a997c31e7",

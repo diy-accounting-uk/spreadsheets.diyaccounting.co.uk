@@ -31,8 +31,6 @@
   var PL_SHEET = "Profit & Loss Account";
   var PL_SECTION = "Profit & Loss Account";
   var STOCK_SHEET = "StockControl";
-  var STOCK_PURCHASES_ACCOUNT = "5000";
-  var ASSET_PURCHASES_ACCOUNT = "5900";
   var WAGES_SHEET = "Wagesinterface";
   var BUSINESS_DETAILS_SHEET = "Business Details";
   var BUSINESS_DETAILS_SECTION = "Business Details";
@@ -116,8 +114,8 @@
 
   // The two bank workbooks and the journal each one's entries appear under.
   var BANK_ACCOUNTS = [
-    { id: "1200", file: "Bank.xlsx", journal: "bank", label: "Bank" },
-    { id: "1220", file: "Cash.xlsx", journal: "cash", label: "Cash" },
+    { longCode: "current-account", file: "Bank.xlsx", journal: "bank", label: "Bank" },
+    { longCode: "cash-account", file: "Cash.xlsx", journal: "cash", label: "Cash" },
   ];
 
   // The profit and loss account's own month columns, Apr through Mar, which
@@ -365,10 +363,10 @@
     return maps;
   }
 
-  function bankAccountOf(line) {
+  function bankAccountOf(line, engine) {
     var id = String(line["diya-gl:bankAccountID"]);
     for (var i = 0; i < BANK_ACCOUNTS.length; i++) {
-      if (BANK_ACCOUNTS[i].id === id) return BANK_ACCOUNTS[i];
+      if (engine.accountOfLongCode(PRODUCT_ID, BANK_ACCOUNTS[i].longCode) === id) return BANK_ACCOUNTS[i];
     }
     return null;
   }
@@ -386,7 +384,7 @@
       return { journal: journal, key: posted ? POSTED_TOTAL_KEY : null };
     }
     if (line.sourceJournalID === "bank") {
-      var bankAccount = bankAccountOf(line);
+      var bankAccount = bankAccountOf(line, ctx.engine);
       if (!bankAccount) return { journal: null, key: null };
       return { journal: bankAccount.journal, key: POSTED_TOTAL_KEY };
     }
@@ -518,15 +516,16 @@
 
   function buildBank(ctx) {
     var accounts = BANK_ACCOUNTS.map(function (account) {
+      var id = ctx.engine.accountOfLongCode(PRODUCT_ID, account.longCode);
       return {
-        id: account.id,
+        id: id,
         file: account.file,
         label: account.label,
-        months: ctx.engine.bankBalancesByMonth(ctx.lines, account.id, {
+        months: ctx.engine.bankBalancesByMonth(ctx.lines, id, {
           start: ctx.book.documentInfo.periodCoveredStart,
           end: ctx.book.documentInfo.periodCoveredEnd,
         }),
-        analysis: analysisByCode(ctx, account),
+        analysis: analysisByCode(ctx, id, account.file),
       };
     });
     return { accounts: accounts, settlements: ctx.engine.settlementSuggestions({ book: ctx.book, lines: ctx.lines }) };
@@ -534,14 +533,14 @@
 
   // One workbook's own analysis columns, month by month: the code letters
   // its month tabs carry as headings, with the month's total under each.
-  function analysisByCode(ctx, account) {
-    var layout = ctx.productMod.BANK_LAYOUTS[account.file];
+  function analysisByCode(ctx, id, file) {
+    var layout = ctx.productMod.BANK_LAYOUTS[file];
     var receiptCodes = Array.from(layout.receiptCodes);
     var paymentCodes = Array.from(layout.paymentCodes);
     var byMonth = {};
     ctx.lines.forEach(function (line) {
       if (line.sourceJournalID !== "bank") return;
-      if (String(line["diya-gl:bankAccountID"]) !== account.id) return;
+      if (String(line["diya-gl:bankAccountID"]) !== id) return;
       var monthKey = line.postingDate.slice(0, 7);
       if (!byMonth[monthKey]) byMonth[monthKey] = { receipts: {}, payments: {} };
       var side = line.debitCreditCode === "D" ? "receipts" : "payments";
@@ -584,14 +583,15 @@
   // a journal id, straight off the book's own tables -- leaves the entries
   // grid's account picker with nothing to offer on either one. Each takes
   // its own slice of an account another journal already declares.
-  var CASH_ACCOUNT_CODE = BANK_ACCOUNTS.filter(function (account) {
+  var CASH_ACCOUNTS = BANK_ACCOUNTS.filter(function (account) {
     return account.journal === "cash";
-  })[0].id;
-  var PAYROLL_ACCOUNT_CODES = ["5100", "5101"];
+  }).map(function (account) {
+    return account.longCode;
+  });
+  var PAYROLL_ACCOUNTS = ["directors-wages", "wages-and-salaries"];
 
-  function chartSection(accounts, codes) {
+  function chartSection(accounts, keys) {
     var section = accounts || {};
-    var keys = codes || Object.keys(section).sort();
     return keys
       .filter(function (code) {
         return section[code];
@@ -602,14 +602,22 @@
       });
   }
 
-  function journalChart(book) {
-    var accounts = book.accounts || {};
+  function journalChart(ctx) {
+    var accounts = ctx.book.accounts || {};
+    function codesOf(longCodes) {
+      return longCodes.map(function (longCode) {
+        return ctx.engine.accountOfLongCode(PRODUCT_ID, longCode);
+      });
+    }
+    function inOrder(section) {
+      return Object.keys(section || {}).sort(ctx.engine.accountOrderOf(ctx.book));
+    }
     return {
-      sales: chartSection(accounts.sales),
-      purchases: chartSection(accounts.purchases),
-      bank: chartSection(accounts.bank),
-      cash: chartSection(accounts.bank, [CASH_ACCOUNT_CODE]),
-      payroll: chartSection(accounts.purchases, PAYROLL_ACCOUNT_CODES),
+      sales: chartSection(accounts.sales, inOrder(accounts.sales)),
+      purchases: chartSection(accounts.purchases, inOrder(accounts.purchases)),
+      bank: chartSection(accounts.bank, inOrder(accounts.bank)),
+      cash: chartSection(accounts.bank, codesOf(CASH_ACCOUNTS)),
+      payroll: chartSection(accounts.purchases, codesOf(PAYROLL_ACCOUNTS)),
     };
   }
 
@@ -710,7 +718,7 @@
       fixedAssets: buildFixedAssets(ctx),
       bank: buildBank(ctx),
       payroll: buildPayroll(ctx),
-      chart: journalChart(ctx.book),
+      chart: journalChart(ctx),
     };
   }
 
@@ -1006,7 +1014,11 @@
       helpers.readOnlyField("Stock movement (cost of sales adjustment)", helpers.fmtMoney(stock.opening - stock.closing)) +
       "</div>" +
       forms.wayIn("Count the stock at the start and the end of the year, and type what it cost. Stock you buy goes in Purchases.", [
-        { label: "Add a stock purchase", journal: "purchases", account: STOCK_PURCHASES_ACCOUNT },
+        {
+          label: "Add a stock purchase",
+          journal: "purchases",
+          account: snap.context.engine.accountOfLongCode(PRODUCT_ID, "stock-and-materials"),
+        },
       ])
     );
   }
@@ -1186,7 +1198,11 @@
       additions +
       "</tbody></table>" +
       window.DiyaGlEntryForms.wayIn("An asset you buy goes in Purchases, and shows here.", [
-        { label: "Add an asset you bought", journal: "purchases", account: ASSET_PURCHASES_ACCOUNT },
+        {
+          label: "Add an asset you bought",
+          journal: "purchases",
+          account: snap.context.engine.accountOfLongCode(PRODUCT_ID, "fixed-asset-purchases"),
+        },
       ]) +
       "</div>" +
       '<div class="panel-card"><h3>The schedule\'s own totals</h3>' +
@@ -1213,8 +1229,8 @@
 
   // ============================== the bank book ==============================
 
-  function bankViewState(helpers) {
-    return helpers.viewState("bank", { account: BANK_ACCOUNTS[0].id, settlement: null });
+  function bankViewState(snap, helpers) {
+    return helpers.viewState("bank", { account: snap.bank.accounts[0].id, settlement: null });
   }
 
   function accountById(snap, id) {
@@ -1224,7 +1240,7 @@
   }
 
   function renderBank(snap, state, helpers) {
-    var view = bankViewState(helpers);
+    var view = bankViewState(snap, helpers);
     var account = accountById(snap, view.account) || snap.bank.accounts[0];
     var switchHtml =
       '<div class="account-switch" role="group" aria-label="Bank account">' +
@@ -1458,7 +1474,7 @@
   }
 
   function bindBank(root, state, helpers) {
-    var view = bankViewState(helpers);
+    var view = bankViewState(liveSnapshot(), helpers);
     Array.prototype.forEach.call(root.querySelectorAll("[data-account]"), function (button) {
       button.addEventListener("click", function () {
         view.account = button.getAttribute("data-account");

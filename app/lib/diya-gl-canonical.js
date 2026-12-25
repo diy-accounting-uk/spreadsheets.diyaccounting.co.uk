@@ -28,6 +28,7 @@ import { readFileSync } from "fs";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { SCHEMA_RESOURCES, SCHEMA_VERSIONS, nodeResourceLoader, resourcePathWithinRoot, schemaVersionOf } from "./app-resources.js";
+import { KEYED_BY_ACCOUNT, accountOrderOf, isKeyedByAccount, withAccountsInKeyOrder } from "./account-codes.js";
 
 let schemas = null;
 
@@ -147,25 +148,30 @@ function formatDate(value) {
 // carrying any meaning of its own.
 const LINE_SORT_KEYS = ["postingDate", "sourceJournalID", "accountMainID", "entryNumber", "lineNumber", "documentReference", "amount"];
 
+const byValue = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+
 /**
  * The tuple order every canonical writer sorts diya-gl lines by, exported so
  * a caller building its own ordered form (writeBookJson) sorts the same way
- * rather than re-deriving the tuple.
- * @param {Object} a
- * @param {Object} b
- * @returns {number}
+ * rather than re-deriving the tuple. Accounts take the order of the book's
+ * chart.
+ * @param {Object} [book] - the parsed book.toml the lines belong to
+ * @returns {(a: Object, b: Object) => number}
  */
-export function compareLines(a, b) {
-  for (const key of LINE_SORT_KEYS) {
-    const left = a[key];
-    const right = b[key];
-    if (left === right) continue;
-    if (left === undefined) return -1;
-    if (right === undefined) return 1;
-    if (left < right) return -1;
-    if (left > right) return 1;
-  }
-  return 0;
+export function lineOrderOf(book) {
+  const byAccount = accountOrderOf(book);
+  return (a, b) => {
+    for (const key of LINE_SORT_KEYS) {
+      const left = a[key];
+      const right = b[key];
+      if (left === right) continue;
+      if (left === undefined) return -1;
+      if (right === undefined) return 1;
+      const order = key === "accountMainID" ? byAccount(left, right) : byValue(left, right);
+      if (order !== 0) return order;
+    }
+    return 0;
+  };
 }
 
 // A line field that is an object (diya-gl:yearToDate) renders its own fields
@@ -205,7 +211,7 @@ function canonicalLineText(line, lineFieldOrder, linesSchema) {
 export function canonicalLinesJsonl(lines, book) {
   const { lines: linesSchema } = compiled()[schemaVersionOf(book)];
   const lineFieldOrder = Object.keys(linesSchema.properties);
-  const sorted = [...lines].sort(compareLines);
+  const sorted = [...lines].sort(lineOrderOf(book));
   return sorted.map((line) => canonicalLineText(line, lineFieldOrder, linesSchema)).join("\n") + "\n";
 }
 
@@ -269,27 +275,43 @@ function tomlString(value) {
 
 const isPlainObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value) && !(value instanceof Date);
 
+// A history event's change to the book names its place by JSON Pointer, and
+// holds what was there before and after.
+const isBookChange = (value) => typeof value.path === "string";
+const pathOf = (pointer) =>
+  pointer
+    .split("/")
+    .slice(1)
+    .map((part) => part.replaceAll("~1", "/").replaceAll("~0", "~"));
+
+// The place in the book of a member of a free value, or null.
+function memberPath(value, key, path) {
+  if (isBookChange(value) && (key === "before" || key === "after")) return pathOf(value.path);
+  return path && [...path, key];
+}
+
 // A value the schema gives no type of its own: a history event's before and
 // after, which hold whatever line or book field changed. An object prints as
-// an inline table with its keys sorted, a number as itself, a Date as a
+// an inline table with its keys sorted, by the chart where path names a table
+// of the book that is keyed by account; a number as itself, a Date as a
 // date, a string quoted; an absent or null member is left out.
-function tomlFreeValue(value) {
-  if (Array.isArray(value)) return `[${value.map(tomlFreeValue).join(", ")}]`;
+function tomlFreeValue(value, byAccount, path = null) {
+  if (Array.isArray(value)) return `[${value.map((item) => tomlFreeValue(item, byAccount)).join(", ")}]`;
   if (value instanceof Date) return formatDate(value);
   if (isPlainObject(value)) {
     const members = Object.keys(value)
       .filter((key) => value[key] !== undefined && value[key] !== null)
-      .sort()
-      .map((key) => `${tomlKey(key)} = ${tomlFreeValue(value[key])}`);
+      .sort(path && isKeyedByAccount(path) ? byAccount : undefined)
+      .map((key) => `${tomlKey(key)} = ${tomlFreeValue(value[key], byAccount, memberPath(value, key, path))}`);
     return members.length === 0 ? "{}" : `{ ${members.join(", ")} }`;
   }
   if (typeof value === "boolean" || typeof value === "number") return String(value);
   return tomlString(value);
 }
 
-function tomlScalar(value, propSchema) {
-  if (Array.isArray(value)) return `[${value.map((item) => tomlScalar(item, propSchema?.items || {})).join(", ")}]`;
-  if (isPlainObject(value)) return tomlFreeValue(value);
+function tomlScalar(value, propSchema, byAccount) {
+  if (Array.isArray(value)) return `[${value.map((item) => tomlScalar(item, propSchema?.items || {}, byAccount)).join(", ")}]`;
+  if (isPlainObject(value)) return tomlFreeValue(value, byAccount);
   if (isDateField(propSchema) || value instanceof Date) return formatDate(value);
   if (typeof value === "boolean") return String(value);
   if (typeof value === "number") return formatNumber(value, propSchema);
@@ -309,12 +331,12 @@ function tomlKey(key) {
 // forcing the generic table walker below to grow a third case for it. An
 // accountDefinition field that is itself an object (v3's diya-gl:labels)
 // prints as a table of its own straight after the account's scalars.
-function renderAccounts(bookSchema, accounts, lines) {
+function renderAccounts(bookSchema, accounts, lines, byAccount) {
   const sectionSchema = bookSchema.properties.accounts.properties;
   for (const section of Object.keys(sectionSchema)) {
     if (!accounts[section]) continue;
     const accountDefSchema = resolveRef(bookSchema, Object.values(sectionSchema[section].patternProperties)[0]);
-    for (const code of Object.keys(accounts[section]).sort()) {
+    for (const code of Object.keys(accounts[section]).sort(byAccount)) {
       const header = `accounts.${section}."${code}"`;
       lines.push(`[${header}]`);
       const account = accounts[section][code];
@@ -326,7 +348,7 @@ function renderAccounts(bookSchema, accounts, lines) {
           nestedKeys.push(key);
           continue;
         }
-        lines.push(`${tomlKey(key)} = ${tomlScalar(account[key], fieldSchema)}`);
+        lines.push(`${tomlKey(key)} = ${tomlScalar(account[key], fieldSchema, byAccount)}`);
       }
       lines.push("");
       for (const key of nestedKeys) {
@@ -336,28 +358,39 @@ function renderAccounts(bookSchema, accounts, lines) {
           account[key],
           resolveRef(bookSchema, accountDefSchema.properties[key]),
           lines,
+          byAccount,
         );
       }
     }
   }
 }
 
+const ACCOUNT_TABLE_HEADERS = new Set(KEYED_BY_ACCOUNT.map((path) => path.map(tomlKey).join(".")));
+
 // A table whose keys are data rather than declared fields: a patternProperties
 // object with no properties of its own (openingBalances.bankAccounts, v3's
-// diya-gl:statementBalances and a filing's figures). Its keys sort, and each
-// prints quoted. A scalar value prints as `"key" = value`; an array value
-// (a statement balance list) prints as a [[header."key"]] block per item.
-function renderKeyedTable(bookSchema, header, value, objectSchema, lines) {
+// diya-gl:statementBalances and a filing's figures). Its keys sort, accounts
+// in the order of the chart, and each prints quoted. A scalar value prints
+// as `"key" = value`; an array value (a statement balance list) prints as a
+// [[header."key"]] block per item.
+function renderKeyedTable(bookSchema, header, value, objectSchema, lines, byAccount) {
   const valueSchema = resolveRef(bookSchema, Object.values(objectSchema.patternProperties)[0]);
-  const keys = Object.keys(value).sort();
+  const keys = Object.keys(value).sort(ACCOUNT_TABLE_HEADERS.has(header) ? byAccount : undefined);
   if (valueSchema.type === "array") {
     for (const key of keys) {
-      renderArrayOfTables(bookSchema, `${header}.${tomlString(key)}`, value[key], resolveRef(bookSchema, valueSchema.items), lines);
+      renderArrayOfTables(
+        bookSchema,
+        `${header}.${tomlString(key)}`,
+        value[key],
+        resolveRef(bookSchema, valueSchema.items),
+        lines,
+        byAccount,
+      );
     }
     return;
   }
   lines.push(`[${header}]`);
-  for (const key of keys) lines.push(`${tomlString(key)} = ${tomlScalar(value[key], valueSchema)}`);
+  for (const key of keys) lines.push(`${tomlString(key)} = ${tomlScalar(value[key], valueSchema, byAccount)}`);
   lines.push("");
 }
 
@@ -373,9 +406,9 @@ function isTableItem(itemSchema) {
 // `[header.key]`, an array as `[[header.key]]` blocks (structuresBuildings
 // AllowanceClaim, tax.selfEmployment.allowances' own claim arrays), and a
 // patternProperties dict as renderKeyedTable prints it.
-function renderObjectTable(bookSchema, header, value, objectSchema, lines) {
+function renderObjectTable(bookSchema, header, value, objectSchema, lines, byAccount) {
   if (objectSchema?.patternProperties && !objectSchema.properties) {
-    renderKeyedTable(bookSchema, header, value, objectSchema, lines);
+    renderKeyedTable(bookSchema, header, value, objectSchema, lines, byAccount);
     return;
   }
   const props = objectSchema?.properties || {};
@@ -391,15 +424,15 @@ function renderObjectTable(bookSchema, header, value, objectSchema, lines) {
   }
   if (scalarKeys.length > 0) {
     lines.push(`[${header}]`);
-    for (const key of scalarKeys) lines.push(`${tomlKey(key)} = ${tomlScalar(value[key], resolveRef(bookSchema, props[key]))}`);
+    for (const key of scalarKeys) lines.push(`${tomlKey(key)} = ${tomlScalar(value[key], resolveRef(bookSchema, props[key]), byAccount)}`);
     lines.push("");
   }
   for (const key of nestedKeys) {
-    renderObjectTable(bookSchema, `${header}.${tomlKey(key)}`, value[key], resolveRef(bookSchema, props[key]), lines);
+    renderObjectTable(bookSchema, `${header}.${tomlKey(key)}`, value[key], resolveRef(bookSchema, props[key]), lines, byAccount);
   }
   for (const key of arrayKeys) {
     const propSchema = resolveRef(bookSchema, props[key]);
-    renderArrayOfTables(bookSchema, `${header}.${tomlKey(key)}`, value[key], resolveRef(bookSchema, propSchema.items), lines);
+    renderArrayOfTables(bookSchema, `${header}.${tomlKey(key)}`, value[key], resolveRef(bookSchema, propSchema.items), lines, byAccount);
   }
 }
 
@@ -408,7 +441,7 @@ function renderObjectTable(bookSchema, header, value, objectSchema, lines) {
 // as a [key.field] table straight after that item's own [[key]] block,
 // rather than as a scalar -- the one shape "[[key]]" plus a following
 // object header can express without a nesting level of its own.
-function renderArrayOfTables(bookSchema, key, items, itemSchema, lines) {
+function renderArrayOfTables(bookSchema, key, items, itemSchema, lines, byAccount) {
   for (const item of sortById(items, itemSchema)) {
     lines.push(`[[${key}]]`);
     const nestedFields = [];
@@ -419,11 +452,18 @@ function renderArrayOfTables(bookSchema, key, items, itemSchema, lines) {
         nestedFields.push(field);
         continue;
       }
-      lines.push(`${tomlKey(field)} = ${tomlScalar(item[field], fieldSchema)}`);
+      lines.push(`${tomlKey(field)} = ${tomlScalar(item[field], fieldSchema, byAccount)}`);
     }
     lines.push("");
     for (const field of nestedFields) {
-      renderObjectTable(bookSchema, `${key}.${tomlKey(field)}`, item[field], resolveRef(bookSchema, itemSchema.properties[field]), lines);
+      renderObjectTable(
+        bookSchema,
+        `${key}.${tomlKey(field)}`,
+        item[field],
+        resolveRef(bookSchema, itemSchema.properties[field]),
+        lines,
+        byAccount,
+      );
     }
   }
 }
@@ -441,17 +481,18 @@ function renderArrayOfTables(bookSchema, key, items, itemSchema, lines) {
 export function canonicalBookToml(book) {
   const { book: bookSchema } = compiled()[schemaVersionOf(book)];
   const lines = [];
+  const byAccount = accountOrderOf(book);
   for (const key of Object.keys(bookSchema.properties)) {
     if (book[key] === undefined) continue;
     if (key === "accounts") {
-      renderAccounts(bookSchema, book[key], lines);
+      renderAccounts(bookSchema, book[key], lines, byAccount);
       continue;
     }
     const propSchema = resolveRef(bookSchema, bookSchema.properties[key]);
     if (propSchema.type === "array") {
-      renderArrayOfTables(bookSchema, tomlKey(key), book[key], resolveRef(bookSchema, propSchema.items), lines);
+      renderArrayOfTables(bookSchema, tomlKey(key), book[key], resolveRef(bookSchema, propSchema.items), lines, byAccount);
     } else {
-      renderObjectTable(bookSchema, tomlKey(key), book[key], propSchema, lines);
+      renderObjectTable(bookSchema, tomlKey(key), book[key], propSchema, lines, byAccount);
     }
   }
   return lines.join("\n");
@@ -459,7 +500,8 @@ export function canonicalBookToml(book) {
 
 /**
  * The book's top-level tables reordered to the schema's declared order,
- * values untouched -- the shape writeBookJson (diya-gl-interchange.js)
+ * values untouched, and each table of accounts in the order its accounts'
+ * numbers give -- the shape writeBookJson (diya-gl-interchange.js)
  * serialises a book as. Any table the schema does not declare is kept,
  * after the declared ones.
  * @param {Object} book - parsed book.toml
@@ -467,12 +509,13 @@ export function canonicalBookToml(book) {
  */
 export function orderedBookTopLevel(book) {
   const { book: bookSchema } = compiled()[schemaVersionOf(book)];
+  const tables = withAccountsInKeyOrder(book);
   const ordered = {};
   for (const key of Object.keys(bookSchema.properties)) {
-    if (book[key] !== undefined) ordered[key] = book[key];
+    if (tables[key] !== undefined) ordered[key] = tables[key];
   }
-  for (const key of Object.keys(book)) {
-    if (!(key in ordered)) ordered[key] = book[key];
+  for (const key of Object.keys(tables)) {
+    if (!(key in ordered)) ordered[key] = tables[key];
   }
   return ordered;
 }

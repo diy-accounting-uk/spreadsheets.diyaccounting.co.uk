@@ -149,8 +149,8 @@
   var MONTH_LABELS = ["Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar"];
   var DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-  var TAKINGS_ACCOUNT = "4000";
-  var OTHER_INCOME_ACCOUNT = "4001";
+  var TAKINGS_ACCOUNT = "fares";
+  var OTHER_INCOME_ACCOUNT = "other-business-income";
   // The two captions the writer reads as a week's own rows rather than a
   // day's fare: a sales line detailed exactly this is the week's rental or
   // its other income, wherever inside the week it is dated (cellWrites,

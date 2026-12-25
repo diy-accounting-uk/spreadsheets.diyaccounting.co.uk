@@ -14,6 +14,7 @@
 // so both engines start from the same figures and only the arithmetic between
 // them is under test.
 
+import { accountOfLongCode } from "../account-codes.js";
 import { MONTH_SHEETS, extractTaxYearStart, parseDate } from "../scenario-loader.js";
 import { shiftMonths, periodShiftMonths } from "../period-shift.js";
 import { taxYearFileName } from "../tax-year.js";
@@ -129,6 +130,8 @@ const BANK_LAYOUTS = {
 
 // Both Self Employed bank books carry one HMRC payments column, so a payment
 // coded for VAT, CIS or corporation tax lands in it beside the PAYE payments.
+const CURRENT_ACCOUNT = accountOfLongCode("se", "current-account");
+const CASH_ACCOUNT = accountOfLongCode("se", "cash-account");
 const SE_HMRC_PAYMENT_CODE = "RP";
 const COMPANY_TAX_PAYMENT_CODES = new Set(["RV", "RC", "RT"]);
 
@@ -331,7 +334,7 @@ function bankBook(bankJournal, fileName, entries) {
     const index = MONTH_KEYS.indexOf(monthKey);
     if (index === -1) continue;
     for (const tx of transactions) {
-      const file = (tx.account || "1200") === "1220" ? "Cash.xlsx" : "Bank.xlsx";
+      const file = (tx.account || CURRENT_ACCOUNT) === CASH_ACCOUNT ? "Cash.xlsx" : "Bank.xlsx";
       if (file !== fileName) continue;
       const month = months[index];
       const monthEntries = entries?.[index];

@@ -133,7 +133,7 @@ export function accountsFacts(results) {
   const deferredTax = -at(results?.TrialBalance || {}, "EJ45") + 0;
   // TrialBalance row 41 holds the hire purchase part due within one year
   // (HPfinance M2), the finance lease part (Leases AC15) and the loans' part
-  // (the loan register's year-end journal on 2610). The first two are other
+  // (the loan register's year-end journal on loans-due-within-one-year). The first two are other
   // creditors; the loans' part is a bank loan.
   const dueWithinOneYear = -at(results?.TrialBalance || {}, "EJ41") + 0;
   const leasesAndHirePurchaseWithinOneYear =

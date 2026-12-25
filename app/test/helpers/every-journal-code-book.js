@@ -29,7 +29,7 @@ const loanLines = [
     "entryNumber": "EVERY-LOAN-1",
     "sourceJournalID": "bank",
     "postingDate": "2025-04-01",
-    "accountMainID": "1200",
+    "accountMainID": "current-account",
     "debitCreditCode": "D",
     "amount": 10000,
     "documentType": "bank-statement",
@@ -38,14 +38,14 @@ const loanLines = [
     "taxCode": "OS",
     "taxRate": 0,
     "diya-gl:bankCode": "LCR",
-    "diya-gl:bankAccountID": "1200",
+    "diya-gl:bankAccountID": "current-account",
     "diya-gl:loanID": LOAN.loanID,
   },
   {
     "entryNumber": "EVERY-LOAN-2",
     "sourceJournalID": "purchases",
     "postingDate": "2025-04-01",
-    "accountMainID": "5803",
+    "accountMainID": "interest-payable",
     "amount": 300,
     "documentType": "invoice",
     "documentReference": "PUR-LOAN-FEE",
@@ -62,7 +62,7 @@ export function everyCodeBook() {
   const { book, lines } = loadDiyaGlData(ACCRUALS_DIR);
   const accounts = { ...book.accounts, sales: { ...book.accounts.sales }, purchases: { ...book.accounts.purchases } };
   const entries = JOURNAL_CODES.filter(({ code }) => !LOAN_REGISTER_CODES.includes(code)).flatMap(({ account, name }, index) => {
-    const table = LTD_SALES_CODE_MAP[account] !== undefined || account === "4900" ? "sales" : "purchases";
+    const table = LTD_SALES_CODE_MAP[account] !== undefined || account === "exchange-differences" ? "sales" : "purchases";
     if (!Object.values(accounts).some((declared) => declared[account])) accounts[table][account] = { accountMainDescription: name };
     const month = String((index % 9) + 4).padStart(2, "0");
     const line = (accountMainID, debitCreditCode) => ({
@@ -78,7 +78,10 @@ export function everyCodeBook() {
       taxCode: "OS",
       taxRate: 0,
     });
-    return [line(account, "D"), line(account === "1350" ? "2350" : "1350", "C")];
+    return [
+      line(account, "D"),
+      line(account === "prepayments-and-accrued-income" ? "accruals-and-deferred-income" : "prepayments-and-accrued-income", "C"),
+    ];
   });
   return { book: { ...book, accounts, loans: [LOAN] }, lines: [...lines, ...loanLines, ...entries] };
 }

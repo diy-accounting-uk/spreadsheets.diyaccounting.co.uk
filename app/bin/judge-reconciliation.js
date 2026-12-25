@@ -106,7 +106,7 @@ export const PRODUCTS = {
     name: "Taxi Driver",
     reportPrefix: "GB_Accounts_Taxi_Driver",
     capitalCodes: { f: "vehicles and other fixed assets" },
-    otherIncomeAccounts: { 4001: "other business income" },
+    otherIncomeAccounts: { "other-business-income": "other business income" },
     notes: [
       "The workbook charges either actual vehicle running costs with capital allowances, or the mileage allowance, whichever leaves the lower profit. The option it does not take reads zero.",
     ],

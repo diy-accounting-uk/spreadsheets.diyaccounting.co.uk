@@ -1,9 +1,22 @@
 {
-  "about": "The Basic Sole Trader and Taxi Driver accounts on the Self Employment Business API fields of sa103-mtd-mapping.json. A quarterly field sums the dated lines of its purchase codes (or the product's sales accounts) by quarter, and its fourth quarter carries the rest of the annual figure on the Profit & Loss Acc cells named. An annual field reads its SE Short cell (SA103S).",
+  "about": "The Basic Sole Trader and Taxi Driver accounts on the Self Employment Business API fields of sa103-mtd-mapping.json. A quarterly field sums the dated lines of its purchase codes (or the product's sales accounts, by their long codes) by quarter, and its fourth quarter carries the rest of the annual figure on the Profit & Loss Acc cells named. An annual field reads its SE Short cell (SA103S).",
   "products": {
     "bst": {
       "quarterly": [
-        { "field": "periodIncome.turnover", "cells": ["C4"], "sales": ["4000", "4001", "4002", "4003", "4004", "4005"] },
+        {
+          "field": "periodIncome.turnover",
+          "cells": ["C4"],
+          "sales": [
+            "sales-product-a",
+            "sales-product-b",
+            "sales-product-c",
+            "other-income",
+            "investment-grants-received",
+            "bad-debts-written-off",
+            "fares",
+            "other-business-income"
+          ]
+        },
         { "field": "periodExpenses.costOfGoods", "cells": ["C6", "C7"], "codes": ["s", "d"] },
         { "field": "periodExpenses.wagesAndStaffCosts", "cells": ["C11"], "codes": ["e"] },
         { "field": "periodExpenses.premisesRunningCosts", "cells": ["C12"], "codes": ["p"] },
@@ -26,7 +39,7 @@
     },
     "taxi": {
       "quarterly": [
-        { "field": "periodIncome.turnover", "cells": ["B5"], "sales": ["4000"] },
+        { "field": "periodIncome.turnover", "cells": ["B5"], "sales": ["fares"] },
         {
           "field": "periodExpenses.carVanTravelExpenses",
           "cells": ["B6", "B7", "B8", "B9", "B11"],

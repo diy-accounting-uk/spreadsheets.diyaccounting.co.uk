@@ -1532,15 +1532,15 @@ Journal amounts include VAT at 20%.
 | O3 | Tax Reference per CT603 Notice | 1234567890 | gl-taf:taxRegistrationNumber |
 | Q6 | Franked investment income | 20000 | gl-cor:amount (ct600.box620) |
 | E13 | Tangible assets (net book value) | 182902 | gl-cor:amount (opening.fixedAssets) |
-| E15 | Stock at cost | 10000 | accounts.assets.1100 (opening) |
-| E16 | Trade Debtors | 11160 | accounts.assets.1300 (opening) |
+| E15 | Stock at cost | 10000 | accounts.assets.stock (opening) |
+| E16 | Trade Debtors | 11160 | accounts.assets.trade-debtors (opening) |
 | E18 | Cash and Bank Balances | 30500 | gl-cor:amount (opening.bank) |
-| E20 | Trade Creditors | 2400 | accounts.liabilities.2100 (opening) |
-| E24 | Corporation Tax | 4500 | accounts.liabilities.2300 (opening) |
+| E20 | Trade Creditors | 2400 | accounts.liabilities.trade-creditors (opening) |
+| E24 | Corporation Tax | 4500 | accounts.liabilities.corporation-tax-liability (opening) |
 | E26 | Taxation and Social Security | 1500 | gl-cor:amount (opening.taxAndSocial) |
-| E30 | Directors Loan Account | 20000 | accounts.liabilities.2500 (opening) |
-| E33 | Called up share capital | 100 | accounts.capital.3000 (opening) |
-| E34 | Retained Profit and Loss account | 181062 | accounts.capital.3100 (opening) |
+| E30 | Directors Loan Account | 20000 | accounts.liabilities.directors-loan-account (opening) |
+| E33 | Called up share capital | 100 | accounts.capital.share-capital (opening) |
+| E34 | Retained Profit and Loss account | 181062 | accounts.capital.retained-earnings (opening) |
 | E37 | **Accuracy Check** | 0 | gl-cor:amount (openingBalanceCheck) |
 | E48 |  | 0 |  |
 
@@ -1548,38 +1548,38 @@ Journal amounts include VAT at 20%.
 
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
-| B4 | Product A sales (code a) | 311600 | accounts.sales.4000 |
-| B5 | Product B sales (code b) | 13600 | accounts.sales.4001 |
-| B6 | Product C sales (code c) | 10300 | accounts.sales.4002 |
-| B7 | Other Direct Income (code d) | 3700 | accounts.sales.4003 |
-| B8 | Grants Received (code g) | 2500 | accounts.sales.4004 |
+| B4 | Product A sales (code a) | 311600 | accounts.sales.sales-product-a |
+| B5 | Product B sales (code b) | 13600 | accounts.sales.sales-product-b |
+| B6 | Product C sales (code c) | 10300 | accounts.sales.sales-product-c |
+| B7 | Other Direct Income (code d) | 3700 | accounts.sales.other-income |
+| B8 | Grants Received (code g) | 2500 | accounts.sales.investment-grants-received |
 | B9 | **Sales Turnover** | 341700 | gl-cor:amount (salesTurnover) |
-| B11 | Materials / Stock (code s) | 9450 | accounts.purchases.5000 |
-| B12 | Sub-Contractors (code c) | 6666.66666666667 | accounts.purchases.5001 |
-| B13 | Other Direct Costs (code o) | 2670 | accounts.purchases.5002 |
+| B11 | Materials / Stock (code s) | 9450 | accounts.purchases.stock-and-materials |
+| B12 | Sub-Contractors (code c) | 6666.66666666667 | accounts.purchases.subcontractors |
+| B13 | Other Direct Costs (code o) | 2670 | accounts.purchases.other-direct-costs |
 | B14 | Cost of Sales | 18786.6666666667 | gl-cor:amount (costOfSales) |
 | B16 | **Gross Profit** | 322913.333333333 | gl-cor:amount (grossProfit) |
 | B18 | PAYE Wages + Non-PAYE Employee | 69200 | dpl:WagesAndSalaries (combined) |
-| B19 | Directors Wages + Non-PAYE (code d) | 17576 | accounts.purchases.5100 |
+| B19 | Directors Wages + Non-PAYE (code d) | 17576 | accounts.purchases.directors-wages |
 | B20 | Employers National Insurance | 6926.4 | dpl:SocialSecurityCosts |
-| B21 | Premises (code r) | 12000 | accounts.purchases.5200 |
-| B22 | Light, Heat, Power (code p) | 1200 | accounts.purchases.5201 |
-| B23 | Distribution (code t) | 800 | accounts.purchases.5300 |
-| B24 | Equipment Hire (code q) | 1350 | accounts.purchases.5301 |
-| B25 | Repairs & Maintenance (code m) | 950 | accounts.purchases.5400 |
-| B26 | Consumables (code u) | 1315 | accounts.purchases.5401 |
-| B27 | Advertising & Entertainment (codes a, e) | 4091.66666666667 | accounts.purchases.5500 + 5502 |
-| B28 | Telephone, Postage & Stationery (code g) | 1635 | accounts.purchases.5501 |
-| B29 | Travel & Hotel (code h) | 1550 | accounts.purchases.5600 |
-| B30 | Motor Vehicle (code v) | 6434.25 | accounts.purchases.5601 |
-| B31 | Insurance (code n) | 1800 | accounts.purchases.5700 |
-| B32 | Leasing (code f) | 600 | accounts.purchases.5701 |
-| B33 | Legal & Professional (code l) | 4550 | accounts.purchases.5800 |
-| B34 | Bad Debts (from Sales) | 300 | accounts.sales.4005 |
-| B35 | Bank Interest Paid | 0 | accounts.purchases.5701 |
-| B36 | Bank Charges | 3935 | accounts.purchases.5702 |
-| B37 | Charitable Donations (code y) | 500 | accounts.purchases.5801 |
-| B38 | Goodwill written off (code z) | 3000 | accounts.purchases.5802 |
+| B21 | Premises (code r) | 12000 | accounts.purchases.rent-and-rates |
+| B22 | Light, Heat, Power (code p) | 1200 | accounts.purchases.light-and-heat |
+| B23 | Distribution (code t) | 800 | accounts.purchases.distribution-and-transport |
+| B24 | Equipment Hire (code q) | 1350 | accounts.purchases.equipment-hire |
+| B25 | Repairs & Maintenance (code m) | 950 | accounts.purchases.repairs-and-maintenance |
+| B26 | Consumables (code u) | 1315 | accounts.purchases.consumable-materials |
+| B27 | Advertising & Entertainment (codes a, e) | 4091.66666666667 | accounts.purchases.advertising + business-entertainment |
+| B28 | Telephone, Postage & Stationery (code g) | 1635 | accounts.purchases.telephone-postage-and-stationery |
+| B29 | Travel & Hotel (code h) | 1550 | accounts.purchases.travel-and-hotels |
+| B30 | Motor Vehicle (code v) | 6434.25 | accounts.purchases.motor-expenses |
+| B31 | Insurance (code n) | 1800 | accounts.purchases.insurance |
+| B32 | Leasing (code f) | 600 | accounts.purchases.leasing-charges |
+| B33 | Legal & Professional (code l) | 4550 | accounts.purchases.legal-and-professional |
+| B34 | Bad Debts (from Sales) | 300 | accounts.sales.bad-debts-written-off |
+| B35 | Bank Interest Paid | 0 | accounts.purchases.interest-payable |
+| B36 | Bank Charges | 3935 |  |
+| B37 | Charitable Donations (code y) | 500 | accounts.purchases.charitable-donations |
+| B38 | Goodwill written off (code z) | 3000 | accounts.purchases.goodwill-written-off |
 | B39 | Loss on disposal of assets | 172 | gl-cor:amount (lossOnDisposal) |
 | B40 | Depreciation | 13740 | gl-cor:amount (depreciation) |
 | B41 | Total Admin Expenses | 153625.316666667 | gl-cor:amount (totalAdmin) |
@@ -2065,7 +2065,7 @@ Journal amounts include VAT at 20%.
 | K39 | Tax Outstanding | 31950.41 | gl-cor:taxAmount (ct600.box600) |
 | K41 | Deferred tax: timing difference | 38889.55 | gl-cor:amount (deferredTax.timingDifference) |
 | K42 | Deferred tax: rate | 0.240468874419408 | gl-cor:amount (deferredTax.rate) |
-| K43 | Deferred tax provision | 0 | accounts.liabilities.2710 (final) |
+| K43 | Deferred tax provision | 0 | accounts.liabilities.deferred-tax (final) |
 | E5 |  | 46447 |  |
 | H5 |  | 46812 |  |
 | I15 |  | 52500 |  |
@@ -2156,28 +2156,28 @@ Journal amounts include VAT at 20%.
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
 | F6 | Fixed Assets (NBV) | 208990 | gl-cor:amount (pubBS.fixedAssets) |
-| F8 | Intangible assets (NBV) | 0 | accounts.assets.0050 (pubBS) |
-| E10 | Stock | 6000 | accounts.assets.1100 (pubBS) |
-| E11 | Trade Debtors | 7540 | accounts.assets.1300 (pubBS) |
+| F8 | Intangible assets (NBV) | 0 | accounts.assets.intangible-assets (pubBS) |
+| E10 | Stock | 6000 | accounts.assets.stock (pubBS) |
+| E11 | Trade Debtors | 7540 | accounts.assets.trade-debtors (pubBS) |
 | E12 | Cash at bank and in hand | 192995.43 | gl-cor:amount (pubBS.bankCash) |
 | E13 | Current Assets | 206535.43 | gl-cor:amount (pubBS.currentAssets) |
-| E14 | Prepayments and accrued income | 0 | accounts.assets.1350 (pubBS) |
-| E16 | Trade Creditors | 11182.25 | accounts.liabilities.2100 (pubBS) |
-| E17 | Corporation Tax | 31950.41 | accounts.liabilities.2300 (pubBS) |
+| E14 | Prepayments and accrued income | 0 | accounts.assets.prepayments-and-accrued-income (pubBS) |
+| E16 | Trade Creditors | 11182.25 | accounts.liabilities.trade-creditors (pubBS) |
+| E17 | Corporation Tax | 31950.41 | accounts.liabilities.corporation-tax-liability (pubBS) |
 | E18 | Taxation and Social Security | 10618.1633333334 | gl-cor:amount (pubBS.taxAndSocial) |
 | E19 | Bank Overdraft | 11350 | gl-cor:amount (pubBS.bankOverdraft) |
 | E20 | Current Liabilities | 65100.8233333334 | gl-cor:amount (pubBS.creditors) |
 | F22 | **Net Current Assets** | 141434.606666667 | gl-cor:amount (pubBS.netCurrent) |
-| F5 | Called up share capital not paid | 0 | accounts.assets.1500 (pubBS) |
-| F24 | Debtors due after more than one year | 0 | accounts.assets.1400 (pubBS) |
+| F5 | Called up share capital not paid | 0 | accounts.assets.share-capital-not-paid (pubBS) |
+| F24 | Debtors due after more than one year | 0 | accounts.assets.long-term-debtors (pubBS) |
 | F26 | **Total Assets less CL** | 350424.606666667 | gl-cor:amount (pubBS.totalAssetsLessCL) |
-| F27 | Provisions for liabilities | 0 | accounts.liabilities.2700 (pubBS) |
-| E29 | Directors Loan | 13000 | accounts.liabilities.2500 (pubBS) |
-| E30 | Creditors due after more than one year | 33650 | accounts.liabilities.2600 (pubBS) |
+| F27 | Provisions for liabilities | 0 | accounts.liabilities.provisions-for-liabilities (pubBS) |
+| E29 | Directors Loan | 13000 | accounts.liabilities.directors-loan-account (pubBS) |
+| E30 | Creditors due after more than one year | 33650 | accounts.liabilities.long-term-creditors (pubBS) |
 | F31 | Other Creditors | 46650 | gl-cor:amount (pubBS.otherCred) |
-| F32 | Accruals and deferred income | 0 | accounts.liabilities.2350 (pubBS) |
+| F32 | Accruals and deferred income | 0 | accounts.liabilities.accruals-and-deferred-income (pubBS) |
 | F33 | **Net Assets** | 303774.606666667 | gl-cor:amount (pubBS.netAssets) |
-| F36 | Called up share capital | 100 | accounts.capital.3000 (pubBS) |
+| F36 | Called up share capital | 100 | accounts.capital.share-capital (pubBS) |
 | F39 | **Shareholders' Funds** | 303774.606666666 | gl-cor:amount (pubBS.equity) |
 | D2 |  | 46812 |  |
 
@@ -2196,17 +2196,17 @@ Journal amounts include VAT at 20%.
 | G20 | **Net book value** | 208990 | gl-cor:amount (note1.nbv) |
 | D35 | Directors emoluments | 17576 | gl-cor:amount (note2.emoluments) |
 | D41 | Corporation tax for the year | 31950.41 | gl-cor:taxAmount (note4.ct) |
-| D56 | Provisions | 0 | accounts.liabilities.2700 (note6) |
-| D57 | Deferred tax | 0 | accounts.liabilities.2710 (note6) |
+| D56 | Provisions | 0 | accounts.liabilities.provisions-for-liabilities (note6) |
+| D57 | Deferred tax | 0 | accounts.liabilities.deferred-tax (note6) |
 | D58 | **Provisions for liabilities** | 0 | gl-cor:amount (note6.total) |
-| D44 | Cost at start of year | 0 | accounts.assets.0050 (note5.costAtStart) |
-| D45 | Additions | 0 | accounts.assets.0050 (note5.additions) |
-| D46 | Disposals | 0 | accounts.assets.0050 (note5.disposals) |
-| D47 | Cost at end of year | 0 | accounts.assets.0050 (note5.costAtEnd) |
-| D48 | Amortisation at start of year | 0 | accounts.assets.0050-amortisation (note5.atStart) |
-| D49 | Charge for the year | 0 | accounts.assets.0050-amortisation (note5.charge) |
-| D50 | On disposals | 0 | accounts.assets.0050-amortisation (note5.disposals) |
-| D51 | Amortisation at end of year | 0 | accounts.assets.0050-amortisation (note5.atEnd) |
+| D44 | Cost at start of year | 0 | accounts.assets.intangible-assets (note5.costAtStart) |
+| D45 | Additions | 0 | accounts.assets.intangible-assets (note5.additions) |
+| D46 | Disposals | 0 | accounts.assets.intangible-assets (note5.disposals) |
+| D47 | Cost at end of year | 0 | accounts.assets.intangible-assets (note5.costAtEnd) |
+| D48 | Amortisation at start of year | 0 | accounts.assets.intangible-assets-amortisation (note5.atStart) |
+| D49 | Charge for the year | 0 | accounts.assets.intangible-assets-amortisation (note5.charge) |
+| D50 | On disposals | 0 | accounts.assets.intangible-assets-amortisation (note5.disposals) |
+| D51 | Amortisation at end of year | 0 | accounts.assets.intangible-assets-amortisation (note5.atEnd) |
 | D52 | **Net book value** | 0 | gl-cor:amount (note5.netBookValue) |
 | B8 |  | 200000 |  |
 | B9 |  | 0 |  |
@@ -2279,75 +2279,75 @@ Journal amounts include VAT at 20%.
 
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
-| D6 | Opening Stock | 10000 | accounts.assets.1100 (opening) |
-| AB30 | Closing Stock (physical count) | 6000 | accounts.assets.1100 (closing) |
-| D30 | Closing Stock (calculated) | 6102.00000000002 | accounts.assets.1100 (calculated) |
-| Z30 | Stock loss adjustment | -102.000000000015 | accounts.assets.1100 (lossAdjustment) |
-| Z32 | Write-down to estimated selling price | 0 | accounts.assets.1100 (writeDown) |
+| D6 | Opening Stock | 10000 | accounts.assets.stock (opening) |
+| AB30 | Closing Stock (physical count) | 6000 | accounts.assets.stock (closing) |
+| D30 | Closing Stock (calculated) | 6102.00000000002 | accounts.assets.stock (calculated) |
+| Z30 | Stock loss adjustment | -102.000000000015 | accounts.assets.stock (lossAdjustment) |
+| Z32 | Write-down to estimated selling price | 0 | accounts.assets.stock (writeDown) |
 
 ### TrialBalance
 
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
-| D4 | Opening: Intangible Assets Cost | 0 | accounts.assets.0050 (opening cost) |
-| D5 | Opening: Intangible Assets Amortisation | 0 | accounts.assets.0050 (opening amortisation) |
+| D4 | Opening: Intangible Assets Cost | 0 | accounts.assets.intangible-assets (opening cost) |
+| D5 | Opening: Intangible Assets Amortisation | 0 | accounts.assets.intangible-assets (opening amortisation) |
 | D6 | Opening: Fixed Asset Land & Property | 200000 | accounts.assets (opening cost) |
-| D7 | Opening: Fixed Asset Plant & Machinery | 0 | accounts.assets.0010 (opening cost) |
-| D8 | Opening: Fixed Asset Fixtures & Fittings | 0 | accounts.assets.0020 (opening cost) |
-| D9 | Opening: Fixed Asset Computers | 3000 | accounts.assets.0030 (opening cost) |
-| D10 | Opening: Fixed Asset Motor Vehicles | 30000 | accounts.assets.0040 (opening cost) |
+| D7 | Opening: Fixed Asset Plant & Machinery | 0 | accounts.assets.plant-and-machinery (opening cost) |
+| D8 | Opening: Fixed Asset Fixtures & Fittings | 0 | accounts.assets.fixtures-and-fittings (opening cost) |
+| D9 | Opening: Fixed Asset Computers | 3000 | accounts.assets.computer-equipment (opening cost) |
+| D10 | Opening: Fixed Asset Motor Vehicles | 30000 | accounts.assets.motor-vehicles (opening cost) |
 | D11 | Opening: Acc Depreciation Land & Property | -40000 | accounts.assets (opening dep) |
-| D12 | Opening: Acc Depreciation Plant & Machinery | 0 | accounts.assets.0010 (opening dep) |
-| D13 | Opening: Acc Depreciation Fixtures | 0 | accounts.assets.0020 (opening dep) |
-| D14 | Opening: Acc Depreciation Computers | -270 | accounts.assets.0030 (opening dep) |
-| D15 | Opening: Acc Depreciation Motor Vehicles | -9828 | accounts.assets.0040 (opening dep) |
-| D19 | Opening: Stock | 10000 | accounts.assets.1100 (opening) |
-| D20 | Opening: Trade Debtors | 11160 | accounts.assets.1300 (opening) |
-| D21 | Opening: Prepayments & Accrued Income | 0 | accounts.assets.1350 (opening) |
-| D22 | Opening: Bank Current Account | 25000 | accounts.assets.1200 (opening) |
-| D23 | Opening: Bank Savings Account | 5000 | accounts.assets.1210 (opening) |
-| D24 | Opening: Credit Card Account | 0 | accounts.assets.1230 (opening) |
-| D25 | Opening: Cash Account | 500 | accounts.assets.1220 (opening) |
-| D27 | Opening: Accruals & Deferred Income | 0 | accounts.liabilities.2350 (opening) |
-| D28 | Opening: Trade Creditors | -2400 | accounts.liabilities.2100 (opening) |
+| D12 | Opening: Acc Depreciation Plant & Machinery | 0 | accounts.assets.plant-and-machinery (opening dep) |
+| D13 | Opening: Acc Depreciation Fixtures | 0 | accounts.assets.fixtures-and-fittings (opening dep) |
+| D14 | Opening: Acc Depreciation Computers | -270 | accounts.assets.computer-equipment (opening dep) |
+| D15 | Opening: Acc Depreciation Motor Vehicles | -9828 | accounts.assets.motor-vehicles (opening dep) |
+| D19 | Opening: Stock | 10000 | accounts.assets.stock (opening) |
+| D20 | Opening: Trade Debtors | 11160 | accounts.assets.trade-debtors (opening) |
+| D21 | Opening: Prepayments & Accrued Income | 0 | accounts.assets.prepayments-and-accrued-income (opening) |
+| D22 | Opening: Bank Current Account | 25000 | accounts.assets.current-account (opening) |
+| D23 | Opening: Bank Savings Account | 5000 | accounts.assets.savings-account (opening) |
+| D24 | Opening: Credit Card Account | 0 | accounts.assets.credit-card-account (opening) |
+| D25 | Opening: Cash Account | 500 | accounts.assets.cash-account (opening) |
+| D27 | Opening: Accruals & Deferred Income | 0 | accounts.liabilities.accruals-and-deferred-income (opening) |
+| D28 | Opening: Trade Creditors | -2400 | accounts.liabilities.trade-creditors (opening) |
 | D29 | Opening: Net Wages Creditor | 0 | openingBalance.net_wages_due |
 | D30 | Opening: Other Deductions from Wages | 0 | openingBalance.wage_deductions_due |
-| D31 | Opening: Dividends Creditor | 0 | accounts.capital.3200 (opening) |
+| D31 | Opening: Dividends Creditor | 0 | accounts.capital.dividends (opening) |
 | D32 | Opening: Creditor HMRC CIS | 0 | openingBalance.cis_due |
-| D33 | Opening: Creditor HMRC Vat | -1500 | accounts.liabilities.2200 (opening) |
+| D33 | Opening: Creditor HMRC Vat | -1500 | accounts.liabilities.vat-liability (opening) |
 | D34 | Opening: Creditor HMRC Paye | 0 | openingBalance.paye_due |
-| D35 | Opening: Creditor HMRC Corporation Tax | -4500 | accounts.liabilities.2300 (opening) |
-| D36 | Opening: Called Up Share Capital Not Paid | 0 | accounts.assets.1500 (opening) |
-| D38 | Opening: Provisions for Liabilities | 0 | accounts.liabilities.2700 (opening) |
-| D39 | Opening: Directors Loan Account | -20000 | accounts.liabilities.2500 (opening) |
-| D40 | Opening: Creditor Long Term | -25000 | accounts.liabilities.2600 (opening) |
-| D41 | Opening: Loans and Finance Leases Within One Year | 0 | accounts.liabilities.2610 (opening) |
-| D42 | Opening: Share Capital | -100 | accounts.capital.3000 (opening) |
-| D43 | Opening: Revenue Reserve P&L Account | -181062 | accounts.capital.3100 (opening) |
-| D45 | Opening: Deferred Tax | 0 | accounts.liabilities.2710 (opening) |
+| D35 | Opening: Creditor HMRC Corporation Tax | -4500 | accounts.liabilities.corporation-tax-liability (opening) |
+| D36 | Opening: Called Up Share Capital Not Paid | 0 | accounts.assets.share-capital-not-paid (opening) |
+| D38 | Opening: Provisions for Liabilities | 0 | accounts.liabilities.provisions-for-liabilities (opening) |
+| D39 | Opening: Directors Loan Account | -20000 | accounts.liabilities.directors-loan-account (opening) |
+| D40 | Opening: Creditor Long Term | -25000 | accounts.liabilities.long-term-creditors (opening) |
+| D41 | Opening: Loans and Finance Leases Within One Year | 0 | accounts.liabilities.loans-due-within-one-year (opening) |
+| D42 | Opening: Share Capital | -100 | accounts.capital.share-capital (opening) |
+| D43 | Opening: Revenue Reserve P&L Account | -181062 | accounts.capital.retained-earnings (opening) |
+| D45 | Opening: Deferred Tax | 0 | accounts.liabilities.deferred-tax (opening) |
 | D91 | **Opening Balances Audit Check** | 0 | gl-cor:amount (openingColumnCheck) |
-| EJ4 | Final: Intangible Assets Cost | 0 | accounts.assets.0050 (final) |
-| EJ5 | Final: Intangible Assets Amortisation | 0 | accounts.assets.0050-amortisation (final) |
-| EJ20 | Final: Trade Debtors | 7540 | accounts.assets.1300 (final) |
-| EJ21 | Final: Prepayments & Accrued Income | 0 | accounts.assets.1350 (final) |
-| EJ22 | Final: Bank Current Account | 181215.43 | accounts.assets.1200 (final) |
-| EJ23 | Final: Bank Savings Account | 10275 | accounts.assets.1210 (final) |
-| EJ24 | Final: Credit Card Account | 1025 | accounts.assets.1230 (final) |
-| EJ25 | Final: Cash Account | 480 | accounts.assets.1220 (final) |
+| EJ4 | Final: Intangible Assets Cost | 0 | accounts.assets.intangible-assets (final) |
+| EJ5 | Final: Intangible Assets Amortisation | 0 | accounts.assets.intangible-assets-amortisation (final) |
+| EJ20 | Final: Trade Debtors | 7540 | accounts.assets.trade-debtors (final) |
+| EJ21 | Final: Prepayments & Accrued Income | 0 | accounts.assets.prepayments-and-accrued-income (final) |
+| EJ22 | Final: Bank Current Account | 181215.43 | accounts.assets.current-account (final) |
+| EJ23 | Final: Bank Savings Account | 10275 | accounts.assets.savings-account (final) |
+| EJ24 | Final: Credit Card Account | 1025 | accounts.assets.credit-card-account (final) |
+| EJ25 | Final: Cash Account | 480 | accounts.assets.cash-account (final) |
 | EJ26 | Final: Intra Cash & Bank Transfers | 0 | gl-cor:amount (intraTransfers) |
-| EJ27 | Final: Accruals & Deferred Income | 0 | accounts.liabilities.2350 (final) |
+| EJ27 | Final: Accruals & Deferred Income | 0 | accounts.liabilities.accruals-and-deferred-income (final) |
 | EJ29 | Final: Net Wages Creditor | 0 | openingBalance.net_wages_due (final) |
 | EJ30 | Final: Other Deductions from Wages | 0 | openingBalance.wage_deductions_due (final) |
-| EJ31 | Final: Dividends Creditor | 0 | accounts.capital.3200 (final) |
-| EJ36 | Final: Called Up Share Capital Not Paid | 0 | accounts.assets.1500 (final) |
-| EJ38 | Final: Provisions for Liabilities | 0 | accounts.liabilities.2700 (final) |
-| EJ39 | Final: Directors Loan Account | -13000 | accounts.liabilities.2500 (final) |
-| EJ40 | Final: Creditor Long Term | -33650 | accounts.liabilities.2600 (final) |
-| EJ41 | Final: Loans and Finance Leases Within One Year | -11350 | accounts.liabilities.2610 (final) |
-| EJ45 | Final: Deferred Tax | 0 | accounts.liabilities.2710 (final) |
+| EJ31 | Final: Dividends Creditor | 0 | accounts.capital.dividends (final) |
+| EJ36 | Final: Called Up Share Capital Not Paid | 0 | accounts.assets.share-capital-not-paid (final) |
+| EJ38 | Final: Provisions for Liabilities | 0 | accounts.liabilities.provisions-for-liabilities (final) |
+| EJ39 | Final: Directors Loan Account | -13000 | accounts.liabilities.directors-loan-account (final) |
+| EJ40 | Final: Creditor Long Term | -33650 | accounts.liabilities.long-term-creditors (final) |
+| EJ41 | Final: Loans and Finance Leases Within One Year | -11350 | accounts.liabilities.loans-due-within-one-year (final) |
+| EJ45 | Final: Deferred Tax | 0 | accounts.liabilities.deferred-tax (final) |
 | EJ48 | Final: Dividends declared | 15000 | gl-cor:amount (dividendsDeclared) |
 | EJ50 | Final: Deferred Tax Charge | 0 | gl-cor:amount (deferredTaxCharge) |
-| EJ90 | Final: Business Entertainment (code e) | 291.666666666667 | accounts.purchases.5502 (final) |
+| EJ90 | Final: Business Entertainment (code e) | 291.666666666667 | accounts.purchases.business-entertainment (final) |
 | EJ91 | **Audit Accuracy Check** | 0 | gl-cor:amount (trialBalanceCheck) |
 | EJ66 |  | 17576 |  |
 | EJ28 |  | -11182.25 |  |

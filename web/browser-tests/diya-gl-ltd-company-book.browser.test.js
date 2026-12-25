@@ -10,6 +10,7 @@
 import { test, expect } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
+import { accountOfLongCode } from "../../app/lib/account-codes.js";
 import { startEmbeddedServer, startStaticServer } from "./serve.js";
 import { signInToSubmit } from "./submit-session.js";
 import { openView } from "./diya-gl-views.js";
@@ -198,7 +199,11 @@ test.describe("DIYA-GL Company page — new book from a company", () => {
     await expect(page.locator("#app-title")).toContainText("TEST SMALL LIMITED", { timeout: BUILD_TIMEOUT });
     expect(asked).toHaveLength(1);
     const { lines } = await page.evaluate(() => window.DiyaGlPage.currentBook());
-    expect(lines.filter((line) => line.accountMainID === "2300").map((line) => [line.debitCreditCode, line.amount])).toEqual([["C", 1500]]);
+    expect(
+      lines
+        .filter((line) => line.accountMainID === accountOfLongCode("ltd", "corporation-tax-liability"))
+        .map((line) => [line.debitCreditCode, line.amount]),
+    ).toEqual([["C", 1500]]);
   });
 
   test("a company whose last accounts are a PDF opens with its officers and no opening figures", async ({ page }) => {

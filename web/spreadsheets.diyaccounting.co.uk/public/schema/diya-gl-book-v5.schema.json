@@ -690,12 +690,12 @@
         "financeLeaseLiabilities": {
           "type": "number",
           "minimum": 0,
-          "description": "diya-gl: extension \u2014 The lease liabilities at the opening balance sheet date, on 2620 (Company only)."
+          "description": "diya-gl: extension \u2014 The lease liabilities at the opening balance sheet date, on finance-lease-liabilities (Company only)."
         },
         "loansDueWithinOneYear": {
           "type": "number",
           "minimum": 0,
-          "description": "diya-gl: extension \u2014 The part of the loans at the opening balance sheet date that falls due within one year, on 2610 (Company only)."
+          "description": "diya-gl: extension \u2014 The part of the loans at the opening balance sheet date that falls due within one year, on loans-due-within-one-year (Company only)."
         },
         "shareCapital": {
           "type": "number",
@@ -710,12 +710,12 @@
         "intangibleAssetCost": {
           "type": "number",
           "minimum": 0,
-          "description": "diya-gl: extension \u2014 The cost of the intangible assets held at the opening balance sheet date (account 0050, debit; OpenAccounts L13)."
+          "description": "diya-gl: extension \u2014 The cost of the intangible assets held at the opening balance sheet date (account intangible-assets, debit; OpenAccounts L13)."
         },
         "intangibleAssetAmortisation": {
           "type": "number",
           "minimum": 0,
-          "description": "diya-gl: extension \u2014 The accumulated amortisation of the intangible assets held at the opening balance sheet date (account 0050, credit; OpenAccounts R13)."
+          "description": "diya-gl: extension \u2014 The accumulated amortisation of the intangible assets held at the opening balance sheet date (account intangible-assets, credit; OpenAccounts R13)."
         }
       }
     },
@@ -862,7 +862,7 @@
     },
     "intangibleAssets": {
       "type": "array",
-      "description": "diya-gl: extension \u2014 The Company intangible asset register: goodwill and other intangible assets held at the opening balance sheet date or bought in the year, one entry each (Fixedassets.xlsx Intangibles, ten rows). Each is amortised on a straight line over its useful life from the month it is acquired, ten years when the life cannot be estimated reliably (FRS 105 13.15, FRS 102 18.20). A purchase line on 5802 that names an entry with diya-gl:assetID is its cost; one naming no entry stays an expense in the year. Company only.",
+      "description": "diya-gl: extension \u2014 The Company intangible asset register: goodwill and other intangible assets held at the opening balance sheet date or bought in the year, one entry each (Fixedassets.xlsx Intangibles, ten rows). Each is amortised on a straight line over its useful life from the month it is acquired, ten years when the life cannot be estimated reliably (FRS 105 13.15, FRS 102 18.20). A purchase line on goodwill-written-off that names an entry with diya-gl:assetID is its cost; one naming no entry stays an expense in the year. Company only.",
       "items": {
         "type": "object",
         "required": ["assetID", "cost", "acquiredDate"],
@@ -870,7 +870,7 @@
         "properties": {
           "assetID": {
             "type": "string",
-            "description": "Identifier matched by diya-gl:assetID on the 5802 purchase lines that buy this asset."
+            "description": "Identifier matched by diya-gl:assetID on the goodwill-written-off purchase lines that buy this asset."
           },
           "description": {
             "type": "string"
@@ -904,14 +904,14 @@
           "disposalProceeds": {
             "type": "number",
             "minimum": 0,
-            "description": "What the disposal raised, which a sale line on 4006 also records."
+            "description": "What the disposal raised, which a sale line on fixed-asset-sales also records."
           }
         }
       }
     },
     "leases": {
       "type": "array",
-      "description": "diya-gl: extension \u2014 The Company lease register, one entry a lease (Fixedassets.xlsx Leases, ten rows). Under FRS 105 a finance lease is an asset and a liability at the present value of its payments (15.10, 15.11); under FRS 102 Section 1A every lease is, unless it takes the short-term or low-value exemption (20.45, 20.5). The asset costs the liability at commencement plus the initial direct costs and is depreciated at its class's rate. Each payment splits into interest at the constant rate on the liability and capital (20.63, 15.12). A lease off the balance sheet stays an expense on 5701. Company only.",
+      "description": "diya-gl: extension \u2014 The Company lease register, one entry a lease (Fixedassets.xlsx Leases, ten rows). Under FRS 105 a finance lease is an asset and a liability at the present value of its payments (15.10, 15.11); under FRS 102 Section 1A every lease is, unless it takes the short-term or low-value exemption (20.45, 20.5). The asset costs the liability at commencement plus the initial direct costs and is depreciated at its class's rate. Each payment splits into interest at the constant rate on the liability and capital (20.63, 15.12). A lease off the balance sheet stays an expense on leasing-charges. Company only.",
       "items": {
         "type": "object",
         "required": ["leaseID", "commencementDate", "termMonths", "payment", "paymentFrequency"],
@@ -959,7 +959,7 @@
           "initialDirectCosts": {
             "type": "number",
             "minimum": 0,
-            "description": "Costs of setting up the lease, paid on a purchase line on 5701, added to the asset's cost in the year the lease commences."
+            "description": "Costs of setting up the lease, paid on a purchase line on leasing-charges, added to the asset's cost in the year the lease commences."
           },
           "classification": {
             "type": "string",
@@ -984,7 +984,7 @@
     },
     "loans": {
       "type": "array",
-      "description": "diya-gl: extension \u2014 The Company loan register, one entry a loan the company has taken. Each loan stands at amortised cost: under FRS 102 Section 1A the amount received less the arrangement fees grows at the effective interest rate and falls by each payment (11.15, 11.16); under FRS 105 the principal grows at the contractual rate and falls by each payment, with the fees spread on a straight line over the term (9.14(b), 9.15). The year end writes the loan's journals: the fee onto the loan, the interest charge less the interest paid onto the loan, and the part due within one year from 2600 to 2610. Company only.",
+      "description": "diya-gl: extension \u2014 The Company loan register, one entry a loan the company has taken. Each loan stands at amortised cost: under FRS 102 Section 1A the amount received less the arrangement fees grows at the effective interest rate and falls by each payment (11.15, 11.16); under FRS 105 the principal grows at the contractual rate and falls by each payment, with the fees spread on a straight line over the term (9.14(b), 9.15). The year end writes the loan's journals: the fee onto the loan, the interest charge less the interest paid onto the loan, and the part due within one year from long-term-creditors to loans-due-within-one-year. Company only.",
       "items": {
         "type": "object",
         "required": ["loanID", "principal", "startDate", "termMonths", "annualRate"],
@@ -1291,7 +1291,7 @@
           "amountUnpaid": {
             "type": "number",
             "minimum": 0,
-            "description": "diya-gl: extension \u2014 Pounds still to be paid on the member's shares. The members' total is the company's called up share capital not paid (account 1500)."
+            "description": "diya-gl: extension \u2014 Pounds still to be paid on the member's shares. The members' total is the company's called up share capital not paid (account share-capital-not-paid)."
           }
         }
       }
@@ -2528,7 +2528,7 @@
             "allowances.costOfReplacingDomesticItems",
             "allowances.zeroEmissionsCarAllowance"
           ],
-          "description": "diya-gl: extension \u2014 the HMRC UK property field (Property Business API names) this sales or purchases account feeds, so deriveUkPropertyPeriod and deriveUkPropertyAnnual can sum its postings. The account is one of the UK property accounts, 4100 to 4107 and 6500 to 6512"
+          "description": "diya-gl: extension \u2014 the HMRC UK property field (Property Business API names) this sales or purchases account feeds, so deriveUkPropertyPeriod and deriveUkPropertyAnnual can sum its postings. The account is one of the UK property accounts, whose ids start uk-property-"
         },
         "diya-gl:foreignPropertyField": {
           "type": "string",
@@ -2549,7 +2549,7 @@
             "expenses.consolidatedExpenses",
             "allowances.costOfReplacingDomesticItems"
           ],
-          "description": "diya-gl: extension \u2014 the HMRC foreign property field (Property Business API names) this sales or purchases account feeds. The account is one of the foreign property accounts, 4150 to 4154 and 6550 to 6560, and each line on it names its property with diya-gl:propertyRef. Versions 1.2.122 and earlier of the diya-gl package refuse a book that holds this field"
+          "description": "diya-gl: extension \u2014 the HMRC foreign property field (Property Business API names) this sales or purchases account feeds. The account is one of the foreign property accounts, whose ids start foreign-property-, and each line on it names its property with diya-gl:propertyRef. Versions 1.2.122 and earlier of the diya-gl package refuse a book that holds this field"
         },
         "diya-gl:accountClass": {
           "type": "string",
