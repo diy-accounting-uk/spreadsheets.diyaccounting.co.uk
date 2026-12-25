@@ -8,6 +8,7 @@
 // credential comes from the environment or a file outside the book's folder.
 
 import { describe, it, expect } from "vitest";
+import { readBookSource, writeBookJson } from "../lib/diya-gl-interchange.js";
 import { resolve, dirname, join } from "path";
 import { fileURLToPath } from "url";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync } from "fs";
@@ -354,6 +355,56 @@ describe("the pull_source tool", () => {
     const written = join(folder, "sources", "stripe", "IMP-0001", "records.json");
     expect(result.sourceFiles).toEqual([{ path: "sources/stripe/IMP-0001/records.json", written }]);
     expect(JSON.parse(readFileSync(written, "utf8")).records).toHaveLength(3);
+  });
+
+  const PULL = {
+    source: "stripe",
+    from: "2026-02-01",
+    to: "2026-02-28",
+    bankAccountID: ACCOUNT,
+    openingBalance: 1000,
+    closingBalance: 1068,
+  };
+  const pulling = (its, routes = stripeRoutes(0)) => {
+    const session = { ...createSession(), sourceCredentials: { stripe: { apiKey: "k" }, mailbox: { accessToken: "t" } } };
+    loadIntoSession(session, its.book, its.lines);
+    return { ...session, fetch: fakeFetch(routes).fetch };
+  };
+  const reopened = (session) => readBookSource(Buffer.from(writeBookJson(session.book, session.lines)), "book.json");
+
+  it.each([
+    ["a day that is not in the calendar", { from: "2026-02-30", to: "2026-03-01" }, /fromDate must match format "date"/],
+    ["a day that is not in the calendar, for bills", { source: "mailbox", from: "2026-02-30", to: "2026-03-01" }, /fromDate must match/],
+    ["a file name that is not text", { fileName: 7 }, /fileName must be string/],
+    ["an opening balance that is not a number", { openingBalance: "x" }, /difference must be number\. Put that right/],
+  ])("refuses %s, because the saved book would not open, and leaves the session as it was", async (_what, params, words) => {
+    const session = pulling({ book, lines }, [["/messages?", { messages: [] }], ...stripeRoutes(0)]);
+    const [heldBook, heldLines] = [session.book, session.lines];
+    const refused = TOOLS.pull_source.handler(session, { ...PULL, ...params });
+    await expect(refused).rejects.toThrow(/^pull_source is refused, because the saved book would not open again: /);
+    await expect(refused).rejects.toThrow(words);
+    expect(session.book).toBe(heldBook);
+    expect(session.lines).toBe(heldLines);
+  });
+
+  it("leaves a book that opens, with a statement line in the place of the expected line that it is", async () => {
+    const first = pulling({ book, lines });
+    await TOOLS.pull_source.handler(first, PULL);
+    await reopened(first);
+    const [pulled] = first.lines.filter((line) => !lines.some((held) => held.entryNumber === line.entryNumber));
+    const expected = {
+      ...pulled,
+      "entryNumber": "EXPECTED-1",
+      "postingStatus": "provisional",
+      "diya-gl:provisional": { kind: "recurring", basis: "Each month", confidence: 0.9 },
+    };
+    delete expected["diya-gl:settlesEntry"];
+    const session = pulling({ book, lines: [...lines, expected] });
+    const { replacedProvisional } = await TOOLS.pull_source.handler(session, PULL);
+    expect(replacedProvisional.map((one) => one.entryNumber)).toEqual(["EXPECTED-1"]);
+    expect(session.lines).toHaveLength(lines.length + 3);
+    expect(session.lines.filter((line) => line.entryNumber === "EXPECTED-1").map((line) => line.postingStatus)).toEqual(["proposed"]);
+    await reopened(session);
   });
 
   it("returns the mailbox's files as base64 when the book was not read from a folder", async () => {

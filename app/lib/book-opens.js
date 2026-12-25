@@ -19,14 +19,15 @@ const FAULTS_NAMED = 5;
 // line with the fields of both. A line of asRead is taken as it stands: it
 // came from the book before the change, which is as its file has it.
 function faultsOnceSaved({ book, lines }, asRead = new Set()) {
+  const inMemory = validateBook(book).errors;
   let saved;
   try {
     const written = (line) => ({ ...line, ...JSON.parse(canonicalLinesJsonl([line], book)) });
     saved = { book: parseTOML(canonicalBookToml(book)), lines: lines.map((line) => (asRead.has(line) ? line : written(line))) };
   } catch (error) {
-    return [error.message];
+    return inMemory.length > 0 ? inMemory : [error.message];
   }
-  return [...new Set([...validateBook(book).errors, ...bookFaults(saved.book, saved.lines)])];
+  return [...new Set([...inMemory, ...bookFaults(saved.book, saved.lines)])];
 }
 
 // The payments whose matches the change breaks, each as it was before it, and the match to take off first.

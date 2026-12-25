@@ -80,6 +80,7 @@ import {
 } from "../diya-gl-reconcile.js";
 import { recordFiling, closePeriod, reopenPeriod, isoDay } from "../diya-gl-filings.js";
 import { recordPayment } from "../diya-gl-deadlines.js";
+import { refuseIfItWouldNotOpen } from "../book-opens.js";
 import { recordedEdit, historyOf, yearEndAdjustments, lastChange, undoLastChange } from "../diya-gl-history.js";
 import { runBookChecks, bookChecksJson } from "../book-checks.js";
 import { UnknownAccountError } from "../unknown-account.js";
@@ -763,8 +764,9 @@ async function pullSourceTool(session, params = {}) {
   const { book, lines } = bookAndLines(session, params);
   const { source } = params;
   const pulled = await pullSource(book, lines, params, { credential: sourceCredential(session, source), fetch: session.fetch });
-  const added = pulled.source === "mailbox" ? [] : pulled.lines;
-  const nextLines = [...lines, ...added];
+  // bookLines has each statement line in the place of the expected line that it is.
+  const nextLines = pulled.bookLines ?? lines;
+  refuseIfItWouldNotOpen({ book, lines }, { book: pulled.book, lines: nextLines }, "pull_source");
   if (!params.book) loadIntoSession(session, pulled.book, nextLines, session.sourcePath);
 
   const directory = session.sourcePath && statSync(session.sourcePath).isDirectory() ? session.sourcePath : null;
