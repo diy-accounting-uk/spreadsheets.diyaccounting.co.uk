@@ -143,14 +143,23 @@ describe("the tax a Company's next year opens on", () => {
     expect(accounts.reserves.difference).toBe(0);
   });
 
+  it("opens on the tax and the reserves of the accounts where a sale above cost parts them from the workbook's", async () => {
+    const prior = company([{ ...PRESS, assetID: "A-1" }], [sell("A-1", 6000)]);
+    const { accounts } = await deriveCompanyTax(prior.book, prior.lines);
+    expect(accounts.corporationTaxCreditor.difference).not.toBe(0);
+    const rolled = roll(prior);
+    expect(openingCredit(rolled.lines, "2300")).toBe(accounts.corporationTaxCreditor.amount);
+    expect(openingCredit(rolled.lines, "3100")).toBe(accounts.reserves.amount);
+    expect(await failedRollChecks(prior, rolled)).toEqual([]);
+  });
+
   it("opens the deferred tax on the accounts' provision under FRS 102 Section 1A", async () => {
     const prior = company(
       [
         { ...PRESS, assetID: "A-1" },
         { ...LATHE, assetID: "A-2", taxWrittenDownValue: 1000 },
       ],
-      [sell("A-1", 500)],
-      { start: "2025-01-01" },
+      [sell("A-1", 6000)],
     );
     prior.book.entityInformation["diya-gl:accountsFramework"] = "frs102-section-1a";
     const { accounts } = await deriveCompanyTax(prior.book, prior.lines);
@@ -177,7 +186,7 @@ describe("the tax a Company's next year opens on", () => {
   });
 
   it("keeps the tax that filed accounts state", async () => {
-    const { book, lines } = company([{ ...PRESS, assetID: "A-1" }], [sell("A-1", 500)], { start: "2025-01-01" });
+    const { book, lines } = company([{ ...PRESS, assetID: "A-1" }], [sell("A-1", 6000)]);
     const { accounts } = await deriveCompanyTax(book, lines);
     expect(accounts.corporationTaxCreditor.difference).not.toBe(0);
     const rolled = rollForward(book, lines, ratesOf(2026), { isFiled: true });
@@ -266,8 +275,7 @@ describe("the capital allowance pools a Company's next year opens on", () => {
     expect(Schedule[cell.replace("C", "O")]).toBe(pence(poolsCarriedForward.mainPool));
   });
 
-  // Waits for the Company Schedule to mark a row of the special rate pool, and for a row of no cost to be read back.
-  it.skip("reads the pools of sold assets back from the workbook, each in its own pool", async () => {
+  it("reads the pools of sold assets back from the workbook, each in its own pool", async () => {
     const prior = company(
       [
         { ...PRESS, assetID: "A-1" },
@@ -283,5 +291,45 @@ describe("the capital allowance pools a Company's next year opens on", () => {
     const set = await workbookSetFromZipBytes(await zip.generateAsync({ type: "uint8array" }));
     const read = await extractBook(set, "ltd", await extractLines(set, "ltd"), productModule("ltd").CELL_MAP);
     expect(poolsOf(read)).toEqual(inPence(poolsCarriedForward));
+    expect(read.fixedAssets.map((asset) => [asset.cost, asset.capitalAllowancePool])).toEqual([
+      [0, undefined],
+      [0, "special"],
+    ]);
+  }, 60_000);
+
+  it.each([
+    ["on any day", {}],
+    ["on the day a pool entry says it was sold", { disposedDate: "2026-12-01" }],
+  ])("sells the asset that is owned, and not what a pool holds, when the sale names none: %s", async (_, stated) => {
+    const { book, lines } = roll(
+      company(
+        [
+          { ...PRESS, assetID: "A-1" },
+          { ...LATHE, assetID: "A-2" },
+        ],
+        [sell("A-1", 500)],
+      ),
+    );
+    const [lathe, pool] = book.fixedAssets;
+    expect([lathe.assetID, pool.cost]).toEqual(["A-2", 0]);
+    book.fixedAssets = [{ ...pool, ...stated }, lathe];
+    book.accounts.sales["4006"] ??= { accountMainDescription: "Fixed asset disposals" };
+    const { "diya-gl:assetID": named, ...unnamed } = { ...sell("A-2", 700), postingDate: "2026-12-01" };
+    const { Schedule } = (await pageOf({ book, lines: [...lines, unnamed] })).inputs.writes["Fixedassets.xlsx"];
+    const rowOf = (column, value) =>
+      Object.keys(Schedule)
+        .find((cell) => cell.startsWith(column) && Schedule[cell] === value)
+        ?.slice(1);
+    expect(rowOf("V", 700)).toBeDefined();
+    expect(rowOf("V", 700)).toBe(rowOf("C", "Lathe"));
+    const [year] = (await deriveCompanyTax(book, [...lines, unnamed])).accountingPeriods;
+    expect(year.capitalAllowances.mainPool.disposalReceipts).toBe(700);
+  });
+
+  it("refuses a sale that names no asset when a pool entry is all that the register holds", async () => {
+    const { book, lines } = roll(company([{ ...PRESS, assetID: "A-1" }], [sell("A-1", 500)]));
+    book.accounts.sales["4006"] ??= { accountMainDescription: "Fixed asset disposals" };
+    const { "diya-gl:assetID": named, ...unnamed } = { ...sell("A-1", 700), postingDate: "2026-12-01" };
+    await expect(pageOf({ book, lines: [...lines, unnamed] })).rejects.toThrow('1 "fs" disposals');
   });
 });

@@ -163,6 +163,44 @@ test.describe("DIYA-GL Company page — new book from a company", () => {
     expect(held.book.members ?? []).toEqual([]);
   });
 
+  test("a company whose filed accounts run for fifteen months opens on the tax that they state", async ({ page }) => {
+    // Filed for the year from 1 July 2025: the start moves to 1 April, so the first twelve months end in the tax year before.
+    const filed = fs
+      .readFileSync(path.join(process.cwd(), "app/test/fixtures/ixbrl/builder-small-bank-lines.xhtml"), "utf8")
+      .replaceAll(">1 July 2025<", ">1 April 2025<")
+      .replaceAll(">2025-07-01<", ">2025-04-01<")
+      .replaceAll(">2025-06-30<", ">2025-03-31<")
+      .replaceAll(">2024-07-01<", ">2024-04-01<");
+    const longProfile = {
+      companyNumber: "02706061",
+      companyName: "TEST SMALL LIMITED",
+      dateOfCreation: "2011-07-31",
+      accountsNextPeriodStart: "2026-07-01",
+      accountsNextPeriodEnd: "2027-06-30",
+      accountsLastPeriodStart: "2025-04-01",
+      accountsLastPeriodEnd: "2026-06-30",
+    };
+    const answer = {
+      profile: longProfile,
+      officers,
+      filedAccounts: { status: "ixbrl", madeUpDate: "2026-06-30", accountsType: "small", filedOn: "2026-12-01", ixbrl: filed },
+    };
+    const asked = [];
+    await stubRoutes(
+      page,
+      (route) => {
+        asked.push(route.request().url());
+        return route.fulfill(json(answer));
+      },
+      longProfile,
+    );
+    await openCompanyPage(page, "?company=02706061&yearEnd=2027-06-30");
+    await expect(page.locator("#app-title")).toContainText("TEST SMALL LIMITED", { timeout: BUILD_TIMEOUT });
+    expect(asked).toHaveLength(1);
+    const { lines } = await page.evaluate(() => window.DiyaGlPage.currentBook());
+    expect(lines.filter((line) => line.accountMainID === "2300").map((line) => [line.debitCreditCode, line.amount])).toEqual([["C", 1500]]);
+  });
+
   test("a company whose last accounts are a PDF opens with its officers and no opening figures", async ({ page }) => {
     await stubRoutes(page, (route) => route.fulfill(json(pdfAnswer)));
     await chooseFirstPeriod(page);

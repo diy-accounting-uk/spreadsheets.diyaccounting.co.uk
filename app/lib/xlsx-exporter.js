@@ -1532,8 +1532,10 @@ async function fixedAssetRegisterFrom(set, product) {
   const allBlocks = [...blocks, ...SCHEDULE_NEW_ASSET_ROWS[product].map((block) => ({ ...block, bought: true }))];
   for (const { assetClass, car, van, bought, rows } of allBlocks) {
     for (const row of rows) {
-      const cost = numberAt(xml, `${SCHEDULE_ASSET_COLUMNS.cost}${row}`, sharedStrings);
-      if (cost === undefined || cost === 0) continue;
+      const cost = numberAt(xml, `${SCHEDULE_ASSET_COLUMNS.cost}${row}`, sharedStrings) ?? 0;
+      // A row of no cost with a tax value brought forward is what a pool still holds of assets sold.
+      const holdsPool = !bought && numberAt(xml, `${SCHEDULE_ASSET_COLUMNS.taxWrittenDownValue}${row}`, sharedStrings) > 0;
+      if (cost === 0 && !holdsPool) continue;
       const asset = { class: assetClass, cost };
       if (car) asset.car = true;
       if (van) asset.van = true;

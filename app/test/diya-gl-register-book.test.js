@@ -102,6 +102,22 @@ describe("the roll forward of the last filed accounts", () => {
     expect(lineFor(result.lines, "3000")).toMatchObject({ debitCreditCode: "C", amount: 100 });
   });
 
+  it("opens on the tax that accounts of fifteen months state, whose first twelve end in an earlier tax year", async () => {
+    const filed = mapIxbrlAccounts(fixture("builder-small-bank-lines.xhtml"));
+    const { priorPeriod, ...lastAccounts } = { ...filed, period: { ...filed.period, start: "2025-04-01" } };
+    expect(lastAccounts.period.end).toBe("2026-06-30");
+    const profile = {
+      companyNumber: filed.company.number,
+      companyName: filed.company.name,
+      accountsNextPeriodStart: "2026-07-01",
+      accountsNextPeriodEnd: "2027-06-30",
+      accountsLastPeriodEnd: "2026-06-30",
+    };
+    const { lines } = await buildBookFromRegister({ profile, lastAccounts });
+    expect(lineFor(lines, "2300")).toMatchObject({ debitCreditCode: "C", amount: 1500 });
+    expect(lineFor(lines, "3100")).toMatchObject({ debitCreditCode: "C", amount: 9200 });
+  });
+
   it("reports each place the filed set and the book part", async () => {
     const result = await buildBookFromRegister({ profile: stadiumProfile(), lastAccounts: stadiumAccounts() });
     const filed = result.differences.filter((difference) => difference.code === "filed-accounts");
