@@ -32,7 +32,8 @@ import { yearEndPostings } from "../lib/posting-rules.js";
 import { runBookChecks } from "../lib/book-checks.js";
 import { validateLines } from "../lib/diya-gl-schema.js";
 import { rollForward } from "../lib/diya-gl-roll-forward.js";
-import { journalEntryRegister } from "../lib/journal-accounts.js";
+import { REGISTER_OWNED_ACCOUNTS, journalEntryRegister } from "../lib/journal-accounts.js";
+import { addJournalEntry } from "../lib/diya-gl-edits.js";
 import { vatReturnFromResults } from "../lib/derivations/vat-return.js";
 import { savePackageZip } from "../lib/product-workbook.js";
 import { readBookSource } from "../lib/diya-gl-interchange.js";
@@ -429,6 +430,78 @@ describe("book-ltd-vat-code-not-applied on a loan's fee", () => {
     const offenders = (bookLines) => checkOf(book, bookLines, id).offenders.map((offender) => offender.entryNumber);
     expect(offenders(lines)).not.toContain("TXN-9101");
     expect(offenders(lines)).toEqual(offenders(example.lines));
+  });
+});
+
+describe("a journal on loans due within one year", () => {
+  const moved = (account) =>
+    [
+      [account, "D"],
+      ["2600", "C"],
+    ].map(([accountMainID, debitCreditCode]) => ({
+      entryNumber: `OWN-${accountMainID}-${debitCreditCode}`,
+      sourceJournalID: "journal",
+      postingDate: "2025-08-20",
+      accountMainID,
+      debitCreditCode,
+      amount: 640,
+      documentType: "journal",
+      documentReference: "JNL-OWN",
+      detailComment: "Loan repayments put back beyond one year",
+      taxCode: "OS",
+      taxRate: 0,
+    }));
+  const takesJournals = "book-journal-account-takes-journals";
+
+  it.each([
+    ["with no loan in the register", example.book, example.lines],
+    ["beside a loan in the register", bookWith(), lines],
+  ])("moves row 41 and the published creditors, %s", (_, book, bookLines) => {
+    const before = figures(book, bookLines);
+    const after = figures(book, [...bookLines, ...moved("2610")]);
+    expect(after.tb.EJ41 - before.tb.EJ41).toBeCloseTo(640, 2);
+    expect(after.tb.EJ40 - before.tb.EJ40).toBeCloseTo(-640, 2);
+    expect(after.tb.EJ91).toBeCloseTo(before.tb.EJ91, 2);
+    expect(after.results.PubBalSht.E19 - before.results.PubBalSht.E19).toBeCloseTo(-640, 2);
+    expect(after.results.PubBalSht.F33).toBeCloseTo(after.results.PubBalSht.F39, 2);
+    const postings = trialBalance(book, [...bookLines, ...moved("2610")]).accounts.find((row) => String(row.account) === "2610");
+    const posted = trialBalance(book, bookLines).accounts.find((row) => String(row.account) === "2610");
+    expect(postings.debit - postings.credit - (posted ? posted.debit - posted.credit : 0)).toBeCloseTo(640, 2);
+  });
+
+  it("names the journal behind row 41 and the published creditors", () => {
+    const withJournal = [...example.lines, ...moved("2610")];
+    const attribution = {};
+    const taxData = extractTaxDataFromBook(example.book, "ltd");
+    const scenario = diyaGlToScenario(example.book, withJournal, "ltd");
+    calculateFromDiyaGl(example.book, withJournal, "ltd", taxData, scenario, { attribution });
+    expect([...attribution.TrialBalance.EJ41]).toContain("OWN-2610-D");
+    expect([...attribution.PubBalSht.E19]).toContain("OWN-2610-D");
+  });
+
+  it("raises no warning, and one on each account that a register alone gives its figure still does", () => {
+    const warnedOf = (account) =>
+      checkOf(example.book, [...example.lines, ...moved(account)], takesJournals)
+        .offenders.map((offender) => offender.entryNumber)
+        .filter((entryNumber) => entryNumber.startsWith("OWN-"));
+    expect(warnedOf("2610")).toEqual([]);
+    for (const account of Object.keys(REGISTER_OWNED_ACCOUNTS)) {
+      expect(warnedOf(account).sort(), account).toEqual([`OWN-${account}-D`, "OWN-2600-C"].sort());
+    }
+  });
+
+  it("is taken as a journal entry in a book that declares the account", () => {
+    const { capital, ...accounts } = example.book.accounts;
+    const liabilities = { ...accounts.liabilities, 2610: { accountMainDescription: "Loans due within one year" } };
+    const book = { ...example.book, accounts: { ...accounts, capital, liabilities } };
+    const entry = moved("2610").map(({ sourceJournalID, documentType, documentReference, detailComment, ...line }) => line);
+    const added = addJournalEntry(book, example.lines, {
+      lines: entry,
+      documentReference: "JNL-OWN",
+      reason: "Repayments put back",
+      entryType: "adjusting",
+    });
+    expect(added.filter((line) => line.documentReference === "JNL-OWN").map((line) => line.accountMainID)).toEqual(["2610", "2600"]);
   });
 });
 

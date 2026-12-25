@@ -3387,7 +3387,7 @@ function attributeLtdResults(attribution, context) {
   tb.EJ38 = unionOf(D(38), journal(38));
   tb.EJ39 = unionOf(D(39), bothSides("DL"), journal(39));
   tb.EJ40 = unionOf(D(40), bothSides("LCR"), journal(40));
-  tb.EJ41 = none();
+  tb.EJ41 = unionOf(D(41), journal(41));
   tb.EJ42 = D(42);
   tb.EJ44 = unionOf(D(44), journal(44));
   tb.EJ48 = none();
