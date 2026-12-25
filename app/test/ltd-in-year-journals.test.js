@@ -184,7 +184,7 @@ describe("a journal on an account a register owns", () => {
 
   it("is refused by addJournalEntry, and the same entry on trade creditors is written", () => {
     const params = { documentReference: "JNL-STK-001", reason: "Stock written down", entryType: "adjusting", lines: stockEntry };
-    expect(() => addJournalEntry(book, lines, params)).toThrow(/account stock: the stock count/);
+    expect(() => addJournalEntry(book, lines, params)).toThrow(/account Stock: the stock count/);
     const onCreditors = stockEntry.map((line) => (line.accountMainID === "stock" ? { ...line, accountMainID: "trade-creditors" } : line));
     expect(addJournalEntry(book, lines, { ...params, lines: onCreditors })).toHaveLength(lines.length + 2);
   });

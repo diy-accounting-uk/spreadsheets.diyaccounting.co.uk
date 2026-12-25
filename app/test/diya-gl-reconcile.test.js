@@ -181,7 +181,7 @@ describe("signOffBankReconciliation", () => {
         periodStart: "2025-04-01",
         periodEnd: "2025-04-30",
         closedDate: "2025-05-03",
-        reason: "Bank reconciliation of current-account signed off by Ada Mason",
+        reason: "Bank reconciliation of Current account signed off by Ada Mason",
       },
     ]);
     const april = aprilMoves[0].line;
@@ -202,7 +202,7 @@ describe("signOffBankReconciliation", () => {
     const book = signOffBankReconciliation(se.book, partly, { ...signOff, statementBalance: expected });
     expect(() => markCleared(book, partly, { entryNumbers: [open], clearedDate: "2025-04-30" })).toThrow(
       new RegExp(
-        `markCleared refuses ${open}: it changes the open items of the reconciliation of current-account at 2025-04-30 signed off by Ada Mason`,
+        `markCleared refuses ${open}: it changes the open items of the reconciliation of Current account at 2025-04-30 signed off by Ada Mason`,
       ),
     );
     expect(() => markUncleared(book, partly, { entryNumbers: [rest[0]] })).toThrow(/markUncleared refuses .*reopenPeriod/);
@@ -217,7 +217,7 @@ describe("signOffBankReconciliation", () => {
 
   it("refuses a difference left unexplained, and a month with no statement balance", () => {
     expect(() => signOffBankReconciliation(se.book, cleared, { ...signOff, statementBalance: statement + 1 })).toThrow(
-      /refuses current-account at 2025-04-30: the statement shows .* a difference of 1$/,
+      /refuses Current account at 2025-04-30: the statement shows .* a difference of 1$/,
     );
     expect(() => signOffBankReconciliation(se.book, cleared, signOff)).toThrow(/no statement balance is recorded for that day/);
   });

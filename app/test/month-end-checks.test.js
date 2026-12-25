@@ -48,7 +48,7 @@ describe("monthEndStatus", () => {
         kind: "statement-missing",
         account: ACCOUNT,
         message:
-          "The last statement of current-account (Current account) reaches 2026-02-28, before the month ends on 2026-03-31: import the rest, or record its balance at 2026-03-31.",
+          "The last statement of Current account reaches 2026-02-28, before the month ends on 2026-03-31: import the rest, or record its balance at 2026-03-31.",
       },
     ]);
     const current = status.accounts.find((one) => one.account === ACCOUNT);
@@ -67,7 +67,7 @@ describe("monthEndStatus", () => {
       {
         kind: "reconciliation-difference",
         account: ACCOUNT,
-        message: `At 2026-02-28 the statement of current-account (Current account) shows £${(februaryAgrees + 12.5).toLocaleString("en-GB", { minimumFractionDigits: 2 })} and the book with its open items £${februaryAgrees.toLocaleString("en-GB", { minimumFractionDigits: 2 })}: £12.50 unexplained.`,
+        message: `At 2026-02-28 the statement of Current account shows £${(februaryAgrees + 12.5).toLocaleString("en-GB", { minimumFractionDigits: 2 })} and the book with its open items £${februaryAgrees.toLocaleString("en-GB", { minimumFractionDigits: 2 })}: £12.50 unexplained.`,
       },
     ]);
   });

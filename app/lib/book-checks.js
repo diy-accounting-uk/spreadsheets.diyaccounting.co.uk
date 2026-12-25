@@ -847,7 +847,7 @@ function journalAccountTakesJournalsWarning(ctx) {
     "Every in-year journal line posts to an account that takes journals",
     offenders,
     "A register gives " +
-      registers.join(", ") +
+      registers.join("; ") +
       " its figure for the year, so a journal there would be counted twice; the whole journal entry, every journal line sharing its reference, is left out of the accounts." +
       named,
   );
@@ -1187,7 +1187,7 @@ function propertyFieldMissingCheck(ctx) {
           .map(function (account) {
             return accountNameOf(ctx.book, account);
           })
-          .join(", ") +
+          .join("; ") +
         " reaches no property return, because the account names no HMRC field. " +
         "Give the account its field (" +
         UK_PROPERTY_ACCOUNT_FIELD +

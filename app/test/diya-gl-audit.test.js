@@ -220,7 +220,9 @@ describe("reverseEntry", () => {
     const opening = lineOf((line) => String(line.documentReference).startsWith("OB-"));
     expect(() => reverseEntry(book, lines, { entryNumber: opening.entryNumber, reason })).toThrow(/opening journal line/);
     const writtenOff = lineOf((line) => line.sourceJournalID === "sales" && line.accountMainID === "bad-debts-written-off");
-    expect(() => reverseEntry(book, lines, { entryNumber: writtenOff.entryNumber, reason })).toThrow(/bad-debts-written-off/);
+    expect(() => reverseEntry(book, lines, { entryNumber: writtenOff.entryNumber, reason })).toThrow(
+      /a sale on Bad debts written off is a debt written off/,
+    );
     const unanalysed = lineOf((line) => line.sourceJournalID === "bank" && !["DR", "CR", "BC"].includes(line["diya-gl:bankCode"]));
     expect(() => reverseEntry(book, lines, { entryNumber: unanalysed.entryNumber, reason })).toThrow(/only DR and CR/);
     const payroll = lineOf((line) => line.sourceJournalID === "payroll");
@@ -243,7 +245,7 @@ describe("reverseEntry", () => {
       documentType: "invoice",
     };
     expect(() => reverseEntry(book, [...lines, asset], { entryNumber: "TXN-9301", reason })).toThrow(
-      /fixed-asset-purchases is a fixed asset the asset schedule capitalises/,
+      /a purchase on Fixed asset purchases is a fixed asset the asset schedule capitalises/,
     );
   });
 

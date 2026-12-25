@@ -210,7 +210,7 @@ describe("a prior period adjustment", () => {
     expect(() => addJournalEntry(priorFiled, lines, later)).toThrow("on the book's first day, 2025-04-01");
     const onExpense = { ...adjustment, lines: [{ ...adjustment.lines[0], accountMainID: "legal-and-professional" }, adjustment.lines[1]] };
     expect(() => addJournalEntry(priorFiled, lines, onExpense)).toThrow(
-      "refuses a prior period adjustment on account legal-and-professional",
+      "refuses a prior period adjustment on account Legal and professional fees",
     );
     const soleTrader = { ...priorFiled, entityInformation: { ...priorFiled.entityInformation, "diya-gl:product": "SelfEmployed" } };
     expect(() => addJournalEntry(soleTrader, lines, adjustment)).toThrow("in a Company book only");

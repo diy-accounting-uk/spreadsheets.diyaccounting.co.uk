@@ -6,6 +6,7 @@
 // of the trial balance, and the refusals of an edit.
 
 import { describe, expect, it } from "vitest";
+import { runBookChecks } from "../lib/book-checks.js";
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
 import { amountsWithNoField } from "../lib/derivations/property-lines.js";
 import { addJournalEntry } from "../lib/diya-gl-edits.js";
@@ -96,5 +97,45 @@ describe("a property amount that is in no figure", () => {
     expect(amountsWithNoField(landlord, [rent], "uk", days)).toEqual([
       "£40.00 on account Cleaning is in no figure, because the account names no HMRC field: P1",
     ]);
+  });
+});
+
+describe("a check that lists several accounts", () => {
+  const consequenceOf = (of, its, check) =>
+    runBookChecks({ book: of, lines: its, taxData: null, results: null }).results.find(({ id }) => id === check).consequence;
+  const line = (entryNumber, sourceJournalID, accountMainID, more = {}) => ({
+    entryNumber,
+    sourceJournalID,
+    accountMainID,
+    amount: 10,
+    postingDate: "2025-06-30",
+    documentReference: "R-1",
+    detailComment: "Somebody",
+    ...more,
+  });
+
+  it("keeps apart two whose names hold a comma", () => {
+    const rent = "Rent, UK property";
+    const cleaning = "Cleaning, gardens and repairs";
+    const landlord = {
+      documentInfo: { periodCoveredStart: "2025-04-06", periodCoveredEnd: "2026-04-05" },
+      entityInformation: { "diya-gl:product": "SelfEmployed" },
+      accounts: {
+        sales: { "uk-property-total-rent": { accountMainDescription: rent } },
+        purchases: { "uk-property-costs-of-services": { accountMainDescription: cleaning } },
+      },
+    };
+    const property = [line("P-1", "sales", "uk-property-total-rent"), line("P-2", "purchases", "uk-property-costs-of-services")];
+    expect(consequenceOf(landlord, property, "book-property-field-missing")).toContain(`on account ${rent}; ${cleaning} reaches no`);
+  });
+
+  it("keeps apart two that registers give their figures", () => {
+    const journal = [
+      line("J-1", "journal", "stock", { debitCreditCode: "D" }),
+      line("J-2", "journal", "share-capital", { debitCreditCode: "C" }),
+    ];
+    expect(consequenceOf(book, [...lines, ...journal], "book-journal-account-takes-journals")).toMatch(
+      /^A register gives account [^;]+ \(the share register\); account Stock \(the stock count\) its figure/,
+    );
   });
 });

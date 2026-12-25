@@ -73,9 +73,9 @@ describe.each(PRODUCTS)("a quarter that crosses the year end of a %s book", (pro
 });
 
 describe.each([
-  ["se", "2026-03-31", "exchange-differences", "5950"],
-  ["ltd", "2026-03-31", "uk-property-total-rent", "5950"],
-])("a line of a %s book on an account that the workbook has no column for", (product, yearEnd, income, expense) => {
+  ["se", "2026-03-31", "exchange-differences", "5950", "5950; Exchange gains and losses"],
+  ["ltd", "2026-03-31", "uk-property-total-rent", "5950", "5950; Total rent, UK property"],
+])("a line of a %s book on an account that the workbook has no column for", (product, yearEnd, income, expense, names) => {
   test("fills the boxes by its own tax code, and the difference from the workbook names its account", async () => {
     const lines = [
       sale("2025-05-10", 1200),
@@ -86,7 +86,7 @@ describe.each([
     expect(boxesOf(answer)).toEqual([300, 0, 300, 10, 290, 1500, 200, 0, 0]);
     expect(answer.workbookBoxes).toMatchObject({ box1: 200, box4: 0, box6: 1000, box7: 0 });
     expect(answer.workbookDifference).toContain(
-      `The boxes take 2 lines on accounts ${expense}, ${income}, which the workbook's VAT return has no column for`,
+      `The boxes take 2 lines on accounts ${names}, which the workbook's VAT return has no column for`,
     );
     expect(answer.workbookDifference).toContain("box 1 £300.00 (workbook £200.00)");
     expect(answer.lines.box1.map(({ entryNumber }) => entryNumber)).toEqual(["T-1", "T-2"]);
@@ -174,7 +174,7 @@ test("the Flat Rate Scheme takes its percentage of a sale on an account with no 
   Object.assign(book.entityInformation, { "diya-gl:vatFlatRateScheme": true, "diya-gl:vatFlatRatePercent": 12.5 });
   const answer = await vatOf(book, [sale("2025-05-10", 1200), sale("2025-05-10", 600, { accountMainID: "uk-property-total-rent" })]);
   expect(boxesOf(answer)).toEqual([225, 0, 225, 0, 225, 1800, 0, 0, 0]);
-  expect(answer.workbookDifference).toContain("on account uk-property-total-rent");
+  expect(answer.workbookDifference).toContain("on account Total rent, UK property, which the workbook's VAT return has no column for");
 });
 
 describe.each(PRODUCTS)("a line of a %s book that states its own tax point", (product, yearEnd) => {

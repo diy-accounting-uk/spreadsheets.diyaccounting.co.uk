@@ -68,7 +68,7 @@ describe("an accrual journal under the stock movement's reference", () => {
     const named = check.offenders.map((offender) => offender.entryNumber).sort();
     expect(named).toEqual([...accrual.map((line) => line.entryNumber), "TXN-9201", "TXN-9202"].sort());
     for (const line of accrual) expect(check.consequence).toContain(line.entryNumber);
-    expect(check.consequence).toContain(`${SHARED} (TXN-9201 on account stock)`);
+    expect(check.consequence).toContain(`${SHARED} (TXN-9201 on account Stock)`);
   });
 
   it("is named by nothing once the accrual has its own reference", () => {

@@ -44,22 +44,42 @@ const fmtDate = new Function(
 const basisOfAccountingText = new Function(
   [varSource("BASIS_OF_ACCOUNTING_TEXT"), functionSource("basisOfAccountingText")].join("\n") + "\nreturn basisOfAccountingText;",
 )();
+// The shell's own words for an account, over a book that declares two.
+const BOOK = {
+  accounts: {
+    sales: { "sales-product-a": { accountMainDescription: "Joinery work" } },
+    liabilities: { "net-wages-due": { accountMainDescription: "Net wages due" } },
+  },
+};
+await import(resolve(ROOT, "web", "diya-gl.co.uk", "public", "words.js"));
+const accountName = new Function(
+  "window",
+  "SNAPSHOT",
+  [varSource("namedBook"), varSource("accountNames"), functionSource("accountName")].join("\n") + "\nreturn accountName;",
+)(globalThis, { book: BOOK });
 const offenderText = new Function(
+  "accountName",
   "fmtMoney",
   "fmtDate",
   "basisOfAccountingText",
   functionSource("offenderText") + "\nreturn offenderText;",
-)((n) => moneyFmt.format(n), fmtDate, basisOfAccountingText);
+)(accountName, (n) => moneyFmt.format(n), fmtDate, basisOfAccountingText);
 
 describe("offenderText", () => {
   it("names a line by its entry number, date, account and amount", () => {
     expect(offenderText({ entryNumber: "TXN-0014", postingDate: "2025-04-04", accountMainID: "sales-product-a", amount: 8190 })).toBe(
-      "TXN-0014 · 4 Apr 2025 · sales-product-a · £8,190.00",
+      "TXN-0014 · 4 Apr 2025 · Joinery work · £8,190.00",
     );
   });
 
-  it("names a control account by its number and role, with its balance", () => {
-    expect(offenderText({ account: "net-wages-due", role: "net wages", balance: -250 })).toBe("net-wages-due net wages · -£250.00");
+  it("names an account that the book does not declare by its code", () => {
+    expect(offenderText({ entryNumber: "TXN-0015", postingDate: "2025-04-05", accountMainID: "no-such-account", amount: 5 })).toBe(
+      "TXN-0015 · 5 Apr 2025 · no-such-account · £5.00",
+    );
+  });
+
+  it("names a control account by its name and role, with its balance", () => {
+    expect(offenderText({ account: "net-wages-due", role: "net wages", balance: -250 })).toBe("Net wages due · net wages · -£250.00");
   });
 
   it("names a history event by its number and operation, with what is wrong with it", () => {

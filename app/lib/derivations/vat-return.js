@@ -649,7 +649,7 @@ function noColumnWords(book, noColumn) {
   const accounts = [...new Set(noColumn.map((line) => String(line.accountMainID)))].sort(accountOrderOf(book));
   return (
     `The boxes take ${noColumn.length} ${noColumn.length === 1 ? "line" : "lines"} on ${accounts.length === 1 ? "account" : "accounts"} ` +
-    `${accounts.map((account) => accountNameOf(book, account)).join(", ")}, which the workbook's VAT return has no column for`
+    `${accounts.map((account) => accountNameOf(book, account)).join("; ")}, which the workbook's VAT return has no column for`
   );
 }
 

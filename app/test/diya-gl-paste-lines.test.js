@@ -9,11 +9,26 @@ import { readFileSync } from "fs";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { createContext, runInContext } from "vm";
+import { migrateToV5 } from "../lib/diya-gl-v5.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const context = createContext({});
 runInContext(readFileSync(resolve(ROOT, "web/diya-gl.co.uk/public/paste-lines.js"), "utf8"), context);
 const { rowsOf, isRows, plan } = context.DiyaGlPasteLines;
+const SHELL = readFileSync(resolve(ROOT, "web/diya-gl.co.uk/public/shell.js"), "utf8");
+// The page's own reading of an account that a person names by its number.
+const BOOK = {
+  documentInfo: { "diya-gl:formatVersion": "diya-gl/5" },
+  entityInformation: { "diya-gl:product": "BasicSoleTrader" },
+  accounts: { sales: { "sales-product-a": {}, "sales-product-b": {} } },
+};
+const accountWords = new Function(
+  "SNAPSHOT",
+  `${/ {2}function accountWords\(text\) \{\n[\s\S]*?\n {2}\}/.exec(SHELL)[0]}\nreturn accountWords;`,
+)({
+  book: BOOK,
+  context: { engine: { migrateToV5 } },
+});
 const plain = (value) => JSON.parse(JSON.stringify(value));
 
 const COLUMNS = [
@@ -29,12 +44,13 @@ const readers = {
   options: (column) =>
     column.id === "account"
       ? [
-          { value: "sales-product-a", label: "sales-product-a — Sales" },
-          { value: "sales-product-b", label: "sales-product-b — Repairs" },
+          { value: "sales-product-a", label: "Sales" },
+          { value: "sales-product-b", label: "Repairs" },
         ]
       : null,
   standing: () => "sales-product-a",
   vatWords: (text) => text,
+  accountWords,
   finish: (values) => ({ values, entry: values }),
 };
 const entriesOf = (text) => plain(plan(text, COLUMNS, readers).rows.map((row) => row.entry));
@@ -85,11 +101,17 @@ describe("what the rows become", () => {
     });
   });
 
-  it("takes an account by its code, its name or both", () => {
+  it("takes an account by its code, its name, or the number an earlier format gave it", () => {
     const accounts = entriesOf(
-      ["sales-product-b", "repairs", "sales-product-b — Repairs", ""].map((one) => `2025-04-13\t${one}\t\tAcme\t1`).join("\n"),
+      ["sales-product-b", "repairs", "4001", "4001 — Repairs", ""].map((one) => `2025-04-13\t${one}\t\tAcme\t1`).join("\n"),
     );
-    expect(accounts.map((entry) => entry.account)).toEqual(["sales-product-b", "sales-product-b", "sales-product-b", "sales-product-a"]);
+    expect(accounts.map((entry) => entry.account)).toEqual([
+      "sales-product-b",
+      "sales-product-b",
+      "sales-product-b",
+      "sales-product-b",
+      "sales-product-a",
+    ]);
   });
 
   it("gives every reason that a row does not read, and reads the rows round it", () => {
