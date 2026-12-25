@@ -25,6 +25,7 @@ echo "scratch dir: $SCRATCH"
 
 source "$DIYA_GL_DIR/scripts/pack-and-install.sh"
 BIN=$(pack_and_install "$DIYA_GL_DIR" "$SCRATCH")
+serve_templates "$DIYA_GL_DIR" "$SCRATCH"
 
 echo "--- zipping the multi-file packages flat ---"
 mkdir -p "$SCRATCH/zips"

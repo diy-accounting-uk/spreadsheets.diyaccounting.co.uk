@@ -41,7 +41,7 @@ name.
 | `app/data/` | Apache-2.0 for the tax-year, filing and HMRC mapping data the engine reads at runtime |
 | `app/lib/` | split, see below |
 | `app/products/` | Apache-2.0 |
-| `app/templates/` | PolyForm |
+| `app/templates/`, `app/templates-1/` | PolyForm |
 | `app/test/` | PolyForm |
 | `behaviour-tests/` | PolyForm |
 | `cdk-spreadsheets/` | PolyForm |
@@ -91,9 +91,9 @@ The 28 `app/bin` build scripts outside the closure are PolyForm:
 `extract-scenarios.js`, `generate.js`, `judge-reconciliation.js`, `recalc-set.js`, `reconcile.js`,
 `update-tax-rates.js`, `verify-roundtrip.js`, `verify-stability.js`, `write-sweep-set.js`.
 
-The workbook templates under `app/templates/` stay PolyForm and do not ship in the npm package or
+The workbook templates under `app/templates/` and `app/templates-1/` stay PolyForm and do not ship in the npm package or
 the image. The package fetches the template it needs from
-`https://diya-gl.co.uk/assets/templates/`, prints the PolyForm terms once,
+`https://diya-gl.co.uk/assets/2/templates/`, prints the PolyForm terms once,
 and caches it. Holding a template that way is the same permitted use as downloading a package from
 the site.
 

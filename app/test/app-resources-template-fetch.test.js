@@ -147,4 +147,20 @@ describe("a template the installed engine has no local copy of", () => {
     expect(await nodeResourceLoader(local).readText("templates/meta.toml")).toBe('spreadsheet = "local.xlsx"\n');
     expect(requested).toHaveLength(before);
   });
+
+  it("asks diya-gl.co.uk for the current templates when no source is set", async () => {
+    const { nodeResourceLoader } = await import("../lib/app-resources.js");
+    const source = process.env.DIYA_GL_TEMPLATE_SOURCE;
+    delete process.env.DIYA_GL_TEMPLATE_SOURCE;
+    const terms = vi.spyOn(console, "error").mockImplementation(() => {});
+    const asked = vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response("current"));
+    try {
+      expect(await nodeResourceLoader(appDir).readText("templates/ltd/Journals.xlsx")).toBe("current");
+      expect(asked.mock.calls.map(([url]) => String(url))).toEqual(["https://diya-gl.co.uk/assets/2/templates/ltd/Journals.xlsx"]);
+    } finally {
+      asked.mockRestore();
+      terms.mockRestore();
+      process.env.DIYA_GL_TEMPLATE_SOURCE = source;
+    }
+  });
 });

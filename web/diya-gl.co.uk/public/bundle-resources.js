@@ -7,16 +7,20 @@
 // fetch. The engine names its files under two roots and this maps each one to
 // a URL:
 //
-//   schema/<file>   -> /schema/<file>       the site already publishes these
-//   <anything else> -> /assets/<path>       copied there by the bundle build
+//   schema/<file>    -> /schema/<file>       the site already publishes these
+//   templates/<file> -> /assets/2/templates/<file>
+//   <anything else>  -> /assets/<path>       copied there by the bundle build
 //
-// The layout under assets mirrors app/ one for one:
+// The layout under assets mirrors app/, with the templates one level down:
 //
 //   assets/data/se-2025-2026.toml            app/data/
-//   assets/templates/meta.toml               app/templates/
-//   assets/templates/bst/bst-excel.xlsx      app/templates/bst/
+//   assets/2/templates/meta.toml             app/templates/
+//   assets/2/templates/bst/bst-excel.xlsx    app/templates/bst/
 //   assets/examples/<name>/bst/book.toml     examples/<name>/bst/
 //   assets/examples/<name>/bst/lines.jsonl
+//
+// /assets/templates/ serves the templates that an engine already published to npm reads, and
+// no page asks for it.
 //
 // Under Submit's /accounting/ both roots follow the prefix mode.js gives.
 //
@@ -24,6 +28,7 @@
 // tax years the assets hold, so coveredYearsOf reads it there.
 
 const SCHEMA_PREFIX = "schema/";
+const TEMPLATE_PREFIX = "templates/";
 const SITE_ROOT = globalThis.DiyaGlMode ? globalThis.DiyaGlMode.prefix : "";
 
 const YEAR_FILE = /^data\/(se|ltd|payroll)-(\d{4})(?:-\d{4})?\.toml$/;
@@ -88,7 +93,8 @@ export function browserResourceLoader(options = {}) {
   const schemaRoot = (options.schemaRoot ?? `${SITE_ROOT}/schema`).replace(/\/$/, "");
 
   function urlFor(path) {
-    return path.startsWith(SCHEMA_PREFIX) ? `${schemaRoot}/${path.slice(SCHEMA_PREFIX.length)}` : `${assetRoot}/${path}`;
+    if (path.startsWith(SCHEMA_PREFIX)) return `${schemaRoot}/${path.slice(SCHEMA_PREFIX.length)}`;
+    return path.startsWith(TEMPLATE_PREFIX) ? `${assetRoot}/2/${path}` : `${assetRoot}/${path}`;
   }
 
   async function get(path) {

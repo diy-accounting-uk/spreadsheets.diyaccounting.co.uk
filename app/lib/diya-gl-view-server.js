@@ -22,8 +22,8 @@ import { mkdir, readFile, realpath, rename, writeFile } from "fs/promises";
 import { extname, resolve, sep } from "path";
 
 export const DEFAULT_ORIGIN = "https://diya-gl.co.uk";
-export const DEFAULT_TEMPLATE_SOURCE = "https://diya-gl.co.uk/assets";
-const TEMPLATE_URL_PREFIX = "/assets/templates/";
+export const DEFAULT_TEMPLATE_SOURCE = "https://diya-gl.co.uk/assets/2";
+const TEMPLATE_URL_PREFIX = "/assets/2/templates/";
 // A template is "meta.toml" or "<product>/<file>" with a workbook or TOML extension; nothing else
 // is proxied, so the upstream URL is always the template source plus one of these names. Each
 // part is tested on its own, with one quantifier per pattern, so no input can make a test
@@ -35,7 +35,7 @@ const TEMPLATE_NAME_MAX_LENGTH = 200;
 
 /**
  * Whether a requested name is one the server proxies to the template source.
- * @param {string} name - the path after /assets/templates/
+ * @param {string} name - the path after /assets/2/templates/
  * @returns {boolean}
  */
 export function isTemplateName(name) {
@@ -182,7 +182,7 @@ async function proxyTemplate(response, templateSource, urlPath) {
  * @param {string} options.cacheDir - the directory fetched files are stored in; created when absent
  * @param {string} [options.origin] - the site pages are fetched from
  * @param {number} [options.port] - 0 or absent lets the OS choose a free port
- * @param {string} [options.templateSource] - where /assets/templates/ requests are fetched from
+ * @param {string} [options.templateSource] - where /assets/2/templates/ requests are fetched from
  * @returns {Promise<{server: import("http").Server, port: number, host: string, origin: string, cacheDir: string, close: () => Promise<void>}>}
  */
 export async function startViewServer({ cacheDir, origin = DEFAULT_ORIGIN, port = 0, templateSource = DEFAULT_TEMPLATE_SOURCE }) {

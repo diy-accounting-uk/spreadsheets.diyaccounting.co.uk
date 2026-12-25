@@ -25,6 +25,7 @@ echo "scratch dir: $SCRATCH"
 
 source "$DIYA_GL_DIR/scripts/pack-and-install.sh"
 BIN=$(pack_and_install "$DIYA_GL_DIR" "$SCRATCH")
+serve_templates "$DIYA_GL_DIR" "$SCRATCH"
 
 echo "--- engine stamp ---"
 PACKAGE_VERSION=$(node -p "require('$DIYA_GL_DIR/package.json').version")

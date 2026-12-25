@@ -39,6 +39,7 @@ on:
       - 'app/lib/**'
       - 'app/products/**'
       - 'app/templates/**'
+      - 'app/templates-1/**'
       - 'examples/**'
       - 'scripts/example-books.json'
       - 'scripts/build-diya-gl-bundle.mjs'
