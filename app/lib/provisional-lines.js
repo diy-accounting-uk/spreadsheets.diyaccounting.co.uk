@@ -19,6 +19,7 @@ import { derivesVatReturn, vatReturnFromResults, interfaceRows } from "./derivat
 import { isPosted } from "./posting-status.js";
 import { productOf } from "./product-workbook.js";
 import { accountNameOf } from "./book-checks/account-names.js";
+import { UnknownAccountError } from "./unknown-account.js";
 
 export const PROVISIONAL = "provisional";
 export const PROVISIONAL_FIELD = "diya-gl:provisional";
@@ -331,7 +332,9 @@ function nextEntryNumber(lines) {
 export function provisionalLines(book, lines, options) {
   const { bankAccountID } = options || {};
   if (!Object.keys(book?.accounts?.bank || {}).includes(bankAccountID)) {
-    throw new Error(`provisionalLines expects a bankAccountID declared in the book's own chart, got "${bankAccountID}"`);
+    throw new UnknownAccountError(book, [bankAccountID], {
+      lead: `provisionalLines expects a bankAccountID declared in the book's own chart, got "${bankAccountID}".`,
+    });
   }
   const after = options.after || lastStatementDay(book, lines, bankAccountID);
   if (!after) throw new Error(`Account ${accountNameOf(book, bankAccountID)} has no statement yet to expect lines after`);

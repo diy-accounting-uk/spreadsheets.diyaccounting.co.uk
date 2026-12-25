@@ -21,6 +21,7 @@ import { trialBalance, trialBalanceAccountLines } from "./book-queries.js";
 import { closePeriod, periodClosesOf, isoDay, filingsOf } from "./diya-gl-filings.js";
 import { validateBook } from "./diya-gl-schema.js";
 import { accountNameOf } from "./book-checks/account-names.js";
+import { UnknownAccountError } from "./unknown-account.js";
 
 export const CLEARED_FIELD = "diya-gl:clearedDate";
 export const RECONCILIATIONS_FIELD = "diya-gl:bankReconciliations";
@@ -49,7 +50,9 @@ export function reconcilableAccounts(book) {
 
 function refuseUnknownAccount(book, account, name) {
   if (!reconcilableAccounts(book).includes(account)) {
-    throw new Error(`${name}: the book reconciles ${reconcilableAccounts(book).join(", ")}, not "${account}"`);
+    throw new UnknownAccountError(book, [account], {
+      lead: `${name}: the book reconciles ${reconcilableAccounts(book).join(", ")}, not "${account}".`,
+    });
   }
 }
 

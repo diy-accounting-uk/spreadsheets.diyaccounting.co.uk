@@ -151,6 +151,18 @@ export function withLongCodes(book, lines) {
   return { book: withAccountsInKeyOrder(named.book), lines: named.lines };
 }
 
+function namesAnAccountByNumber(book, lines) {
+  const chart = chartOfBook(book);
+  if (!chart) return false;
+  let isFound = false;
+  withAccountsRenamed(book, lines, (id) => {
+    const longCode = longCodeOf(chart, id);
+    if (longCode && longCode !== id) isFound = true;
+    return id;
+  });
+  return isFound;
+}
+
 function markedV5(book) {
   return { ...book, documentInfo: { ...book.documentInfo, "diya-gl:formatVersion": FORMAT_VERSION_V5 } };
 }
@@ -159,14 +171,16 @@ function markedV5(book) {
  * The book and lines as diya-gl/5: each account by its long code, in the
  * lines, the book and the history, so the last change can still be undone.
  * An account outside the book's chart stays as it is, for the book's checks
- * to name. A diya-gl/5 book has any number it still holds changed too. A
- * format later than the engine reads is refused.
+ * to name. A diya-gl/5 book has any number it still holds changed too, and
+ * is returned as it is when it holds none. A format later than the engine
+ * reads is refused.
  * @param {Object} book
  * @param {Array} lines
  * @returns {{ book: Object, lines: Array }}
  */
 export function migrateToV5(book, lines) {
   const isV5 = schemaVersionOf(book) === "v5";
+  if (isV5 && !namesAnAccountByNumber(book, lines)) return { book, lines };
   const named = withLongCodes(book, lines);
   if (isV5) return named;
   // The migrations to diya-gl/4 state each account's class, which they look

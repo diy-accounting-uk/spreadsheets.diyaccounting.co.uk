@@ -22,6 +22,7 @@ import { csvRows, parseStatementAmount, parseStatementDate } from "./statement-i
 import { addPayrollLine } from "./diya-gl-edits.js";
 import { refuseLockedLine } from "./diya-gl-filings.js";
 import { taxMonthOf } from "./paye-report.js";
+import { UnknownAccountError } from "./unknown-account.js";
 
 export const PAYROLL_JOURNAL_FIELD = "diya-gl:payrollJournal";
 
@@ -296,7 +297,9 @@ export function importPayrollJournal(book, lines, input, options = {}) {
     throw new Error("importPayrollJournal expects the journal's reference, or the file's name");
   }
   if (accountMainID !== undefined && !declaredAccounts(book).has(String(accountMainID))) {
-    throw new Error(`importPayrollJournal expects an accountMainID declared in the book's own chart, got "${accountMainID}"`);
+    throw new UnknownAccountError(book, [accountMainID], {
+      lead: `importPayrollJournal expects an accountMainID declared in the book's own chart, got "${accountMainID}".`,
+    });
   }
   if (payDate !== undefined && parseStatementDate(payDate, { dateOrder: "ymd" }) === null) {
     throw new Error(`importPayrollJournal expects payDate as a date, got "${payDate}"`);

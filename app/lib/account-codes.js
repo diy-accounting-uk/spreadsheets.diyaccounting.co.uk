@@ -410,6 +410,17 @@ export function longCodeOf(chart, account) {
 }
 
 /**
+ * What an older file names an account by: its number, or its long code where
+ * it never had a number.
+ * @param {string} chart - ltd, se, bst or taxi
+ * @param {string} longCode
+ * @returns {string|undefined} undefined for a long code the chart does not have
+ */
+export function numberOf(chart, longCode) {
+  return BY_LONG_CODE[chart].get(longCode)?.account;
+}
+
+/**
  * The id of an account the chart has: its long code.
  * @param {string} chart - ltd, se, bst or taxi
  * @param {string} longCode
@@ -441,7 +452,7 @@ export function isOnChart(chart, longCode) {
  * @returns {string|undefined} undefined for an account the other chart does not have
  */
 export function accountOnChart(from, to, longCode) {
-  return longCodeOf(to, BY_LONG_CODE[from].get(longCode)?.account);
+  return longCodeOf(to, numberOf(from, longCode));
 }
 
 const CHART_OF_PRODUCT = { Company: "ltd", SelfEmployed: "se", BasicSoleTrader: "bst", TaxiDriver: "taxi" };
@@ -519,11 +530,11 @@ export function isKeyedByAccount(path) {
 const WHOLE_NUMBER = /^(0|[1-9]\d*)$/;
 
 function entriesInKeyOrder(chart, table) {
-  const numberOf = (key) => {
+  const keyNumberOf = (key) => {
     const { place } = placeOf(chart, key);
     return WHOLE_NUMBER.test(place) ? Number(place) : Infinity;
   };
-  return Object.entries(table).sort(([a], [b]) => (numberOf(a) === numberOf(b) ? 0 : numberOf(a) - numberOf(b)));
+  return Object.entries(table).sort(([a], [b]) => (keyNumberOf(a) === keyNumberOf(b) ? 0 : keyNumberOf(a) - keyNumberOf(b)));
 }
 
 /**

@@ -32,7 +32,7 @@ import { resolve as resolvePath, dirname, join } from "path";
 import { readFileSync, readdirSync, statSync, mkdirSync, writeFileSync } from "fs";
 import { extractBookFromFile, buildFileReportDocument, calculatedResultsFor } from "../../bin/export.js";
 import { canonicalBookToml, canonicalLinesJsonl } from "../diya-gl-canonical.js";
-import { stampV5 } from "../diya-gl-v5.js";
+import { migrateToV5, stampV5 } from "../diya-gl-v5.js";
 import { writeDiyaGlZip, writeBookJson, documentsOfDiyaGlZip } from "../diya-gl-interchange.js";
 import { saveWorkbook, savePackageZip, loadTaxDataForBook, productOf } from "../product-workbook.js";
 import { productModule } from "../products.js";
@@ -165,7 +165,8 @@ export function createSession() {
 /**
  * Not an MCP tool: seed a session's book+lines directly from an
  * already-parsed diya-gl pair, for a caller that has D without a workbook to
- * run extract_book against (a fixture's own book.toml + lines.jsonl).
+ * run extract_book against (a fixture's own book.toml + lines.jsonl). A book
+ * in an earlier format becomes diya-gl/5.
  * @param {Object} session
  * @param {Object} book
  * @param {Array} lines
@@ -173,8 +174,7 @@ export function createSession() {
  * @param {Object<string, Uint8Array>} [documents] - the document files beside the book, keyed by their path under documents/
  */
 export function loadIntoSession(session, book, lines, sourcePath = null, documents = {}) {
-  session.book = book;
-  session.lines = lines;
+  Object.assign(session, book && lines ? migrateToV5(book, lines) : { book, lines });
   session.sourcePath = sourcePath;
   session.documents = documents;
 }
@@ -447,7 +447,7 @@ function editLines(
     try {
       ({ book, lines } = runEdit(edit, book, lines, params, { by: author, via, tool, reason }));
     } catch (error) {
-      throw new Error(`edits[${index}] "${edit}": ${error.message}`);
+      throw new Error(`edits[${index}] "${edit}": ${saidByTheTools(error).message}`);
     }
   });
 
@@ -550,12 +550,14 @@ function bookAndLines(session, params) {
 
 // An unknown account is refused in the words of these tools, whose chart tool
 // lists the accounts.
+const saidByTheTools = (error) =>
+  error instanceof UnknownAccountError ? error.saidWith("The chart tool lists the accounts it has.") : error;
+
 async function namingTheChartTool(answer) {
   try {
     return await answer();
   } catch (error) {
-    if (!(error instanceof UnknownAccountError)) throw error;
-    throw new UnknownAccountError(error.unknown, "The chart tool lists the accounts it has.");
+    throw saidByTheTools(error);
   }
 }
 
@@ -834,7 +836,16 @@ const ONE_OR_MANY = (description) => ({
  * reads name/description/inputSchema straight off this table; tools/call
  * looks the name up and calls handler(session, arguments).
  */
-export const TOOLS = {
+// The arguments of a tool with its book and lines, when it is given them, as
+// diya-gl/5. Lines given alone are on the chart of the session's book.
+function withCurrentBook(session, params) {
+  const book = params.book ?? session.book;
+  if (!book || (!params.book && !params.lines)) return params;
+  const current = migrateToV5(book, params.lines ?? []);
+  return { ...params, ...(params.book && { book: current.book }), ...(params.lines && { lines: current.lines }) };
+}
+
+const TOOL_DEFINITIONS = {
   extract_book: {
     name: "extract_book",
     description:
@@ -1356,3 +1367,11 @@ export const TOOLS = {
     handler: dividendReserves,
   },
 };
+
+/** Every tool, by name. Each takes a book of any format it can read. */
+export const TOOLS = Object.fromEntries(
+  Object.entries(TOOL_DEFINITIONS).map(([name, tool]) => [
+    name,
+    { ...tool, handler: async (session, params = {}) => tool.handler(session, withCurrentBook(session, params)) },
+  ]),
+);

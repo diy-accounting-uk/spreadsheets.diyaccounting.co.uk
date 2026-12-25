@@ -19,6 +19,7 @@ import { memberNominalValue } from "./share-nominal.js";
 import { describeFiling, isoDay, locksOf, refuseLockedLine } from "./diya-gl-filings.js";
 import { reconcilableAccounts } from "./diya-gl-reconcile.js";
 import { payslipLineOf } from "./product-sheets/payslips.js";
+import { UnknownAccountError } from "./unknown-account.js";
 
 const PAYROLL_FIGURE_FIELDS = {
   grossPay: "diya-gl:grossPay",
@@ -218,9 +219,8 @@ export function setCharges(book, lines, params) {
 export function setStatementBalance(book, lines, params) {
   const { account, date, balance } = params;
   if (!reconcilableAccounts(book).includes(account)) {
-    throw new Error(
-      `setStatementBalance expects a bank account declared in the book's own chart, or "bank" in a book with none, got "${account}"`,
-    );
+    const lead = `setStatementBalance expects a bank account declared in the book's own chart, or "bank" in a book with none, got "${account}".`;
+    throw new UnknownAccountError(book, [account], { lead });
   }
   if (typeof balance !== "number" || !Number.isFinite(balance))
     throw new Error(`setStatementBalance expects balance to be a number, got "${balance}"`);

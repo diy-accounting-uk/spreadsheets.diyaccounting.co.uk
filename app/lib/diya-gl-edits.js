@@ -28,6 +28,7 @@ import { REGISTER_OWNED_ACCOUNTS } from "./journal-accounts.js";
 import { MATCH_FIELD, MATCH_RULES_FIELD, matchFaults } from "./diya-gl-match.js";
 import { payslipLineOf } from "./product-sheets/payslips.js";
 import { accountNameOf } from "./book-checks/account-names.js";
+import { UnknownAccountError, refuseUnknownAccounts } from "./unknown-account.js";
 
 const COMPANY_PRODUCT = "Company";
 
@@ -57,7 +58,9 @@ function refuseOpeningLine(book, line, edit, why) {
 // reach no column on any sheet.
 function refuseUndeclaredAccount(book, account, edit) {
   if (declaredAccountCodes(book).has(account)) return;
-  throw new Error(`${edit} expects an account declared in the book's own chart, got "${account}"`);
+  throw new UnknownAccountError(book, [account], {
+    lead: `${edit} expects an account declared in the book's own chart, got "${account}".`,
+  });
 }
 
 /**
@@ -119,8 +122,11 @@ export function addBankLine(book, lines, params) {
     throw new Error(`addBankLine expects debitCreditCode "D" or "C", got "${line.debitCreditCode}"`);
   }
   if (!Object.keys(book?.accounts?.bank || {}).includes(line["diya-gl:bankAccountID"])) {
-    throw new Error(`addBankLine expects a diya-gl:bankAccountID declared in the book's own chart, got "${line["diya-gl:bankAccountID"]}"`);
+    const account = line["diya-gl:bankAccountID"];
+    const lead = `addBankLine expects a diya-gl:bankAccountID declared in the book's own chart, got "${account}".`;
+    throw new UnknownAccountError(book, [account], { lead });
   }
+  refuseUndeclaredAccount(book, line.accountMainID, "addBankLine");
   if (!line["diya-gl:bankCode"]) {
     throw new Error("addBankLine expects a diya-gl:bankCode naming the column the entry is analysed under");
   }
@@ -195,7 +201,8 @@ export function addPayrollLine(book, lines, params) {
     throw new Error(`addPayrollLine expects diya-gl:grossPay to be a number, got "${line["diya-gl:grossPay"]}"`);
   }
   if (!declaredAccountCodes(book).has(line.accountMainID)) {
-    throw new Error(`addPayrollLine expects an accountMainID declared in the book's own chart, got "${line.accountMainID}"`);
+    const lead = `addPayrollLine expects an accountMainID declared in the book's own chart, got "${line.accountMainID}".`;
+    throw new UnknownAccountError(book, [line.accountMainID], { lead });
   }
   const derived = derivePayrollNetAndAmount(line);
   const { valid, errors } = validateLines([derived], book);
@@ -462,7 +469,8 @@ export function changeLineAccount(book, lines, params) {
 export function changeLineBankAccount(book, lines, params) {
   const { entryNumber, newBankAccountID } = params;
   if (!Object.keys(book?.accounts?.bank || {}).includes(newBankAccountID)) {
-    throw new Error(`changeLineBankAccount expects a bank account declared in the book's own chart, got "${newBankAccountID}"`);
+    const lead = `changeLineBankAccount expects a bank account declared in the book's own chart, got "${newBankAccountID}".`;
+    throw new UnknownAccountError(book, [newBankAccountID], { lead });
   }
   let found = false;
   const changed = lines.map((line) => {
@@ -775,7 +783,8 @@ export function addJournalEntry(book, lines, params) {
   let credit = 0;
   for (const line of entryLines) {
     if (!declared.has(line.accountMainID)) {
-      throw new Error(`addJournalEntry expects an accountMainID declared in the book's own chart, got "${line.accountMainID}"`);
+      const lead = `addJournalEntry expects an accountMainID declared in the book's own chart, got "${line.accountMainID}".`;
+      throw new UnknownAccountError(book, [line.accountMainID], { lead });
     }
     const register = isCompany ? REGISTER_OWNED_ACCOUNTS[String(line.accountMainID)] : undefined;
     if (register) {
@@ -1060,6 +1069,7 @@ export function setBudget(book, lines, { accountMainID, month, amount, kind }) {
     const kept = rows.filter((row) => !same(row));
     return kept.length > 0 ? { ...rest, budget: kept } : rest;
   }
+  refuseUnknownAccounts(book, [], [accountMainID]);
   const row = { accountMainID, month, amount, ...(kind !== undefined && { kind }) };
   const at = rows.findIndex(same);
   const changed = { ...book, budget: at < 0 ? [...rows, row] : rows.map((existing, i) => (i === at ? row : existing)) };
@@ -1196,6 +1206,7 @@ export function clearMatch(book, lines, params) {
 export function setMatchRule(book, lines, params) {
   const { rule } = params;
   if (!rule || typeof rule.ruleID !== "string") throw new Error("setMatchRule expects a rule with a ruleID");
+  if (rule.accountMainID !== undefined) refuseUndeclaredAccount(book, rule.accountMainID, "setMatchRule");
   const rules = book[MATCH_RULES_FIELD] || [];
   const at = rules.findIndex((existing) => existing.ruleID === rule.ruleID);
   const changed = { ...book, [MATCH_RULES_FIELD]: at < 0 ? [...rules, rule] : rules.map((existing, i) => (i === at ? rule : existing)) };
