@@ -413,6 +413,76 @@
     return ok ? { net: net, vat: vat } : null;
   }
 
+  // ============================== the book's chart ==============================
+
+  // The accounts that one of the two charts of a Basic Sole Trader book has and the other has not.
+  var TAXI_ACCOUNTS = ["fares", "other-business-income", "fuel", "car-hire", "road-tax-and-insurance", "bank-charges"];
+  var SOLE_TRADER_ACCOUNTS = [
+    "sales-product-a",
+    "sales-product-b",
+    "stock-and-materials",
+    "direct-costs",
+    "directors-wages",
+    "light-and-heat",
+    "distribution-and-transport",
+    "equipment-hire",
+    "consumable-materials",
+    "travel-and-hotels",
+    "motor-expenses",
+    "insurance",
+    "leasing-charges",
+    "bad-debts-expense",
+    "goodwill-written-off",
+  ];
+
+  // The product whose chart the book is on: its own, or the Taxi Driver's for a Basic Sole Trader
+  // book that declares accounts of that chart alone.
+  function chartProductOf(product, book) {
+    if (product !== "bst") return product;
+    var accounts = book.accounts || {};
+    var declared = Object.keys(accounts.sales || {}).concat(Object.keys(accounts.purchases || {}));
+    function has(some) {
+      return declared.some(function (account) {
+        return some.indexOf(account) !== -1;
+      });
+    }
+    return has(TAXI_ACCOUNTS) && !has(SOLE_TRADER_ACCOUNTS) ? "taxi" : product;
+  }
+
+  /**
+   * The book with each account that the lines post to and it does not declare, as a new book on its
+   * chart declares it. A file whose lines name an undeclared account is refused.
+   * @param {Object} engine
+   * @param {string} product
+   * @param {Object} book
+   * @param {Array} lines
+   */
+  function withAccountsDeclared(engine, product, book, lines) {
+    var missing = [];
+    lines.forEach(function (line) {
+      [
+        [line.sourceJournalID, line.sourceJournalID === "bank" ? null : line.accountMainID],
+        ["bank", line["diya-gl:bankAccountID"]],
+      ].forEach(function (named) {
+        if (named[1] && !((book.accounts || {})[named[0]] || {})[named[1]]) missing.push(named);
+      });
+    });
+    if (missing.length === 0) return book;
+    var standard = engine.buildNewBook({
+      product: chartProductOf(product, book),
+      businessName: "Chart",
+      yearEnd: book.documentInfo.periodCoveredEnd,
+    }).accounts;
+    var accounts = Object.assign({}, book.accounts);
+    missing.forEach(function (named) {
+      var account = (standard[named[0]] || {})[named[1]];
+      if (!account) return;
+      accounts[named[0]] = Object.assign({}, accounts[named[0]]);
+      accounts[named[0]][named[1]] = account;
+    });
+    return engine.withAccountsInKeyOrder(Object.assign({}, book, { accounts: accounts }));
+  }
+
   // ============================== the page ==============================
 
   function radio(name, value, label, checked) {
@@ -1084,7 +1154,7 @@
           var built = kind.lines(entry);
           model.answerError = built.errors.length ? kind.words.panelStops : null;
           if (built.errors.length) return null;
-          return kind.derive(entry, loaded, kind.bookToKeep(entry), model.base.lines.concat(built.lines));
+          return kind.derive(entry, loaded, bookFor(loaded, built.lines), model.base.lines.concat(built.lines));
         })
         .then(
           function (answer) {
@@ -1106,6 +1176,10 @@
       if (root) root.setAttribute("data-summary-boxes", model.answerError ? "error" : model.answer ? "ready" : "empty");
     }
 
+    function bookFor(loaded, written) {
+      return withAccountsDeclared(loaded.engine, product, kind.bookToKeep(entry), written);
+    }
+
     function save() {
       var built = kind.lines(entry);
       model.errors = built.errors.slice();
@@ -1121,11 +1195,16 @@
       model.saving = true;
       var lines = model.base.lines.concat(built.lines);
       rerender();
-      host.keepBook(kind.bookToKeep(entry), lines, model.base.label, model.base.bookId).then(onKept, function (failure) {
-        model.saving = false;
-        model.errors = [failure && failure.message ? failure.message : String(failure)];
-        rerender();
-      });
+      host
+        .loadEngine()
+        .then(function (loaded) {
+          return host.keepBook(bookFor(loaded, built.lines), lines, model.base.label, model.base.bookId);
+        })
+        .then(onKept, function (failure) {
+          model.saving = false;
+          model.errors = [failure && failure.message ? failure.message : String(failure)];
+          rerender();
+        });
       function onKept(kept) {
         model.saving = false;
         model.base = { book: kept.book, lines: kept.lines, bookId: kept.bookId, label: model.base.label };
@@ -1495,6 +1574,8 @@
       isRealDate: isRealDate,
       longDate: longDate,
       shortDate: shortDate,
+      chartProductOf: chartProductOf,
+      withAccountsDeclared: withAccountsDeclared,
       periodWords: periodWords,
       pence: pence,
       pounds: pounds,

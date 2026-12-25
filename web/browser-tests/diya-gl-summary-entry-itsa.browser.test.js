@@ -251,6 +251,30 @@ test("a quarter that the book holds shows its lines and asks for nothing, and an
   expect(kept.lines.map((line) => line.entryNumber)).toEqual(["IQ-0001", "OWN-0", "OWN-1"]);
 });
 
+for (const [chart, product, sales] of [
+  ["the Basic Sole Trader chart", "bst", "sales-product-a"],
+  ["the taxi chart", "taxi", "fares"],
+]) {
+  test(`a Basic Sole Trader book on ${chart} takes the totals on its own accounts, and the saved file opens`, async ({ page }) => {
+    const built = buildNewBook({ product, businessName: BUSINESS, yearEnd: "2027-04-05" });
+    const book = { ...built, entityInformation: { ...built.entityInformation, "diya-gl:product": "BasicSoleTrader" } };
+    const own = { entryNumber: "OWN-0", documentType: "invoice", taxCode: "NA", sourceJournalID: "sales", accountMainID: sales };
+    await keepOwnBook(page, "bst", book, [{ ...own, amount: 640, postingDate: "2026-08-03", detailComment: "Wedding album" }]);
+    await openEntry(page, "bst");
+    await page.getByRole("button", { name: `Add to \u2018${BUSINESS}\u2019` }).click();
+    await page.getByLabel("Under £90,000").check();
+    await page.locator("#summary-income-0").fill("1000");
+    await page.locator("#summary-expenses-0").fill("100");
+    await expect(figure(page, "profit")).toHaveText("£900.00", { timeout: 30_000 });
+    await saveBook(page);
+    const kept = await keptBook(page);
+    expect(kept.lines.map((line) => line.accountMainID)).toEqual([sales, "other-expenses", sales]);
+    expect(Object.keys(kept.book.accounts)).toEqual(Object.keys(book.accounts));
+    await keepOwnBook(page, "bst", kept.book, kept.lines);
+    await expect(page.locator("#app-title")).toContainText(BUSINESS);
+  });
+}
+
 test("the rents of a book with a trade and a property stand among no lines of the trade", async ({ page }) => {
   const book = buildNewBook({ product: "se", businessName: BUSINESS, yearEnd: "2027-04-05" });
   book.accounts.sales["uk-property-total-rent"] = {

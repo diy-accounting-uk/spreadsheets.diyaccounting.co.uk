@@ -142,6 +142,27 @@
     ],
   };
 
+  // A Basic Sole Trader book can be on the taxi chart, whose costs feed the Basic Sole Trader
+  // figures. That chart has no account for materials or for bad debts.
+  var TAXI_CHART_ACCOUNTS = { "sales-product-a": "fares", "motor-expenses": "fuel" };
+  var NOT_ON_TAXI_CHART = ["materials", "bad-debts"];
+  ROWS["bst-on-taxi"] = ROWS.bst
+    .filter(function (row) {
+      return NOT_ON_TAXI_CHART.indexOf(row.id) === -1;
+    })
+    .map(function (row) {
+      return Object.assign({}, row, { account: TAXI_CHART_ACCOUNTS[row.account] || row.account });
+    });
+
+  // The rows a book takes: those of its product, on the chart that the book is on.
+  function formOf(product, book) {
+    return product === "bst" && parts.chartProductOf(product, book) === "taxi" ? "bst-on-taxi" : product;
+  }
+
+  function formOfEntry(entry) {
+    return entry.model.base ? formOf(entry.product, entry.model.base.book) : entry.product;
+  }
+
   // The two rows of the form for a turnover under the limit. Each posts where the row of the full
   // form it names does.
   var TOTAL_ROWS = [
@@ -154,6 +175,7 @@
     "periodIncome.other": "Other business income",
     "periodExpenses.depreciation": "Depreciation",
     "periodExpenses.businessEntertainmentCosts": "Business entertainment",
+    "periodExpenses.irrecoverableDebts": "Bad debts",
   };
 
   function rowsOf(product, band) {
@@ -281,7 +303,8 @@
 
   function blankEntries(product) {
     var entries = {};
-    ROWS[product].concat(TOTAL_ROWS).forEach(function (row) {
+    // Each row of the product, also one that the book's chart has no account for.
+    ROWS[product === "bst-on-taxi" ? "bst" : product].concat(TOTAL_ROWS).forEach(function (row) {
       entries[row.id] = {};
     });
     return entries;
@@ -838,7 +861,7 @@
     return (
       renderBand(entry) +
       renderQuartersNote(columns) +
-      renderRowList(entry, columns, rowsOf(entry.product, entry.model.band)) +
+      renderRowList(entry, columns, rowsOf(formOfEntry(entry), entry.model.band)) +
       renderHeldLines(entry, columns)
     );
   }
@@ -873,7 +896,7 @@
       add("expenses", "Expenses", expensesTotal);
     } else {
       var shown = {};
-      ROWS[entry.product].forEach(function (row) {
+      ROWS[formOfEntry(entry)].forEach(function (row) {
         shown[row.field] = 1;
         var value = figureAt(answer, row.field);
         if (value !== 0 || row.id === "sales") add(row.id, row.label, value);
@@ -926,7 +949,7 @@
   function lines(entry) {
     var model = entry.model;
     var columns = columnsOf(entry.period);
-    var rows = rowsOf(entry.product, model.band);
+    var rows = rowsOf(formOfEntry(entry), model.band);
     var built = linesFromRows(rows, model.entries, columns, model.base.book, model.base.lines);
     if (asksShares(entry)) {
       rows.filter(isExpense).forEach(function (row) {
@@ -1061,11 +1084,11 @@
       var model = entry.model;
       var book = model.base.book;
       var columns = columnsOf(entry.period);
-      var read = totalsFromLines(bookLines, columns, entry.product, book);
+      var read = totalsFromLines(bookLines, columns, formOf(entry.product, book), book);
       var asOneTotal = !!(book.tax && book.tax.selfEmployment && book.tax.selfEmployment.consolidatedExpenses);
       model.entries = read.entries;
       model.openTotals = {};
-      ROWS[entry.product].forEach(function (row) {
+      ROWS[formOfEntry(entry)].forEach(function (row) {
         Object.keys(read.entries[row.id]).forEach(function (column) {
           model.openTotals[row.id + "-" + column] = true;
           model.openTotals[(isExpense(row) ? "expenses" : "income") + "-" + column] = true;
@@ -1073,7 +1096,7 @@
       });
       model.shares = sharesOf(book, entry.product);
       model.band = "full";
-      if (asOneTotal || bookLines.length === 0) changeBand(entry, "total", tradeGroups(entry.product));
+      if (asOneTotal || bookLines.length === 0) changeBand(entry, "total", tradeGroups(formOfEntry(entry)));
       return read.others;
     },
     prepare: prepare,
@@ -1095,7 +1118,7 @@
     renderAnswer: renderAnswer,
     change: function (entry, target) {
       if (target.name !== "summary-band") return false;
-      changeBand(entry, target.value, tradeGroups(entry.product));
+      changeBand(entry, target.value, tradeGroups(formOfEntry(entry)));
       return true;
     },
     input: function (entry, target) {
@@ -1152,6 +1175,7 @@
     parse: parse,
     refusalOf: refusalOf,
     rowsOf: rowsOf,
+    formOf: formOf,
     linesFromRows: linesFromRows,
     totalsFromLines: totalsFromLines,
     heldFigures: heldFigures,
