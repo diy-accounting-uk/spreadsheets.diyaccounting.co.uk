@@ -50,7 +50,7 @@ export const TUTORIAL_DEFINITIONS = [
           {
             id: "staircase-invoice",
             words:
-              "Sales invoice MJ-0106 on 6 April 2026 to Thames Valley Homes for a staircase and balustrade: £4,250.00 net to Joinery work (4000), standard rated at 20%.",
+              "Sales invoice MJ-0106 on 6 April 2026 to Thames Valley Homes for a staircase and balustrade: £4,250.00 net to Joinery work, standard rated at 20%.",
             line: sale({
               postingDate: "2026-04-06",
               accountMainID: "sales-product-a",
@@ -75,7 +75,7 @@ export const TUTORIAL_DEFINITIONS = [
           {
             id: "timber-invoice",
             words:
-              "Supplier invoice CT-4100 on 9 April 2026 from Chiltern Timber for hardwood and sheet materials: £1,180.00 net to account 5000, standard rated at 20%, paid by bank transfer.",
+              "Supplier invoice CT-4100 on 9 April 2026 from Chiltern Timber for hardwood and sheet materials: £1,180.00 net to Materials / Stock, standard rated at 20%, paid by bank transfer.",
             line: purchase({
               postingDate: "2026-04-09",
               accountMainID: "stock-and-materials",
@@ -90,7 +90,7 @@ export const TUTORIAL_DEFINITIONS = [
           },
           {
             id: "fuel-receipt",
-            words: "Van fuel on 15 April 2026 from Shell: £165.00 net to account 5600, standard rated at 20%, paid by debit card.",
+            words: "Van fuel on 15 April 2026 from Shell: £165.00 net to Travel & Hotel, standard rated at 20%, paid by debit card.",
             line: purchase({
               postingDate: "2026-04-15",
               accountMainID: "travel-and-hotels",
@@ -104,7 +104,7 @@ export const TUTORIAL_DEFINITIONS = [
           },
           {
             id: "fuel-payment",
-            words: "The card payment for the fuel on 15 April 2026: £198.00 out of the current account (1200), bank code CR.",
+            words: "The card payment for the fuel on 15 April 2026: £198.00 out of the current account, bank code CR.",
             line: bank({
               "postingDate": "2026-04-15",
               "debitCreditCode": "C",
@@ -128,7 +128,7 @@ export const TUTORIAL_DEFINITIONS = [
           {
             id: "wardrobes-invoice",
             words:
-              "Sales invoice MJ-0120 on 20 April 2026 to Henley Interiors for fitted wardrobes: £3,150.00 net to Fitted furniture (4001), standard rated at 20%.",
+              "Sales invoice MJ-0120 on 20 April 2026 to Henley Interiors for fitted wardrobes: £3,150.00 net to Fitted furniture, standard rated at 20%.",
             line: sale({
               postingDate: "2026-04-20",
               accountMainID: "sales-product-b",
@@ -153,7 +153,7 @@ export const TUTORIAL_DEFINITIONS = [
           {
             id: "timber-payment",
             words:
-              "The payment to Chiltern Timber on 23 April 2026 for invoice CT-4100: £1,416.00 out of the current account (1200), bank code CR.",
+              "The payment to Chiltern Timber on 23 April 2026 for invoice CT-4100: £1,416.00 out of the current account, bank code CR.",
             line: bank({
               "postingDate": "2026-04-23",
               "debitCreditCode": "C",
@@ -167,7 +167,7 @@ export const TUTORIAL_DEFINITIONS = [
           {
             id: "staircase-receipt",
             words:
-              "The receipt from Thames Valley Homes on 27 April 2026 for invoice MJ-0106: £5,100.00 into the current account (1200), bank code DR.",
+              "The receipt from Thames Valley Homes on 27 April 2026 for invoice MJ-0106: £5,100.00 into the current account, bank code DR.",
             line: bank({
               "postingDate": "2026-04-27",
               "debitCreditCode": "D",
@@ -198,7 +198,7 @@ export const TUTORIAL_DEFINITIONS = [
         entries: [
           {
             id: "software",
-            words: "Photography software from Adobe on 8 May 2026: £19.97 to account 5501, no VAT, paid by debit card.",
+            words: "Photography software from Adobe on 8 May 2026: £19.97 to General Administrative Expenses, no VAT, paid by debit card.",
             line: purchase({
               postingDate: "2026-05-08",
               accountMainID: "general-admin",
@@ -212,7 +212,7 @@ export const TUTORIAL_DEFINITIONS = [
           },
           {
             id: "software-payment",
-            words: "The card payment to Adobe on 8 May 2026: £19.97 out of the current account (1200), bank code CR.",
+            words: "The card payment to Adobe on 8 May 2026: £19.97 out of the current account, bank code CR.",
             line: bank({
               "postingDate": "2026-05-08",
               "debitCreditCode": "C",
@@ -225,7 +225,7 @@ export const TUTORIAL_DEFINITIONS = [
           },
           {
             id: "fuel",
-            words: "Car fuel from BP on 12 May 2026: £68.00 to account 5601, no VAT, paid by debit card.",
+            words: "Car fuel from BP on 12 May 2026: £68.00 to Motor Expenses, no VAT, paid by debit card.",
             line: purchase({
               postingDate: "2026-05-12",
               accountMainID: "motor-expenses",
@@ -239,7 +239,7 @@ export const TUTORIAL_DEFINITIONS = [
           },
           {
             id: "fuel-payment",
-            words: "The card payment to BP on 12 May 2026: £68.00 out of the current account (1200), bank code CR.",
+            words: "The card payment to BP on 12 May 2026: £68.00 out of the current account, bank code CR.",
             line: bank({
               "postingDate": "2026-05-12",
               "debitCreditCode": "C",
@@ -261,8 +261,7 @@ export const TUTORIAL_DEFINITIONS = [
         entries: [
           {
             id: "wedding-sale",
-            words:
-              "Wedding photography for Hollis and Grant, paid on 13 May 2026: £1,650.00 to Weddings (4000), no VAT, reference PS-02W1.",
+            words: "Wedding photography for Hollis and Grant, paid on 13 May 2026: £1,650.00 to Weddings, no VAT, reference PS-02W1.",
             line: sale({
               postingDate: "2026-05-13",
               accountMainID: "sales-product-a",
@@ -276,7 +275,7 @@ export const TUTORIAL_DEFINITIONS = [
           },
           {
             id: "wedding-receipt",
-            words: "The receipt from Hollis and Grant on 13 May 2026: £1,650.00 into the current account (1200), bank code DR.",
+            words: "The receipt from Hollis and Grant on 13 May 2026: £1,650.00 into the current account, bank code DR.",
             line: bank({
               "postingDate": "2026-05-13",
               "debitCreditCode": "D",
@@ -298,7 +297,7 @@ export const TUTORIAL_DEFINITIONS = [
         entries: [
           {
             id: "portraits",
-            words: "Portrait sessions paid on 18 May 2026: £340.00 to Portraits (4001), no VAT, reference PS-02P.",
+            words: "Portrait sessions paid on 18 May 2026: £340.00 to Portraits, no VAT, reference PS-02P.",
             line: sale({
               postingDate: "2026-05-18",
               accountMainID: "sales-product-b",
@@ -312,7 +311,7 @@ export const TUTORIAL_DEFINITIONS = [
           },
           {
             id: "portraits-receipt",
-            words: "The receipt for the portrait sessions on 18 May 2026: £340.00 into the current account (1200), bank code DR.",
+            words: "The receipt for the portrait sessions on 18 May 2026: £340.00 into the current account, bank code DR.",
             line: bank({
               "postingDate": "2026-05-18",
               "debitCreditCode": "D",
@@ -325,7 +324,7 @@ export const TUTORIAL_DEFINITIONS = [
           },
           {
             id: "adverts",
-            words: "Instagram adverts from Meta on 22 May 2026: £40.00 to account 5500, no VAT, paid by debit card.",
+            words: "Instagram adverts from Meta on 22 May 2026: £40.00 to Advertising & Promotion, no VAT, paid by debit card.",
             line: purchase({
               postingDate: "2026-05-22",
               accountMainID: "advertising",
@@ -339,7 +338,7 @@ export const TUTORIAL_DEFINITIONS = [
           },
           {
             id: "adverts-payment",
-            words: "The card payment to Meta on 22 May 2026: £40.00 out of the current account (1200), bank code CR.",
+            words: "The card payment to Meta on 22 May 2026: £40.00 out of the current account, bank code CR.",
             line: bank({
               "postingDate": "2026-05-22",
               "debitCreditCode": "C",
@@ -352,7 +351,7 @@ export const TUTORIAL_DEFINITIONS = [
           },
           {
             id: "prints",
-            words: "Print orders paid on 27 May 2026: £135.00 to Prints and albums (4002), no VAT, reference PS-02A.",
+            words: "Print orders paid on 27 May 2026: £135.00 to Prints and albums, no VAT, reference PS-02A.",
             line: sale({
               postingDate: "2026-05-27",
               accountMainID: "sales-product-c",
@@ -366,7 +365,7 @@ export const TUTORIAL_DEFINITIONS = [
           },
           {
             id: "prints-receipt",
-            words: "The receipt for the print orders on 27 May 2026: £135.00 into the current account (1200), bank code DR.",
+            words: "The receipt for the print orders on 27 May 2026: £135.00 into the current account, bank code DR.",
             line: bank({
               "postingDate": "2026-05-27",
               "debitCreditCode": "D",
