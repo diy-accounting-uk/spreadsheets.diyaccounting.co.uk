@@ -13,6 +13,11 @@
 // "workingBook". The upgrade to version 2 gives that record a book id and
 // moves it into "books", so a book saved before the upgrade is still listed.
 //
+// Version 3 has the stores of version 2. A page loaded before accounts had
+// their long codes reads a book of today as nil. The higher version closes the
+// store to a tab that still shows such a page, which then says that it saves
+// nothing.
+//
 // Every call is wrapped so a blocked, disabled or missing IndexedDB (private
 // browsing, a locked-down browser policy, a corrupt store) degrades to
 // no-autosave: every call resolves to a safe empty value instead of
@@ -30,7 +35,7 @@
   "use strict";
 
   var DB_NAME = "diya-books-autosave";
-  var DB_VERSION = 2;
+  var DB_VERSION = 3;
   var STORE_NAME = "books";
   var VERSION_1_STORE = "workingBook";
   var VERSION_1_KEY = "current";

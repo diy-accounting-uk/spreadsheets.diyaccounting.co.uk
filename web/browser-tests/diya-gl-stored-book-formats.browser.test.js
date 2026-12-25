@@ -8,6 +8,7 @@
 // browser noted of the book's other copies still names the same content.
 
 import { test, expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 import path from "node:path";
 import { startStaticServer } from "./serve.js";
 import { allowSubmit, submitTakes } from "./submit-answer.js";
@@ -205,6 +206,44 @@ test("a book that cannot be converted is refused with the reason, and stays as i
   expect(await storedRecord(page)).toEqual(later);
 });
 
+test("a tab of an earlier page lets go of the store, and the book it kept opens", async ({ page, context }) => {
+  await keepBook(page, "se", VAT, VAT_FIGURES);
+  const older = inEarlierFormat(await storedRecord(page), "diya-gl/4");
+  await page.goto("about:blank");
+  const earlier = await context.newPage();
+  const address = `${site.baseUrl}/earlier-tab`;
+  await earlier.route(address, (route) => route.fulfill({ contentType: "text/html", body: "<title>An earlier page</title>" }));
+  await earlier.goto(address);
+  await earlier.evaluate(async (record) => {
+    await new Promise((resolve, reject) => {
+      const gone = indexedDB.deleteDatabase("diya-books-autosave");
+      gone.onsuccess = resolve;
+      gone.onerror = gone.onblocked = () => reject(new Error("the store is still open"));
+    });
+    await new Promise((resolve) => {
+      const request = indexedDB.open("diya-books-autosave", 2);
+      request.onupgradeneeded = () => request.result.createObjectStore("books", { keyPath: "bookId" }).put(record);
+      request.onsuccess = () => {
+        request.result.onversionchange = () => request.result.close();
+        resolve();
+      };
+    });
+  }, older);
+
+  await reopen(page, "se", VAT);
+  for (const [box, amount] of Object.entries(VAT_FIGURES)) await expect(page.locator(box)).toHaveValue(amount, { timeout: 30_000 });
+  await saveBook(page);
+  const refusal = await earlier.evaluate(
+    () =>
+      new Promise((resolve) => {
+        const request = indexedDB.open("diya-books-autosave", 2);
+        request.onerror = () => resolve(request.error.name);
+        request.onsuccess = () => resolve("opened");
+      }),
+  );
+  expect(refusal).toBe("VersionError");
+});
+
 test("the VAT form says which lines the book holds beside the totals", async ({ page }) => {
   await keepBook(page, "se", VAT, VAT_FIGURES);
   const record = await storedRecord(page);
@@ -217,4 +256,16 @@ test("the VAT form says which lines the book holds beside the totals", async ({ 
   await page.locator(".summary-held-lines summary").click();
   await expect(page.locator(".summary-held-lines tbody tr")).toHaveText([/30 June.*£6,000\.00/]);
   await expect(page.locator('[data-box="1"] dd').first()).toHaveText("£1,000.00", { timeout: 30_000 });
+  for (const colorScheme of ["light", "dark"]) {
+    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    for (const width of [1440, 390, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+      expect(
+        violations.map((violation) => `${violation.id} ${violation.nodes[0].target}`),
+        `${colorScheme} at ${width}`,
+      ).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    }
+  }
 });
