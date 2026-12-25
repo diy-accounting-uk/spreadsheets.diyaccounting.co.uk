@@ -12,12 +12,17 @@ import { companyBook, writtenWorkbooks, workbookReader } from "./helpers/workboo
 const EXCEL_EPOCH_DAY = 25569;
 const todaySerial = () => Math.floor(Date.now() / 86_400_000) + EXCEL_EPOCH_DAY;
 const LAST_ROW = 300;
+// The write can start on one day and end on the next.
+const dayOfTheStart = todaySerial();
 
 describe.each(["Sales.xlsx", "Purchases.xlsx"])("%s written from a Company book", (name) => {
   let reader;
+  let daysOfTheWrite;
   beforeAll(async () => {
     const { book, lines } = companyBook();
-    reader = await workbookReader((await writtenWorkbooks(book, lines)).get(name));
+    const workbooks = await writtenWorkbooks(book, lines);
+    daysOfTheWrite = [dayOfTheStart, todaySerial()];
+    reader = await workbookReader(workbooks.get(name));
   }, 300000);
 
   it("keeps the formulas that M1 and column M carry", async () => {
@@ -26,7 +31,7 @@ describe.each(["Sales.xlsx", "Purchases.xlsx"])("%s written from a Company book"
   });
 
   it("stores M1 as the day the workbook was written", async () => {
-    expect(Number(await reader.read("Apr", "M1"))).toBe(todaySerial());
+    expect(daysOfTheWrite).toContain(Number(await reader.read("Apr", "M1")));
   });
 
   it("stores each column M formula's result from the stored A, F, K and M1", async () => {
