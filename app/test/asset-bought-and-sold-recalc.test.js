@@ -172,6 +172,7 @@ describeCalc("the workbook of an asset bought and sold in one year, recalculated
       const { book, lines } = booksOf(product, kind, proceeds);
       const kept = await pageOf({ book, lines: lines.filter((line) => line.accountMainID !== "4006") });
       const known = failing(kept.cells, kept.inputs);
+      if (product === "se") expect(known).toEqual([]);
       expect(failing(page.cells, page.inputs)).toEqual(known);
       expect(failing(workbook, page.inputs)).toEqual(known);
     });
