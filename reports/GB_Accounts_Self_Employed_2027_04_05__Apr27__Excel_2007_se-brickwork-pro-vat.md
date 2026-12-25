@@ -1242,28 +1242,28 @@ Journal amounts include VAT at 20%.
 
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
-| B5 | Product A sales (code a) | 112500 | accounts.sales.4000 |
-| B6 | Product B sales (code b) | 0 | accounts.sales.4001 |
-| B7 | Product C sales (code c) | 0 | accounts.sales.4002 |
-| B8 | Other Income | 0 | accounts.sales.4003 |
+| B5 | Product A sales (code a) | 112500 | accounts.sales.sales-product-a |
+| B6 | Product B sales (code b) | 0 | accounts.sales.sales-product-b |
+| B7 | Product C sales (code c) | 0 | accounts.sales.sales-product-c |
+| B8 | Other Income | 0 | accounts.sales.other-income |
 | B9 | **Sales Turnover** | 112500 | gl-cor:amount (salesTurnover) |
-| B11 | Grants Received | 0 | accounts.sales.4004 |
-| B14 | Materials / Stock | 23000 | accounts.purchases.5000 |
-| B15 | Sub-Contractors | 30000 | accounts.purchases.5001 |
-| B16 | Other Direct Costs | 0 | accounts.purchases.5002 |
+| B11 | Grants Received | 0 | accounts.sales.investment-grants-received |
+| B14 | Materials / Stock | 23000 | accounts.purchases.stock-and-materials |
+| B15 | Sub-Contractors | 30000 | accounts.purchases.subcontractors |
+| B16 | Other Direct Costs | 0 | accounts.purchases.other-direct-costs |
 | B17 | Cost of Sales | 53000 | gl-cor:amount (costOfSales) |
 | B19 | **Gross Profit** | 59500 | gl-cor:amount (grossProfit) |
-| B21 | Wages & Salaries | 18000 | accounts.purchases.5101 |
-| B22 | Premises Rent Rates Power | 0 | accounts.purchases.5201 |
-| B23 | Repairs & Maintenance | 525 | accounts.purchases.5400 |
-| B24 | General Admin | 1080 | accounts.purchases.5501 |
-| B25 | Motor Expenses | 3600 | accounts.purchases.5601 |
-| B26 | Travel & Subsistence | 0 | accounts.purchases.5600 |
-| B27 | Advertising | 450 | accounts.purchases.5500 |
-| B28 | Legal & Professional | 1500 | accounts.purchases.5800 |
-| B29 | Bad Debts | 0 | accounts.sales.4005 |
-| B30 | Bank Interest Paid | 0 | accounts.purchases.5701 |
-| B31 | HP Interest, Lease, Bank Charges | 0 | accounts.purchases.5702 |
+| B21 | Wages & Salaries | 18000 | accounts.purchases.wages-and-salaries |
+| B22 | Premises Rent Rates Power | 0 | accounts.purchases.premises-costs |
+| B23 | Repairs & Maintenance | 525 | accounts.purchases.repairs-and-maintenance |
+| B24 | General Admin | 1080 | accounts.purchases.general-admin |
+| B25 | Motor Expenses | 3600 | accounts.purchases.motor-expenses |
+| B26 | Travel & Subsistence | 0 | accounts.purchases.travel-and-hotels |
+| B27 | Advertising | 450 | accounts.purchases.advertising |
+| B28 | Legal & Professional | 1500 | accounts.purchases.legal-and-professional |
+| B29 | Bad Debts | 0 | accounts.sales.bad-debts-written-off |
+| B30 | Bank Interest Paid | 0 | accounts.purchases.interest-payable |
+| B31 | HP Interest, Lease, Bank Charges | 0 |  |
 | B32 | Other Expenses | 1800 | accounts.purchases (other) |
 | B33 | Loss (Profit) on Disposal of Assets | 0 | gl-cor:amount (lossOnDisposal) |
 | B34 | Depreciation | 1200 | gl-cor:amount (depreciation) |

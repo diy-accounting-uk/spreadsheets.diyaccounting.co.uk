@@ -2302,105 +2302,105 @@ Journal amounts include VAT at 20%.
 
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
-| J16 |  | 0 |  |
-| L15 |  | 0 |  |
-| L16 |  | 0 |  |
-| M15 |  | 0 |  |
-| M16 |  | 0 |  |
-| N15 |  | 0 |  |
-| N16 |  | 0 |  |
-| O15 |  | 0 |  |
-| O16 |  | 0 |  |
-| P15 |  | 0 |  |
-| P16 |  | 0 |  |
-| Q15 |  | 0 |  |
-| Q16 |  | 0 |  |
-| R15 |  | 0 |  |
-| R16 |  | 0 |  |
-| S15 |  | 0 |  |
-| S16 |  | 0 |  |
-| T15 |  | 0 |  |
-| T16 |  | 0 |  |
-| U15 |  | 0 |  |
-| U16 |  | 0 |  |
-| V15 |  | 0 |  |
-| V16 |  | 0 |  |
-| W15 |  | 0 |  |
-| W16 |  | 0 |  |
-| X15 |  | 0 |  |
-| X16 |  | 0 |  |
-| Y15 |  | 0 |  |
-| Y16 |  | 0 |  |
-| Z15 |  | 0 |  |
-| Z16 |  | 0 |  |
-| AA15 |  | 0 |  |
-| AA16 |  | 0 |  |
-| AB15 |  | 0 |  |
-| AB16 |  | 0 |  |
-| AC15 |  | 0 |  |
-| AC16 |  | 0 |  |
-| AD15 |  | 0 |  |
-| AD16 |  | 0 |  |
-| AE15 |  | 0 |  |
-| AE16 |  | 0 |  |
-| AF15 |  | 0 |  |
-| AF16 |  | 0 |  |
-| AG15 |  | 0 |  |
-| AG16 |  | 0 |  |
-| AH15 |  | 0 |  |
-| AH16 |  | 0 |  |
-| AI15 |  | 0 |  |
-| AI16 |  | 0 |  |
-| AJ15 |  | 0 |  |
-| AJ16 |  | 0 |  |
-| AK15 |  | 0 |  |
-| AK16 |  | 0 |  |
-| AL15 |  | 0 |  |
-| AL16 |  | 0 |  |
-| AM15 |  | 0 |  |
-| AM16 |  | 0 |  |
-| AN15 |  | 0 |  |
-| AN16 |  | 0 |  |
-| AO15 |  | 0 |  |
-| AO16 |  | 0 |  |
-| AP15 |  | 0 |  |
-| AP16 |  | 0 |  |
-| AQ15 |  | 0 |  |
-| AQ16 |  | 0 |  |
-| AR15 |  | 0 |  |
-| AR16 |  | 0 |  |
-| AS15 |  | 0 |  |
-| AS16 |  | 0 |  |
-| AT15 |  | 0 |  |
-| AT16 |  | 0 |  |
-| AU15 |  | 0 |  |
-| AU16 |  | 0 |  |
-| AV15 |  | 0 |  |
-| AV16 |  | 0 |  |
-| AW15 |  | 0 |  |
-| AW16 |  | 0 |  |
-| AX15 |  | 0 |  |
-| AX16 |  | 0 |  |
-| AY15 |  | 0 |  |
-| AY16 |  | 0 |  |
-| AZ15 |  | 0 |  |
-| AZ16 |  | 0 |  |
-| BA15 |  | 0 |  |
-| BA16 |  | 0 |  |
-| BB15 |  | 0 |  |
-| BB16 |  | 0 |  |
-| BC15 |  | 0 |  |
-| BC16 |  | 0 |  |
-| BD15 |  | 0 |  |
-| BD16 |  | 0 |  |
-| BE15 |  | 0 |  |
-| BE16 |  | 0 |  |
-| BF15 |  | 0 |  |
-| BF16 |  | 0 |  |
-| BG15 |  | 0 |  |
-| BG16 |  | 0 |  |
-| BH15 |  | 0 |  |
-| BH16 |  | 0 |  |
+| J16 | Lines under no journal code, check | 0 |  |
+| L15 | Trade debtors (DR), year total | 0 |  |
+| L16 | Trade debtors (DR), check | 0 |  |
+| M15 | Doubtful debts provision (DDP), year total | 0 |  |
+| M16 | Doubtful debts provision (DDP), check | 0 |  |
+| N15 | Prepayments and accrued income (PA), year total | 0 |  |
+| N16 | Prepayments and accrued income (PA), check | 0 |  |
+| O15 | Accruals and deferred income (AC), year total | 0 |  |
+| O16 | Accruals and deferred income (AC), check | 0 |  |
+| P15 | Trade creditors (CR), year total | 0 |  |
+| P16 | Trade creditors (CR), check | 0 |  |
+| Q15 | Net wages due (NW), year total | 0 |  |
+| Q16 | Net wages due (NW), check | 0 |  |
+| R15 | Deductions from wages due (WD), year total | 0 |  |
+| R16 | Deductions from wages due (WD), check | 0 |  |
+| S15 | Pension contributions due (PN), year total | 0 |  |
+| S16 | Pension contributions due (PN), check | 0 |  |
+| T15 | Dividends (DV), year total | 0 |  |
+| T16 | Dividends (DV), check | 0 |  |
+| U15 | CIS liability (RC), year total | 0 |  |
+| U16 | CIS liability (RC), check | 0 |  |
+| V15 | VAT liability (RV), year total | 0 |  |
+| V16 | VAT liability (RV), check | 0 |  |
+| W15 | PAYE and NI liability (RP), year total | 0 |  |
+| W16 | PAYE and NI liability (RP), check | 0 |  |
+| X15 | Long term debtors (LDR), year total | 0 |  |
+| X16 | Long term debtors (LDR), check | 0 |  |
+| Y15 | Provisions for liabilities (PRV), year total | 0 |  |
+| Y16 | Provisions for liabilities (PRV), check | 0 |  |
+| Z15 | Directors loan account (DL), year total | 0 |  |
+| Z16 | Directors loan account (DL), check | 0 |  |
+| AA15 | Long term creditors (LCR), year total | 0 |  |
+| AA16 | Long term creditors (LCR), check | 0 |  |
+| AB15 | Loans due within one year (LN), year total | 0 |  |
+| AB16 | Loans due within one year (LN), check | 0 |  |
+| AC15 | Retained earnings (RE), year total | 0 |  |
+| AC16 | Retained earnings (RE), check | 0 |  |
+| AD15 | Capital reserves (CAP), year total | 0 |  |
+| AD16 | Capital reserves (CAP), check | 0 |  |
+| AE15 | Sales product A (SA), year total | 0 |  |
+| AE16 | Sales product A (SA), check | 0 |  |
+| AF15 | Sales product B (SB), year total | 0 |  |
+| AF16 | Sales product B (SB), check | 0 |  |
+| AG15 | Sales product C (SC), year total | 0 |  |
+| AG16 | Sales product C (SC), check | 0 |  |
+| AH15 | Other income (OI), year total | 0 |  |
+| AH16 | Other income (OI), check | 0 |  |
+| AI15 | Investment grants received (IG), year total | 0 |  |
+| AI16 | Investment grants received (IG), check | 0 |  |
+| AJ15 | Purchases of stock and materials (STK), year total | 0 |  |
+| AJ16 | Purchases of stock and materials (STK), check | 0 |  |
+| AK15 | Subcontractors (SUB), year total | 0 |  |
+| AK16 | Subcontractors (SUB), check | 0 |  |
+| AL15 | Other direct costs (ODC), year total | 0 |  |
+| AL16 | Other direct costs (ODC), check | 0 |  |
+| AM15 | Exchange gains and losses (FX), year total | 0 |  |
+| AM16 | Exchange gains and losses (FX), check | 0 |  |
+| AN15 | Casual wages (non-PAYE) (CW), year total | 0 |  |
+| AN16 | Casual wages (non-PAYE) (CW), check | 0 |  |
+| AO15 | Directors wages (DW), year total | 0 |  |
+| AO16 | Directors wages (DW), check | 0 |  |
+| AP15 | Rent and rates (RR), year total | 0 |  |
+| AP16 | Rent and rates (RR), check | 0 |  |
+| AQ15 | Light and heat (LH), year total | 0 |  |
+| AQ16 | Light and heat (LH), check | 0 |  |
+| AR15 | Distribution and transport (TR), year total | 0 |  |
+| AR16 | Distribution and transport (TR), check | 0 |  |
+| AS15 | Equipment, tools and plant hire (EH), year total | 0 |  |
+| AS16 | Equipment, tools and plant hire (EH), check | 0 |  |
+| AT15 | Repairs and maintenance (RM), year total | 0 |  |
+| AT16 | Repairs and maintenance (RM), check | 0 |  |
+| AU15 | Consumable materials (CM), year total | 0 |  |
+| AU16 | Consumable materials (CM), check | 0 |  |
+| AV15 | Advertising and promotion (AD), year total | 0 |  |
+| AV16 | Advertising and promotion (AD), check | 0 |  |
+| AW15 | Telephone, postage and stationery (TPS), year total | 0 |  |
+| AW16 | Telephone, postage and stationery (TPS), check | 0 |  |
+| AX15 | Travel and hotels (TH), year total | 0 |  |
+| AX16 | Travel and hotels (TH), check | 0 |  |
+| AY15 | Motor vehicle expenses (MV), year total | 0 |  |
+| AY16 | Motor vehicle expenses (MV), check | 0 |  |
+| AZ15 | Insurance (IN), year total | 0 |  |
+| AZ16 | Insurance (IN), check | 0 |  |
+| BA15 | Leasing charges (LE), year total | 0 |  |
+| BA16 | Leasing charges (LE), check | 0 |  |
+| BB15 | Legal and professional fees (LP), year total | 0 |  |
+| BB16 | Legal and professional fees (LP), check | 0 |  |
+| BC15 | Interest payable (INT), year total | 0 |  |
+| BC16 | Interest payable (INT), check | 0 |  |
+| BD15 | Bad debts written off (BW), year total | 0 |  |
+| BD16 | Bad debts written off (BW), check | 0 |  |
+| BE15 | Bank interest paid (J), year total | 0 |  |
+| BE16 | Bank interest paid (J), check | 0 |  |
+| BF15 | Charitable donations (DON), year total | 0 |  |
+| BF16 | Charitable donations (DON), check | 0 |  |
+| BG15 | Goodwill written off (GW), year total | 0 |  |
+| BG16 | Goodwill written off (GW), check | 0 |  |
+| BH15 | Business entertainment (ENT), year total | 0 |  |
+| BH16 | Business entertainment (ENT), check | 0 |  |
 
 ### WagesInterface
 
@@ -3220,8 +3220,8 @@ Journal amounts include VAT at 20%.
 | V1 | Sale proceeds of the assets sold in the year, net of VAT | 0 |  |
 | W1 | Cost of the assets sold in the year | 0 |  |
 | X1 | Accumulated depreciation on the assets sold in the year | 0 |  |
-| Y1 | Balancing allowance on the disposals | 0 |  |
-| Z1 | Balancing charge on the disposals | 0 |  |
+| Y1 | Tax value that the disposals leave in the pools | 0 |  |
+| Z1 | Disposal proceeds above the tax value of the assets sold | 0 |  |
 | AB1 |  | 0 |  |
 | AF1 |  | 0 |  |
 | AG1 |  | 0 |  |

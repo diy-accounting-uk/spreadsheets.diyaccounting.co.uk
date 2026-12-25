@@ -106,12 +106,12 @@ Trade: Private hire and taxi driving services
 |------|------|-------:|
 | Net profit per the profit and loss account | Profit & Loss Acc!C24 | 31,119 |
 | Add other business income (box 10) | SE Short!O38 | 0 |
-| Less net loss for the year (box 22) | SE Short!O71 | 0 |
 | Less annual investment allowance (box 23) | SE Short!D80 | -200 |
 | Less small-balance allowance (box 24) | SE Short!D85 | 0 |
 | Less other capital allowances (box 25) | SE Short!O80 | 0 |
 | Add balancing charges (box 26) | SE Short!O85 | 0 |
 | Add goods and services for own use (box 27) | SE Short!D94 | 0 |
+| Add back the year's loss, carried forward (box 32) | SE Short!O106 | 0 |
 | Add other business income (box 30) | SE Short!O99 | 0 |
 | Less loss brought forward (box 29) | SE Short!O94 | 0 |
 | **Tax profit the bridge computes** | | **30,919** |
@@ -215,6 +215,7 @@ Trade: Private hire and taxi driving services
 | &nbsp;&nbsp;&nbsp;&nbsp;Loss brought forward (box 29) | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Other business income (box 30) | 0 |
 | **Net profit for tax calc (box 31)** | 30,919 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Net business loss for tax purposes (box 32) | 0 |
 
 ## Stock
 
@@ -344,16 +345,16 @@ Trade: Private hire and taxi driving services
 | C6 | Cost of Sales (stock + direct) | 0 | gl-cor:amount (costOfSales) |
 | C7 | Direct Costs | 0 | gl-cor:amount (directCosts) |
 | C9 | **Gross Profit** | 38000 | gl-cor:amount (grossProfit) |
-| C11 | Employee Costs | 0 | accounts.purchases.5101 |
-| C12 | Premises Costs | 0 | accounts.purchases.5200 |
-| C13 | Repairs & Maintenance | 580 | accounts.purchases.5400 |
-| C14 | General Admin | 420 | accounts.purchases.5501 |
-| C15 | Motor Expenses | 3401 | accounts.purchases.5601 |
-| C16 | Travel & Subsistence | 0 | accounts.purchases.5600 |
-| C17 | Advertising | 150 | accounts.purchases.5500 |
-| C18 | Legal & Professional | 750 | accounts.purchases.5800 |
-| C19 | Bad Debts | 0 | accounts.purchases.5801 (badDebts) |
-| C20 | Interest & Finance | 0 | accounts.purchases.5803 |
+| C11 | Employee Costs | 0 | accounts.purchases.employee-costs |
+| C12 | Premises Costs | 0 | accounts.purchases.premises-costs |
+| C13 | Repairs & Maintenance | 580 | accounts.purchases.repairs-and-maintenance |
+| C14 | General Admin | 420 | accounts.purchases.general-admin |
+| C15 | Motor Expenses | 3401 | accounts.purchases.motor-expenses |
+| C16 | Travel & Subsistence | 0 | accounts.purchases.travel-and-hotels |
+| C17 | Advertising | 150 | accounts.purchases.advertising |
+| C18 | Legal & Professional | 750 | accounts.purchases.legal-and-professional |
+| C19 | Bad Debts | 0 | accounts.purchases.bad-debts-expense (badDebts) |
+| C20 | Interest & Finance | 0 | accounts.purchases.interest-payable |
 | C21 | Other Expenses | 1580 | accounts.purchases (other) |
 | C22 | Total Expenses | 6881 | gl-cor:amount (totalExpenses) |
 | C24 | **Net Profit** | 31119 | gl-cor:amount (netProfit) |
@@ -413,6 +414,7 @@ Trade: Private hire and taxi driving services
 | O94 | Loss brought forward (box 29) | 0 | gl-cor:amount (sa103s.lossBroughtForward) |
 | O99 | Other business income (box 30) | 0 | gl-cor:amount (sa103s.otherBusinessIncome) |
 | D106 | **Net profit for tax calc (box 31)** | 30919 | gl-cor:amount (sa103s.profitForTax) |
+| O106 | Net business loss for tax purposes (box 32) | 0 | gl-cor:amount (sa103s.lossForTax) |
 
 ### PurchasesStock
 

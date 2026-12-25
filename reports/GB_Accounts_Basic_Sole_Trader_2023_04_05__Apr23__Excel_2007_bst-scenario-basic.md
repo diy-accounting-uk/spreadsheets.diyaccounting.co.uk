@@ -31,35 +31,36 @@ Trade: IT consultancy and software development
 | Closing Stock | 6000 | 6000 | 0 | PASS |
 | Stock: cost of sales = stock purchases + stock movement | 10540 | 10540 | 0 | PASS |
 | Debtors & Creditors: owed by customers at the start of the year = the opening balance declared | 11160 | 11160 | 0 | PASS |
-| Debtors & Creditors: Apr sales not yet received = that month's sales with no receipt recorded | 33400 | 33400 | 0 | PASS |
-| Debtors & Creditors: May sales not yet received = that month's sales with no receipt recorded | 32920 | 32920 | 0 | PASS |
-| Debtors & Creditors: Jun sales not yet received = that month's sales with no receipt recorded | 35200 | 35200 | 0 | PASS |
-| Debtors & Creditors: Jul sales not yet received = that month's sales with no receipt recorded | 33760 | 33760 | 0 | PASS |
-| Debtors & Creditors: Aug sales not yet received = that month's sales with no receipt recorded | 36020 | 36020 | 0 | PASS |
-| Debtors & Creditors: Sep sales not yet received = that month's sales with no receipt recorded | 33760 | 33760 | 0 | PASS |
-| Debtors & Creditors: Oct sales not yet received = that month's sales with no receipt recorded | 35560 | 35560 | 0 | PASS |
-| Debtors & Creditors: Nov sales not yet received = that month's sales with no receipt recorded | 35320 | 35320 | 0 | PASS |
-| Debtors & Creditors: Dec sales not yet received = that month's sales with no receipt recorded | 32800 | 32800 | 0 | PASS |
-| Debtors & Creditors: Jan sales not yet received = that month's sales with no receipt recorded | 35440 | 35440 | 0 | PASS |
-| Debtors & Creditors: Feb sales not yet received = that month's sales with no receipt recorded | 34360 | 34360 | 0 | PASS |
+| Debtors & Creditors: Apr sales not yet received = that month's sales with no receipt recorded | 0 | 0 | 0 | PASS |
+| Debtors & Creditors: May sales not yet received = that month's sales with no receipt recorded | 0 | 0 | 0 | PASS |
+| Debtors & Creditors: Jun sales not yet received = that month's sales with no receipt recorded | 0 | 0 | 0 | PASS |
+| Debtors & Creditors: Jul sales not yet received = that month's sales with no receipt recorded | 0 | 0 | 0 | PASS |
+| Debtors & Creditors: Aug sales not yet received = that month's sales with no receipt recorded | 0 | 0 | 0 | PASS |
+| Debtors & Creditors: Sep sales not yet received = that month's sales with no receipt recorded | 0 | 0 | 0 | PASS |
+| Debtors & Creditors: Oct sales not yet received = that month's sales with no receipt recorded | 0 | 0 | 0 | PASS |
+| Debtors & Creditors: Nov sales not yet received = that month's sales with no receipt recorded | 0 | 0 | 0 | PASS |
+| Debtors & Creditors: Dec sales not yet received = that month's sales with no receipt recorded | 0 | 0 | 0 | PASS |
+| Debtors & Creditors: Jan sales not yet received = that month's sales with no receipt recorded | 0 | 0 | 0 | PASS |
+| Debtors & Creditors: Feb sales not yet received = that month's sales with no receipt recorded | 0 | 0 | 0 | PASS |
 | Debtors & Creditors: Mar sales not yet received = that month's sales with no receipt recorded | 30640 | 30640 | 0 | PASS |
-| Debtors & Creditors: amount owed by customers = the opening figure plus every month not yet received | 420340 | 420340 | 0 | PASS |
+| Debtors & Creditors: amount owed by customers = the opening figure plus every month not yet received | 41800 | 41800 | 0 | PASS |
 | Debtors & Creditors: owed to suppliers at the start of the year = the opening balance declared | 2220 | 2220 | 0 | PASS |
-| Debtors & Creditors: Apr purchases still to be paid = that month's purchases with no payment recorded | 10773 | 10773 | 0 | PASS |
-| Debtors & Creditors: May purchases still to be paid = that month's purchases with no payment recorded | 12021 | 12021 | 0 | PASS |
-| Debtors & Creditors: Jun purchases still to be paid = that month's purchases with no payment recorded | 14667 | 14667 | 0 | PASS |
-| Debtors & Creditors: Jul purchases still to be paid = that month's purchases with no payment recorded | 14739 | 14739 | 0 | PASS |
-| Debtors & Creditors: Aug purchases still to be paid = that month's purchases with no payment recorded | 10067 | 10067 | 0 | PASS |
-| Debtors & Creditors: Sep purchases still to be paid = that month's purchases with no payment recorded | 10603 | 10603 | 0 | PASS |
-| Debtors & Creditors: Oct purchases still to be paid = that month's purchases with no payment recorded | 48663 | 48663 | 0 | PASS |
-| Debtors & Creditors: Nov purchases still to be paid = that month's purchases with no payment recorded | 12537 | 12537 | 0 | PASS |
-| Debtors & Creditors: Dec purchases still to be paid = that month's purchases with no payment recorded | 15102 | 15102 | 0 | PASS |
-| Debtors & Creditors: Jan purchases still to be paid = that month's purchases with no payment recorded | 10173 | 10173 | 0 | PASS |
-| Debtors & Creditors: Feb purchases still to be paid = that month's purchases with no payment recorded | 10065 | 10065 | 0 | PASS |
+| Debtors & Creditors: Apr purchases still to be paid = that month's purchases with no payment recorded | 0 | 0 | 0 | PASS |
+| Debtors & Creditors: May purchases still to be paid = that month's purchases with no payment recorded | 0 | 0 | 0 | PASS |
+| Debtors & Creditors: Jun purchases still to be paid = that month's purchases with no payment recorded | 0 | 0 | 0 | PASS |
+| Debtors & Creditors: Jul purchases still to be paid = that month's purchases with no payment recorded | 0 | 0 | 0 | PASS |
+| Debtors & Creditors: Aug purchases still to be paid = that month's purchases with no payment recorded | 0 | 0 | 0 | PASS |
+| Debtors & Creditors: Sep purchases still to be paid = that month's purchases with no payment recorded | 0 | 0 | 0 | PASS |
+| Debtors & Creditors: Oct purchases still to be paid = that month's purchases with no payment recorded | 0 | 0 | 0 | PASS |
+| Debtors & Creditors: Nov purchases still to be paid = that month's purchases with no payment recorded | 0 | 0 | 0 | PASS |
+| Debtors & Creditors: Dec purchases still to be paid = that month's purchases with no payment recorded | 0 | 0 | 0 | PASS |
+| Debtors & Creditors: Jan purchases still to be paid = that month's purchases with no payment recorded | 0 | 0 | 0 | PASS |
+| Debtors & Creditors: Feb purchases still to be paid = that month's purchases with no payment recorded | 0 | 0 | 0 | PASS |
 | Debtors & Creditors: Mar purchases still to be paid = that month's purchases with no payment recorded | 9368 | 9368 | 0 | PASS |
-| Debtors & Creditors: amount owed to suppliers = the opening figure plus every month still to be paid | 180998 | 180998 | 0 | PASS |
+| Debtors & Creditors: amount owed to suppliers = the opening figure plus every month still to be paid | 11588 | 11588 | 0 | PASS |
 | Fixed Assets: schedule total cost = asset additions | 39000 | 39000 | 0 | PASS |
 | Fixed Assets: first addition recorded | 1800 | 1800 | 0 | PASS |
+| Fixed Assets: first van recorded (E103) | 36000 | 36000 | 0 | PASS |
 | Fixed Assets: AIA claimed = schedule cost x Admin AIA rate | 39000 | 39000 | 0 | PASS |
 | Fixed Assets: Schedule capital allowance total = P&L Capital Allowances | 39000 | 39000 | 0 | PASS |
 | P&L: Taxable Profit = Net Profit - Capital Allowances | 225788 | 225788 | 0 | PASS |
@@ -112,12 +113,12 @@ Trade: IT consultancy and software development
 |------|------|-------:|
 | Net profit per the profit and loss account | Profit & Loss Acc!C24 | 264,788 |
 | Add other business income (box 10) | SE Short!O38 | 0 |
-| Less net loss for the year (box 22) | SE Short!O71 | 0 |
 | Less annual investment allowance (box 23) | SE Short!D80 | -39,000 |
 | Less small-balance allowance (box 24) | SE Short!D85 | 0 |
 | Less other capital allowances (box 25) | SE Short!O80 | 0 |
 | Add balancing charges (box 26) | SE Short!O85 | 0 |
 | Add goods and services for own use (box 27) | SE Short!D94 | 0 |
+| Add back the year's loss, carried forward (box 32) | SE Short!O106 | 0 |
 | Add other business income (box 30) | SE Short!O99 | 0 |
 | Less loss brought forward (box 29) | SE Short!O94 | 0 |
 | **Tax profit the bridge computes** | | **225,788** |
@@ -129,10 +130,9 @@ Trade: IT consultancy and software development
 | | Amount |
 |---|------:|
 | Business Name | Precision Code Trading |
-| Description | IT consultancy and software development |
-| Address | 123 High Street |
-| Town | Manchester |
+| Description of business | IT consultancy and software development |
 | Postcode | M1 1AA |
+| UTR | 1234567890 |
 
 ## Profit & Loss Account
 
@@ -222,6 +222,7 @@ Trade: IT consultancy and software development
 | &nbsp;&nbsp;&nbsp;&nbsp;Loss brought forward (box 29) | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Other business income (box 30) | 0 |
 | **Net profit for tax calc (box 31)** | 225,788 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Net business loss for tax purposes (box 32) | 0 |
 
 ## Stock
 
@@ -236,33 +237,33 @@ Trade: IT consultancy and software development
 | | Amount |
 |---|------:|
 | Owed by customers at start of year | 11,160 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Apr sales not yet received | 33,400 |
-| &nbsp;&nbsp;&nbsp;&nbsp;May sales not yet received | 32,920 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Jun sales not yet received | 35,200 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Jul sales not yet received | 33,760 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Aug sales not yet received | 36,020 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Sep sales not yet received | 33,760 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Oct sales not yet received | 35,560 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Nov sales not yet received | 35,320 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Dec sales not yet received | 32,800 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Jan sales not yet received | 35,440 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Feb sales not yet received | 34,360 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Apr sales not yet received | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;May sales not yet received | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Jun sales not yet received | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Jul sales not yet received | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Aug sales not yet received | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Sep sales not yet received | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Oct sales not yet received | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Nov sales not yet received | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Dec sales not yet received | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Jan sales not yet received | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Feb sales not yet received | — |
 | &nbsp;&nbsp;&nbsp;&nbsp;Mar sales not yet received | 30,640 |
-| **Amount owed by customers** | 420,340 |
+| **Amount owed by customers** | 41,800 |
 | Owed to suppliers at start of year | 2,220 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Apr purchases still to be paid | 10,773 |
-| &nbsp;&nbsp;&nbsp;&nbsp;May purchases still to be paid | 12,021 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Jun purchases still to be paid | 14,667 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Jul purchases still to be paid | 14,739 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Aug purchases still to be paid | 10,067 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Sep purchases still to be paid | 10,603 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Oct purchases still to be paid | 48,663 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Nov purchases still to be paid | 12,537 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Dec purchases still to be paid | 15,102 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Jan purchases still to be paid | 10,173 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Feb purchases still to be paid | 10,065 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Apr purchases still to be paid | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;May purchases still to be paid | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Jun purchases still to be paid | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Jul purchases still to be paid | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Aug purchases still to be paid | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Sep purchases still to be paid | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Oct purchases still to be paid | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Nov purchases still to be paid | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Dec purchases still to be paid | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Jan purchases still to be paid | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Feb purchases still to be paid | — |
 | &nbsp;&nbsp;&nbsp;&nbsp;Mar purchases still to be paid | 9,368 |
-| **Amount owed to suppliers** | 180,998 |
+| **Amount owed to suppliers** | 11,588 |
 
 ## Purchase Analysis
 
@@ -277,6 +278,26 @@ Trade: IT consultancy and software development
 | | Amount |
 |---|------:|
 | &nbsp;&nbsp;&nbsp;&nbsp;New Asset Cost (Plant & Machinery) | 1,800 |
+| &nbsp;&nbsp;&nbsp;&nbsp;New Van Cost (Vans & Lorries) | 36,000 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Van 2 Cost (Vans & Lorries) | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Van 3 Cost (Vans & Lorries) | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Van 4 Cost (Vans & Lorries) | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Van 5 Cost (Vans & Lorries) | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 1 Cost (Motor Vehicles - Cars) | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 1 Writing Down Allowance | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 1 Written Down Tax Value | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 2 Cost (Motor Vehicles - Cars) | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 2 Writing Down Allowance | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 2 Written Down Tax Value | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 3 Cost (Motor Vehicles - Cars) | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 3 Writing Down Allowance | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 3 Written Down Tax Value | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 4 Cost (Motor Vehicles - Cars) | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 4 Writing Down Allowance | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 4 Written Down Tax Value | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 5 Cost (Motor Vehicles - Cars) | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 5 Writing Down Allowance | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 5 Written Down Tax Value | — |
 | Total Original Cost | 39,000 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Total First Year Allowance / AIA | 39,000 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Total Writing Down Allowance | 0 |
@@ -319,10 +340,9 @@ Trade: IT consultancy and software development
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
 | C5 | Business Name | Precision Code Trading | entityInformation.organizationIdentifier |
-| C7 | Description | IT consultancy and software development | entityInformation.organizationDescription |
-| C8 | Address | 123 High Street | entityInformation.organizationAddressLine |
-| C10 | Town | Manchester | entityInformation.organizationTown |
-| C12 | Postcode | M1 1AA | entityInformation.organizationPostcode |
+| C8 | Description of business | IT consultancy and software development | entityInformation.organizationDescription |
+| C17 | Postcode | M1 1AA | entityInformation.organizationPostcode |
+| O5 | UTR | 1234567890 | entityInformation.taxRegistrationNumber |
 
 ### Profit & Loss Acc
 
@@ -332,16 +352,16 @@ Trade: IT consultancy and software development
 | C6 | Cost of Sales (stock + direct) | 10540 | gl-cor:amount (costOfSales) |
 | C7 | Direct Costs | 8000 | gl-cor:amount (directCosts) |
 | C9 | **Gross Profit** | 390640 | gl-cor:amount (grossProfit) |
-| C11 | Employee Costs | 69200 | accounts.purchases.5101 |
-| C12 | Premises Costs | 15840 | accounts.purchases.5200 |
-| C13 | Repairs & Maintenance | 1140 | accounts.purchases.5400 |
-| C14 | General Admin | 1962 | accounts.purchases.5501 |
-| C15 | Motor Expenses | 7598 | accounts.purchases.5601 |
-| C16 | Travel & Subsistence | 1860 | accounts.purchases.5600 |
-| C17 | Advertising | 4560 | accounts.purchases.5500 |
-| C18 | Legal & Professional | 4560 | accounts.purchases.5800 |
-| C19 | Bad Debts | 500 | accounts.purchases.5801 (badDebts) |
-| C20 | Interest & Finance | 750 | accounts.purchases.5803 |
+| C11 | Employee Costs | 69200 | accounts.purchases.employee-costs |
+| C12 | Premises Costs | 15840 | accounts.purchases.premises-costs |
+| C13 | Repairs & Maintenance | 1140 | accounts.purchases.repairs-and-maintenance |
+| C14 | General Admin | 1962 | accounts.purchases.general-admin |
+| C15 | Motor Expenses | 7598 | accounts.purchases.motor-expenses |
+| C16 | Travel & Subsistence | 1860 | accounts.purchases.travel-and-hotels |
+| C17 | Advertising | 4560 | accounts.purchases.advertising |
+| C18 | Legal & Professional | 4560 | accounts.purchases.legal-and-professional |
+| C19 | Bad Debts | 500 | accounts.purchases.bad-debts-expense (badDebts) |
+| C20 | Interest & Finance | 750 | accounts.purchases.interest-payable |
 | C21 | Other Expenses | 17882 | accounts.purchases (other) |
 | C22 | Total Expenses | 125852 | gl-cor:amount (totalExpenses) |
 | C24 | **Net Profit** | 264788 | gl-cor:amount (netProfit) |
@@ -406,6 +426,7 @@ Trade: IT consultancy and software development
 | O94 | Loss brought forward (box 29) | 0 | gl-cor:amount (sa103s.lossBroughtForward) |
 | O99 | Other business income (box 30) | 0 | gl-cor:amount (sa103s.otherBusinessIncome) |
 | D106 | **Net profit for tax calc (box 31)** | 225788 | gl-cor:amount (sa103s.profitForTax) |
+| O106 | Net business loss for tax purposes (box 32) | 0 | gl-cor:amount (sa103s.lossForTax) |
 
 ### PurchasesStock
 
@@ -420,33 +441,11 @@ Trade: IT consultancy and software development
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
 | C3 | Owed by customers at start of year | 11160 | openingBalances.tradeDebtors |
-| C5 | Apr sales not yet received | 33400 | gl-cor:amount (sales unreceived, apr) |
-| C7 | May sales not yet received | 32920 | gl-cor:amount (sales unreceived, may) |
-| C9 | Jun sales not yet received | 35200 | gl-cor:amount (sales unreceived, jun) |
-| C11 | Jul sales not yet received | 33760 | gl-cor:amount (sales unreceived, jul) |
-| C13 | Aug sales not yet received | 36020 | gl-cor:amount (sales unreceived, aug) |
-| C15 | Sep sales not yet received | 33760 | gl-cor:amount (sales unreceived, sep) |
-| C17 | Oct sales not yet received | 35560 | gl-cor:amount (sales unreceived, oct) |
-| C19 | Nov sales not yet received | 35320 | gl-cor:amount (sales unreceived, nov) |
-| C21 | Dec sales not yet received | 32800 | gl-cor:amount (sales unreceived, dec) |
-| C23 | Jan sales not yet received | 35440 | gl-cor:amount (sales unreceived, jan) |
-| C25 | Feb sales not yet received | 34360 | gl-cor:amount (sales unreceived, feb) |
 | C27 | Mar sales not yet received | 30640 | gl-cor:amount (sales unreceived, mar) |
-| C29 | **Amount owed by customers** | 420340 | gl-cor:amount (debtors, year end) |
+| C29 | **Amount owed by customers** | 41800 | gl-cor:amount (debtors, year end) |
 | F3 | Owed to suppliers at start of year | 2220 | openingBalances.tradeCreditors |
-| F5 | Apr purchases still to be paid | 10773 | gl-cor:amount (purchases unpaid, apr) |
-| F7 | May purchases still to be paid | 12021 | gl-cor:amount (purchases unpaid, may) |
-| F9 | Jun purchases still to be paid | 14667 | gl-cor:amount (purchases unpaid, jun) |
-| F11 | Jul purchases still to be paid | 14739 | gl-cor:amount (purchases unpaid, jul) |
-| F13 | Aug purchases still to be paid | 10067 | gl-cor:amount (purchases unpaid, aug) |
-| F15 | Sep purchases still to be paid | 10603 | gl-cor:amount (purchases unpaid, sep) |
-| F17 | Oct purchases still to be paid | 48663 | gl-cor:amount (purchases unpaid, oct) |
-| F19 | Nov purchases still to be paid | 12537 | gl-cor:amount (purchases unpaid, nov) |
-| F21 | Dec purchases still to be paid | 15102 | gl-cor:amount (purchases unpaid, dec) |
-| F23 | Jan purchases still to be paid | 10173 | gl-cor:amount (purchases unpaid, jan) |
-| F25 | Feb purchases still to be paid | 10065 | gl-cor:amount (purchases unpaid, feb) |
 | F27 | Mar purchases still to be paid | 9368 | gl-cor:amount (purchases unpaid, mar) |
-| F29 | **Amount owed to suppliers** | 180998 | gl-cor:amount (creditors, year end) |
+| F29 | **Amount owed to suppliers** | 11588 | gl-cor:amount (creditors, year end) |
 
 ### PurchasesMar
 
@@ -461,6 +460,7 @@ Trade: IT consultancy and software development
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
 | E67 | New Asset Cost (Plant & Machinery) | 1800 | fixedAssets[0].cost |
+| E103 | New Van Cost (Vans & Lorries) | 36000 | fixedAssets[van].cost |
 | E1 | Total Original Cost | 39000 | fixedAssets (totalCost) |
 | K1 | Total First Year Allowance / AIA | 39000 | tax.capitalAllowances.aia (schedule) |
 | L1 | Total Writing Down Allowance | 0 | tax.capitalAllowances.wda (schedule) |
