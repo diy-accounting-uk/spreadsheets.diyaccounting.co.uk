@@ -599,6 +599,8 @@ Trade: Bricklaying, plastering and general building
 | P&L Jan expense lines = Purchases.xlsx Jan net less materials, wages and asset purchases | 4260 | 4260 | 0 | PASS |
 | P&L Feb turnover = Sales.xlsx Feb net less bad debts and asset sales | 6700 | 6700 | 0 | PASS |
 | P&L Feb expense lines = Purchases.xlsx Feb net less materials, wages and asset purchases | 260 | 260 | 0 | PASS |
+| Journals: each code's year total agrees with its months and with the trial balance (row 16, from column L) | 0 | 0 | 0 | PASS |
+| Journals: every line's code has a column (J16) | 0 | 0 | 0 | PASS |
 | Payslips calendar: the payroll year opens on 6 April | 6 April | 6 April 2027 |  | PASS |
 | Payslips calendar: payroll month 1 opens on the first day of tax week 1 | 46483 | 46483 | 0 | PASS |
 | Payslips calendar: payroll month 1 opens tax week 1 | 1 | 1 | 0 | PASS |
@@ -979,11 +981,12 @@ Trade: Bricklaying, plastering and general building
 | CT: goodwill add-back = P&L goodwill written off less the amortisation of other intangibles | 0 | 0 | 0 | PASS |
 | CT: entertainment add-back = Purchases.xlsx "e" net | 0 | 0 | 0 | PASS |
 | Trial balance: business entertainment = Purchases.xlsx "e" net | 0 | 0 | 0 | PASS |
-| CT: add-backs = depreciation + goodwill + entertainment | 1200 | 1200 | 0 | PASS |
+| CT: add-backs = result of disposals + depreciation + goodwill + entertainment | 1200 | 1200 | 0 | PASS |
 | CT: profit plus add-backs | 2954 | 2954 | 0 | PASS |
 | CT: annual investment allowance = Schedule annual investment allowance | 12000 | 12000 | 0 | PASS |
 | CT: writing down allowances = Schedule writing down allowances | 0 | 0 | 0 | PASS |
-| CT: balancing allowance on disposals = Schedule balancing allowance less balancing charge | 0 | 0 | 0 | PASS |
+| CT: balancing charge is within what the sales take above their assets' tax value | 0 | 0 | 0 | PASS |
+| CT: result of disposals taken out of the profit = Schedule cost less depreciation less proceeds | 0 | 0 | 0 | PASS |
 | CT: capital allowances = the allowance lines | 12000 | 12000 | 0 | PASS |
 | CT: profit after capital allowances | -9046 | -9046 | 0 | PASS |
 | CT: chargeable profit = profit after allowances + interest - losses brought forward | -9046 | -9046 | 0 | PASS |
@@ -1032,6 +1035,7 @@ Trade: Bricklaying, plastering and general building
 |------|------|-------:|
 | Profit before tax per the management profit and loss account | MnthP&L!B45 | 1,754 |
 | Less bank interest received, net of tax deducted at source | MnthP&L!B44 | 0 |
+| Add back loss, or take out gain, on assets disposed of | CorporationTax!I6 | 0 |
 | Add back goodwill written off | CorporationTax!I7 | 0 |
 | Add back depreciation charged in the year | CorporationTax!I8 | 1,200 |
 | Add back business entertainment | CorporationTax!I9 | 0 |
@@ -1126,6 +1130,7 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | | Amount |
 |---|------:|
 | Operating Profit | 1,754 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Add back: Result of disposals | — |
 | &nbsp;&nbsp;&nbsp;&nbsp;Add back: Goodwill | — |
 | &nbsp;&nbsp;&nbsp;&nbsp;Add back: Depreciation | 1,200 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Add back: Business entertainment | — |
@@ -2246,6 +2251,110 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | K7 |  | 2027 |  |
 | L7 |  | 46478 |  |
 | N7 |  | 46812 |  |
+
+### Journals
+
+| Cell | DIY Label | Value | diya-gl mapping |
+|------|-----------|-------|-----------------|
+| J16 |  | 0 |  |
+| L15 |  | 0 |  |
+| L16 |  | 0 |  |
+| M15 |  | 0 |  |
+| M16 |  | 0 |  |
+| N15 |  | 0 |  |
+| N16 |  | 0 |  |
+| O15 |  | 0 |  |
+| O16 |  | 0 |  |
+| P15 |  | 0 |  |
+| P16 |  | 0 |  |
+| Q15 |  | 0 |  |
+| Q16 |  | 0 |  |
+| R15 |  | 0 |  |
+| R16 |  | 0 |  |
+| S15 |  | 0 |  |
+| S16 |  | 0 |  |
+| T15 |  | 0 |  |
+| T16 |  | 0 |  |
+| U15 |  | 0 |  |
+| U16 |  | 0 |  |
+| V15 |  | 0 |  |
+| V16 |  | 0 |  |
+| W15 |  | 0 |  |
+| W16 |  | 0 |  |
+| X15 |  | 0 |  |
+| X16 |  | 0 |  |
+| Y15 |  | 0 |  |
+| Y16 |  | 0 |  |
+| Z15 |  | 0 |  |
+| Z16 |  | 0 |  |
+| AA15 |  | 0 |  |
+| AA16 |  | 0 |  |
+| AB15 |  | 0 |  |
+| AB16 |  | 0 |  |
+| AC15 |  | 0 |  |
+| AC16 |  | 0 |  |
+| AD15 |  | 0 |  |
+| AD16 |  | 0 |  |
+| AE15 |  | 0 |  |
+| AE16 |  | 0 |  |
+| AF15 |  | 0 |  |
+| AF16 |  | 0 |  |
+| AG15 |  | 0 |  |
+| AG16 |  | 0 |  |
+| AH15 |  | 0 |  |
+| AH16 |  | 0 |  |
+| AI15 |  | 0 |  |
+| AI16 |  | 0 |  |
+| AJ15 |  | 0 |  |
+| AJ16 |  | 0 |  |
+| AK15 |  | 0 |  |
+| AK16 |  | 0 |  |
+| AL15 |  | 0 |  |
+| AL16 |  | 0 |  |
+| AM15 |  | 0 |  |
+| AM16 |  | 0 |  |
+| AN15 |  | 0 |  |
+| AN16 |  | 0 |  |
+| AO15 |  | 0 |  |
+| AO16 |  | 0 |  |
+| AP15 |  | 0 |  |
+| AP16 |  | 0 |  |
+| AQ15 |  | 0 |  |
+| AQ16 |  | 0 |  |
+| AR15 |  | 0 |  |
+| AR16 |  | 0 |  |
+| AS15 |  | 0 |  |
+| AS16 |  | 0 |  |
+| AT15 |  | 0 |  |
+| AT16 |  | 0 |  |
+| AU15 |  | 0 |  |
+| AU16 |  | 0 |  |
+| AV15 |  | 0 |  |
+| AV16 |  | 0 |  |
+| AW15 |  | 0 |  |
+| AW16 |  | 0 |  |
+| AX15 |  | 0 |  |
+| AX16 |  | 0 |  |
+| AY15 |  | 0 |  |
+| AY16 |  | 0 |  |
+| AZ15 |  | 0 |  |
+| AZ16 |  | 0 |  |
+| BA15 |  | 0 |  |
+| BA16 |  | 0 |  |
+| BB15 |  | 0 |  |
+| BB16 |  | 0 |  |
+| BC15 |  | 0 |  |
+| BC16 |  | 0 |  |
+| BD15 |  | 0 |  |
+| BD16 |  | 0 |  |
+| BE15 |  | 0 |  |
+| BE16 |  | 0 |  |
+| BF15 |  | 0 |  |
+| BF16 |  | 0 |  |
+| BG15 |  | 0 |  |
+| BG16 |  | 0 |  |
+| BH15 |  | 0 |  |
+| BH16 |  | 0 |  |
 
 ### WagesInterface
 

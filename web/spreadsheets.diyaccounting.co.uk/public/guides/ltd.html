@@ -166,7 +166,7 @@
 <td>Takes on a second director and a shop <span class="nobr">assistant,</span> fits out the <span class="nobr">shop,</span> buys a van and a <span class="nobr">car,</span> sells the old <span class="nobr">van,</span> and closes with <span class="nobr">year-end</span> <span class="nobr">journals.</span></td>
 <td style="text-align: right;"><span class="nobr">179,500</span></td>
 <td style="text-align: right;"><span class="nobr">16,518</span></td>
-<td style="text-align: right;"><span class="nobr">1,401.82</span></td>
+<td style="text-align: right;"><span class="nobr">871.72</span></td>
 </tr>
 </tbody>
 </table></div>
@@ -1269,7 +1269,7 @@
 <p>If an earlier year has a car on a Plant row, see <a href="https://spreadsheets.diyaccounting.co.uk/articles/where-does-a-car-go-in-the-fixed-assets-workbook.html">where does a car go in the fixed assets workbook</a>.</p>
 <h4 id="ltd-fixed-asset-disposals">Assets sold</h4>
 <p>Do: enter the sale on the sales tab with code FS. Then, on the asset’s row of the Schedule, type the date sold in column U and the sale price before VAT in column V.</p>
-<p>In L7, the old van is sold on 01/10/26 for 1,500 plus VAT: 1,800 on <code>Oct</code> of <code>Sales.xlsx</code> with code FS, then 01/10/26 in <code>Schedule!U50</code> and 1,500 in <code>Schedule!V50</code>. The van was fully depreciated and had no tax value left, so the sale is a profit of 1,500 in the accounts and a balancing charge of 1,500 for Corporation Tax.</p>
+<p>In L7, the old van is sold on 01/10/26 for 1,500 plus VAT: 1,800 on <code>Oct</code> of <code>Sales.xlsx</code> with code FS, then 01/10/26 in <code>Schedule!U50</code> and 1,500 in <code>Schedule!V50</code>. The van was fully depreciated and had no tax value left, so the sale is a profit of 1,500 in the accounts. For Corporation Tax the profit is taken out, and the 1,500 comes off the main pool, which the car is in.</p>
 <h4 id="ltd-other-fixed-asset-sheets">Other fixed asset sheets</h4>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
@@ -1405,7 +1405,7 @@
 </tr>
 </tbody>
 </table></div>
-<p>Check, for L7: turnover 179,500, cost of sales 98,450, gross profit 81,050, administrative expenses 64,532, profit before tax 16,518, Corporation Tax 1,401.82, profit after tax 15,116.18, dividends 3,000, fixed assets 19,410 and net assets 31,094.54.</p>
+<p>Check, for L7: turnover 179,500, cost of sales 98,450, gross profit 81,050, administrative expenses 64,532, profit before tax 16,518, Corporation Tax 871.72, profit after tax 15,646.28, dividends 3,000, fixed assets 19,410 and net assets 31,624.64.</p>
 <p class="chapter-links"><a href="#ltd-corporation-tax">Next: Corporation Tax</a> <a href="#ltd-contents">Contents</a></p>
 <h3 id="ltd-corporation-tax">Corporation Tax</h3>
 <p class="cell-strip"><strong>Where:</strong> <span class="strip-file">Financialaccounts.xlsx</span>, tab <code class="strip-tab">CorporationTax</code>. No entries, except the settings in <a href="#ltd-associated-companies">Associated companies, franked income and losses</a>.</p>
@@ -1499,7 +1499,7 @@
 </tr>
 </tbody>
 </table></div>
-<p>For L7, the profit before tax of 16,518 becomes 7,378 chargeable: depreciation of 5,390 is added back, 14,530 of capital allowances is deducted (the Annual Investment Allowance of 14,700, the car’s writing down allowance of 1,330, less the van’s balancing charge of 1,500). The profit is below £50,000, so the rate is 19% and the Corporation Tax 1,401.82. In L5 it is 2,696.52 on 14,192.20; in L6 4,653.52 on 24,492.20.</p>
+<p>For L7, the profit before tax of 16,518 becomes 4,588 chargeable: depreciation of 5,390 is added back, the profit of 1,500 on the old van is taken out, and 15,820 of capital allowances is deducted (the Annual Investment Allowance of 14,700, and a writing down allowance of 1,120 on the car’s 9,500 less the 1,500 for the van). The profit is below £50,000, so the rate is 19% and the Corporation Tax 871.72. In L5 it is 2,696.52 on 14,192.20; in L6 4,653.52 on 24,492.20.</p>
 <p>Pay the tax with code RT on the bank tab by the date in <a href="#ltd-dates">Choose the package and its dates</a><a href="#fn30" class="footnote-ref" id="fnref30" role="doc-noteref"><sup>30</sup></a>. L6 pays L5’s 2,696.52 on 1 January 2027.</p>
 <p class="chapter-links"><a href="#ltd-ct600">Next: The Company Tax Return (CT600)</a> <a href="#ltd-contents">Contents</a></p>
 <h3 id="ltd-ct600">The Company Tax Return (CT600)</h3>
@@ -1672,7 +1672,7 @@
 </tr>
 </tbody>
 </table></div>
-<p>For L7: box 145 turnover 179,500; box 155 trading profits 7,378; box 315 profits chargeable 7,378; boxes 330 to 345 financial year 2026, 7,378 at 19%, 1,401.82; box 440 Corporation Tax chargeable 1,401.82.</p>
+<p>For L7: box 145 turnover 179,500; box 155 trading profits 4,588; box 315 profits chargeable 4,588; boxes 330 to 345 financial year 2026, 4,588 at 19%, 871.72; box 440 Corporation Tax chargeable 871.72.</p>
 <p>What the sheet does not fill:</p>
 <ul>
 <li>The capital allowance boxes of today’s form. The Annual Investment Allowance goes in box 690 and the main pool’s allowances and balancing charges in boxes 705 and 710: take them from <code>CorporationTax!K20</code> and its notes.</li>

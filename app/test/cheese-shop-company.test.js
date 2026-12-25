@@ -203,16 +203,17 @@ describe("cheese shop step l7, directors, employees, plant and vehicles", () => 
     expect(book.employerPaymentSummaries).toEqual([{ taxYear: "2026-27", taxMonth: 1, employmentAllowance: true }]);
   });
 
-  it("claims the annual investment allowance on the plant, the shop fitting and the van, and the main rate on the car", () => {
+  it("claims the annual investment allowance on the plant, the shop fitting and the van, and the main rate on the pool the car is in", () => {
     expect(figure(report, "section/fixed-asset-note/additions")).toBe(4200 + 3000 + 7500 + 9500);
-    const carAllowance = 9500 * book.tax.capitalAllowances.mainRateWDA;
+    // The old van's tax value was nil, so its 1,500 comes off the car's cost in the main pool.
+    const poolAllowance = (9500 - 1500) * book.tax.capitalAllowances.mainRateWDA;
     expect(figure(report, "section/corporation-tax-working-sheet/less-capital-allowances")).toBeCloseTo(
-      4200 + 3000 + 7500 + carAllowance - 1500,
+      4200 + 3000 + 7500 + poolAllowance,
       2,
     );
   });
 
-  it("sells the old van, not another asset, for a profit and a balancing charge", () => {
+  it("sells the old van, not another asset, for a profit", () => {
     expect(book.fixedAssets.filter((asset) => asset.disposedDate).map((asset) => asset.assetID)).toEqual(["CS-VAN-1"]);
     expect(figure(report, "section/fixed-asset-note/disposals")).toBe(7500);
     expect(figure(report, "section/profit-loss-account/loss-on-disposal-of-assets")).toBe(-1500);

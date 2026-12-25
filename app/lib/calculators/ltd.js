@@ -1537,7 +1537,9 @@ function openingFixedAssetCells(openingBalance) {
 // each class's writing down allowance on the existing block, the investment
 // allowance an asset bought in the year claims, and the date, description and
 // cost the writer put on that asset's row. A new-asset row with no asset on
-// it stays on the sheet's own blank branch.
+// it stays on the sheet's own blank branch. The page also adds up the disposals
+// of the leased assets with no allowances, over every row the marker (AF) can
+// stand on: V the proceeds, W the cost and X the depreciation.
 function scheduleLinkCells(blocks, rows) {
   const cells = {};
   for (const className of SCHEDULE_ALLOWANCE_CLASSES) {
@@ -1554,6 +1556,25 @@ function scheduleLinkCells(blocks, rows) {
     cells[`E${asset.row}`] = asset.cost;
     if (asset.description !== undefined) cells[`C${asset.row}`] = asset.description;
   }
+  const assetRows = [
+    ...Object.values(SCHEDULE_CLASSES).flatMap(({ existingRows, newRows }) => [...existingRows, ...newRows]),
+    ...SCHEDULE_CAR_EXISTING_ROWS,
+    ...SCHEDULE_CAR_ROWS,
+  ];
+  for (const row of assetRows) {
+    const asset = rows.find((candidate) => candidate.row === row);
+    cells[`W${row}`] = asset?.disposed ? asset.disposalCost : SHEET_BLANK;
+    cells[`X${row}`] = asset?.disposed ? asset.disposalDepreciation : SHEET_BLANK;
+    if (asset?.disposed) cells[`V${row}`] = asset.disposalProceeds;
+    if (asset?.noCapitalAllowance) cells[`AF${row}`] = 1;
+  }
+  for (const [className, layout] of Object.entries(SCHEDULE_CLASSES)) {
+    cells[`V${layout.existingTotalRow}`] = blocks[className].existing.V;
+    cells[`V${layout.newTotalRow}`] = blocks[className].newAssets.V;
+  }
+  for (const column of ["V", "W", "X"]) cells[`${column}57`] = blocks.allExisting[column];
+  cells.O1 = blocks.whole.O;
+  cells.O11 = blocks.land.existing.O;
   return cells;
 }
 

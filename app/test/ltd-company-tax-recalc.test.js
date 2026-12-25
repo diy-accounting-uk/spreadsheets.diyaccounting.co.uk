@@ -24,7 +24,7 @@ import { calculateExpectedTax } from "../lib/tax/income-tax.js";
 import { checkAgainstBook } from "../bin/reconcile.js";
 import { checkCompliance, multiFileOptions, standardReads } from "../products/ltd.js";
 import { buy, company, sale, sell } from "./helpers/company-book.js";
-import { writtenWorkbooks } from "./helpers/workbook-integrity-books.js";
+import { workbookReader, writtenWorkbooks } from "./helpers/workbook-integrity-books.js";
 
 const describeCalc = hasLibreOffice() ? describe : describe.skip;
 const HUB = "Financialaccounts.xlsx";
@@ -101,10 +101,12 @@ describeCalc.each(CASES)(
     let dir;
     let inputs;
     let workbook;
+    let stored;
 
     beforeAll(async () => {
       inputs = await resolveInputs(book, lines, {});
       const files = await writtenWorkbooks(book, lines);
+      stored = await workbookReader(files.get(HUB));
       const buffers = Object.fromEntries([...files].filter(([name]) => name.endsWith(".xlsx")));
       dir = mkdtempSync(join(tmpdir(), "ltd-company-tax-recalc-"));
       workbook = await runMultiFileSpreadsheet(
@@ -125,6 +127,11 @@ describeCalc.each(CASES)(
       expect(answer.workbookDifferences).toEqual([]);
       expect(workbook.CorporationTax.K35).toBeCloseTo(answer.tax, 2);
       for (const [cell, figure] of Object.entries(figures)) expect(Number(workbook.CorporationTax[cell]) || 0, cell).toBeCloseTo(figure, 2);
+    });
+
+    it("stores the same tax in the package before anything recalculates it", async () => {
+      expect(await stored.read("CorporationTax", "K35")).toBeCloseTo(workbook.CorporationTax.K35, 2);
+      expect(Number(await stored.read("CorporationTax", "I18")) || 0).toBeCloseTo(workbook.CorporationTax.I18, 2);
     });
 
     it("matches the calculator on every cell it works out", () => {

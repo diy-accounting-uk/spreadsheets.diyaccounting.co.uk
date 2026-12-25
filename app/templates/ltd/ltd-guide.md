@@ -46,7 +46,7 @@ The examples in this guide follow Curdwell Cheese Ltd, a cheese shop in Settle t
 |---|---|---:|---:|---:|
 | L5 | Incorporates. One director, paid through payroll. Not registered for VAT. A final dividend. | 89,950 | 13,856.20 | 2,696.52 |
 | L6 | Registers for VAT. Sells zero-rated cheese and standard-rated wine and kitchenware. | 117,140 | 24,372.20 | 4,653.52 |
-| L7 | Takes on a second director and a shop assistant, fits out the shop, buys a van and a car, sells the old van, and closes with year-end journals. | 179,500 | 16,518 | 1,401.82 |
+| L7 | Takes on a second director and a shop assistant, fits out the shop, buys a van and a car, sells the old van, and closes with year-end journals. | 179,500 | 16,518 | 871.72 |
 
 Each step opens on the closing figures of the step before. Download a step's workbooks, filled in for the whole year, and open them beside this guide. The README in each download lists the figures to expect. The same step opens as a DIYA-GL book on diya-gl.co.uk:
 
@@ -516,7 +516,7 @@ If an earlier year has a car on a Plant row, see [where does a car go in the fix
 
 Do: enter the sale on the sales tab with code FS. Then, on the asset's row of the Schedule, type the date sold in column U and the sale price before VAT in column V.
 
-In L7, the old van is sold on 01/10/26 for 1,500 plus VAT: 1,800 on `Oct` of `Sales.xlsx` with code FS, then 01/10/26 in `Schedule!U50` and 1,500 in `Schedule!V50`. The van was fully depreciated and had no tax value left, so the sale is a profit of 1,500 in the accounts and a balancing charge of 1,500 for Corporation Tax.
+In L7, the old van is sold on 01/10/26 for 1,500 plus VAT: 1,800 on `Oct` of `Sales.xlsx` with code FS, then 01/10/26 in `Schedule!U50` and 1,500 in `Schedule!V50`. The van was fully depreciated and had no tax value left, so the sale is a profit of 1,500 in the accounts. For Corporation Tax the profit is taken out, and the 1,500 comes off the main pool, which the car is in.
 
 ### Other fixed asset sheets {#ltd-other-fixed-asset-sheets}
 
@@ -579,7 +579,7 @@ No sheet below takes input, except the director's signature.
 | `PubNotes` | The notes: fixed assets, directors' pay, dividends and Corporation Tax |
 | `Report` | The title page and the client certificate |
 
-Check, for L7: turnover 179,500, cost of sales 98,450, gross profit 81,050, administrative expenses 64,532, profit before tax 16,518, Corporation Tax 1,401.82, profit after tax 15,116.18, dividends 3,000, fixed assets 19,410 and net assets 31,094.54.
+Check, for L7: turnover 179,500, cost of sales 98,450, gross profit 81,050, administrative expenses 64,532, profit before tax 16,518, Corporation Tax 871.72, profit after tax 15,646.28, dividends 3,000, fixed assets 19,410 and net assets 31,624.64.
 
 ## Corporation Tax {#ltd-corporation-tax}
 
@@ -598,7 +598,7 @@ How the sheet works:
 
 {{rates ltd-corporation-tax}}
 
-For L7, the profit before tax of 16,518 becomes 7,378 chargeable: depreciation of 5,390 is added back, 14,530 of capital allowances is deducted (the Annual Investment Allowance of 14,700, the car's writing down allowance of 1,330, less the van's balancing charge of 1,500). The profit is below £50,000, so the rate is 19% and the Corporation Tax 1,401.82. In L5 it is 2,696.52 on 14,192.20; in L6 4,653.52 on 24,492.20.
+For L7, the profit before tax of 16,518 becomes 4,588 chargeable: depreciation of 5,390 is added back, the profit of 1,500 on the old van is taken out, and 15,820 of capital allowances is deducted (the Annual Investment Allowance of 14,700, and a writing down allowance of 1,120 on the car's 9,500 less the 1,500 for the van). The profit is below £50,000, so the rate is 19% and the Corporation Tax 871.72. In L5 it is 2,696.52 on 14,192.20; in L6 4,653.52 on 24,492.20.
 
 Pay the tax with code RT on the bank tab by the date in [Choose the package and its dates](#ltd-dates)[^REF793]. L6 pays L5's 2,696.52 on 1 January 2027.
 
@@ -610,7 +610,7 @@ The CT600 sheet of `Financialaccounts.xlsx` sets out the return's figures from t
 
 {{table ltd-ct600-boxes}}
 
-For L7: box 145 turnover 179,500; box 155 trading profits 7,378; box 315 profits chargeable 7,378; boxes 330 to 345 financial year 2026, 7,378 at 19%, 1,401.82; box 440 Corporation Tax chargeable 1,401.82.
+For L7: box 145 turnover 179,500; box 155 trading profits 4,588; box 315 profits chargeable 4,588; boxes 330 to 345 financial year 2026, 4,588 at 19%, 871.72; box 440 Corporation Tax chargeable 871.72.
 
 What the sheet does not fill:
 

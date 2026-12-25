@@ -557,7 +557,7 @@ Over the year his pay is ${money(owen.reduce((total, slip) => total + slip.gross
 
 The car is bought from a dealer under the second-hand margin scheme, so its invoice shows no VAT to reclaim. A car never takes the Annual Investment Allowance, and a used one has no first-year allowance (https://www.gov.uk/capital-allowances/business-cars). The shop fitting and the van state their class's depreciation rate, which puts each on its own block of the Fixed Assets Schedule.
 
-The old van is sold on ${OLD_VAN.disposedDate} for ${money(OLD_VAN.disposalProceeds)} plus VAT. It was fully depreciated and its tax written down value was nil, so the sale is a profit of ${money(OLD_VAN.disposalProceeds)} in the accounts and a balancing charge of the same amount for Corporation Tax.
+The old van is sold on ${OLD_VAN.disposedDate} for ${money(OLD_VAN.disposalProceeds)} plus VAT. It was fully depreciated and its tax written down value was nil, so the sale is a profit of ${money(OLD_VAN.disposalProceeds)} in the accounts and comes out of the profit for Corporation Tax. The proceeds come off the main pool instead, which the car is in, so the pool writes down on ${money(asset("CS-CAR-1").cost - OLD_VAN.disposalProceeds)}.
 
 ## Benefits in kind
 

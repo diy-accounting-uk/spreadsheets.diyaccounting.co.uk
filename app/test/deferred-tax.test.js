@@ -231,12 +231,12 @@ describe("deferred tax on a book with premises, a sold van and a licence", () =>
   it("leaves the premises out, and counts the laptop and the new plant", () => {
     expect(schedule.K1).toBeCloseTo(208990, 6);
     expect(schedule.AI1).toBeCloseTo(160000, 6);
-    // The pool holds the 11,500 that the van's sale leaves in it, less 18%.
+    // What the van's sale leaves in the pool, 11,500, less its 18%.
     expect(schedule.S1).toBeCloseTo(9430, 6);
     expect(ct.K41).toBeCloseTo(39560, 6);
   });
 
-  it("leaves in the pool the sold van's written-down value less the proceeds, and writes it down at 18%", () => {
+  it("writes down what the sale leaves of the van's written-down value, with no balancing allowance", () => {
     expect(schedule.V1).toBeCloseTo(12500, 6);
     expect(schedule.R1).toBeCloseTo(2070, 6);
     expect(schedule.Y1).toBeCloseTo(11500, 6);
