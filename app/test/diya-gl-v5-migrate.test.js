@@ -173,7 +173,7 @@ describe("an account outside the chart", () => {
     const lines = [line("T-1", "5201"), line("T-2", "9999"), line("T-3", "7777")];
     const accounts = { ...start.accounts, purchases: { ...start.accounts.purchases, 7777: { accountMainDescription: "Odd" } } };
     const first = recordChange({
-      before: { book: start, lines: [] },
+      before: { book: start, lines: [lines[1]] },
       after: { book: { ...start, accounts }, lines },
       op: "import",
       ...who,
