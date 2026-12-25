@@ -53,7 +53,7 @@ const PRINTER = {
 const ASSET_COST = 1618.03;
 const ADD_BACK = [
   "CT: depreciation add-back = P&L depreciation less that of leased assets without allowances",
-  "CT: add-backs = depreciation + goodwill + entertainment",
+  "CT: add-backs = result of disposals + depreciation + goodwill + entertainment",
   "Accounting profit to tax profit bridge closes to zero",
 ];
 const NO_LEASED_ASSET = "Fixed assets: no leased asset without allowances, so the Schedule's AF1 and AG1 are nil";
