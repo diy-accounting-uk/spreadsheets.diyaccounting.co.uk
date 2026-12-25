@@ -110,7 +110,10 @@ describe("a quarter the page cannot work out", () => {
 describe("the rows", () => {
   it("are the expense and income figures that each single-file product files, once each", () => {
     for (const product of ["bst", "taxi"]) {
-      const filed = singleFileMapping.products[product].quarterly.map((one) => one.field).sort();
+      const filed = singleFileMapping.products[product].quarterly
+        .filter(({ chart }) => !chart)
+        .map((one) => one.field)
+        .sort();
       expect(plain(entry.ROWS[product].map((row) => row.field)).sort(), product).toEqual(filed);
     }
   });

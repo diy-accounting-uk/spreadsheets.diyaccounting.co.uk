@@ -37,6 +37,7 @@ import {
   CIS_DEDUCTION_FIELD,
   LTD_PURCHASE_CODE_MAP,
   BST_PURCHASE_CODE_MAP,
+  bstPurchaseCodeMapOf,
   SE_PURCHASE_CODE_MAP,
   TAXI_PURCHASE_CODE_MAP,
   assertPurchaseCodesCoverChart,
@@ -1625,9 +1626,11 @@ const autumnStartDiya = writeTaxiScenario(autumnStart, {
 // the driver actually pays in. The purchase columns are the sole trader's
 // fourteen, not the taxi trade's, so the same accounts read under a chart of
 // their own.
-assertPurchaseCodesCoverChart(spSixty.book, BST_PURCHASE_CODE_MAP, "BST_PURCHASE_CODE_MAP");
+const spSixtyBstEntity = { ...spSixty.book.entityInformation, "diya-gl:product": "BasicSoleTrader" };
+const spSixtyBstCodeMap = bstPurchaseCodeMapOf({ ...spSixty.book, entityInformation: spSixtyBstEntity });
+assertPurchaseCodesCoverChart(spSixty.book, spSixtyBstCodeMap, "bstPurchaseCodeMapOf");
 
-const spSixtyBstGrouped = buildGrouped(spSixty.lines, BST_PURCHASE_CODE_MAP, {
+const spSixtyBstGrouped = buildGrouped(spSixty.lines, spSixtyBstCodeMap, {
   carriesCisDeductions: false,
   carriesPaymentLabels: true,
   carriesSourceFields: true,
@@ -1642,8 +1645,7 @@ for (const banking of monthlySalesTotals(spSixtySalesLines)) {
   ];
 }
 
-const spSixtyBstEntity = { ...spSixty.book.entityInformation, "diya-gl:product": "BasicSoleTrader" };
-const spSixtyBstAdditions = fixedAssetAdditions(spSixty.lines, BST_PURCHASE_CODE_MAP, "f");
+const spSixtyBstAdditions = fixedAssetAdditions(spSixty.lines, spSixtyBstCodeMap, "f");
 
 const spSixtyBstToml = formatScenarioToml(
   {
@@ -1656,7 +1658,7 @@ const spSixtyBstToml = formatScenarioToml(
   },
   spSixtyBstGrouped,
   {
-    ...bstExpectedFigures(spSixty.lines, spSixty.book.stock, BST_PURCHASE_CODE_MAP),
+    ...bstExpectedFigures(spSixty.lines, spSixty.book.stock, spSixtyBstCodeMap),
     fixed_asset_additions: spSixtyBstAdditions,
   },
 );

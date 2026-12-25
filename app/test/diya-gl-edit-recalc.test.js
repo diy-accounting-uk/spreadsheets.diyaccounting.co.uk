@@ -202,7 +202,7 @@ const FIXTURES = [
     // against calculateFromDiyaGl's own output.
     name: "bst-sp-sixty",
     dir: resolve(ROOT, "examples", "sp-sixty-driving", "bst"),
-    // Account road-tax-and-insurance reads as code "o", landing on C21 (Other
+    // Account road-tax-and-insurance reads as code "m", landing on C15 (Motor
     // Expenses).
     addPurchase: {
       line: {
@@ -217,7 +217,7 @@ const FIXTURES = [
         taxRate: 0,
       },
       amount: 95,
-      categoryCell: "C21",
+      categoryCell: "C15",
     },
     addSale: {
       line: {
@@ -243,8 +243,8 @@ const FIXTURES = [
     // Taxi's carriesMileage="all"; BST's "claims" mode reads purchases
     // only), so changing its amount moves no motoring figure.
     changeSaleLine: { entryNumber: "TXN-0001", newAmount: 214, delta: 40, monthCell: "D4" },
-    // TXN-0182: DVLA, account road-tax-and-insurance (code "o"), 180 on 2025-04-06.
-    changePurchaseLine: { entryNumber: "TXN-0182", newAmount: 235, delta: 55, categoryCell: "C21" },
+    // TXN-0182: DVLA, account road-tax-and-insurance (code "m"), 180 on 2025-04-06.
+    changePurchaseLine: { entryNumber: "TXN-0182", newAmount: 235, delta: 55, categoryCell: "C15" },
     // TXN-0002: Daily fares, account fares, 198 on 2025-04-08 (April).
     removeSaleLine: { entryNumber: "TXN-0002", amount: 198, monthCell: "D4" },
     // TXN-0181: Vehicle insurance, account general-admin, 30 on 2025-04-01.

@@ -136,7 +136,7 @@
     "interestFinance",
     "otherExpenses",
   ];
-  // BST code letter (the value BST_PURCHASE_CODE_MAP gives a code) to
+  // BST code letter (the value bstPurchaseCodeMapOf gives an account) to
   // snapshot key.
   var LETTER_KEYS = {
     s: "costOfSales",
@@ -276,7 +276,7 @@
       return { journal: "sales", key: ctx.engine.BST_SALES_ACCOUNTS.has(code) ? "sales" : null };
     }
     if (line.sourceJournalID === "purchases") {
-      var letter = ctx.engine.BST_PURCHASE_CODE_MAP[code];
+      var letter = ctx.engine.bstPurchaseCodeMapOf(book)[code];
       return { journal: "purchases", key: letter ? LETTER_KEYS[letter] || null : null };
     }
     return { journal: null, key: null };

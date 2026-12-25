@@ -8,12 +8,20 @@
 // holds each purchase's account number beside its expense letter, and the two
 // agree on one chart only.
 
-import { chartOfBook, longCodeOf } from "./account-codes.js";
+import { accountOfLongCode, chartOfBook, longCodeOf } from "./account-codes.js";
 import { BST_PURCHASE_CODE_MAP } from "./scenario-extractor.js";
 import { customPropertyOf, withCustomProperty } from "./workbook-custom-properties.js";
 
 const CHART_PROPERTY = "diya-gl:chart";
 const TAXI = "taxi";
+
+// The letters in a workbook whose purchases hold account numbers. Road tax was
+// with the other expenses then, and bank charges were in the bad debts column.
+const LETTERS_BESIDE_NUMBERS = {
+  ...BST_PURCHASE_CODE_MAP,
+  [accountOfLongCode(TAXI, "road-tax-and-insurance")]: "o",
+  [accountOfLongCode(TAXI, "bank-charges")]: "b",
+};
 
 const isOnTaxiChart = (book) => book.entityInformation?.["diya-gl:product"] === "BasicSoleTrader" && chartOfBook(book) === TAXI;
 
@@ -46,6 +54,6 @@ export async function chartNamedBy(zip) {
 export function chartOfLetters(purchases) {
   if (purchases.length === 0) return undefined;
   return ["bst", TAXI].find((chart) =>
-    purchases.every(({ account, letter }) => BST_PURCHASE_CODE_MAP[longCodeOf(chart, account)] === letter),
+    purchases.every(({ account, letter }) => LETTERS_BESIDE_NUMBERS[longCodeOf(chart, account)] === letter),
   );
 }

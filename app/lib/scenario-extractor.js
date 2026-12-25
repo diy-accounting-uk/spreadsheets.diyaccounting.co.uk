@@ -9,7 +9,7 @@ import { generateTaxYearWeeks, groupWeeksIntoMonths } from "./generator.js";
 import { tagEntry, entryOf, tagFieldEntries } from "./entry-attribution.js";
 import { takesOff } from "./line-direction.js";
 import { REDUCED_VAT_RATE, VAT_RATE, transactionVatRate } from "./product-sheets/vat-rate.js";
-import { accountOfLongCode, accountOrderOfChart } from "./account-codes.js";
+import { accountOfLongCode, accountOrderOfChart, chartOfBook } from "./account-codes.js";
 
 const company = (longCode) => accountOfLongCode("ltd", longCode);
 const selfEmployed = (longCode) => accountOfLongCode("se", longCode);
@@ -91,12 +91,32 @@ export const BST_PURCHASE_CODE_MAP = {
   [basicSoleTrader("directors-wages")]: "o", // Other (directors wages — not in BST)
   [basicSoleTrader("fixed-asset-purchases")]: "f", // Fixed assets
   // A book kept on the Taxi Driver chart, whose trade costs have no column of
-  // their own here.
+  // their own here. The Motor column is what box 12 of the SA103S takes for a
+  // vehicle, and the interest column is what box 17 takes for a bank's charges.
   [taxiDriver("fuel")]: "m", // Motor
   [taxiDriver("car-hire")]: "m", // Motor
-  [taxiDriver("road-tax-and-insurance")]: "o", // Other
-  [taxiDriver("bank-charges")]: "b", // Bad debts
+  [taxiDriver("road-tax-and-insurance")]: "m", // Motor
+  [taxiDriver("bank-charges")]: "i", // Interest
 };
+
+// On the Taxi Driver chart the repairs are the vehicle's.
+const TAXI_CHART_BST_PURCHASE_CODE_MAP = { ...BST_PURCHASE_CODE_MAP, [taxiDriver("repairs-and-maintenance")]: "m" };
+
+/**
+ * The code letter of each purchase account of a Basic Sole Trader book kept
+ * on a chart.
+ * @param {"bst"|"taxi"} chart
+ * @returns {Object<string, string>}
+ */
+export const bstPurchaseCodeMapOn = (chart) => (chart === "taxi" ? TAXI_CHART_BST_PURCHASE_CODE_MAP : BST_PURCHASE_CODE_MAP);
+
+/**
+ * The code letter of each purchase account of one Basic Sole Trader book, on
+ * the chart the book is kept on.
+ * @param {Object} book - parsed book.toml
+ * @returns {Object<string, string>}
+ */
+export const bstPurchaseCodeMapOf = (book) => bstPurchaseCodeMapOn(chartOfBook(book));
 
 // SE purchases: accountMainID -> SE code letter (22 codes)
 export const SE_PURCHASE_CODE_MAP = {

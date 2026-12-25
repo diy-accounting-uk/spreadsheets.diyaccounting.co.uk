@@ -640,7 +640,7 @@ const FIXTURES = [
         taxRate: 0,
       },
       amount: 95,
-      categoryCell: "C21",
+      categoryCell: "C15",
     },
     addSale: {
       line: {
@@ -660,7 +660,7 @@ const FIXTURES = [
       monthCell: "I4",
     },
     changeSaleLine: { entryNumber: "TXN-0001", newAmount: 214, delta: 40, monthCell: "D4" },
-    changePurchaseLine: { entryNumber: "TXN-0182", newAmount: 235, delta: 55, categoryCell: "C21" },
+    changePurchaseLine: { entryNumber: "TXN-0182", newAmount: 235, delta: 55, categoryCell: "C15" },
     removeSaleLine: { entryNumber: "TXN-0002", amount: 198, monthCell: "D4" },
     removePurchaseLine: { entryNumber: "TXN-0181", amount: 30, categoryCell: "C14" },
     changeDateLine: { entryNumber: "TXN-0003", oldMonthCell: "D4", newPostingDate: "2025-05-09", newMonthCell: "E4", amount: 221 },

@@ -142,17 +142,9 @@
     ],
   };
 
-  // A Basic Sole Trader book can be on the taxi chart, whose costs feed the Basic Sole Trader
-  // figures. That chart has no account for materials or for bad debts.
-  var TAXI_CHART_ACCOUNTS = { "sales-product-a": "fares", "motor-expenses": "fuel" };
-  var NOT_ON_TAXI_CHART = ["materials", "bad-debts"];
-  ROWS["bst-on-taxi"] = ROWS.bst
-    .filter(function (row) {
-      return NOT_ON_TAXI_CHART.indexOf(row.id) === -1;
-    })
-    .map(function (row) {
-      return Object.assign({}, row, { account: TAXI_CHART_ACCOUNTS[row.account] || row.account });
-    });
+  // A Basic Sole Trader book can be on the taxi chart, whose accounts reach the same figures in
+  // both products.
+  ROWS["bst-on-taxi"] = ROWS.taxi;
 
   // The rows a book takes: those of its product, on the chart that the book is on.
   function formOf(product, book) {
@@ -303,8 +295,9 @@
 
   function blankEntries(product) {
     var entries = {};
-    // Each row of the product, also one that the book's chart has no account for.
-    ROWS[product === "bst-on-taxi" ? "bst" : product].concat(TOTAL_ROWS).forEach(function (row) {
+    // Each row of the product, on either chart that its book can be on.
+    var rows = product === "bst" || product === "bst-on-taxi" ? ROWS.bst.concat(ROWS["bst-on-taxi"]) : ROWS[product];
+    rows.concat(TOTAL_ROWS).forEach(function (row) {
       entries[row.id] = {};
     });
     return entries;

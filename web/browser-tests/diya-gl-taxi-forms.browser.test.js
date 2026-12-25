@@ -115,7 +115,6 @@ function expectedBoxKey(s2Map, box, route) {
   if (box.derived.startsWith("pl:")) return expectedCellKey(s2Map, PL, box.derived.slice(3));
   if (box.derived.startsWith("sum:")) return null;
   if (box.derived === "vehicleTravel") return route === "mileage" ? expectedCellKey(s2Map, PL, "B11") : null;
-  if (box.derived === "repairs") return route === "mileage" ? null : expectedCellKey(s2Map, PL, "B8");
   return null; // goodsForResale, totalExpenses
 }
 
@@ -220,19 +219,7 @@ test.describe("DIYA-GL Taxi books page — the SA103S form (T18), route-specific
     expect(box11.key).toBe("");
   });
 
-  test("sp-sixty: box 15 (repairs) is empty and its note carries SE Short!D46's figure", async ({ page }) => {
-    const example = spSixtyExample();
-    const s2Map = s2(example.bookDir, example.scenario, "taxi");
-    await openBook(page, example);
-    await openView(page, "sa103s");
-    const box15 = byBox(await readBoxes(page)).get("15");
-    expect(box15.text).toBe("");
-    expect(box15.key).toBe("");
-    expect(box15.note).toContain(fmtMoney(sheetD46Figure(s2Map)));
-    expect(box15.note).toContain("Repairs are inside the mileage rate this year");
-  });
-
-  test("basic: box 12 carries fuel + car hire + road tax and insurance (B6 + B7 + B9), each part keyed", async ({ page }) => {
+  test("basic: box 12 carries fuel + car hire + repairs + road tax and insurance (B6 to B9), each part keyed", async ({ page }) => {
     const example = basicExample();
     const s2Map = s2(example.bookDir, example.scenario, "taxi");
     await openBook(page, example);
@@ -240,28 +227,29 @@ test.describe("DIYA-GL Taxi books page — the SA103S form (T18), route-specific
     const box12 = byBox(await readBoxes(page)).get("12");
 
     expect(box12.key).toBe("");
-    const expectedTotal = num(s2Map, PL, "B6") + num(s2Map, PL, "B7") + num(s2Map, PL, "B9");
+    const expectedTotal = num(s2Map, PL, "B6") + num(s2Map, PL, "B7") + num(s2Map, PL, "B8") + num(s2Map, PL, "B9");
     expect(canonical(parseFigure(box12.text).value, "money")).toBe(canonical(expectedTotal, "money"));
 
-    const wantParts = { B6: "fuel", B7: "car hire", B9: "road tax and insurance" };
-    expect(box12.parts).toHaveLength(3);
+    const wantParts = { B6: "fuel", B7: "car hire", B8: "repairs and servicing", B9: "road tax and insurance" };
+    expect(box12.parts).toHaveLength(4);
     for (const part of box12.parts) {
       const cell = Object.keys(wantParts).find((c) => part.key === `cell/Profit & Loss Acc!${c}`);
-      expect(cell, `part "${part.text}" keys to one of B6, B7, B9`).toBeTruthy();
+      expect(cell, `part "${part.text}" keys to one of B6 to B9`).toBeTruthy();
       expect(part.text).toContain(wantParts[cell]);
     }
   });
 
-  test("basic: box 15 carries repairs (B8), no note", async ({ page }) => {
-    const example = basicExample();
-    const s2Map = s2(example.bookDir, example.scenario, "taxi");
-    await openBook(page, example);
-    await openView(page, "sa103s");
-    const box15 = byBox(await readBoxes(page)).get("15");
-    expect(box15.key).toBe("cell/Profit & Loss Acc!B8");
-    expect(canonical(parseFigure(box15.text).value, "money")).toBe(canonical(num(s2Map, PL, "B8"), "money"));
-    expect(box15.note).toBe("");
-  });
+  for (const [name, exampleOf] of [
+    ["sp-sixty", spSixtyExample],
+    ["basic", basicExample],
+  ]) {
+    test(`${name}: box 15 is empty, because the repairs are the vehicle's`, async ({ page }) => {
+      await openBook(page, exampleOf());
+      await openView(page, "sa103s");
+      const box15 = byBox(await readBoxes(page)).get("15");
+      expect(box15).toMatchObject({ text: "", key: "", note: "" });
+    });
+  }
 
   test("basic: boxes 23 to 25 carry SE Short!D80, D85, O80", async ({ page }) => {
     const example = basicExample();

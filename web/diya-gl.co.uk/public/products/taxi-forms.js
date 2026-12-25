@@ -29,7 +29,7 @@
 
   // The resolvers a box's "derived" may name. "pl:B<n>" and "sum:B<n>,B<m>"
   // are patterns rather than names, so they are not in this list.
-  var DERIVED_NAMES = ["goodsForResale", "vehicleTravel", "repairs", "totalExpenses"];
+  var DERIVED_NAMES = ["goodsForResale", "vehicleTravel", "totalExpenses"];
 
   // The nine boxes whose printed figures box 20 totals.
   var EXPENSE_BOXES = { 11: 1, 12: 1, 13: 1, 14: 1, 15: 1, 16: 1, 17: 1, 18: 1, 19: 1 };
@@ -189,23 +189,14 @@
         return { value: v(snapshot, PL_SHEET, "B11"), rKeyAttr: keyed(snapshot, helpers, PL_SHEET, "B11"), noteHtml: placement };
       }
       return {
-        value: v(snapshot, PL_SHEET, "B6") + v(snapshot, PL_SHEET, "B7") + v(snapshot, PL_SHEET, "B9"),
+        value: v(snapshot, PL_SHEET, "B6") + v(snapshot, PL_SHEET, "B7") + v(snapshot, PL_SHEET, "B8") + v(snapshot, PL_SHEET, "B9"),
         partsHtml: partsLine(snapshot, helpers, [
           ["fuel", "B6"],
           ["car hire", "B7"],
+          ["repairs and servicing", "B8"],
           ["road tax and insurance", "B9"],
         ]),
         noteHtml: placement,
-      };
-    }
-    if (rule === "repairs") {
-      if (!mileageRoute) return { value: v(snapshot, PL_SHEET, "B8"), rKeyAttr: keyed(snapshot, helpers, PL_SHEET, "B8") };
-      return {
-        value: null,
-        noteHtml: placementNote(
-          helpers,
-          "Repairs are inside the mileage rate this year; the sheet records " + vehicleCharge(snapshot, helpers) + " under box 11.",
-        ),
       };
     }
     // The total of boxes 11 to 19 as this render printed them, filled in by

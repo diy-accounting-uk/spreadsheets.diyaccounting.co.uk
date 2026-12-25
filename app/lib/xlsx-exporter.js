@@ -10,6 +10,7 @@ import { buildSheetMap, readCellValue, loadSharedStrings } from "./spreadsheet-r
 import { textAt } from "./anchors/run.js";
 import {
   BST_PURCHASE_CODE_MAP,
+  bstPurchaseCodeMapOn,
   TAXI_PURCHASE_CODE_MAP,
   SE_PURCHASE_CODE_MAP,
   LTD_PURCHASE_CODE_MAP,
@@ -2572,6 +2573,12 @@ const BANK_ACCOUNT_NAMES = {
 const TABLE_OF_CLASS = { income: "sales", expense: "purchases" };
 
 function chartOfAccounts(lines, salesHeadings, purchaseHeadings, product, knownChart) {
+  const chart =
+    knownChart ??
+    chartOfBook({
+      entityInformation: { "diya-gl:product": SCHEMA_PRODUCT_NAMES[product] },
+      accounts: { sales: {}, purchases: Object.fromEntries(lines.map((line) => [String(line.accountMainID), {}])) },
+    });
   const salesCodes = SALES_CODE_MAP;
   const purchaseCodes =
     product === "ltd"
@@ -2580,7 +2587,7 @@ function chartOfAccounts(lines, salesHeadings, purchaseHeadings, product, knownC
         ? SE_PURCHASE_CODE_MAP
         : product === "taxi"
           ? TAXI_PURCHASE_CODE_MAP
-          : BST_PURCHASE_CODE_MAP;
+          : bstPurchaseCodeMapOn(chart);
 
   const accounts = {};
   const declare = (section, code, account) => {
@@ -2589,12 +2596,6 @@ function chartOfAccounts(lines, salesHeadings, purchaseHeadings, product, knownC
   };
 
   const classes = accountClasses(product);
-  const chart =
-    knownChart ??
-    chartOfBook({
-      entityInformation: { "diya-gl:product": SCHEMA_PRODUCT_NAMES[product] },
-      accounts: { sales: {}, purchases: Object.fromEntries(lines.map((line) => [String(line.accountMainID), {}])) },
-    });
   for (const code of new Set(lines.map((line) => String(line.accountMainID)))) {
     const section = classes.get(code)?.chartTable ?? TABLE_OF_CLASS[classes.get(code)?.accountClass];
     if (!section) throw new Error(`Account ${code} has no chart table on the ${product} chart`);

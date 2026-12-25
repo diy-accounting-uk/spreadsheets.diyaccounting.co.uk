@@ -12,6 +12,7 @@ import { accountOfLongCode } from "./account-codes.js";
 import { taxYearFileName } from "./tax-year.js";
 import {
   BST_PURCHASE_CODE_MAP,
+  bstPurchaseCodeMapOf,
   SE_PURCHASE_CODE_MAP,
   LTD_PURCHASE_CODE_MAP,
   LTD_SALES_CODE_MAP,
@@ -473,7 +474,7 @@ export function diyaGlToScenario(book, everyLine, product) {
   const filter = PRODUCT_FILTERS[product];
   if (!filter) throw new Error(`Unknown product: ${product}`);
 
-  const purchaseCodeMap = PURCHASE_CODE_MAPS[product];
+  const purchaseCodeMap = product === "bst" ? bstPurchaseCodeMapOf(book) : PURCHASE_CODE_MAPS[product];
   const flatRateScheme = writtenFlatRateScheme(book, product);
   // A line carrying diya-gl:vatPeriodEnd belongs to a VAT return period
   // either side of the accounting year. It reaches Vat.xlsx's own entry

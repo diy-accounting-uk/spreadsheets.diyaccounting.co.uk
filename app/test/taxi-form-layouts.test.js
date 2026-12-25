@@ -172,6 +172,6 @@ describe("the forms module", () => {
   it("defines DiyaGlTaxiForms and nothing else on the global", () => {
     expect(globalsAfter).toEqual(["DiyaGlTaxiForms"]);
     expect(Object.keys(forms).sort()).toEqual(["DERIVED_NAMES", "renderSa103s"]);
-    expect(forms.DERIVED_NAMES).toEqual(["goodsForResale", "vehicleTravel", "repairs", "totalExpenses"]);
+    expect(forms.DERIVED_NAMES).toEqual(["goodsForResale", "vehicleTravel", "totalExpenses"]);
   });
 });

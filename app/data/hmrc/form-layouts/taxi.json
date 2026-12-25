@@ -11,7 +11,7 @@
   },
   "notes": {
     "sheetNumbering": "SE Short prints its own box numbers, one behind the 2026 form's from turnover on. Every box here carries the 2026 number.",
-    "expenseBoxes": "Boxes 11 to 20 read the Profit & Loss Account, not SE Short's own expense block: those sheet cells carry no CELL_MAP row, so R has no key for them, and the sheet blanks the block below £30,000 turnover while the form's permission is £90,000.",
+    "expenseBoxes": "Boxes 11 to 20 read the Profit & Loss Account, not SE Short's own expense block: those sheet cells carry no CELL_MAP row, so R has no key for them, and the sheet blanks the block below £30,000 turnover while the form's permission is £90,000. The repairs of the Profit & Loss Account are the vehicle's, so they are in box 12 and box 15 is empty.",
     "emptyBoxes": "Boxes 32, 35 and 38 print empty although the sheet computes O106 and holds D123 and O123: CELL_MAP names none of the three and the calculator emits none, so R carries no key either way."
   },
   "forms": {
@@ -41,7 +41,7 @@
             },
             { "box": "13", "label": "Wages, salaries and other staff costs", "cell": null, "derived": "pl:B14" },
             { "box": "14", "label": "Rent, rates, power and insurance costs", "cell": null, "derived": "pl:B15" },
-            { "box": "15", "label": "Repairs and maintenance of property and equipment", "cell": null, "derived": "repairs" },
+            { "box": "15", "label": "Repairs and maintenance of property and equipment", "cell": null },
             { "box": "16", "label": "Accountancy, legal and other professional fees", "cell": null, "derived": "pl:B18" },
             { "box": "17", "label": "Interest and bank and credit card financial charges", "cell": null, "derived": "sum:B19,B20" },
             { "box": "18", "label": "Phone, fax, stationery and other office costs", "cell": null, "derived": "pl:B16" },

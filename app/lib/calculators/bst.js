@@ -7,7 +7,7 @@
 // checkCompliance() work unchanged on either source.
 
 import {
-  BST_PURCHASE_CODE_MAP,
+  bstPurchaseCodeMapOf,
   BST_SALES_ACCOUNTS,
   CIS_DEDUCTION_FIELD,
   MONTH_ORDER,
@@ -169,7 +169,8 @@ export function bstAssetsWrittenDown(scenario, taxData) {
 export function calculateBstResults(book, lines, taxData, scenario, attribution) {
   // Filter to BST lines only
   const salesLines = lines.filter((l) => l.sourceJournalID === "sales" && BST_SALES_ACCOUNTS.has(String(l.accountMainID)));
-  const purchaseLines = lines.filter((l) => l.sourceJournalID === "purchases" && BST_PURCHASE_CODE_MAP[l.accountMainID] !== undefined);
+  const purchaseCodeMap = bstPurchaseCodeMapOf(book);
+  const purchaseLines = lines.filter((l) => l.sourceJournalID === "purchases" && purchaseCodeMap[l.accountMainID] !== undefined);
 
   // Total sales (BST: gross, no VAT split)
   const totalSales = sheetRound(salesLines.reduce((s, l) => s + signedAmount(l), 0));
@@ -187,7 +188,7 @@ export function calculateBstResults(book, lines, taxData, scenario, attribution)
   // so the sheet can price the claim at its own Admin rates.
   const cashPurchaseLines = purchaseLines.filter((l) => !carriesBusinessMiles(l));
   const purchaseEntries = {};
-  const byCode = aggregateByCode(cashPurchaseLines, BST_PURCHASE_CODE_MAP, purchaseEntries);
+  const byCode = aggregateByCode(cashPurchaseLines, purchaseCodeMap, purchaseEntries);
 
   // The mileage claim the sheet makes of those miles. It reaches Motor
   // Expenses (verified against the template: PurchasesApr!G4 bands the running
