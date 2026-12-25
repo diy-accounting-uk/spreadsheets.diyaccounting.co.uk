@@ -26,7 +26,7 @@ import path from "node:path";
 import JSZip from "jszip";
 import { startEmbeddedServer } from "./serve.js";
 import { signInToSubmit } from "./submit-session.js";
-import { checksTab, yearTab, downloadFromBookTab } from "./diya-gl-views.js";
+import { checksTab, yearTab, downloadFromBookTab, openKeptWithLines } from "./diya-gl-views.js";
 
 const ROOT = process.cwd();
 
@@ -454,13 +454,13 @@ test.describe("DIYA-GL Ltd page — E2: the two editable engine checks, through 
     expect(engineBefore).toEqual([]);
     const bookBefore = await bookCheckStates(page);
 
-    await page.evaluate(async () => {
-      const snapshot = window.DIYA_GL_SNAPSHOT;
-      const lines = snapshot.lines.map((line) =>
+    const { lines } = await page.evaluate(() => ({ lines: window.DiyaGlPage.currentBook().lines }));
+    await openKeptWithLines(
+      page,
+      lines.map((line) =>
         line.entryNumber === "TXN-0010" && line.documentReference === "OB-001" ? { ...line, amount: line.amount + 100 } : line,
-      );
-      await window.DiyaGlPage.setLines(lines, "test: move the directors loan's opening line off balance");
-    });
+      ),
+    );
 
     const engineAfter = await engineFailingLabels(page);
     expect(engineAfter).toEqual([
@@ -482,8 +482,5 @@ test.describe("DIYA-GL Ltd page — E2: the two editable engine checks, through 
     for (const id of ALL_IDS) {
       expect(bookChecksJson.find((r) => r.id === id).result, id).toBe(bookAfter[id]);
     }
-
-    await undo(page);
-    expect(await engineFailingLabels(page)).toEqual([]);
   });
 });

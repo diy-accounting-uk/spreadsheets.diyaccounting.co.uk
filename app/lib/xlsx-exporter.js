@@ -2574,11 +2574,9 @@ const BANK_ACCOUNT_NAMES = {
 const TABLE_OF_CLASS = { income: "sales", expense: "purchases" };
 
 function chartOfAccounts(lines, salesHeadings, purchaseHeadings, product, namedChart) {
+  const entityInformation = { "diya-gl:product": SCHEMA_PRODUCT_NAMES[product] };
   const chart = chartOfBook(
-    {
-      entityInformation: { "diya-gl:product": SCHEMA_PRODUCT_NAMES[product] },
-      accounts: { sales: {}, purchases: Object.fromEntries(lines.map((line) => [String(line.accountMainID), {}])) },
-    },
+    { entityInformation, accounts: { sales: {}, purchases: Object.fromEntries(lines.map((line) => [String(line.accountMainID), {}])) } },
     { named: namedChart },
   );
   const salesCodes = SALES_CODE_MAP;
@@ -2643,6 +2641,15 @@ function chartOfAccounts(lines, salesHeadings, purchaseHeadings, product, namedC
       const code = soleAccountForLetter.get(letter);
       if (!code || accounts[section]?.[code]) continue;
       declare(section, code, { "accountMainDescription": analysis.heading || `Account ${code}`, "diya-gl:column": analysis.column });
+    }
+  }
+
+  // The chart that the workbook names is the book's, so a year with lines only
+  // on accounts of both charts declares the costs that its own chart alone has.
+  if (namedChart && chartOfBook({ entityInformation, accounts }) !== namedChart) {
+    for (const [code, { accountMainDescription }] of Object.entries(NEW_BOOK_CHARTS[namedChart].purchases)) {
+      if (isOnChart("bst", code)) continue;
+      declare("purchases", code, { accountMainDescription, "diya-gl:column": purchaseHeadings[purchaseCodes[code]]?.column });
     }
   }
 

@@ -40,17 +40,22 @@ async function netProfitOf({ book, lines }) {
 }
 const read = (bytes) => readBookSource(bytes, "book.xlsx");
 
-// The workbook with each row's account given by accountOf, and with no custom property.
+// The workbook as an engine before long codes wrote it: each row's account as accountOf gives it, a repair under its
+// own letter, and no custom property.
 async function rewritten(bytes, accountOf) {
   const zip = await JSZip.loadAsync(bytes);
   zip.remove("docProps/custom.xml");
+  const account = new RegExp(`(<c r="${ACCOUNT_ID_COLUMN}\\d+"[^>]*><is><t>)([^<]+)(</t></is></c>)`);
+  const letter = /(<c r="E\d+"[^>]*><is><t>)[^<]+(<\/t><\/is><\/c>)/;
+  const olderRow = (row) => {
+    const longCode = row.match(account)?.[2];
+    if (!longCode) return row;
+    const lettered = longCode === "repairs-and-maintenance" ? row.replace(letter, "$1r$2") : row;
+    return lettered.replace(account, (whole, open, id, close) => open + accountOf(id) + close);
+  };
   for (const name of Object.keys(zip.files).filter((file) => /worksheets\/sheet\d+\.xml$/.test(file))) {
     const xml = await zip.file(name).async("string");
-    const cell = new RegExp(`(<c r="${ACCOUNT_ID_COLUMN}\\d+"[^>]*><is><t>)([^<]+)(</t></is></c>)`, "g");
-    zip.file(
-      name,
-      xml.replace(cell, (whole, open, account, close) => open + accountOf(account) + close),
-    );
+    zip.file(name, xml.replace(/<row .*?<\/row>/gs, olderRow));
   }
   return zip.generateAsync({ type: "uint8array" });
 }
@@ -77,7 +82,7 @@ describe("a Basic Sole Trader book on the taxi chart, saved as a workbook and op
   });
 
   it("puts a row typed with no account on an account of its chart", async () => {
-    const lines = linesOn({ sales: ["fares"], purchases: ["fuel", "premises-costs", "bank-charges"] });
+    const lines = linesOn({ sales: ["fares"], purchases: ["fuel", "premises-costs", "interest-payable"] });
     const { workbook } = await saveWorkbook(taxiChartBook, lines);
     const zip = await JSZip.loadAsync(workbook);
     const custom = await zip.file("docProps/custom.xml").async("string");

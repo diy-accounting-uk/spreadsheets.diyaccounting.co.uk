@@ -36,6 +36,16 @@ describe("a line that a confirmed match settles", () => {
     );
   });
 
+  it("has the same in words for the page, without the names of fields and edits", () => {
+    let said;
+    try {
+      run(shop, "changeLineAmount", { entryNumber: "TXN-0004", newAmount: 1 });
+    } catch (error) {
+      said = error.inPlainWords;
+    }
+    expect(said).toBe(`TXN-0004 is £1.00 but confirmed matches settle £1,330.00 of it. ${TAKE_IT_OFF.replace(" (clearMatch)", "")}`);
+  });
+
   it("changes once the match is off, and the book opens and the change is undone", async () => {
     const free = run(shop, "clearMatch", { entryNumber: "TXN-0019" });
     const changed = run(free, "changeLineAmount", { entryNumber: "TXN-0004", newAmount: 1 });
