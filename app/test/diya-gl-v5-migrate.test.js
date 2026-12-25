@@ -230,3 +230,40 @@ describe("a book of another format", () => {
     expect(() => migrateToV5({ ...book, documentInfo }, lines)).toThrow("is in the format diya-gl/12");
   });
 });
+
+describe("a Basic Sole Trader book on the taxi chart that declares only numbers both charts have", () => {
+  const line = (entryNumber, sourceJournalID, accountMainID, amount, detailComment) => ({
+    entryNumber,
+    sourceJournalID,
+    postingDate: "2025-06-01",
+    accountMainID,
+    amount,
+    documentType: "invoice",
+    detailComment,
+    taxCode: "NA",
+  });
+  const bookNaming = (names) => {
+    const { book } = load("basic-sole-trader-taxi-chart");
+    const { [HISTORY_FIELD]: _history, "budget": _budget, "diya-gl:matchRules": _rules, ...rest } = book;
+    const declared = (table) =>
+      Object.fromEntries(Object.entries(names[table]).map(([id, name]) => [id, { accountMainDescription: name }]));
+    return { ...rest, accounts: { sales: declared("sales"), purchases: declared("purchases") } };
+  };
+  const accountsOf = ({ book, lines }) => [Object.keys(book.accounts.purchases), lines.map(({ accountMainID }) => accountMainID)];
+
+  it("keeps its fuel and its car hire, told by the names of its accounts", () => {
+    const book = bookNaming({ sales: { 4000: "Fares" }, purchases: { 5100: "Fuel", 5200: "Car hire" } });
+    const v5 = migrateToV5(book, [line("P-1", "purchases", "5100", 100, "X"), line("P-2", "purchases", "5200", 200, "X")]);
+    expect(accountsOf(v5)).toEqual([
+      ["fuel", "car-hire"],
+      ["fuel", "car-hire"],
+    ]);
+    expect(chartOfBook(v5.book)).toBe("taxi");
+  });
+
+  it("keeps them told by the words of its lines, when its names tell nothing", () => {
+    const book = bookNaming({ sales: { 4000: "Money in" }, purchases: { 5100: "Mine", 5200: "Mine too" } });
+    const lines = [line("P-1", "purchases", "5100", 100, "Diesel"), line("P-2", "purchases", "5200", 200, "Cab for May")];
+    expect(accountsOf(migrateToV5(book, lines))[1]).toEqual(["fuel", "car-hire"]);
+  });
+});
