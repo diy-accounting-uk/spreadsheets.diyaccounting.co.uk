@@ -78,6 +78,7 @@ export const CELL_MAP = [
   ["MnthP&L", "B45", "**Profit Before Tax**",      "gl-cor:amount (profitBeforeTax)","Profit & Loss Account", 0],
   // ── Corporation Tax working sheet ──
   [TAX_SHEET, "K5",  "Operating Profit",            "gl-cor:amount (ct600.box145)",  "Corporation Tax working sheet", 0],
+  [TAX_SHEET, "I6",  "Add back: Result of disposals", "gl-cor:amount (ct600.addBackDisposals)", "Corporation Tax working sheet", 1],
   [TAX_SHEET, "I7",  "Add back: Goodwill",          "gl-cor:amount (ct600.addBackGoodwill)", "Corporation Tax working sheet", 1],
   [TAX_SHEET, "I8",  "Add back: Depreciation",      "gl-cor:amount (ct600.addBackDepreciation)", "Corporation Tax working sheet", 1],
   [TAX_SHEET, "I9",  "Add back: Business entertainment", "gl-cor:amount (ct600.addBackEntertaining)", "Corporation Tax working sheet", 1],

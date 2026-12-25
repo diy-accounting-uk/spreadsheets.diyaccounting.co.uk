@@ -349,7 +349,8 @@ Losses brought forward are set against the trading profit alone. A claim to set 
 or other profits (box 285) is not worked out.
 
 The assets of each pool are one pool. A sale takes its proceeds off the pool, up to what the asset
-cost, and the rest writes down; a balancing allowance is given only when the trade ends. An asset
+cost, and the rest writes down; a balancing allowance is given only when the trade ends. The Company
+workbook does the same while the trade goes on, but takes off all that a sale brought. An asset
 with `capitalAllowancePool = "special"` goes in the special rate pool. The annual investment
 allowance takes special rate assets first, and boxes 695 and 705 hold it with the rest of each pool's
 allowances, as HMRC's guide to the return asks. Each pool claims its writing-down allowance at the

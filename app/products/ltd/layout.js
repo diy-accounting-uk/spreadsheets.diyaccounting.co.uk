@@ -282,6 +282,11 @@ export const SCHEDULE_EXISTING_WRITING_DOWN_PERCENT = (taxData, yearEnd) => main
 // and a lease term's rate still wins over it when that is the larger.
 export const SCHEDULE_OWN_RATE_COLUMN = "AH";
 
+// Schedule column AJ: "S" puts the asset in the special rate pool, whose
+// writing down allowance is at the rate in AJ4.
+export const SPECIAL_RATE_POOL_MARKER_COLUMN = "AJ";
+export const SPECIAL_RATE_POOL_MARKER = "S";
+
 // The impairment loss in the year on an asset brought forward (Schedule
 // column AB, past the sheet's own columns to AA).
 export const SCHEDULE_IMPAIRMENT_COLUMN = "AB";

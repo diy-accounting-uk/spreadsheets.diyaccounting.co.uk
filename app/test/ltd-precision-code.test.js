@@ -110,15 +110,15 @@ describeCalc(
 
     it("CorporationTax: charges the statutory tax on the full fixture profit", () => {
       const ct = results["CorporationTax"];
-      expect(ct.K28).toBeCloseTo(122594.683333333, 4);
+      expect(ct.K28).toBeCloseTo(132196.683333333, 4);
       expect(ct.G33).toBe(25);
-      expect(ct.J33).toBeCloseTo(30648.670833333, 4);
+      expect(ct.J33).toBeCloseTo(33049.170833333, 4);
       // The fixture receives 20,000 of franked investment income, so the
       // relief is tested against augmented profits: (250,000 - A) x N/A x F,
       // not (250,000 - N) x F. Augmented profits raise A and the ratio pulls
       // the relief down, which is the degeneration the ratio exists to stop.
-      expect(ct.L33).toBeCloseTo(1385.113435922, 4);
-      expect(ct.K35).toBe(29263.56);
+      expect(ct.L33).toBeCloseTo(1274.266344, 4);
+      expect(ct.K35).toBe(31774.9);
     });
 
     it("CorporationTax: tax outstanding = CT less tax deducted at source", () => {

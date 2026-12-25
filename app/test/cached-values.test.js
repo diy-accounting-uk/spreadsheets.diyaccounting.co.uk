@@ -240,6 +240,15 @@ describe("VLOOKUP, INDEX, MATCH, ABS, INT and PV in a refreshed workbook", () =>
     expect(values).toEqual([21, 2, 2, 7, -1, -1, 2.5]);
   });
 
+  it("adds up the products of ranges, a text counting as nil, and refuses ranges of two shapes", async () => {
+    const { values, unevaluated } = await resultsOf([
+      "SUMPRODUCT(Admin!$A$1:$A$3,Admin!$B$1:$B$3)",
+      "IF(ISERROR(SUMPRODUCT(Admin!$A$1:$A$3,Admin!$B$1:$B$2)),-1,0)",
+    ]);
+    expect(unevaluated).toEqual([]);
+    expect(values).toEqual([1300 * 20 + 1350 * 21, -1]);
+  });
+
   it("leaves an approximate place as it was, and says so", async () => {
     const { values, unevaluated } = await resultsOf(["MATCH(1340,Admin!$A$1:$A$2)"]);
     expect(values).toEqual([99]);

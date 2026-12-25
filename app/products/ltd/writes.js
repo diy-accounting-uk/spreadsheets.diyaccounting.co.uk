@@ -79,6 +79,8 @@ import {
   LOAN_ROWS,
   SCHEDULE_NEW_ASSET_CLASS,
   SCHEDULE_OWN_RATE_COLUMN,
+  SPECIAL_RATE_POOL_MARKER,
+  SPECIAL_RATE_POOL_MARKER_COLUMN,
 } from "./layout.js";
 import { PRIOR_YEAR_PROFIT_AND_LOSS_ROWS } from "../../lib/ltd-layout.js";
 
@@ -685,13 +687,14 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
       fa[`E${row}`] = asset.cost;
       if (asset.acc_dep) fa[`F${row}`] = asset.acc_dep;
       // Column O is the written down TAX value brought forward, the figure
-      // the capital allowance columns work from. The schedule computes a
-      // disposal's balancing allowance as that value less the sale proceeds,
+      // the capital allowance columns work from. The schedule leaves that
+      // value less the sale proceeds in the pool when an asset is sold,
       // so an asset sold in the year without one leaves the whole capital
       // allowance block, and every figure downstream of it, in error.
       if (asset.tax_wdv) fa[`O${row}`] = asset.tax_wdv;
       if (asset.impairment) fa[`${SCHEDULE_IMPAIRMENT_COLUMN}${row}`] = asset.impairment;
       if (asset.depreciation_rate !== undefined) fa[`${SCHEDULE_OWN_RATE_COLUMN}${row}`] = asset.depreciation_rate;
+      if (asset.pool === "special") fa[`${SPECIAL_RATE_POOL_MARKER_COLUMN}${row}`] = SPECIAL_RATE_POOL_MARKER;
       if (asset.lease_id) {
         fa[`D${row}`] = asset.lease_id;
         Object.assign(
@@ -754,6 +757,7 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
       // A zero-rated or exempt purchase carries no input VAT, so its cost is its gross.
       fa[`E${row}`] = tx.vat_exempt ? tx.amount : netOfVat(tx.amount, transactionVatRate(tx, rate));
       if (tx.depreciation_rate !== undefined) fa[`${SCHEDULE_OWN_RATE_COLUMN}${row}`] = tx.depreciation_rate;
+      if (tx.pool === "special") fa[`${SPECIAL_RATE_POOL_MARKER_COLUMN}${row}`] = SPECIAL_RATE_POOL_MARKER;
       newAssetRowsUsed.push(row);
       newAssetsSeated.push(tx);
     });

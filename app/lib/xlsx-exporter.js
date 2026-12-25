@@ -1365,8 +1365,9 @@ const LTD_SCHEDULE_OWN_RATE_COLUMN = "AH";
 const LTD_SCHEDULE_LEASE_COLUMN = "D";
 const SCHEDULE_DISPOSAL_COLUMNS = { disposedDate: "U", disposalProceeds: "V" };
 // Column AB, "S" on a row whose tax written-down value sits in the special
-// rate pool (the Self Employed Schedule's AC column, SA103F box 51).
-const SCHEDULE_SPECIAL_RATE_POOL_MARKER = { column: "AB", value: "S" };
+// rate pool (the Self Employed Schedule's AC column, SA103F box 51); the
+// Company Schedule marks it in AJ.
+const SCHEDULE_SPECIAL_RATE_POOL_MARKER = { column: { se: "AB", ltd: "AJ" }, value: "S" };
 // The Company Schedule's own column AB: the impairment loss in the year on an
 // asset brought forward.
 const LTD_SCHEDULE_IMPAIRMENT_COLUMN = "AB";
@@ -1536,7 +1537,9 @@ async function fixedAssetRegisterFrom(set, product) {
       const asset = { class: assetClass, cost };
       if (car) asset.car = true;
       if (van) asset.van = true;
-      if (textAt(xml, `${SCHEDULE_SPECIAL_RATE_POOL_MARKER.column}${row}`, sharedStrings) === SCHEDULE_SPECIAL_RATE_POOL_MARKER.value) {
+      if (
+        textAt(xml, `${SCHEDULE_SPECIAL_RATE_POOL_MARKER.column[product]}${row}`, sharedStrings) === SCHEDULE_SPECIAL_RATE_POOL_MARKER.value
+      ) {
         asset.capitalAllowancePool = "special";
       }
       if (textAt(xml, `${SCHEDULE_SINGLE_ASSET_POOL_MARKER.column}${row}`, sharedStrings) === SCHEDULE_SINGLE_ASSET_POOL_MARKER.value) {
@@ -1561,7 +1564,11 @@ async function fixedAssetRegisterFrom(set, product) {
       }
       if (bought) {
         const saysMore =
-          assetClass !== "plantMachinery" || privateUse > 0 || asset.depreciationRate !== undefined || asset.disposedDate !== undefined;
+          assetClass !== "plantMachinery" ||
+          privateUse > 0 ||
+          asset.depreciationRate !== undefined ||
+          asset.capitalAllowancePool !== undefined ||
+          asset.disposedDate !== undefined;
         if (saysMore && asset.leaseID === undefined) newAssets.push(asset);
         continue;
       }
@@ -1572,8 +1579,8 @@ async function fixedAssetRegisterFrom(set, product) {
 
   // The Company writer pairs an in-year disposal with an asset by declaration
   // order, so an asset the Schedule shows a disposal against has to be
-  // declared ahead of one it does not; otherwise the next pass works the
-  // balancing allowance out on a different asset. (The Self Employed sale
+  // declared ahead of one it does not; otherwise the next pass takes
+  // the sale off a different asset. (The Self Employed sale
   // writer pairs by the disposal date instead: see nameAssetDisposals.) Inside each group
   // the register keeps the Schedule's own reading order.
   const ordered = [...assets.filter((entry) => entry.disposed), ...assets.filter((entry) => !entry.disposed)];

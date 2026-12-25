@@ -127,10 +127,20 @@ describe("the tax a Company's next year opens on", () => {
     expect(await failedRollChecks(prior, rolled)).toEqual([]);
   });
 
-  it("opens Precision Code's tax and reserves away from the workbook's, which a sold laptop parts from the accounts", async () => {
-    const { accounts } = await deriveCompanyTax(...Object.values(example("precision-code-ltd/full")));
-    expect(accounts.corporationTaxCreditor.difference).toBeGreaterThan(0);
+  it("opens a year over twelve months away from the workbook's tax and reserves, because the workbook works one period", async () => {
+    const prior = company([{ ...PRESS, assetID: "A-1" }], [sell("A-1", 500)], { start: "2025-01-01" });
+    const { accounts } = await deriveCompanyTax(prior.book, prior.lines);
+    expect(accounts.corporationTaxCreditor.difference).not.toBe(0);
     expect(accounts.reserves.difference).toBe(-accounts.corporationTaxCreditor.difference);
+    const rolled = roll(prior);
+    expect(openingCredit(rolled.lines, "2300")).toBe(accounts.corporationTaxCreditor.amount);
+    expect(openingCredit(rolled.lines, "3100")).toBe(accounts.reserves.amount);
+  });
+
+  it("opens Precision Code on the workbook's own tax, which is the tax of its accounts", async () => {
+    const { accounts } = await deriveCompanyTax(...Object.values(example("precision-code-ltd/full")));
+    expect(accounts.corporationTaxCreditor.difference).toBe(0);
+    expect(accounts.reserves.difference).toBe(0);
   });
 
   it("opens the deferred tax on the accounts' provision under FRS 102 Section 1A", async () => {
@@ -140,6 +150,7 @@ describe("the tax a Company's next year opens on", () => {
         { ...LATHE, assetID: "A-2", taxWrittenDownValue: 1000 },
       ],
       [sell("A-1", 500)],
+      { start: "2025-01-01" },
     );
     prior.book.entityInformation["diya-gl:accountsFramework"] = "frs102-section-1a";
     const { accounts } = await deriveCompanyTax(prior.book, prior.lines);
@@ -166,7 +177,7 @@ describe("the tax a Company's next year opens on", () => {
   });
 
   it("keeps the tax that filed accounts state", async () => {
-    const { book, lines } = company([{ ...PRESS, assetID: "A-1" }], [sell("A-1", 500)]);
+    const { book, lines } = company([{ ...PRESS, assetID: "A-1" }], [sell("A-1", 500)], { start: "2025-01-01" });
     const { accounts } = await deriveCompanyTax(book, lines);
     expect(accounts.corporationTaxCreditor.difference).not.toBe(0);
     const rolled = rollForward(book, lines, ratesOf(2026), { isFiled: true });

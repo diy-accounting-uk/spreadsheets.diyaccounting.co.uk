@@ -222,6 +222,7 @@ export function profitBridge(results) {
   const rows = [
     { label: "Profit before tax per the management profit and loss account", cell: "MnthP&L!B45", value: num(pl.B45) },
     { label: "Less bank interest received, net of tax deducted at source", cell: "MnthP&L!B44", value: -num(pl.B44) },
+    { label: "Add back loss, or take out gain, on assets disposed of", cell: "CorporationTax!I6", value: num(ct.I6) },
     { label: "Add back goodwill written off", cell: "CorporationTax!I7", value: num(ct.I7) },
     { label: "Add back depreciation charged in the year", cell: "CorporationTax!I8", value: num(ct.I8) },
     { label: "Add back business entertainment", cell: "CorporationTax!I9", value: num(ct.I9) },

@@ -163,6 +163,7 @@ function markStatedPurchases(purchasesByMonth, lines, fixedAssets, product) {
   for (const transactions of Object.values(purchasesByMonth)) {
     for (const transaction of transactions) {
       const asset = transaction.code === "fa" ? stated.get(assetIDByEntry.get(entryOf(transaction))) : undefined;
+      if (product === "ltd" && asset?.capitalAllowancePool === "special") transaction.pool = "special";
       if (!asset?.car) {
         if (product === "se" && asset?.class === "landBuildings") transaction.asset_class = "land";
         else if (product === "se" && asset?.privateUseProportion > 0) transaction.private_use = asset.privateUseProportion;

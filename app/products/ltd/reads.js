@@ -464,8 +464,8 @@ export function multiFileOptions(yearEndMonth) {
   // 110 the existing and new sub-totals, and each class's own totals row the
   // figures the published note quotes. Column B on a class totals row is the
   // sheet's own comparison against the opening balance sheet. Q/R carry the
-  // annual investment and writing down allowances, Y/Z the balancing
-  // allowance and charge a disposal throws off.
+  // annual investment and writing down allowances, Y/Z what the sales leave
+  // in the pools and what they take above the tax value.
   const scheduleReads = [
     "E1",
     "F1",
@@ -498,7 +498,7 @@ export function multiFileOptions(yearEndMonth) {
   }
   // Row 50 is the first "Motor Vehicles - Vans & Lorries" row, where a
   // scenario's only motor asset lands. O/V/R/S/Y/Z pin the disposal-year
-  // WDA and balancing allowance split against the tax-data rate directly.
+  // WDA and what a sale leaves in the pool against the tax-data rate directly.
   for (const col of ["O", "V", "R", "S", "Y", "Z"]) scheduleReads.push(`${col}50`);
 
   // Each bank workbook's own reconciliation block on the final month tab:

@@ -243,6 +243,10 @@ const SCHEDULE_ALLOWANCE_CLASSES = ["plant", "fixtures", "computer", "motor"];
 const SCHEDULE_CAR_EXISTING_ROWS = [44, 45, 46, 47, 48];
 const SCHEDULE_CAR_ROWS = [97, 98, 99, 100, 101];
 
+// The special rate pool's writing down allowance, a constant of the Schedule
+// (AJ4): Admin carries the main rate alone.
+const SPECIAL_RATE_WRITING_DOWN_PERCENT = 6;
+
 // A class totals row states whether the schedule and the opening balance
 // sheet agree about that class. The computer block's warning carries a
 // spelling slip the template has always had, and the reconciliation reads the
@@ -421,7 +425,11 @@ function periodFrom(book) {
   const start = addMonths(new Date(Date.UTC(yearEnd.getUTCFullYear(), yearEnd.getUTCMonth(), 1)), -11);
   const tabs = Array.from({ length: 12 }, (_, index) => SHORT_MONTHS[(start.getUTCMonth() + index) % 12]);
   const adminMonthEnd = (row) => endOfMonth(yearEnd, (row - 32) / 2);
-  return { yearEnd, start, tabs, adminMonthEnd };
+  // The first day the accounts cover, which is later than the sheets' own
+  // first month when the company's period is shorter than twelve months.
+  const stated = book.documentInfo.periodCoveredStart && parseDate(book.documentInfo.periodCoveredStart);
+  const coveredStart = stated > start ? stated : start;
+  return { yearEnd, start, coveredStart, tabs, adminMonthEnd };
 }
 
 // Every journal entry bucketed onto the month tab it lands on. The scenario's
@@ -613,7 +621,7 @@ function bankCodeMonths(banks, code, side, tabs) {
 // A row-entry sink, where given, maps each row to the transactions behind it:
 // `asset`, the purchase that put a new asset on it, and `disposal`, the sale
 // that disposed of it.
-function buildSchedule(scenario, rate, depreciationRates, investmentAllowancePercent, writingDownPercent, period, rowEntries) {
+function buildSchedule(scenario, rate, depreciationRates, admin, period, rowEntries) {
   const rows = [];
   const entriesFor = (row) => {
     if (rowEntries && !rowEntries.has(row)) rowEntries.set(row, { asset: new Set(), disposal: new Set() });
@@ -638,6 +646,7 @@ function buildSchedule(scenario, rate, depreciationRates, investmentAllowancePer
       cost: asset.cost,
       depreciationBroughtForward: asset.acc_dep || 0,
       taxWrittenDownValue: asset.tax_wdv || 0,
+      specialRate: asset.pool === "special",
       impairment: asset.impairment || 0,
       ...leasedAssetTreatment(scenario, asset.lease_id),
     });
@@ -659,6 +668,7 @@ function buildSchedule(scenario, rate, depreciationRates, investmentAllowancePer
         row,
         acquiredInYear: true,
         depreciationRate: transaction.depreciation_rate,
+        specialRate: transaction.pool === "special",
         entryNumber: entryOf(transaction),
         asset_id: transaction.asset_id,
         purchasedOn: serialOf(parseDate(transaction.date)),
@@ -743,8 +753,8 @@ function buildSchedule(scenario, rate, depreciationRates, investmentAllowancePer
     // formula), and neither does a leased asset the lessee claims none on.
     row.claimsAllowances = row.assetClass !== "land" && !row.noCapitalAllowance;
     const claimRates = {
-      investmentAllowancePercent: row.acquiredInYear && row.leaseID === undefined ? investmentAllowancePercent : 0,
-      writingDownPercent,
+      investmentAllowancePercent: row.acquiredInYear && row.leaseID === undefined ? admin.G5 : 0,
+      writingDownPercent: row.specialRate ? SPECIAL_RATE_WRITING_DOWN_PERCENT : admin.G6,
     };
     const claim = row.claimsAllowances
       ? assetCapitalAllowance(
@@ -759,10 +769,25 @@ function buildSchedule(scenario, rate, depreciationRates, investmentAllowancePer
         )
       : { investmentAllowance: 0, writingDownAllowance: 0, poolCarriedForward: 0, balancingAllowance: 0, balancingCharge: 0 };
     row.investmentAllowance = claim.investmentAllowance;
-    row.writingDownAllowance = claim.writingDownAllowance;
-    row.poolCarriedForward = claim.poolCarriedForward;
-    row.balancingAllowance = claim.balancingAllowance;
-    row.balancingCharge = claim.balancingCharge;
+    row.leftInPoolBySale = claim.balancingAllowance;
+    row.saleAboveTaxValue = claim.balancingCharge;
+    // What a sale leaves stays in its pool while the trade goes on, and writes
+    // down there (CAA 2001 s.55, s.65).
+    row.inPool = row.disposed ? row.leftInPoolBySale : claim.writingDownAllowance + claim.poolCarriedForward;
+    row.writingDownPercent = claimRates.writingDownPercent;
+  }
+
+  // What the sales of a pool take above their own assets' tax value comes off
+  // every asset of the pool by its part, so the rows add up to the one pool.
+  for (const specialRate of [true, false]) {
+    const pool = rows.filter((row) => (row.specialRate === true) === specialRate);
+    const share = Math.max(0, 1 - sum(pool.map((row) => row.saleAboveTaxValue)) / sum(pool.map((row) => row.inPool)));
+    for (const row of pool) {
+      const left = row.inPool > 0 ? row.inPool * share : 0;
+      const claims = !row.acquiredInYear || row.car;
+      row.writingDownAllowance = claims ? (left * row.writingDownPercent) / 100 : 0;
+      row.poolCarriedForward = claims ? left - row.writingDownAllowance : row.disposed ? 0 : row.inPool;
+    }
   }
 
   return rows;
@@ -773,8 +798,9 @@ function buildSchedule(scenario, rate, depreciationRates, investmentAllowancePer
 // carried forward, K net book value carried forward, O the tax written-down
 // value brought forward, Q the investment allowance, R the writing down
 // allowance, S the pool carried forward, V disposal proceeds, W disposal
-// cost, X disposal depreciation, Y the balancing allowance, Z the balancing
-// charge, AI the net book value of the assets that claim no allowances.
+// cost, X disposal depreciation, Y what the sales leave in the pool, Z what
+// they take above the tax value, AI the net book value of the assets that
+// claim no allowances.
 function scheduleTotals(rows) {
   return {
     E: sum(rows.map((row) => row.cost)),
@@ -790,8 +816,8 @@ function scheduleTotals(rows) {
     V: sum(rows.map((row) => row.disposalProceeds || 0)),
     W: sum(rows.map((row) => row.disposalCost)),
     X: sum(rows.map((row) => row.disposalDepreciation)),
-    Y: sum(rows.map((row) => row.balancingAllowance)),
-    Z: sum(rows.map((row) => row.balancingCharge)),
+    Y: sum(rows.map((row) => row.leftInPoolBySale)),
+    Z: sum(rows.map((row) => row.saleAboveTaxValue)),
     AB: sum(rows.map((row) => row.impairment || 0)),
     // A leased asset the lessee claims no allowances on: its depreciation
     // (AF1) and net book value (AG1).
@@ -831,6 +857,9 @@ function scheduleBlocks(rows) {
   }
   blocks.allExisting = scheduleTotals(rows.filter((row) => !row.acquiredInYear));
   blocks.allNew = scheduleTotals(rows.filter((row) => row.acquiredInYear));
+  blocks.claimed = scheduleTotals(rows.filter((row) => row.claimsAllowances));
+  blocks.claimedNew = scheduleTotals(rows.filter((row) => row.claimsAllowances && row.acquiredInYear));
+  blocks.leasedWithoutAllowances = scheduleTotals(rows.filter((row) => row.noCapitalAllowance && row.disposed));
   blocks.whole = scheduleTotals(rows);
   return blocks;
 }
@@ -1085,11 +1114,11 @@ function computeLtd(book, bookLines, taxData, scenario, attribution) {
   const depreciationRates = depreciationRatesOf(taxData);
   const openingBalance = scenario.opening_balance || {};
   const scheduleRowEntries = attribution ? new Map() : null;
-  const scheduleRows = buildSchedule(scenario, rate, depreciationRates, admin.G5, admin.G6, period, scheduleRowEntries);
+  const scheduleRows = buildSchedule(scenario, rate, depreciationRates, admin, period, scheduleRowEntries);
   const blocks = scheduleBlocks(scheduleRows);
   const scheduleSheet = buildScheduleSheet(blocks, openingBalance, depreciationRates);
-  // The reconciliation checks pin a disposal's WDA and balancing allowance
-  // split against the first existing motor row directly, not just the class
+  // The reconciliation checks pin a disposal's WDA and what the sale
+  // leaves in the pool against the first existing motor row directly, not just the class
   // total, so that row's own O/R/S/V/Y cells need a value here too.
   const firstMotorRow = SCHEDULE_CLASSES.motor.existingRows[0];
   const motorRow = scheduleRows.find((row) => row.row === firstMotorRow && !row.acquiredInYear);
@@ -1098,7 +1127,7 @@ function computeLtd(book, bookLines, taxData, scenario, attribution) {
     scheduleSheet[`R${firstMotorRow}`] = motorRow.writingDownAllowance;
     scheduleSheet[`S${firstMotorRow}`] = motorRow.poolCarriedForward;
     if (motorRow.disposalProceeds !== undefined) scheduleSheet[`V${firstMotorRow}`] = motorRow.disposalProceeds;
-    if (motorRow.disposed) scheduleSheet[`Y${firstMotorRow}`] = motorRow.balancingAllowance;
+    if (motorRow.disposed) scheduleSheet[`Y${firstMotorRow}`] = motorRow.leftInPoolBySale;
   }
   results["Fixedassets.xlsx!Schedule"] = scheduleSheet;
   link("Fixedassets.xlsx!Schedule", scheduleLinkCells(blocks, scheduleRows));
@@ -1360,7 +1389,7 @@ function depreciationRatesOf(taxData) {
 export function ltdScheduleRows(book, taxData, scenario) {
   const rate = scenario?.metadata?.vat_registered === false ? 0 : VAT_RATE;
   const admin = buildAdmin(taxData, periodFrom(book), scenario.business?.associated_companies ?? 0, rate);
-  return buildSchedule(scenario, rate, depreciationRatesOf(taxData), admin.G5, admin.G6, periodFrom(book));
+  return buildSchedule(scenario, rate, depreciationRatesOf(taxData), admin, periodFrom(book));
 }
 
 /**
@@ -1430,7 +1459,7 @@ function buildAdmin(taxData, period, associatedCompanies, vatRate) {
 
   const yearEndSerial = serialOf(period.yearEnd);
   const periodStartSerial = serialOf(period.start);
-  const financialYears = financialYearsInPeriod(period.start, period.yearEnd);
+  const financialYears = financialYearsInPeriod(period.coveredStart, period.yearEnd);
   const fileFinancialYear = financialYearNumber(period.yearEnd);
 
   // What each tax row's own financial year charges by. The two rows differ
@@ -1472,7 +1501,7 @@ function buildAdmin(taxData, period, associatedCompanies, vatRate) {
     M21: vatRate === 0 ? 0 : Math.round(vat.standard_rate * 100),
     K6: financialYears.years[0].year,
     K7: financialYears.years[1].year,
-    L6: periodStartSerial,
+    L6: serialOf(period.coveredStart),
     L7: serialOf(financialYears.years[1].start),
     N6: serialOf(financialYears.years[0].end),
     N7: yearEndSerial,
@@ -2781,7 +2810,16 @@ function buildCorporationTax({ admin, trialBalance, blocks, publishedPl, openAcc
   const depreciableCharge = trialBalance.EJ87 - blocks.whole.AF;
   const depreciation = depreciableCharge > 0 ? depreciableCharge : 0;
   const entertainment = trialBalance[`EJ${TRIAL_BALANCE_ENTERTAINMENT_ROW}`] > 0 ? trialBalance[`EJ${TRIAL_BALANCE_ENTERTAINMENT_ROW}`] : 0;
-  const netBalancingCharge = blocks.whole.W > 0 ? blocks.whole.Z - blocks.whole.Y : 0;
+  // The result of a sale is capital, so it leaves the trading profit, apart
+  // from an intangible asset's and a leased asset's with no allowances.
+  const { W, X, V } = blocks.leasedWithoutAllowances;
+  const disposalResult = trialBalance.EJ86 - intangibles.S - (W - X - V);
+  const lossOnDisposal = Math.round(disposalResult * 100) !== 0 ? disposalResult : 0;
+  // A sale above its pool is charged: what the pools held, less the sales, is
+  // under what the allowances and the pools carried forward add up to.
+  const { O, E, Q } = { O: blocks.allExisting.O - blocks.land.existing.O, E: blocks.claimedNew.E, Q: blocks.whole.Q };
+  const poolsLessSales = O + E - Q - blocks.claimed.V;
+  const balancingCharge = blocks.whole.W > 0 ? Math.max(0, Math.round((blocks.whole.R + blocks.whole.S - poolsLessSales) * 100) / 100) : 0;
 
   const sheet = {
     E5: admin.L6,
@@ -2790,12 +2828,13 @@ function buildCorporationTax({ admin, trialBalance, blocks, publishedPl, openAcc
     I15: Math.max(blocks.allNew.Q, 0),
     I16: Math.max(blocks.allNew.R, 0),
     I17: Math.max(blocks.allExisting.R, 0),
-    I18: netBalancingCharge !== 0 ? -netBalancingCharge : 0,
+    I18: balancingCharge !== 0 ? -balancingCharge : 0,
   };
+  if (lossOnDisposal !== 0) sheet.I6 = lossOnDisposal;
   if (goodwill > 0) sheet.I7 = goodwill;
   if (depreciation > 0) sheet.I8 = depreciation;
   if (entertainment > 0) sheet.I9 = entertainment;
-  sheet.K10 = goodwill + depreciation + entertainment;
+  sheet.K10 = lossOnDisposal + goodwill + depreciation + entertainment;
   sheet.K12 = sheet.K5 + sheet.K10;
   sheet.K20 = sheet.I15 + sheet.I16 + sheet.I17 + sheet.I18;
   sheet.K22 = sheet.K12 - sheet.K20;
@@ -2805,14 +2844,17 @@ function buildCorporationTax({ admin, trialBalance, blocks, publishedPl, openAcc
   sheet.K29 = openAccounts.Q6;
   sheet.K30 = sheet.K28 + sheet.K29;
 
-  const financialYears = financialYearsInPeriod(fromSerial(admin.L6), fromSerial(admin.N7));
+  const start = fromSerial(admin.L6);
+  const financialYears = financialYearsInPeriod(start, fromSerial(admin.N7));
+  // The relief limits are a year's, so a shorter period takes its part of them (CTA 2010 s.18D(4)).
+  const partOfYear = financialYears.totalDays / (serialOf(addMonths(start, 12)) - admin.L6);
   const charge = apportionCorporationTax(sheet.K28, financialYears.years, financialYears.totalDays, {
     perYear: [6, 7].map((adminRow) => ({
       smallProfitsRatePercent: admin[`P${adminRow}`],
       mainRatePercent: admin[`R${adminRow}`],
       marginalReliefFraction: admin[`S${adminRow}`],
-      lowerLimit: admin[`T${adminRow}`],
-      upperLimit: admin[`U${adminRow}`],
+      lowerLimit: admin[`T${adminRow}`] * partOfYear,
+      upperLimit: admin[`U${adminRow}`] * partOfYear,
     })),
     associatedCompanies: admin.P14,
     frankedInvestmentIncome: sheet.K29,
@@ -3019,10 +3061,14 @@ function straddlingTotals(scenario, row, rate) {
 const SCHEDULE_ASSET_ONLY_COLUMNS = new Set(["E", "F", "G", "I", "J", "O"]);
 const SCHEDULE_DISPOSAL_ONLY_COLUMNS = new Set(["V"]);
 const SCHEDULE_TOTAL_COLUMNS = ["E", "F", "G", "I", "J", "K", "O", "Q", "R", "S", "V", "W", "X", "Y", "Z", "AB", "AF", "AG", "AI"];
-// Columns that total only the leased assets with no allowances, and (AI)
-// every asset that claims none.
-const SCHEDULE_NO_ALLOWANCE_COLUMNS = { AF: "I", AG: "K" };
-const SCHEDULE_NO_CLAIM_COLUMNS = { AI: "K" };
+// Columns that total only some of the assets, each with the column it totals:
+// the leased assets with no allowances (AF, AG) and every asset that claims
+// none (AI).
+const SCHEDULE_PART_COLUMNS = {
+  AF: { source: "I", takes: (row) => row.noCapitalAllowance },
+  AG: { source: "K", takes: (row) => row.noCapitalAllowance },
+  AI: { source: "K", takes: (row) => !row.claimsAllowances },
+};
 
 function rowColumnEntries(rowEntries, row, column) {
   const entries = rowEntries.get(row);
@@ -3036,15 +3082,9 @@ function rowColumnEntries(rowEntries, row, column) {
 function scheduleTotalEntries(rows, rowEntries) {
   return Object.fromEntries(
     SCHEDULE_TOTAL_COLUMNS.map((column) => {
-      const leasedSource = SCHEDULE_NO_ALLOWANCE_COLUMNS[column];
-      const noClaimSource = SCHEDULE_NO_CLAIM_COLUMNS[column];
-      const source = leasedSource ?? noClaimSource;
-      const totalled = leasedSource
-        ? rows.filter((row) => row.noCapitalAllowance)
-        : noClaimSource
-          ? rows.filter((row) => !row.claimsAllowances)
-          : rows;
-      return [column, unionOf(...totalled.map((row) => rowColumnEntries(rowEntries, row, source ?? column)))];
+      const part = SCHEDULE_PART_COLUMNS[column];
+      const totalled = part ? rows.filter(part.takes) : rows;
+      return [column, unionOf(...totalled.map((row) => rowColumnEntries(rowEntries, row, part?.source ?? column)))];
     }),
   );
 }
@@ -3470,10 +3510,11 @@ function attributeLtdResults(attribution, context) {
   a.set(CT, "I16", blocks.allNew.R);
   a.set(CT, "I17", blocks.allExisting.R);
   a.set(CT, "I18", blocks.whole.W, blocks.whole.Z, blocks.whole.Y);
+  a.set(CT, "I6", EJ(86));
   a.set(CT, "I7", EJ(85));
   a.set(CT, "I8", EJ(87), blocks.whole.AF);
   a.set(CT, "I9", EJ(TRIAL_BALANCE_ENTERTAINMENT_ROW));
-  a.set(CT, "K10", a.cells(CT, "I7", "I8", "I9"));
+  a.set(CT, "K10", a.cells(CT, "I6", "I7", "I8", "I9"));
   a.set(CT, "K12", a.cells(CT, "K5", "K10"));
   a.set(CT, "K20", a.cells(CT, "I15", "I16", "I17", "I18"));
   a.set(CT, "K22", a.cells(CT, "K12", "K20"));

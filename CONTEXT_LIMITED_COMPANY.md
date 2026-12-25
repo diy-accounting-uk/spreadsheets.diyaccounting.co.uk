@@ -267,6 +267,12 @@ Each bank workbook takes pension payments coded PN in its last payment column: A
 
 Payslips recovers each month's statutory pay but SSP (not recoverable) at 92%, or 109% (100% and 9% compensation) when the Employee sheet's Small Employers' Relief flag (M11) is "Y": recovered in row `sum+2`, compensation in row `sum+4` of columns AE-AJ (SMP, SPP, SAP, ShPP, SPBP, SNCP). G1 and the Payment sheet's F and G read those rows.
 
+### Capital allowances: Schedule and CorporationTax
+
+`Schedule` works each asset row, and the rows of a pool add up to the pool. Y is the tax value that a sale leaves in the pool, and Z what the proceeds take above the asset's own tax value. R is the row's writing down allowance: on O for an asset held, on E for a car bought and on Y for an asset sold. When the pool has a Z, R takes only the row's part of what the pool still holds. S is the tax value carried forward. AJ holds `S` for an asset in the special rate pool, whose rate is AJ4 (6%).
+
+`CorporationTax` I101 is the balancing charge: what the allowances and the pools carried forward (R1 and S1) come to above the pools less their sales. It is nil while each pool holds more than its sales. I6 adds back the result of the disposals in `TrialBalance!EJ86`, a loss above nil and a gain below it, apart from an intangible asset's (`Intangibles!S15`) and a leased asset's with no allowances (`Schedule` AF). G33, G34, L33 and L34 take the marginal relief limits for the days of the period over the days in twelve months from its first day, `Admin!L6`.
+
 ### Financialaccounts.xlsx Journals sheet
 
 One row per in-year journal line, rows 19 to 318: A date, B reference, C the account's short code (a list of the codes in row 18), D debit, E credit, F reason, G reverse on. I is the month 1 to 12 counted from Admin!B9, J is debit less credit, and K marks a date outside the year. Columns L to BH hold one column per code of `app/lib/journal-codes.js`: row 17 the account's name, row 18 the code, and in each entry row `IF($C19=L$18,$J19," ")`. Rows 3 to 14 total each column by month (a closed outline group), row 15 totals the year, and row 16 is 0 when the column's year agrees with its twelve months and with the twelve journal cells of its trial balance row. J16 is what the lines with no column of their own debit and credit, added without netting, so a balanced journal under wrong codes shows.
@@ -489,7 +495,7 @@ From Financialaccounts.xlsx after recalculation:
 the month columns and the working-sheet rows the checks need:
 
 - **MnthP&L:** B4-B9, B11-B14, B16, B18-B45 (annual totals), and C-N on every row that ties to a Sales or Purchases month total
-- **CorporationTax:** K5, I7, I8, I9, K10, K12, K20, K22, K24, K26, K28, K35, K39, plus I15-I18 (allowance lines) and A33-A35/F33/F34/G33/G34/I33/I34/K37 (the two dated tax rows)
+- **CorporationTax:** K5, I6, I7, I8, I9, K10, K12, K20, K22, K24, K26, K28, K35, K39, plus I15-I18 (allowance lines) and A33-A35/F33/F34/G33/G34/I33/I34/K37 (the two dated tax rows)
 - **PubP&L, PubBalSht, PubNotes, Report, CT600, Stock, TrialBalance, OpenAccounts, Admin, WagesInterface:** the cells in the tables below
 
 Leaf-file reads come from `multiFileOptions()`: Sales and Purchases month totals, the five VATQtr sheets and Vatinterface, the Fixedassets Schedule and FAreconciliation, Payslips Payment and Admin, the four bank workbooks' closing balances, and Companysecretary's RegisterofMembers (F1, G1 and each member row's A and G), Boardmeeting (F2, E4) and Charges&Debentures.
@@ -501,7 +507,7 @@ Leaf-file reads come from `multiFileOptions()`: Sales and Purchases month totals
 | Total Sales | MnthP&L B9 | Matches `expected.total_sales` (tolerance 1) |
 | CT: the two tax rows span the accounting period | CorporationTax A35, Admin F21, B9 | `A35 = F21 - B9 + 1` (exact) |
 | CT: first/second tax row gross tax = its profit at its rate | CorporationTax J33/J34, F33/F34, G33/G34 | `J = F * G / 100` (tolerance 1) |
-| CT: first/second tax row marginal relief = its share of the augmented profits against its share of the limits | CorporationTax L33/L34, F33/F34, A33/A34, A35, K30, Admin S6/S7, T6/T7, U6/U7, P14 | `(U * A/A35/(1+P14) - augmented share) * F / augmented share * S` inside the band, else 0 |
+| CT: first/second tax row marginal relief = its share of the augmented profits against its share of the limits | CorporationTax L33/L34, F33/F34, A33/A34, A35, K30, Admin S6/S7, T6/T7, U6/U7, P14 | `(U * A/Y/(1+P14) - augmented share) * F / augmented share * S` inside the band, else 0, where Y is the days in twelve months from E5 |
 | CT: first/second tax row tax = its gross tax less its marginal relief | CorporationTax I33/I34, J33/J34, L33/L34 | `I = J - L` (tolerance 1) |
 | CT: charge for the year = the two tax rows | CorporationTax K35, I33, I34 | `K35 = I33 + I34` (tolerance 1) |
 | CT: charge for the year = the statutory computation with marginal relief | CorporationTax K35, K28, A33/A34/A35, Admin K6/K7 | `K35` against each financial year's share charged at what that year's own table in `app/data/ltd-<FY>.toml` states (tolerance 1) |

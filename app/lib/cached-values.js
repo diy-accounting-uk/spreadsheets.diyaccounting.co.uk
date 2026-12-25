@@ -1695,6 +1695,23 @@ const FUNCTIONS = {
     if (r > table.r2 || c > table.c2) return ERRORS.ref;
     return this.cellValue(table.sheet, r, c, ctx.depth) ?? 0;
   },
+  // Ranges of one shape, cell by cell; a cell with no number in it counts as nil.
+  SUMPRODUCT(args, ctx) {
+    const ranges = args.map((arg) => this.evaluate(arg, ctx));
+    if (!ranges.every((range) => range instanceof Ref)) throw new Unevaluable("SUMPRODUCT over an array");
+    const [{ r1, r2, c1, c2 }] = ranges;
+    if (ranges.some((range) => range.r2 - range.r1 !== r2 - r1 || range.c2 - range.c1 !== c2 - c1)) return ERRORS.value;
+    let total = 0;
+    for (let dr = 0; dr <= r2 - r1; dr++) {
+      for (let dc = 0; dc <= c2 - c1; dc++) {
+        const values = ranges.map((range) => this.cellValue(range.sheet, range.r1 + dr, range.c1 + dc, ctx.depth));
+        const error = values.find(isError);
+        if (error) return error;
+        total += values.reduce((product, value) => product * (typeof value === "number" ? value : 0), 1);
+      }
+    }
+    return total;
+  },
   SUMIF(args, ctx) {
     const range = this.evaluate(args[0], ctx);
     if (!(range instanceof Ref)) throw new Unevaluable("SUMIF over an array");

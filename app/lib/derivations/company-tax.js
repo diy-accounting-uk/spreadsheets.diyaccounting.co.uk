@@ -7,17 +7,16 @@
 // charge and the reliefs are worked here by the statute, and every figure that
 // parts from the Company workbook's own computation is named with both amounts.
 //
-// Three things differ from the workbook, which treats each asset as a pool of
-// its own, charges one period of twelve months and nets a loss off interest:
-//   - the main pool and the special rate pool are each one pool, so a sale
-//     comes off the pool and the rest writes down while the trade goes on
-//     (CAA 2001 s.55, s.56, s.62, s.65, s.104D);
+// Four things differ from the workbook, which works on a trade that goes on
+// for one period with a full year's allowances, takes the whole of a sale off
+// the pool, and nets a loss off interest:
+//   - what is left in the pools is given in full when the trade ends (CAA 2001
+//     s.55, s.65), and the annual investment allowance has a limit (s.51A);
+//   - a sale takes no more off a pool than the asset cost (CAA 2001 s.62);
 //   - an accounting period is twelve months at most, and a shorter one has its
-//     limits and its allowances reduced (CTA 2009 s.10, CTA 2010 s.18D,
-//     CAA 2001 s.51A, s.56);
-//   - a loss on an asset sold is capital (CTA 2009 s.53), a trading loss meets
-//     other profits only on a claim (CTA 2010 s.37), and a donation comes off
-//     total profits and not off the trade (CTA 2010 s.189).
+//     allowances reduced (CTA 2009 s.10, CAA 2001 s.51A, s.56);
+//   - a trading loss meets other profits only on a claim (CTA 2010 s.37), and
+//     a donation comes off total profits and not off the trade (CTA 2010 s.189).
 
 import { calculateFromDiyaGl } from "../diya-gl-calculator.js";
 import { bookAssetOf, diyaGlToScenario } from "../diya-gl-loader.js";
@@ -105,11 +104,9 @@ function ownedWhenTheTradeEnds(rows, values) {
   return [...owned.values()];
 }
 
-// What a sale left in the accounts: the loss, or a gain as a negative one. A
-// leased asset with no allowances keeps its result, because its relief follows
-// the accounts, and an intangible's is taxed as the accounts hold it (CTA 2009
-// Part 8), so neither is here.
-const lossOnSale = (row) => row.disposalCost - row.disposalDepreciation - row.disposalProceeds;
+// A sale of an asset whose result is capital (CTA 2009 s.53). A leased asset
+// with no allowances keeps its result, because its relief follows the
+// accounts.
 const isTangibleSale = (row) => row.disposed && !row.noCapitalAllowance;
 
 const inPeriod = (day, period, { isFirst, isLast }) => (isFirst || day >= period.start) && (isLast || day <= period.end);
@@ -366,6 +363,9 @@ function listed(words) {
 
 const NEW_PLANT_CAN_TAKE_MORE =
   "If what you bought was new and not second-hand, your company can claim more: full expensing gives 100% of new plant, and 50% of new plant in the special rate pool. Your records do not say what was new, so neither is claimed here.";
+// CAA 2001 s.62.
+const SOLD_ABOVE_COST =
+  "The workbook takes all that a sale brought off your pool, but the law takes off no more than the asset cost, and what a sale brings above that can be a chargeable gain.";
 const NEW_CAR_CAN_TAKE_MORE =
   "If a car you bought was new and gives off no emissions, your company can claim 100% of what it cost. Your records do not say so, so that is not claimed here.";
 // CAA 2001 s.45S, and s.45D(1B) for a company.
@@ -388,36 +388,28 @@ function workbookDifferencesOf(results, accounts, periods, figures, wholeYear, t
     differences.push({ figure, workbook: pence(workbook), amount: pence(amount), reason });
     if (cause && !causes.includes(cause)) causes.push(cause);
   };
-  const hasSale = accounts.soldFromPools > 0;
-  const mainPoolGiven = allowancesOf(({ mainPool }) => mainPool.writingDownAllowance + mainPool.balancingAllowance);
+  const givenOn = (pool) => allowancesOf((allowances) => allowances[pool].writingDownAllowance + allowances[pool].balancingAllowance);
+  const mainPoolGiven = givenOn("mainPool");
   const investmentGiven = allowancesOf((allowances) => allowances.annualInvestmentAllowance);
   // What a single period under twelve months takes off a full year's writing-down allowance.
-  const forTheDays = periods.length === 1 && !wholeYear && !tradeCeased ? pence(mainPoolGiven / accounts.ofYear) - pence(mainPoolGiven) : 0;
-  const poolReason = () => {
+  const forTheDays = (given) => (periods.length === 1 && !wholeYear && !tradeCeased ? pence(given / accounts.ofYear) - pence(given) : 0);
+  const poolReason = (pool) => {
     const reasons = [];
-    if (accounts.waitsForValue) {
+    if (accounts.poolsWaitingForValue.has(pool)) {
       reasons.push(
         "You say that the trade has ended while your company still owns assets in this pool, and each comes off it at what it was worth then, so nothing is given until you say what that was.",
       );
     } else if (tradeCeased) {
       reasons.push("You say that the trade has ended, so what is left in the pool is given in full in this period.");
     }
-    if (hasSale) {
-      reasons.push(
-        `The workbook closes an asset's allowances in the year you sell it, but the law puts your assets in one pool and takes the sale off the pool${tradeCeased ? "" : ", and what is left writes down while you go on trading"}.`,
-      );
-    }
-    if (accounts.boughtForSpecialRatePool > 0 || accounts.heldInSpecialRatePool > 0) {
-      reasons.push(
-        "The workbook writes every asset down at the main rate, and your records put an asset in the special rate pool, which has a lower rate.",
-      );
-    }
+    if (accounts.soldAboveCost) reasons.push(SOLD_ABOVE_COST);
     if (accounts.aboveInvestmentLimit) {
       reasons.push("What you spent above the annual investment allowance goes in the pool and writes down there.");
       if (accounts.newPlantCanTakeMore) reasons.push(NEW_PLANT_CAN_TAKE_MORE);
     }
     if (!wholeYear && !tradeCeased) {
-      const part = reasons.length > 0 && forTheDays > 0 ? `, which is ${money(forTheDays)} of the difference` : "";
+      const less = forTheDays(givenOn(pool));
+      const part = reasons.length > 0 && less > 0 ? `, which is ${money(less)} of the difference` : "";
       reasons.push(`The workbook works out a full year's allowance, but ${periodInWords(periods)}${part}.`);
     }
     return reasons.join(" ");
@@ -439,16 +431,6 @@ function workbookDifferencesOf(results, accounts, periods, figures, wholeYear, t
     return reasons.join(" ");
   };
 
-  const loss = accounts.lossOnAssetsSold;
-  compare(
-    "lossOnAssetsSold",
-    0,
-    loss,
-    loss > 0
-      ? `The workbook leaves the loss of ${money(loss)} on assets you sold in the profit it taxes, but an asset's cost is relieved by capital allowances alone, so the loss is added back.`
-      : `The workbook leaves the gain of ${money(-loss)} on assets you sold in the profit it taxes, but the sale already comes off your capital allowances, so the gain is taken out.`,
-    "the assets you sold",
-  );
   compare(
     "qualifyingDonations",
     0,
@@ -459,23 +441,28 @@ function workbookDifferencesOf(results, accounts, periods, figures, wholeYear, t
   compare("annualInvestmentAllowance", sheet.I15, investmentGiven, investmentReason(), "your capital allowances");
   compare(
     "mainPoolAllowance",
-    sheet.I16 + sheet.I17 + accounts.workbookBalancingAllowance,
+    sheet.I16 + sheet.I17 - accounts.workbookSpecialRateAllowance,
     mainPoolGiven,
-    poolReason(),
+    poolReason("mainPool"),
     "your capital allowances",
   );
   compare(
     "specialRatePoolAllowance",
-    0,
-    allowancesOf(({ specialRatePool }) => specialRatePool.writingDownAllowance + specialRatePool.balancingAllowance),
-    "The workbook has no special rate pool, and your records put an asset in it, where it writes down at the lower rate.",
+    accounts.workbookSpecialRateAllowance,
+    givenOn("specialRatePool"),
+    poolReason("specialRatePool"),
     "your capital allowances",
   );
   compare(
     "balancingCharges",
-    accounts.workbookBalancingCharge,
+    // The sheet takes a charge off the allowances, so it stands there below nil.
+    -sheet.I18 + 0,
     allowancesOf((allowances) => allowances.balancingCharges),
-    "The workbook charges a sale against that one asset, but the law charges it only when your sales come to more than the whole pool, and never on more than the asset cost.",
+    tradeCeased
+      ? "You say that the trade has ended, so each asset your company still owns comes off its pool at what it was worth then, and more than the pool held is charged."
+      : accounts.soldAboveCost
+        ? SOLD_ABOVE_COST
+        : "What is left in a pool to take a sale off is not the same here as in the workbook, for the reasons its allowance gives.",
     "your capital allowances",
   );
   compare(
@@ -509,7 +496,7 @@ function workbookDifferencesOf(results, accounts, periods, figures, wholeYear, t
     "the profit that is taxed",
   );
   const taxReason = !wholeYear
-    ? `The workbook charges one full year, but ${periodInWords(periods)}.`
+    ? `The workbook charges one period with a full year's allowances, but ${periodInWords(periods)}.`
     : accounts.associatedCompaniesDiffer
       ? "The limits for the lower rate are shared with associated companies, and you give another number of them than your records do."
       : "The tax follows the profit that is taxed.";
@@ -639,7 +626,6 @@ export function companyTaxOfPeriods(book, lines, periodTaxData, results, params 
   const scenario = diyaGlToScenario(book, lines, "ltd");
   const allRows = ltdScheduleRows(book, taxData, scenario);
   const rows = pooledRows(book, lines, allRows);
-  const specialRows = rows.filter((row) => row.pool === "specialRatePool");
   const marketValues = marketValuesParam(params.marketValues, tradeCeased);
   const stillOwned = tradeCeased ? ownedWhenTheTradeEnds(rows, marketValues) : [];
   const toValue = stillOwned.filter((asset) => asset.value === undefined);
@@ -651,17 +637,17 @@ export function companyTaxOfPeriods(book, lines, periodTaxData, results, params 
     amortisationOfGoodwill: sheet.I7 ?? 0,
     depreciation: sheet.I8 ?? 0,
     entertaining: sheet.I9 ?? 0,
-    lossOnAssetsSold: sumOf(allRows.filter(isTangibleSale), lossOnSale),
+    lossOnAssetsSold: pence(sheet.I6 ?? 0),
     qualifyingDonations: results["MnthP&L"].B37 ?? 0,
     donations: ltdDonations(postedLines(linesTheYearCounts(book, lines)), scenario),
     frankedInvestmentIncome: sheet.K29 ?? 0,
-    soldFromPools: rows.filter((row) => row.disposed).length,
-    boughtForSpecialRatePool: specialRows.filter((row) => row.acquiredInYear).length,
-    heldInSpecialRatePool: specialRows.filter((row) => !row.acquiredInYear).length,
-    workbookBalancingAllowance: sumOf(allRows, (row) => row.balancingAllowance),
-    workbookBalancingCharge: sumOf(allRows, (row) => row.balancingCharge),
+    workbookSpecialRateAllowance: sumOf(
+      allRows.filter((row) => row.specialRate),
+      (row) => row.writingDownAllowance,
+    ),
+    soldAboveCost: rows.some((row) => row.disposed && row.disposalProceeds - row.cost >= HALF_PENNY),
     associatedCompaniesDiffer: associatedCompanies !== bookAssociates,
-    waitsForValue: toValue.some((asset) => asset.pool === "mainPool"),
+    poolsWaitingForValue: new Set(toValue.map((asset) => asset.pool)),
     costOfLongFundingLeases: sumOf(
       rows.filter((row) => row.acquiredInYear && row.leaseID !== undefined),
       (row) => row.cost,

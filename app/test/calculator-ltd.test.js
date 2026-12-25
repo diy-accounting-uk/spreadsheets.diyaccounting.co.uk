@@ -122,21 +122,22 @@ describe("Precision Code Ltd, year ended 31 March 2025", () => {
     expect(ct.I7).toBeCloseTo(3000, 2);
     expect(ct.I8).toBeCloseTo(13740, 2);
     expect(ct.I9).toBeCloseTo(291.67, 2);
-    expect(ct.K10).toBeCloseTo(17031.67, 2);
-    expect(ct.K12).toBeCloseTo(186319.68, 2);
+    // The van is sold for 172 less than its book value, a capital loss.
+    expect(ct.I6).toBeCloseTo(172, 2);
+    expect(ct.K10).toBeCloseTo(17203.67, 2);
+    expect(ct.K12).toBeCloseTo(186491.68, 2);
   });
 
-  it("deducts the capital allowances, netting the van's disposal against its own pool", () => {
+  it("deducts the capital allowances, taking the van's sale off the pool", () => {
     // 52,500 of new plant claims the whole cost. The van brought forward a
     // written down value of 24,000 and is sold in the year for 12,500 net of
     // VAT: the proceeds come off the pool before any writing down allowance,
-    // so the year claims none on it and the 11,500 shortfall is a balancing
-    // allowance, not a charge.
+    // and the 11,500 left writes down at 18% while the trade goes on.
     expect(ct.I15).toBeCloseTo(52500, 2);
-    expect(ct.I17).toBeCloseTo(0, 2);
-    expect(ct.I18).toBeCloseTo(11500, 2);
-    expect(ct.K20).toBeCloseTo(64000, 2);
-    expect(ct.K22).toBeCloseTo(122319.68, 2);
+    expect(ct.I17).toBeCloseTo(2070, 2);
+    expect(ct.I18).toBeCloseTo(0, 2);
+    expect(ct.K20).toBeCloseTo(54570, 2);
+    expect(ct.K22).toBeCloseTo(131921.68, 2);
   });
 
   it("charges the bank interest as received, the bank having deducted no tax", () => {
@@ -148,10 +149,10 @@ describe("Precision Code Ltd, year ended 31 March 2025", () => {
   });
 
   it("reaches the chargeable profit the CT600 files", () => {
-    expect(ct.K28).toBeCloseTo(122594.68, 2);
-    expect(ct600.AJ92).toBeCloseTo(122594.68, 2);
-    expect(ct600.AJ110).toBeCloseTo(122594.68, 2);
-    expect(ct600.N126).toBeCloseTo(122594.68, 2);
+    expect(ct.K28).toBeCloseTo(132196.68, 2);
+    expect(ct600.AJ92).toBeCloseTo(132196.68, 2);
+    expect(ct600.AJ110).toBeCloseTo(132196.68, 2);
+    expect(ct600.N126).toBeCloseTo(132196.68, 2);
   });
 
   it("charges one financial year at the main rate less marginal relief", () => {
@@ -160,16 +161,16 @@ describe("Precision Code Ltd, year ended 31 March 2025", () => {
     expect(ct.E33).toBe(2024);
     expect(ct.G33).toBe(25);
     // The company received 20,000 of exempt distributions, so augmented
-    // profits are 142,594.68 against a chargeable 122,594.68. 122,594.68 at
-    // 25% is 30,648.67; relief is (250,000 - 142,594.68) x 3/200, scaled by
-    // 122,594.68 / 142,594.68. Both figures are inside the band, so the
+    // profits are 152,196.68 against a chargeable 132,196.68. 132,196.68 at
+    // 25% is 33,049.17; relief is (250,000 - 152,196.68) x 3/200, scaled by
+    // 132,196.68 / 152,196.68. Both figures are inside the band, so the
     // distributions take relief away without being taxed.
     expect(ct.K29).toBeCloseTo(20000, 2);
-    expect(ct.K30).toBeCloseTo(142594.68, 2);
-    expect(ct.J33).toBeCloseTo(30648.67, 2);
-    expect(ct.L33).toBeCloseTo(1385.11, 2);
-    expect(ct.K35).toBeCloseTo(29263.56, 2);
-    expect(ct.K39).toBeCloseTo(29263.56, 2);
+    expect(ct.K30).toBeCloseTo(152196.68, 2);
+    expect(ct.J33).toBeCloseTo(33049.17, 2);
+    expect(ct.L33).toBeCloseTo(1274.27, 2);
+    expect(ct.K35).toBeCloseTo(31774.9, 2);
+    expect(ct.K39).toBeCloseTo(31774.9, 2);
   });
 
   it("files the same charge on the CT600 boxes", () => {
@@ -178,23 +179,23 @@ describe("Precision Code Ltd, year ended 31 March 2025", () => {
     expect(ct600.AJ126).toBeCloseTo(ct.J33, 6);
     expect(ct600.AJ131).toBeCloseTo(ct.J33 + ct.J34, 6);
     expect(ct600.Y133).toBeCloseTo(ct.L33 + ct.L34, 6);
-    expect(ct600.Y135).toBeCloseTo(29263.56, 2);
+    expect(ct600.Y135).toBeCloseTo(31774.9, 2);
     expect(ct600.AJ145).toBeCloseTo(ct.K35, 6);
     expect(ct600.AJ154).toBeCloseTo(ct.K37, 6);
-    expect(ct600.AJ159).toBeCloseTo(29263.56, 2);
-    expect(ct600.AJ166).toBeCloseTo(29263.56, 2);
+    expect(ct600.AJ159).toBeCloseTo(31774.9, 2);
+    expect(ct600.AJ166).toBeCloseTo(31774.9, 2);
     expect(ct600.AK66).toBeCloseTo(341700, 2);
     expect(ct600.Z114).toBeCloseTo(20000, 2);
     // The effective rate the form states: the charge over the profit.
-    expect(ct600.W137).toBeCloseTo(23.87, 2);
+    expect(ct600.W137).toBeCloseTo(24.04, 2);
   });
 
   it("publishes the statutory accounts the working sheet feeds", () => {
     const pubPl = run.results["PubP&L"];
     const balanceSheet = run.results.PubBalSht;
     expect(pubPl.F9).toBeCloseTo(341700, 2);
-    expect(pubPl.F50).toBeCloseTo(29263.56, 2);
-    expect(pubPl.F54).toBeCloseTo(125299.457, 2);
+    expect(pubPl.F50).toBeCloseTo(31774.9, 2);
+    expect(pubPl.F54).toBeCloseTo(122788.117, 2);
     // The land & buildings asset (cost 200,000, depreciation 40,000 brought
     // forward) sits in opening_fixed_assets rather than the year's additions
     // or disposals, and its class depreciates at 0% (ltd-2024.toml), so it
@@ -517,7 +518,7 @@ describe("a period straddling the FY2022 rate change", () => {
     });
 
     const asDue = charged(() => {});
-    expect(asShipped.charge - asDue.charge).toBeCloseTo(3974.93, 2);
+    expect(asShipped.charge - asDue.charge).toBeCloseTo(4432.27, 2);
     expect(asShipped.failed).toEqual([
       "CT600: corporation tax = first tax row gross tax",
       "CT600: marginal rate relief = the working sheet's relief",

@@ -231,17 +231,18 @@ describe("deferred tax on a book with premises, a sold van and a licence", () =>
   it("leaves the premises out, and counts the laptop and the new plant", () => {
     expect(schedule.K1).toBeCloseTo(208990, 6);
     expect(schedule.AI1).toBeCloseTo(160000, 6);
-    expect(schedule.S1).toBeCloseTo(0, 6);
-    expect(ct.K41).toBeCloseTo(48990, 6);
+    // The pool holds the 11,500 that the van's sale leaves in it, less 18%.
+    expect(schedule.S1).toBeCloseTo(9430, 6);
+    expect(ct.K41).toBeCloseTo(39560, 6);
   });
 
-  it("gives the sold van a balancing allowance on its whole written-down value less the proceeds, and no writing down allowance", () => {
+  it("leaves in the pool the sold van's written-down value less the proceeds, and writes it down at 18%", () => {
     expect(schedule.V1).toBeCloseTo(12500, 6);
-    expect(schedule.R1).toBeCloseTo(0, 6);
+    expect(schedule.R1).toBeCloseTo(2070, 6);
     expect(schedule.Y1).toBeCloseTo(11500, 6);
     expect(schedule.Z1).toBeCloseTo(0, 6);
-    expect(ct.I17).toBeCloseTo(0, 6);
-    expect(ct.I18).toBeCloseTo(11500, 6);
+    expect(ct.I17).toBeCloseTo(2070, 6);
+    expect(ct.I18).toBeCloseTo(0, 6);
   });
 
   it("relieves the licence as it is amortised, so it adds nothing to the timing difference", () => {
@@ -252,11 +253,11 @@ describe("deferred tax on a book with premises, a sold van and a licence", () =>
     expect(ct.K41).toBeCloseTo(schedule.K1 - schedule.AI1 - schedule.S1, 6);
   });
 
-  it("provides 11,684.90 at the year's average rate and books it on 2710", () => {
-    expect(ct.K35).toBeCloseTo(29002.27, 2);
+  it("provides 9,502.23 at the year's average rate and books it on 2710", () => {
+    expect(ct.K35).toBeCloseTo(31513.16, 2);
     expect(ct.K42).toBeCloseTo(ct.K35 / ct.K28, 9);
-    expect(ct.K43).toBe(11684.9);
-    expect(tb.EJ45).toBe(-11684.9);
+    expect(ct.K43).toBe(9502.23);
+    expect(tb.EJ45).toBe(-9502.23);
     expect(Math.abs(tb.EJ91)).toBeLessThan(0.005);
   });
 });
