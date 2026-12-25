@@ -11,11 +11,12 @@ import { readFileSync, readdirSync } from "fs";
 import { join } from "path";
 import { SITE_URL, contentsTree, sectionTree } from "./manual.js";
 import { COURSE_LESSONS, COURSE_UNITS } from "./diya-gl-course-definitions.js";
-import { COURSE_DIR, COURSE_INDEX, lessonsOf, unitLevel, unitPageName } from "./course-pages.js";
+import { COURSE_DIR, COURSE_INDEX, lessonsOf, unitLevel, unitPageName, unitVideoLink } from "./course-pages.js";
 import { HELP_URL } from "./package-builder.js";
 import { HELP_JOBS } from "./help-jobs.js";
 import { searchField } from "./knowledge-base.js";
 import { shareTags } from "./share-tags.js";
+import { watchUrl } from "./watch-address.js";
 
 export const HELP_PAGE = "index.html";
 export const TASKS_PAGE = "tasks.html";
@@ -99,8 +100,6 @@ const pageNameOf = (url) => new URL(url).pathname.split("/").pop();
 export const landingPage = (product) => `${product}/index.html`;
 export const landingUrl = (product) => `${HELP_URL}${product}/`;
 
-/** The permanent address of a video by its id in Submit's list: it opens the current recording. */
-export const watchUrl = (id) => `https://submit.diyaccounting.co.uk/watch/${encodeURIComponent(id)}`;
 export const downloadUrl = (catalogueId) => `../download.html?product=${encodeURIComponent(catalogueId)}`;
 /** A ladder step's filled workbook, from guides/. The deploy puts the zips there, outside zips/, so none counts as a package download. */
 export const exampleWorkbookUrl = (key) => `../examples/${encodeURIComponent(key)}.zip`;
@@ -210,7 +209,7 @@ ${videos.map((video) => `          <li><a href="${watchUrl(video.id)}">${escapeH
 function coursesSection() {
   const units = COURSE_UNITS.map(
     (unit) =>
-      `            <li><a href="../${COURSE_DIR}/${unitPageName(unit)}">${escapeHtml(unit.title)}</a>, ${escapeHtml(unit.code)}, ${escapeHtml(unitLevel(unit))}: ${lessonsOf(unit).length} lessons</li>`,
+      `            <li><a href="../${COURSE_DIR}/${unitPageName(unit)}">${escapeHtml(unit.title)}</a>, ${escapeHtml(unit.code)}, ${escapeHtml(unitLevel(unit))}: ${lessonsOf(unit).length} lessons. ${unitVideoLink(unit)}</li>`,
   );
   return `<section id="courses" aria-labelledby="courses-title">
           <h2 id="courses-title">Courses</h2>

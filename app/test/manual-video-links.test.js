@@ -5,7 +5,8 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "fs";
 import { resolve, dirname, join } from "path";
 import { fileURLToPath } from "url";
-import { HELP_PRODUCTS, manualVideo, readVideos, watchUrl } from "../lib/help-page.js";
+import { HELP_PRODUCTS, manualVideo, readVideos } from "../lib/help-page.js";
+import { watchUrl } from "../lib/watch-address.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const GUIDES_DIR = join(ROOT, "web", "spreadsheets.diyaccounting.co.uk", "public", "guides");

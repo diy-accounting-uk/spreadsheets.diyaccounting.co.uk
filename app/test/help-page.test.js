@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
 // Copyright (C) 2006-2026 DIY Accounting Limited
 
+import { UNIT_VIDEOS } from "../lib/course-videos.js";
 import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync } from "fs";
 import { resolve, dirname, join } from "path";
@@ -13,12 +14,12 @@ import {
   helpPage,
   readHelpInputs,
   readVideos,
-  watchUrl,
   downloadUrl,
   exampleWorkbookUrl,
   diyaGlBookUrl,
   walkthroughPage,
 } from "../lib/help-page.js";
+import { watchUrl } from "../lib/watch-address.js";
 import { searchField } from "../lib/knowledge-base.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -113,6 +114,7 @@ describe("the help page's courses", () => {
     expect(section).toContain('<a href="../courses/index.html">');
     for (const unit of COURSE_UNITS) {
       expect(section).toContain(`<a href="../courses/${unitPageName(unit)}">${unit.title}</a>, ${unit.code}, ${unitLevel(unit)}:`);
+      expect(section).toContain(`<a href="${watchUrl(UNIT_VIDEOS[unit.id].id)}">Watch the full ${unit.title} video</a>`);
     }
   });
 });

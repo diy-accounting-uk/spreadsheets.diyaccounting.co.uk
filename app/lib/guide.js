@@ -20,7 +20,8 @@ import JSZip from "jszip";
 import { PACKAGE_AUTHOR, PACKAGE_RIGHTS } from "./generator.js";
 import { plannedPackageFolders } from "./package-plan.js";
 import { manualUrl, withWebAddresses } from "./package-help.js";
-import { manualVideo, readVideos, watchUrl } from "./help-page.js";
+import { manualVideo, readVideos } from "./help-page.js";
+import { watchUrl } from "./watch-address.js";
 import { isManual, parseManual, expandManual, packageTaxYears, loadReferences } from "./manual.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");

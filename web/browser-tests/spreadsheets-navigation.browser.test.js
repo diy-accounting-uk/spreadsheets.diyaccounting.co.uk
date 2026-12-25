@@ -12,6 +12,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { buildExampleWorkbooks } from "../../app/bin/build-example-workbooks.js";
+import { UNIT_VIDEOS } from "../../app/lib/course-videos.js";
 import { COURSE_UNITS } from "../../app/lib/diya-gl-course-definitions.js";
 import { unitPageName } from "../../app/lib/course-pages.js";
 import { startStaticServer } from "./serve.js";
@@ -79,12 +80,13 @@ test("the home page links the guides, each product's guide, the course index and
   }
 });
 
-test("the help page links the course index and each unit", async ({ page }) => {
+test("the help page links the course index, and each unit with its full video", async ({ page }) => {
   await page.goto(`${server.baseUrl}/guides/index.html`, { waitUntil: "load" });
   const courses = page.locator("section#courses");
   await expect(courses.getByRole("heading", { name: "Courses" })).toBeVisible();
   const links = (await courses.locator("a[href]").evaluateAll((all) => all.map((link) => new URL(link.href).pathname))).sort();
-  expect(links).toEqual(["/courses/index.html", ...UNIT_PAGES.map((unit) => `/${unit}`)].sort());
+  const videos = Object.values(UNIT_VIDEOS).map((video) => `/watch/${video.id}`);
+  expect(links).toEqual(["/courses/index.html", ...UNIT_PAGES.map((unit) => `/${unit}`), ...videos].sort());
 });
 
 test("every link from a page of the site to a page of the site opens", async ({ page, request }) => {

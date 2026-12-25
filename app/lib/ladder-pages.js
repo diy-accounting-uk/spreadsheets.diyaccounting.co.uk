@@ -18,8 +18,8 @@ import {
   guidesPage,
   manualVideo,
   walkthroughPage,
-  watchUrl,
 } from "./help-page.js";
+import { watchUrl } from "./watch-address.js";
 import { HELP_URL } from "./package-builder.js";
 import { submitStepUrl } from "./submit-step.js";
 

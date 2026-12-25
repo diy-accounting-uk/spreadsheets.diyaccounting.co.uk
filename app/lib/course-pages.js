@@ -5,12 +5,14 @@
 // from the lesson definitions the DIYA-GL MCP reads, so the pages, the sidecar
 // and the tutorials say the same thing.
 
+import { LESSON_VIDEOS, UNIT_VIDEOS } from "./course-videos.js";
 import { COURSE, COURSE_UNITS, COURSE_LESSONS } from "./diya-gl-course-definitions.js";
 import { LADDER_BOOKS } from "./diya-gl-sample-ladder.js";
 import { readFileSync } from "fs";
 import { join } from "path";
 import { SITE_URL } from "./manual.js";
 import { shareTags } from "./share-tags.js";
+import { watchUrl } from "./watch-address.js";
 
 export const COURSE_DIR = "courses";
 export const SIDECAR_FILE = `${COURSE.id}.index.json`;
@@ -51,6 +53,37 @@ function sampleBookWords(lesson) {
   return { business, step, copy };
 }
 
+const COMPANY_DELIVERIES = "Delivery (5001)";
+
+// An entry's words, with the workbook's own name for the company's delivery
+// account: its chart calls the account Delivery, and the workbook that the
+// lesson's video works in heads the same figures Purchases Sub Contractors.
+function entryWords(lesson, entry) {
+  const { accounts } = LADDER_BOOKS[lesson.scenario].book;
+  if (accounts.purchases["5001"]?.accountMainDescription !== "Delivery") return entry.words;
+  return entry.words.replace(COMPANY_DELIVERIES, `${COMPANY_DELIVERIES}, which the workbook calls Purchases Sub Contractors`);
+}
+
+function videoOf(videos, id) {
+  const video = videos[id];
+  if (!video) throw new Error(`course-videos.js has no video for ${id}`);
+  return video;
+}
+
+/** The link to a unit's full video. */
+export function unitVideoLink(unit) {
+  return `<a href="${watchUrl(videoOf(UNIT_VIDEOS, unit.id).id)}">Watch the full ${escapeHtml(unit.title)} video</a>`;
+}
+
+// The lesson's video. The page holds a link to the unit's full video, because the lesson's own part has no
+// page on Submit; lib/course-video.js puts a button in its place that plays the part, and the link under it.
+function lessonVideo(lesson, unit) {
+  const video = videoOf(LESSON_VIDEOS, lesson.id);
+  return `          <div class="course-video" data-youtube-id="${escapeHtml(video.youtubeId)}" data-title="${escapeHtml(video.title)}" data-play="Play the video: ${escapeHtml(lesson.title)}">
+            ${unitVideoLink(unit)}
+          </div>`;
+}
+
 /**
  * One lesson as plain text, for the help index.
  * @param {object} lesson - a COURSE_LESSONS entry
@@ -63,7 +96,7 @@ export function lessonText(lesson) {
     `${lesson.course.unitTitle} (${lesson.course.unitCode}), learning outcome ${lesson.course.outcome}: ${lesson.title}.`,
     outcomeWords(lesson),
     `Ladder step ${step}: the sample book ${lesson.scenario} of ${business}${copy}. ${entries.words}`,
-    ...entries.entries.map((entry) => entry.words),
+    ...entries.entries.map((entry) => entryWords(lesson, entry)),
   ];
   if (lesson.course.submit) parts.push(lesson.course.submit.words);
   return parts.join(" ");
@@ -84,7 +117,7 @@ function stepBookUrl(stepBookUrls, step) {
   return url;
 }
 
-function lessonSection(lesson, anchorTitle, stepBookUrls) {
+function lessonSection(lesson, unit, anchorTitle, stepBookUrls) {
   const { course } = lesson;
   const { business, step, copy } = sampleBookWords(lesson);
   const [entries] = lesson.steps;
@@ -107,13 +140,14 @@ function lessonSection(lesson, anchorTitle, stepBookUrls) {
   return `        <section class="course-lesson" id="${escapeHtml(lesson.id)}" aria-labelledby="${escapeHtml(lesson.id)}-title">
           <h2 id="${escapeHtml(lesson.id)}-title">Learning outcome ${course.outcome}: ${escapeHtml(lesson.title)}</h2>
           <p>${escapeHtml(outcomeWords(lesson))}</p>
+${lessonVideo(lesson, unit)}
           <dl class="course-facts">
 ${rows.map(([term, value]) => `            <dt>${term}</dt>\n            <dd>${value}</dd>`).join("\n")}
           </dl>
           <h3>${escapeHtml(entries.title)}</h3>
           <p>${escapeHtml(entries.words)}</p>
           <ol class="course-entries">
-${entries.entries.map((entry) => `            <li>${escapeHtml(entry.words)}</li>`).join("\n")}
+${entries.entries.map((entry) => `            <li>${escapeHtml(entryWords(lesson, entry))}</li>`).join("\n")}
           </ol>
         </section>`;
 }
@@ -132,7 +166,7 @@ function unitNav(current) {
 }
 
 // The site's page around a course page's breadcrumb and article.
-function coursePage({ title, description, pageUrl, breadcrumbs, main }) {
+function coursePage({ title, description, pageUrl, breadcrumbs, main, scripts = [] }) {
   return `<!doctype html>
 <!-- SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0 -->
 <!-- Copyright (C) 2006-2026 DIY Accounting Limited -->
@@ -156,7 +190,7 @@ ${shareTags({ title, description })}
     <link rel="stylesheet" href="../spreadsheets.css" />
     <script type="application/ld+json">${breadcrumbs.replaceAll("<", "\\u003c")}</script>
     <script src="../lib/analytics.js"></script>
-    <script src="../lib/consent-banner.js"></script>
+    <script src="../lib/consent-banner.js"></script>${scripts.map((name) => `\n    <script src="../lib/${name}" defer></script>`).join("")}
   </head>
   <body>
     <a href="#mainContent" class="skip-link">Skip to main content</a>
@@ -227,6 +261,7 @@ export function unitPage(unit, anchorTitle, stepBookUrls) {
     description,
     pageUrl,
     breadcrumbs,
+    scripts: ["course-video.js"],
     main: `      <nav class="nav-back" aria-label="Breadcrumb">
         <a href="../guides/index.html">&larr; Help</a> &middot;
         <a href="${COURSE_INDEX}">All courses</a>
@@ -237,7 +272,7 @@ export function unitPage(unit, anchorTitle, stepBookUrls) {
         <p class="course-mapping">Mapped to AAT learning outcomes. AAT has not written or approved this course; AAT's assessments are taken through AAT.</p>
         <p>${lessons.length} lessons, one for each learning outcome of this unit. Each lesson starts the cheese shop's DIYA-GL book on the lesson's first day and asks for the entries up to its last day. The DIYA-GL tutorials check the entries; an assistant connected to the DIYA-GL MCP can open the book and run the lesson. The course has ${COURSE_LESSONS.length} lessons in ${COURSE_UNITS.length} units:</p>
 ${unitNav(unit)}
-${lessons.map((lesson) => lessonSection(lesson, anchorTitle, stepBookUrls)).join("\n")}
+${lessons.map((lesson) => lessonSection(lesson, unit, anchorTitle, stepBookUrls)).join("\n")}
         <p class="course-source">${escapeHtml(COURSE.source)}</p>
       </article>
 `,
@@ -265,6 +300,7 @@ export function courseIndexPage() {
     (unit) => `        <section class="course-index-unit" aria-labelledby="${escapeHtml(unit.id)}-title">
           <h2 id="${escapeHtml(unit.id)}-title"><a href="${unitPageName(unit)}">${escapeHtml(unit.title)}</a></h2>
           <p class="course-unit-code">Unit ${escapeHtml(unit.code)}, ${escapeHtml(unit.qualification)}.</p>
+          <p class="course-video-full">${unitVideoLink(unit)}</p>
           <ol>
 ${lessonsOf(unit)
   .map(
@@ -327,7 +363,7 @@ export function courseSidecar() {
         sheets: [],
         cells: [],
         references: [],
-        videos: [],
+        videos: [videoOf(UNIT_VIDEOS, unit.id).id],
       })),
     ),
   };
