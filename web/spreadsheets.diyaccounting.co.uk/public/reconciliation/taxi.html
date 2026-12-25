@@ -68,8 +68,6 @@
       <nav class="nav-back" aria-label="Breadcrumb"><a href="index.html">&larr; Reconciliation reports</a></nav>
       <h2 class="kb-page-title">Taxi Driver reconciliation</h2>
       <p class="kb-page-description">Reconciliation Report: GB Accounts Taxi Driver 2027-04-05 (Apr27) Excel 2007. Every figure below comes from a scenario driven through the shipped workbooks and read back out of the recalculated sheets.</p>
-      <p>&lt;!-- SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0 --&gt;</p>
-      <p>&lt;!-- Copyright (C) 2006-2026 DIY Accounting Limited --&gt;</p>
       <p>Owner-driver taxi with steady daily fares, fuel, road tax and insurance, and a vehicle purchase. Owns the vehicle, so no car hire or rental.</p>
       <p>Trade: Owner-driver private hire and taxi services</p>
       <nav class="recon-toc" aria-label="On this page">
@@ -88,7 +86,9 @@
           <li><strong>Status:</strong> RECONCILES</li>
           <li><strong>Featured scenario:</strong> taxi-scenario-basic (Basic taxi driver)</li>
           <li><strong>Year end:</strong> 2027-04-05</li>
-          <li><strong>Checks:</strong> 88 passed, 0 warnings, 0 failed</li>
+          <li><strong>Built:</strong> 2026-12-25</li>
+          <li><strong>Version:</strong> diya-gl 1.2.124</li>
+          <li><strong>Checks:</strong> 89 passed, 0 warnings, 0 failed</li>
           <li><strong>Reconciliation runs published:</strong> 8</li>
         </ul>
         <div class="recon-verdict recon-verdict-pass">
@@ -142,14 +142,14 @@
 <tr><td>VitalTax: annual other income = P&amp;L annual other income</td><td>500</td><td>500</td><td>0</td><td>PASS</td></tr>
 <tr><td>VitalTax: annual total allowable expenses = P&amp;L Cost of Sales + Total Expenses</td><td>7480</td><td>7480</td><td>0</td><td>PASS</td></tr>
 <tr><td>Purchases: cash journal total = general expenses + vehicle running costs + capitalised vehicles</td><td>14360</td><td>14360</td><td>0</td><td>PASS</td></tr>
-<tr><td>P&amp;L: the comparison figure = running costs plus the schedule's allowances</td><td>6100</td><td>6100</td><td>0</td><td>PASS</td></tr>
+<tr><td>P&amp;L: the comparison figure = running costs plus the schedule's allowances less the commercial blocks'</td><td>6100</td><td>6100</td><td>0</td><td>PASS</td></tr>
 <tr><td>P&amp;L: the route follows the comparison</td><td></td><td></td><td></td><td>PASS</td></tr>
 <tr><td>SA103S: Turnover = P&amp;L Sales</td><td>36045</td><td>36045</td><td>0</td><td>PASS</td></tr>
 <tr><td>SA103S: Net profit (pre-capital-allowance) = P&amp;L Net + Capital Allowances</td><td>29685</td><td>29685</td><td>0</td><td>PASS</td></tr>
 <tr><td>SA103S: Other business income (box 30) = P&amp;L other income</td><td>500</td><td>500</td><td>0</td><td>PASS</td></tr>
 <tr><td>Fixed Assets: New asset cost recorded</td><td>8000</td><td>8000</td><td>0</td><td>PASS</td></tr>
-<tr><td>Fixed Assets: written-down value = cost less the allowance</td><td>6880</td><td>6880</td><td>0</td><td>PASS</td></tr>
 <tr><td>Fixed Assets: WDA claimed = cost x Admin WDA rate</td><td>1120</td><td>1120</td><td>0</td><td>PASS</td></tr>
+<tr><td>Fixed Assets: written-down value = cost less the allowance</td><td>6880</td><td>6880</td><td>0</td><td>PASS</td></tr>
 <tr><td>Fixed Assets: Schedule capital allowance total = P&amp;L Capital Allowances</td><td>1120</td><td>1120</td><td>0</td><td>PASS</td></tr>
 <tr><td>Admin: Personal Allowance = tax data</td><td>12570</td><td>12570</td><td>0</td><td>PASS</td></tr>
 <tr><td>Admin: Personal Allowance Taper Threshold = tax data</td><td>100000</td><td>100000</td><td>0</td><td>PASS</td></tr>
@@ -167,6 +167,7 @@
 <tr><td>Admin: NI Class 4 Upper Limit = tax data</td><td>50270</td><td>50270</td><td>0</td><td>PASS</td></tr>
 <tr><td>Admin: AIA Rate = tax data</td><td>1</td><td>1</td><td>0</td><td>PASS</td></tr>
 <tr><td>Admin: WDA Rate = tax data</td><td>0.14</td><td>0.14</td><td>0</td><td>PASS</td></tr>
+<tr><td>Admin: Special Rate WDA = tax data</td><td>0.06</td><td>0.06</td><td>0</td><td>PASS</td></tr>
 <tr><td>Admin: Mileage Higher Rate Limit = tax data</td><td>10000</td><td>10000</td><td>0</td><td>PASS</td></tr>
 <tr><td>Admin: Mileage Higher Rate Pence = tax data</td><td>0.55</td><td>0.55</td><td>0</td><td>PASS</td></tr>
 <tr><td>Admin: Mileage Lower Rate Start = tax data</td><td>10001</td><td>10001</td><td>0</td><td>PASS</td></tr>
@@ -372,7 +373,7 @@
 <tr><td>2025-09-17</td><td></td><td></td><td class="num">200.00</td></tr>
 <tr><td>2025-09-18</td><td></td><td></td><td class="num">200.00</td></tr>
 <tr><td>2025-09-19</td><td></td><td></td><td class="num">200.00</td></tr>
-<tr><td>2025-09-15</td><td>Start-up grant</td><td>4001</td><td class="num">500.00</td></tr>
+<tr><td>2025-09-15</td><td>Start-up grant</td><td>other-business-income</td><td class="num">500.00</td></tr>
 </tbody>
 </table></div>
 <h5>Oct</h5>
@@ -508,93 +509,93 @@
 <div class="recon-scroll"><table class="recon-table">
 <thead><tr><th>Date</th><th>Supplier</th><th>Account</th><th>Description</th><th>Code</th><th class="num">Amount</th></tr></thead>
 <tbody>
-<tr><td>2025-04-06</td><td>DVLA</td><td>5400</td><td>Vehicle excise duty</td><td>t</td><td class="num">180.00</td></tr>
-<tr><td>2025-04-08</td><td>Council</td><td>5900</td><td>Private hire licence</td><td>l</td><td class="num">400.00</td></tr>
-<tr><td>2025-04-10</td><td>Insurance Co</td><td>5400</td><td>Hire and reward insurance</td><td>t</td><td class="num">1,200.00</td></tr>
-<tr><td>2025-04-15</td><td>Shell</td><td>5100</td><td>Fuel</td><td>d</td><td class="num">300.00</td></tr>
-<tr><td>2025-04-20</td><td>Vodafone</td><td>5700</td><td>Mobile telephone</td><td>g</td><td class="num">120.00</td></tr>
+<tr><td>2025-04-06</td><td>DVLA</td><td>road-tax-and-insurance</td><td>Vehicle excise duty</td><td>t</td><td class="num">180.00</td></tr>
+<tr><td>2025-04-08</td><td>Council</td><td>legal-and-professional</td><td>Private hire licence</td><td>l</td><td class="num">400.00</td></tr>
+<tr><td>2025-04-10</td><td>Insurance Co</td><td>road-tax-and-insurance</td><td>Hire and reward insurance</td><td>t</td><td class="num">1,200.00</td></tr>
+<tr><td>2025-04-15</td><td>Shell</td><td>fuel</td><td>Fuel</td><td>d</td><td class="num">300.00</td></tr>
+<tr><td>2025-04-20</td><td>Vodafone</td><td>general-admin</td><td>Mobile telephone</td><td>g</td><td class="num">120.00</td></tr>
 </tbody>
 </table></div>
 <h5>May</h5>
 <div class="recon-scroll"><table class="recon-table">
 <thead><tr><th>Date</th><th>Supplier</th><th>Account</th><th>Description</th><th>Code</th><th class="num">Amount</th></tr></thead>
 <tbody>
-<tr><td>2025-05-15</td><td>Shell</td><td>5100</td><td>Fuel</td><td>d</td><td class="num">300.00</td></tr>
+<tr><td>2025-05-15</td><td>Shell</td><td>fuel</td><td>Fuel</td><td>d</td><td class="num">300.00</td></tr>
 </tbody>
 </table></div>
 <h5>Jun</h5>
 <div class="recon-scroll"><table class="recon-table">
 <thead><tr><th>Date</th><th>Supplier</th><th>Account</th><th>Description</th><th>Code</th><th class="num">Amount</th><th>Reference</th></tr></thead>
 <tbody>
-<tr><td>2025-06-01</td><td>Car Dealer</td><td>7000</td><td>Taxi vehicle</td><td>f</td><td class="num">8,000.00</td><td>VEH-0601</td></tr>
-<tr><td>2025-06-15</td><td>Shell</td><td>5100</td><td>Fuel</td><td>d</td><td class="num">300.00</td><td></td></tr>
+<tr><td>2025-06-01</td><td>Car Dealer</td><td>fixed-asset-purchases</td><td>Taxi vehicle</td><td>f</td><td class="num">8,000.00</td><td>VEH-0601</td></tr>
+<tr><td>2025-06-15</td><td>Shell</td><td>fuel</td><td>Fuel</td><td>d</td><td class="num">300.00</td><td></td></tr>
 </tbody>
 </table></div>
 <h5>Jul</h5>
 <div class="recon-scroll"><table class="recon-table">
 <thead><tr><th>Date</th><th>Supplier</th><th>Account</th><th>Description</th><th>Code</th><th class="num">Amount</th></tr></thead>
 <tbody>
-<tr><td>2025-07-10</td><td>Vodafone</td><td>5700</td><td>Mobile telephone</td><td>g</td><td class="num">120.00</td></tr>
-<tr><td>2025-07-15</td><td>Shell</td><td>5100</td><td>Fuel</td><td>d</td><td class="num">300.00</td></tr>
+<tr><td>2025-07-10</td><td>Vodafone</td><td>general-admin</td><td>Mobile telephone</td><td>g</td><td class="num">120.00</td></tr>
+<tr><td>2025-07-15</td><td>Shell</td><td>fuel</td><td>Fuel</td><td>d</td><td class="num">300.00</td></tr>
 </tbody>
 </table></div>
 <h5>Aug</h5>
 <div class="recon-scroll"><table class="recon-table">
 <thead><tr><th>Date</th><th>Supplier</th><th>Account</th><th>Description</th><th>Code</th><th class="num">Amount</th></tr></thead>
 <tbody>
-<tr><td>2025-08-15</td><td>Shell</td><td>5100</td><td>Fuel</td><td>d</td><td class="num">300.00</td></tr>
+<tr><td>2025-08-15</td><td>Shell</td><td>fuel</td><td>Fuel</td><td>d</td><td class="num">300.00</td></tr>
 </tbody>
 </table></div>
 <h5>Sep</h5>
 <div class="recon-scroll"><table class="recon-table">
 <thead><tr><th>Date</th><th>Supplier</th><th>Account</th><th>Description</th><th>Code</th><th class="num">Amount</th></tr></thead>
 <tbody>
-<tr><td>2025-09-15</td><td>Shell</td><td>5100</td><td>Fuel</td><td>d</td><td class="num">300.00</td></tr>
+<tr><td>2025-09-15</td><td>Shell</td><td>fuel</td><td>Fuel</td><td>d</td><td class="num">300.00</td></tr>
 </tbody>
 </table></div>
 <h5>Oct</h5>
 <div class="recon-scroll"><table class="recon-table">
 <thead><tr><th>Date</th><th>Supplier</th><th>Account</th><th>Description</th><th>Code</th><th class="num">Amount</th></tr></thead>
 <tbody>
-<tr><td>2025-10-10</td><td>Vodafone</td><td>5700</td><td>Mobile telephone</td><td>g</td><td class="num">120.00</td></tr>
-<tr><td>2025-10-15</td><td>Shell</td><td>5100</td><td>Fuel</td><td>d</td><td class="num">300.00</td></tr>
+<tr><td>2025-10-10</td><td>Vodafone</td><td>general-admin</td><td>Mobile telephone</td><td>g</td><td class="num">120.00</td></tr>
+<tr><td>2025-10-15</td><td>Shell</td><td>fuel</td><td>Fuel</td><td>d</td><td class="num">300.00</td></tr>
 </tbody>
 </table></div>
 <h5>Nov</h5>
 <div class="recon-scroll"><table class="recon-table">
 <thead><tr><th>Date</th><th>Supplier</th><th>Account</th><th>Description</th><th>Code</th><th class="num">Amount</th></tr></thead>
 <tbody>
-<tr><td>2025-11-15</td><td>Shell</td><td>5100</td><td>Fuel</td><td>d</td><td class="num">300.00</td></tr>
+<tr><td>2025-11-15</td><td>Shell</td><td>fuel</td><td>Fuel</td><td>d</td><td class="num">300.00</td></tr>
 </tbody>
 </table></div>
 <h5>Dec</h5>
 <div class="recon-scroll"><table class="recon-table">
 <thead><tr><th>Date</th><th>Supplier</th><th>Account</th><th>Description</th><th>Code</th><th class="num">Amount</th></tr></thead>
 <tbody>
-<tr><td>2025-12-15</td><td>Shell</td><td>5100</td><td>Fuel</td><td>d</td><td class="num">300.00</td></tr>
+<tr><td>2025-12-15</td><td>Shell</td><td>fuel</td><td>Fuel</td><td>d</td><td class="num">300.00</td></tr>
 </tbody>
 </table></div>
 <h5>Jan</h5>
 <div class="recon-scroll"><table class="recon-table">
 <thead><tr><th>Date</th><th>Supplier</th><th>Account</th><th>Description</th><th>Code</th><th class="num">Amount</th></tr></thead>
 <tbody>
-<tr><td>2026-01-10</td><td>Vodafone</td><td>5700</td><td>Mobile telephone</td><td>g</td><td class="num">120.00</td></tr>
-<tr><td>2026-01-15</td><td>Shell</td><td>5100</td><td>Fuel</td><td>d</td><td class="num">300.00</td></tr>
-<tr><td>2026-01-20</td><td>Accountant</td><td>5900</td><td>Accountancy fees</td><td>l</td><td class="num">500.00</td></tr>
+<tr><td>2026-01-10</td><td>Vodafone</td><td>general-admin</td><td>Mobile telephone</td><td>g</td><td class="num">120.00</td></tr>
+<tr><td>2026-01-15</td><td>Shell</td><td>fuel</td><td>Fuel</td><td>d</td><td class="num">300.00</td></tr>
+<tr><td>2026-01-20</td><td>Accountant</td><td>legal-and-professional</td><td>Accountancy fees</td><td>l</td><td class="num">500.00</td></tr>
 </tbody>
 </table></div>
 <h5>Feb</h5>
 <div class="recon-scroll"><table class="recon-table">
 <thead><tr><th>Date</th><th>Supplier</th><th>Account</th><th>Description</th><th>Code</th><th class="num">Amount</th></tr></thead>
 <tbody>
-<tr><td>2026-02-15</td><td>Shell</td><td>5100</td><td>Fuel</td><td>d</td><td class="num">300.00</td></tr>
+<tr><td>2026-02-15</td><td>Shell</td><td>fuel</td><td>Fuel</td><td>d</td><td class="num">300.00</td></tr>
 </tbody>
 </table></div>
 <h5>Mar</h5>
 <div class="recon-scroll"><table class="recon-table">
 <thead><tr><th>Date</th><th>Supplier</th><th>Account</th><th>Description</th><th>Code</th><th class="num">Amount</th></tr></thead>
 <tbody>
-<tr><td>2026-03-15</td><td>Shell</td><td>5100</td><td>Fuel</td><td>d</td><td class="num">300.00</td></tr>
+<tr><td>2026-03-15</td><td>Shell</td><td>fuel</td><td>Fuel</td><td>d</td><td class="num">300.00</td></tr>
 </tbody>
 </table></div>
 </details>
@@ -623,12 +624,12 @@
 <tr><td>Net profit per the profit and loss account</td><td>Profit &amp; Loss Acc!B23</td><td class="num">28,565</td></tr>
 <tr><td>Add capital allowances charged in cost of sales</td><td>Profit &amp; Loss Acc!B10</td><td class="num">1,120</td></tr>
 <tr><td>Add other business income (box 10)</td><td>SE Short!O38</td><td class="num">0</td></tr>
-<tr><td>Less net loss for the year (box 22)</td><td>SE Short!O71</td><td class="num">0</td></tr>
 <tr><td>Less annual investment allowance (box 23)</td><td>SE Short!D80</td><td class="num">0</td></tr>
 <tr><td>Less small-balance allowance (box 24)</td><td>SE Short!D85</td><td class="num">0</td></tr>
 <tr><td>Less other capital allowances (box 25)</td><td>SE Short!O80</td><td class="num">-1,120</td></tr>
 <tr><td>Add balancing charges (box 26)</td><td>SE Short!O85</td><td class="num">0</td></tr>
 <tr><td>Add goods and services for own use (box 27)</td><td>SE Short!D94</td><td class="num">0</td></tr>
+<tr><td>Add back the year's loss, carried forward (box 32)</td><td>SE Short!O106</td><td class="num">0</td></tr>
 <tr><td>Add other business income (box 30)</td><td>SE Short!O99</td><td class="num">500</td></tr>
 <tr><td>Less loss brought forward (box 29)</td><td>SE Short!O94</td><td class="num">0</td></tr>
 <tr><td><strong>Tax profit the bridge computes</strong></td><td></td><td class="num"><strong>29,065</strong></td></tr>
@@ -803,8 +804,8 @@
 <div class="recon-scroll"><table class="recon-table">
 <thead><tr><th></th><th class="num">Amount</th></tr></thead>
 <tbody>
-<tr><td>&nbsp;&nbsp;&nbsp;&nbsp;New Asset Cost (Vehicle under £12,000)</td><td class="num">8,000</td></tr>
-<tr><td>&nbsp;&nbsp;&nbsp;&nbsp;New Asset Cost (Purpose-built taxi)</td><td class="num">—</td></tr>
+<tr><td>&nbsp;&nbsp;&nbsp;&nbsp;New Asset Cost (Car bought in the year)</td><td class="num">8,000</td></tr>
+<tr><td>&nbsp;&nbsp;&nbsp;&nbsp;New Asset Cost (commercial block)</td><td class="num">—</td></tr>
 <tr><td>Total Annual Investment Allowance</td><td class="num">0</td></tr>
 <tr><td>&nbsp;&nbsp;&nbsp;&nbsp;Total Writing Down Allowance</td><td class="num">1,120</td></tr>
 <tr><td>&nbsp;&nbsp;&nbsp;&nbsp;Total Capital Allowance on Disposal</td><td class="num">0</td></tr>
@@ -832,6 +833,7 @@
 <tr><td>NI Class 4 Upper Limit</td><td class="num">50,270</td></tr>
 <tr><td>Annual Investment Allowance Rate</td><td class="num">1</td></tr>
 <tr><td>Writing Down Allowance Rate</td><td class="num">0.14</td></tr>
+<tr><td>Special Rate Writing Down Allowance</td><td class="num">0.06</td></tr>
 <tr><td>Mileage Higher Rate Limit</td><td class="num">10,000</td></tr>
 <tr><td>Mileage Higher Rate Pence</td><td class="num">0.55</td></tr>
 <tr><td>Mileage Lower Rate Start</td><td class="num">10,001</td></tr>
@@ -856,22 +858,22 @@
 <thead><tr><th>Cell</th><th>DIY Label</th><th>Value</th><th>diya-gl mapping</th></tr></thead>
 <tbody>
 <tr><td>B5</td><td>Turnover (Total Fares)</td><td>36045</td><td>gl-cor:amount (salesTurnover)</td></tr>
-<tr><td>B6</td><td>Fuel</td><td>3600</td><td>accounts.purchases.5100 (fuel)</td></tr>
-<tr><td>B7</td><td>Car Hire / Rental</td><td>0</td><td>accounts.purchases.5200 (carHire)</td></tr>
-<tr><td>B8</td><td>Repairs &amp; Servicing</td><td>0</td><td>accounts.purchases.5300 (repairs)</td></tr>
-<tr><td>B9</td><td>Road Tax &amp; Insurance</td><td>1380</td><td>accounts.purchases.5400 (taxIns)</td></tr>
+<tr><td>B6</td><td>Fuel</td><td>3600</td><td>accounts.purchases.fuel (fuel)</td></tr>
+<tr><td>B7</td><td>Car Hire / Rental</td><td>0</td><td>accounts.purchases.car-hire (carHire)</td></tr>
+<tr><td>B8</td><td>Repairs &amp; Servicing</td><td>0</td><td>accounts.purchases.repairs-and-maintenance (repairs)</td></tr>
+<tr><td>B9</td><td>Road Tax &amp; Insurance</td><td>1380</td><td>accounts.purchases.road-tax-and-insurance (taxIns)</td></tr>
 <tr><td>B10</td><td>Capital Allowances</td><td>1120</td><td>tax.capitalAllowances</td></tr>
 <tr><td>B11</td><td>Mileage Allowance</td><td>0</td><td>tax.mileage (allowance)</td></tr>
 <tr><td>B12</td><td>Cost of Sales (vehicle costs)</td><td>6100</td><td>gl-cor:amount (costOfSales)</td></tr>
 <tr><td>B13</td><td><strong>Gross Profit</strong></td><td>29945</td><td>gl-cor:amount (grossProfit)</td></tr>
-<tr><td>B14</td><td>Employee Costs</td><td>0</td><td>accounts.purchases.5500</td></tr>
-<tr><td>B15</td><td>Premises Costs</td><td>0</td><td>accounts.purchases.5600</td></tr>
-<tr><td>B16</td><td>General Admin</td><td>480</td><td>accounts.purchases.5700</td></tr>
-<tr><td>B17</td><td>Advertising</td><td>0</td><td>accounts.purchases.5800</td></tr>
-<tr><td>B18</td><td>Legal &amp; Professional</td><td>900</td><td>accounts.purchases.5900</td></tr>
-<tr><td>B19</td><td>Interest &amp; Bank Charges</td><td>0</td><td>accounts.purchases.6000</td></tr>
-<tr><td>B20</td><td>Bank Charges</td><td>0</td><td>accounts.purchases.6100</td></tr>
-<tr><td>B21</td><td>Other Expenses</td><td>0</td><td>accounts.purchases.6200</td></tr>
+<tr><td>B14</td><td>Employee Costs</td><td>0</td><td>accounts.purchases.employee-costs</td></tr>
+<tr><td>B15</td><td>Premises Costs</td><td>0</td><td>accounts.purchases.premises-costs</td></tr>
+<tr><td>B16</td><td>General Admin</td><td>480</td><td>accounts.purchases.general-admin</td></tr>
+<tr><td>B17</td><td>Advertising</td><td>0</td><td>accounts.purchases.advertising</td></tr>
+<tr><td>B18</td><td>Legal &amp; Professional</td><td>900</td><td>accounts.purchases.legal-and-professional</td></tr>
+<tr><td>B19</td><td>Interest &amp; Bank Charges</td><td>0</td><td>accounts.purchases.interest-payable</td></tr>
+<tr><td>B20</td><td>Bank Charges</td><td>0</td><td>accounts.purchases.bank-charges</td></tr>
+<tr><td>B21</td><td>Other Expenses</td><td>0</td><td>accounts.purchases.other-expenses</td></tr>
 <tr><td>B22</td><td>Total General Expenses</td><td>1380</td><td>gl-cor:amount (totalGeneral)</td></tr>
 <tr><td>B23</td><td><strong>Net Profit</strong></td><td>28565</td><td>gl-cor:amount (netProfit)</td></tr>
 <tr><td>B24</td><td>Any Other Business Income</td><td>500</td><td>gl-cor:amount (otherIncome)</td></tr>
@@ -963,6 +965,7 @@
 <tr><td>O94</td><td>Loss brought forward (box 29)</td><td>0</td><td>gl-cor:amount (sa103s.lossBroughtForward)</td></tr>
 <tr><td>O99</td><td>Other business income (box 30)</td><td>500</td><td>gl-cor:amount (sa103s.otherBusinessIncome)</td></tr>
 <tr><td>D106</td><td><strong>Net profit for tax calc (box 31)</strong></td><td>29065</td><td>gl-cor:amount (sa103s.profitForTax)</td></tr>
+<tr><td>O106</td><td>Net business loss for tax purposes (box 32)</td><td>0</td><td>gl-cor:amount (sa103s.lossForTax)</td></tr>
 </tbody>
 </table></div>
 <h5>Draft Tax calculation</h5>
@@ -1022,12 +1025,20 @@
 <div class="recon-scroll"><table class="recon-table">
 <thead><tr><th>Cell</th><th>DIY Label</th><th>Value</th><th>diya-gl mapping</th></tr></thead>
 <tbody>
-<tr><td>D47</td><td>New Asset Cost (Vehicle under £12,000)</td><td>8000</td><td>fixedAssets[0].cost</td></tr>
+<tr><td>D47</td><td>New Asset Cost (Car bought in the year)</td><td>8000</td><td>fixedAssets[0].cost</td></tr>
 <tr><td>I1</td><td>Total Annual Investment Allowance</td><td>0</td><td>tax.capitalAllowances.aia (schedule)</td></tr>
 <tr><td>J1</td><td>Total Writing Down Allowance</td><td>1120</td><td>tax.capitalAllowances.wda (schedule)</td></tr>
 <tr><td>P1</td><td>Total Capital Allowance on Disposal</td><td>0</td><td>tax.capitalAllowances.disposals (schedule)</td></tr>
 <tr><td>Q1</td><td>Total Balancing Charge</td><td>0</td><td>tax.capitalAllowances.balancingCharge (schedule)</td></tr>
 <tr><td>K1</td><td>Written-down value carried forward</td><td>6880</td><td>fixedAssets (writtenDownValue)</td></tr>
+<tr><td>I15</td><td></td><td>0</td><td></td></tr>
+<tr><td>I44</td><td></td><td>0</td><td></td></tr>
+<tr><td>J15</td><td></td><td>0</td><td></td></tr>
+<tr><td>J44</td><td></td><td>0</td><td></td></tr>
+<tr><td>P15</td><td></td><td>0</td><td></td></tr>
+<tr><td>P44</td><td></td><td>0</td><td></td></tr>
+<tr><td>Q15</td><td></td><td>0</td><td></td></tr>
+<tr><td>Q44</td><td></td><td>0</td><td></td></tr>
 </tbody>
 </table></div>
 <h5>Admin</h5>
@@ -1050,6 +1061,7 @@
 <tr><td>N23</td><td>NI Class 4 Upper Limit</td><td>50270</td><td>tax.nationalInsurance.class4UpperProfits</td></tr>
 <tr><td>G4</td><td>Annual Investment Allowance Rate</td><td>1</td><td>tax.capitalAllowances.annualInvestmentAllowance</td></tr>
 <tr><td>G5</td><td>Writing Down Allowance Rate</td><td>0.14</td><td>tax.capitalAllowances.mainRateWDA</td></tr>
+<tr><td>G6</td><td>Special Rate Writing Down Allowance</td><td>0.06</td><td>tax.capitalAllowances.specialRateWDA</td></tr>
 <tr><td>F21</td><td>Mileage Higher Rate Limit</td><td>10000</td><td>tax.mileage.higherRateLimit</td></tr>
 <tr><td>G21</td><td>Mileage Higher Rate Pence</td><td>0.55</td><td>tax.mileage.carFirst10000</td></tr>
 <tr><td>F22</td><td>Mileage Lower Rate Start</td><td>10001</td><td>tax.mileage.lowerRateStart</td></tr>
@@ -1078,6 +1090,7 @@
 <tr><td>&nbsp;&nbsp;&nbsp;&nbsp;Loss brought forward (box 29)</td><td class="num">0</td></tr>
 <tr><td>&nbsp;&nbsp;&nbsp;&nbsp;Other business income (box 30)</td><td class="num">500</td></tr>
 <tr><td><strong>Net profit for tax calc (box 31)</strong></td><td class="num">29,065</td></tr>
+<tr><td>&nbsp;&nbsp;&nbsp;&nbsp;Net business loss for tax purposes (box 32)</td><td class="num">0</td></tr>
 </tbody>
 </table></div>
 <h4>Draft Tax Calculation</h4>

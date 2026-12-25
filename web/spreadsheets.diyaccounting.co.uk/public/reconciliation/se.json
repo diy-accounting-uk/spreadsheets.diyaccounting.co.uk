@@ -7,7 +7,8 @@
   "yearEnd": "2027-04-05",
   "status": "RECONCILES (with warnings)",
   "runs": 9,
-  "updated": "2026-11-14",
+  "updated": "2026-12-25",
+  "version": "1.2.124",
   "features": {
     "checks": true,
     "sales": true,

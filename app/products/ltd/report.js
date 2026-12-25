@@ -11,7 +11,8 @@ import { vatSection } from "../../lib/product-sheets/vat-chain.js";
 import { netOfVat, sheetNetOfVat, transactionVatRate, vatRateFor } from "../../lib/product-sheets/vat-rate.js";
 import { buildCategoryNetting, buildProfitBridge } from "../../lib/report-generator.js";
 import { CELL_MAP, TAX_SHEET } from "./cell-map.js";
-import { VAT_RATE_CELL } from "./layout.js";
+import { journalCodeColumns } from "./journal-columns.js";
+import { JOURNALS_CHECK_ROW, JOURNALS_DEBIT_LESS_CREDIT_COLUMN, JOURNALS_SHEET, JOURNALS_YEAR_TOTAL_ROW, VAT_RATE_CELL } from "./layout.js";
 import {
   ENTERTAINMENT_CODE,
   LTD_VAT_LAYOUT,
@@ -55,8 +56,8 @@ export const FIXED_ASSET_CELL_LABELS = {
     V1: "Sale proceeds of the assets sold in the year, net of VAT",
     W1: "Cost of the assets sold in the year",
     X1: "Accumulated depreciation on the assets sold in the year",
-    Y1: "Balancing allowance on the disposals",
-    Z1: "Balancing charge on the disposals",
+    Y1: "Tax value that the disposals leave in the pools",
+    Z1: "Disposal proceeds above the tax value of the assets sold",
     E57: "Cost of the assets owned at the start of the year",
     E110: "Cost of the assets bought during the year",
   },
@@ -184,13 +185,24 @@ export function everyReadCell() {
   return cells;
 }
 
+// The Journals sheet's own checks: the year's total under each journal code,
+// and whether it agrees with its months and with the trial balance.
+function journalCellLabels() {
+  const cells = { [`${JOURNALS_DEBIT_LESS_CREDIT_COLUMN}${JOURNALS_CHECK_ROW}`]: "Lines under no journal code, check" };
+  for (const { code, name, column } of journalCodeColumns()) {
+    cells[`${column}${JOURNALS_YEAR_TOTAL_ROW}`] = `${name} (${code}), year total`;
+    cells[`${column}${JOURNALS_CHECK_ROW}`] = `${name} (${code}), check`;
+  }
+  return cells;
+}
+
 export function cellLabels() {
   const labels = {};
   for (const [sheet, cell, diyLabel, glMapping] of CELL_MAP) {
     const key = `${sheet}!${cell}`;
     labels[key] = { diyLabel, glMapping, unit: unitFor(sheet, cell) };
   }
-  for (const [sheet, cells] of Object.entries(FIXED_ASSET_CELL_LABELS)) {
+  for (const [sheet, cells] of Object.entries({ ...FIXED_ASSET_CELL_LABELS, [JOURNALS_SHEET]: journalCellLabels() })) {
     for (const [cell, diyLabel] of Object.entries(cells)) {
       labels[`${sheet}!${cell}`] = { diyLabel, glMapping: "", unit: unitFor(sheet, cell) };
     }

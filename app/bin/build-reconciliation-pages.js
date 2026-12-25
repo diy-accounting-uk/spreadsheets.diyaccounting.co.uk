@@ -15,6 +15,7 @@
 //         app/test/fixtures/<scenario>.toml
 //         examples/<product>-latest/*.xlsx
 //         app/data/releases.json
+//         diya-gl/package.json (the version the pages are of)
 // Writes: web/spreadsheets.diyaccounting.co.uk/public/reconciliation/<product>.html
 //         web/spreadsheets.diyaccounting.co.uk/public/reconciliation/<product>.json
 //         web/spreadsheets.diyaccounting.co.uk/public/reconciliation/screenshots/*.png
@@ -45,6 +46,7 @@ const REPORTS_DIR = resolve(ROOT, "reports");
 const FIXTURES_DIR = resolve(ROOT, "app", "test", "fixtures");
 const EXAMPLES_DIR = resolve(ROOT, "examples");
 const OUT_DIR = resolve(ROOT, "web", "spreadsheets.diyaccounting.co.uk", "public", "reconciliation");
+const { version: VERSION } = JSON.parse(readFileSync(resolve(ROOT, "diya-gl", "package.json"), "utf8"));
 const RELEASES_FILE = resolve(ROOT, "app", "data", "releases.json");
 const SITE_RENDERS_DIR = resolve(ROOT, "web", "spreadsheets.diyaccounting.co.uk", "public", "images", "spreadsheets", "rendered");
 
@@ -248,7 +250,7 @@ export function parseReport(path) {
       section.blocks.push({ type: "table", head, align, rows });
       continue;
     }
-    if (line.trim() && !line.startsWith("---")) {
+    if (line.trim() && !line.startsWith("---") && !line.startsWith("<!--")) {
       if (section) section.blocks.push({ type: "text", text: line.trim() });
       else report.frontMatter.push(line.trim());
     }
@@ -1166,7 +1168,7 @@ function buildProductPage(product, options) {
   return { config, runs, featured, report, scenario, verdict, checksSection, statementSections, taxSections, appendixSections };
 }
 
-function renderProductPage(product, built, shots) {
+export function renderProductPage(product, built, shots, { updated, version }) {
   const { config, runs, featured, report, scenario, verdict, checksSection, statementSections, taxSections, appendixSections } = built;
   const checks = checksSection?.blocks.find((block) => block.type === "table");
   const passes = checks ? checks.rows.filter((row) => /PASS/.test(row[row.length - 1])).length : 0;
@@ -1178,6 +1180,8 @@ function renderProductPage(product, built, shots) {
     `          <li><strong>Status:</strong> ${escapeHtml(featured.status)}</li>`,
     `          <li><strong>Featured scenario:</strong> ${escapeHtml(featured.scenario)} (${escapeHtml(scenario.metadata?.name ?? "")})</li>`,
     `          <li><strong>Year end:</strong> ${escapeHtml(featured.yearEnd)}</li>`,
+    `          <li><strong>Built:</strong> ${escapeHtml(updated)}</li>`,
+    `          <li><strong>Version:</strong> diya-gl ${escapeHtml(version)}</li>`,
     `          <li><strong>Checks:</strong> ${passes} passed, ${warnings} warnings, ${failures} failed</li>`,
     `          <li><strong>Reconciliation runs published:</strong> ${runs.length}</li>`,
     `        </ul>`,
@@ -1255,7 +1259,7 @@ function renderProductPage(product, built, shots) {
 
 // ── Index page ──────────────────────────────────────────────────────────────
 
-function renderIndexPage(metadata) {
+export function renderIndexPage(metadata) {
   const products = PRODUCT_ORDER.filter((product) => metadata[product]);
   const matrix = renderTable({
     head: ["Feature", ...products.map((product) => metadata[product].name)],
@@ -1264,8 +1268,8 @@ function renderIndexPage(metadata) {
   });
 
   const runsTable = renderTable({
-    head: ["Product", "Featured scenario", "Year end", "Status", "Runs", "Updated"],
-    align: ["left", "left", "left", "left", "right", "left"],
+    head: ["Product", "Featured scenario", "Year end", "Status", "Runs", "Updated", "Version"],
+    align: ["left", "left", "left", "left", "right", "left", "left"],
     rows: products.map((product) => {
       const meta = metadata[product];
       return [
@@ -1275,6 +1279,7 @@ function renderIndexPage(metadata) {
         meta.status,
         String(meta.runs),
         meta.updated,
+        `diya-gl ${meta.version}`,
       ];
     }),
   });
@@ -1458,7 +1463,6 @@ async function main() {
       console.log(`${PRODUCTS[product].name}:`);
       const built = buildProductPage(product, args);
       const shots = args.screenshots ? await buildScreenshots(product, args.outDir) : [];
-      writeFileSync(join(args.outDir, `${product}.html`), renderProductPage(product, built, shots), "utf8");
       const metadata = {
         product,
         name: built.config.name,
@@ -1469,9 +1473,11 @@ async function main() {
         status: built.featured.status,
         runs: built.runs.length,
         updated: new Date().toISOString().slice(0, 10),
+        version: VERSION,
         features: detectFeatures(built.report, built.scenario, shots),
         license: "LicenseRef-PolyForm-Internal-Use-1.0.0",
       };
+      writeFileSync(join(args.outDir, `${product}.html`), renderProductPage(product, built, shots, metadata), "utf8");
       writeFileSync(join(args.outDir, `${product}.json`), `${JSON.stringify(metadata, null, 2)}\n`, "utf8");
       console.log(`  page ${product}.html (${built.runs.length} runs, ${shots.length} screenshots)`);
     }
