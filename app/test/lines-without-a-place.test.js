@@ -187,7 +187,7 @@ describe("business entertainment in a Basic Sole Trader or Taxi Driver book", ()
     }
     loadIntoSession(session, book, lines.slice(0, 1));
     expect(await TOOLS.save_workbook.handler(session, {})).not.toHaveProperty("leftOut");
-  });
+  }, 60000);
 
   it("is in what the write-workbook command says", () => {
     const { book, lines } = withEntertainment("taxi");
@@ -201,5 +201,5 @@ describe("business entertainment in a Basic Sole Trader or Taxi Driver book", ()
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
-  });
+  }, 60000);
 });

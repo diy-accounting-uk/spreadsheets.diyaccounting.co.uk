@@ -1378,6 +1378,6 @@ const TOOL_DEFINITIONS = {
 export const TOOLS = Object.fromEntries(
   Object.entries(TOOL_DEFINITIONS).map(([name, tool]) => [
     name,
-    { ...tool, handler: async (session, params = {}) => tool.handler(session, withCurrentBook(session, params)) },
+    { ...tool, handler: (session, params = {}) => tool.handler(session, withCurrentBook(session, params)) },
   ]),
 );

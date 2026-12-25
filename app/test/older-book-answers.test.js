@@ -242,3 +242,10 @@ describe("an older book given to a command", () => {
     expect(printed).toBe(expected);
   }, 60000);
 });
+
+describe("a tool that works its answer out at once", () => {
+  it("gives the answer itself, with the book converted", () => {
+    const { book, lines } = loadDiyaGlData(resolve(ROOT, "examples", "precision-code-ltd"));
+    expect(TOOLS.book.handler(createSession(), { book, lines })).toHaveProperty("retention");
+  });
+});

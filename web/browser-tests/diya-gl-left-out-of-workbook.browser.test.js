@@ -15,6 +15,7 @@ import { writeBookJson } from "../../app/lib/diya-gl-interchange.js";
 import { openView } from "./diya-gl-views.js";
 import { startEmbeddedServer } from "./serve.js";
 import { signInToSubmit } from "./submit-session.js";
+import { submitTakes } from "./submit-answer.js";
 
 const PACKAGE = "Spreadsheet package (.zip)";
 const book = buildNewBook({ product: "bst", businessName: "Priory Lane Framing", yearEnd: "2027-04-05" });
@@ -100,4 +101,19 @@ test("a book whose every line is in the workbook gets the message about the down
   const filename = await downloadPackage(page);
   await expect(page.locator("#toast")).toHaveText(`Saved ${filename}.`);
   await expect(page.locator("#workbook-left-out")).toHaveCount(0);
+});
+
+test("a quick entry names the line under its own package button", async ({ page }) => {
+  await submitTakes(page, new URL(site.accountingUrl).origin, ["vat", "itsa-quarterly"]);
+  await openBook(page, [LUNCH]);
+  await page.goto(`${site.accountingUrl}/bst.html?summary=itsa-quarterly&taxYear=2026-27&to=2026-10-05`, { waitUntil: "domcontentloaded" });
+  await page.getByRole("button", { name: "Add to \u2018Priory Lane Framing\u2019" }).click({ timeout: 30_000 });
+  await page.locator("#summary-sales-0").fill("360");
+  await page.getByRole("button", { name: "Save the book" }).click();
+  const button = page.locator('[data-summary-download="package"]');
+  await Promise.all([page.waitForEvent("download"), button.click({ timeout: 30_000 })]);
+
+  await page.locator("#toast").getByRole("button", { name: "See it" }).click();
+  await expect(page.locator('[data-summary-download="package"] + #workbook-left-out')).toBeFocused();
+  await expect(page.locator("#workbook-left-out")).toContainText("Client lunches");
 });
