@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
 // Copyright (C) 2006-2026 DIY Accounting Limited
 //
-// edits-declared-accounts.test.js — no edit writes an account that the book
-// does not declare. Every edit is run once as a person makes it, and once more
-// for each account its params name, with the account's old number in its
-// place. After each edit that is taken the saved book opens; an edit given
-// the old number is refused, and the refusal names the long code.
+// edits-declared-accounts.test.js — no edit leaves a book that does not open.
+// Every edit is run once as a person makes it. It is run once more for each
+// account its params name, with the account's old number in its place: the
+// edit is refused, and the refusal names the long code. And it is run once
+// more for each field with a closed list that its params have or can have,
+// with a value that is not in the list: the edit is refused, or the value
+// reaches nothing and the saved book opens.
 
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ACCOUNT_CODES, chartOfBook, isOnChart, numberOf } from "../lib/account-codes.js";
@@ -289,6 +292,96 @@ describe("an edit that names an account by its old number", () => {
   it.each(byNumber)("%s is refused, and the refusal names %s", (edit, longCode, params, state) => {
     const number = numberOf(chartOfBook(state.book), longCode);
     expect(() => run(edit, state, params)).toThrow(`${number} is ${longCode} now.`);
+  });
+});
+
+// ── Fields with a closed list ───────────────────────────────────────────────
+
+const schemaOf = (kind) =>
+  JSON.parse(
+    readFileSync(resolve(ROOT, "web", "spreadsheets.diyaccounting.co.uk", "public", "schema", `diya-gl-${kind}-v5.schema.json`), "utf8"),
+  );
+const [BOOK_FIELDS, LINE_FIELDS] = [schemaOf("book").properties, schemaOf("lines").properties];
+const isList = (node) => Array.isArray(node?.enum);
+
+const LISTED_VALUES = new Set();
+(function gather(node) {
+  if (!node || typeof node !== "object") return;
+  if (isList(node)) for (const value of node.enum) LISTED_VALUES.add(value);
+  Object.values(node).forEach(gather);
+})([BOOK_FIELDS, LINE_FIELDS]);
+
+// The records that an edit's params can hold whole, each with the schema of its fields.
+const RECORDS = {
+  line: LINE_FIELDS,
+  lines: LINE_FIELDS,
+  project: BOOK_FIELDS.projects.items.properties,
+  rule: BOOK_FIELDS["diya-gl:matchRules"].items.properties,
+  partners: BOOK_FIELDS.partners.items.properties,
+  members: BOOK_FIELDS.members.items.properties,
+  document: LINE_FIELDS["diya-gl:documents"].items.properties,
+};
+const UNLISTED = "marmalade";
+
+// Each copy of the params with an unlisted value: in place of each listed value they hold, and in each listed field of
+// a record they hold, whether the case fills it or not.
+function withEachUnlistedValue(params) {
+  const found = [];
+  const walk = (value, key, path, rebuild) => {
+    if (LISTED_VALUES.has(value) && typeof value === "string") found.push([path, rebuild(UNLISTED)]);
+    else if (Array.isArray(value)) {
+      value.forEach((entry, at) => walk(entry, key, `${path}[${at}]`, (one) => rebuild(value.map((held, i) => (i === at ? one : held)))));
+    } else if (value && typeof value === "object") {
+      for (const [field, node] of Object.entries(RECORDS[key] ?? {})) {
+        if (isList(node) && value[field] === undefined) found.push([`${path}.${field}`, rebuild({ ...value, [field]: UNLISTED })]);
+      }
+      for (const [field, entry] of Object.entries(value))
+        walk(entry, field, `${path}.${field}`, (one) => rebuild({ ...value, [field]: one }));
+    }
+  };
+  walk(params, "", "params", (changed) => changed);
+  return found;
+}
+
+const unlisted = EVERY_EDIT.flatMap((edit) => {
+  const { params = {}, state = company } = CASES[edit] ?? {};
+  return withEachUnlistedValue(params).map(([path, changed]) => [edit, path, changed, state]);
+});
+
+describe("an edit given a value that the schema's list does not have", () => {
+  it("is tried in every listed field of a line, for each edit that adds a line", () => {
+    const listedFields = Object.keys(LINE_FIELDS).filter((field) => isList(LINE_FIELDS[field]));
+    for (const edit of ["addSaleLine", "addPurchaseLine", "addBankLine", "addPayrollLine", "addReceiptLine"]) {
+      const tried = unlisted.filter(([name]) => name === edit).map(([, path]) => path.replace("params.line.", ""));
+      expect(tried, edit).toEqual(expect.arrayContaining(listedFields));
+    }
+  });
+
+  it.each(unlisted)("%s at %s is refused, or leaves a book that opens", async (edit, path, params, state) => {
+    let changed;
+    try {
+      changed = run(edit, state, params);
+    } catch (error) {
+      expect(error).toBeInstanceOf(Error);
+      expect(error).not.toBeInstanceOf(TypeError);
+      return;
+    }
+    await reopened(changed);
+  });
+
+  it("names the units that changeLineQuantity takes, called on its own or recorded", () => {
+    const params = { entryNumber: "TXN-0018", quantity: 3, unit: "days", description: "Work" };
+    const refusal = 'changeLineQuantity refuses measurableUnitOfMeasure "days". It takes one of: miles, km, hours, units, litres, other';
+    expect(() => edits.changeLineQuantity(company.book, company.lines, params)).toThrow(refusal);
+    expect(() => run("changeLineQuantity", company, params)).toThrow(refusal);
+  });
+
+  it("leaves alone a value that the line had before the edit", () => {
+    const odd = {
+      ...company,
+      lines: company.lines.map((line) => (line.entryNumber === "TXN-0018" ? { ...line, paymentMethod: "barter" } : line)),
+    };
+    expect(run("changeLineAmount", odd, { entryNumber: "TXN-0018", newAmount: 1960 }).lines).toHaveLength(company.lines.length);
   });
 });
 

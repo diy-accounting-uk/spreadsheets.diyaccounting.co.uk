@@ -100,6 +100,8 @@
     // The format of this session's first download: the donation line shows
     // under that button on the Book tab from then on.
     donationAfter: null,
+    // The lines that the last spreadsheet package does not hold: { bookId, html }.
+    workbookLeftOut: null,
     // When the autosave last wrote the live book to this browser.
     autosavedAt: null,
     // True from the start of a save to this browser until its answer, and after one that failed.
@@ -8478,6 +8480,7 @@
       });
     });
     showDownloadProgress();
+    showLeftOut();
     var saveButton = document.getElementById("save-to-submit");
     if (saveButton) {
       saveButton.addEventListener("click", function () {
@@ -9139,6 +9142,39 @@
     showDownloadProgress();
   }
 
+  // The lines that the spreadsheet package last made of this book does not hold, under its button
+  // on the Book tab or in a quick entry.
+  function showLeftOut() {
+    var shown = document.getElementById("workbook-left-out");
+    if (shown) shown.remove();
+    var button = document.querySelector('[data-download="package"], [data-summary-download="package"]');
+    var left = state.workbookLeftOut;
+    if (!button || !left || !left.html || left.bookId !== state.bookId) return null;
+    var place = document.createElement("div");
+    place.id = "workbook-left-out";
+    place.tabIndex = -1;
+    place.innerHTML = left.html;
+    button.insertAdjacentElement("afterend", place);
+    return place;
+  }
+
+  function noteLeftOut(built, current, bookId) {
+    var lines = built.artifact.leftOut;
+    var html = lines ? built.saveModule.leftOutHtml(lines, current.book, { date: fmtDate, money: fmtMoney }) : "";
+    state.workbookLeftOut = { bookId: bookId, html: html };
+    showLeftOut();
+    if (!lines) return null;
+    return {
+      message: "Saved " + built.artifact.filename + ". " + built.saveModule.leftOutInWords(lines),
+      label: lines.length === 1 ? "See it" : "See them",
+      onClick: function () {
+        goToDownloads();
+        var place = showLeftOut();
+        if (place) place.focus();
+      },
+    };
+  }
+
   // notice { message, label, onClick } takes the place of the "Saved ..." toast.
   function runSave(current, format, notice) {
     var bookId = state.bookId;
@@ -9150,6 +9186,7 @@
         if (bookId) window.DiyaGlAutosave.noteDownload(bookId, current, format);
         setMakingDownload(null);
         sendBookSavedEvent(active.id, format);
+        if (format === "package") notice = noteLeftOut(built, current, bookId) || notice;
         if (notice) showToast(notice.message, notice);
         else showToast("Saved " + built.artifact.filename + ".");
         offerDonationAfter(format);

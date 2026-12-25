@@ -28,6 +28,7 @@ import { REGISTER_OWNED_ACCOUNTS } from "./journal-accounts.js";
 import { MATCH_FIELD, MATCH_RULES_FIELD, matchFaults } from "./diya-gl-match.js";
 import { payslipLineOf } from "./product-sheets/payslips.js";
 import { accountNameOf } from "./book-checks/account-names.js";
+import { refuseUnlisted } from "./closed-lists.js";
 import { UnknownAccountError, refuseUnknownAccounts } from "./unknown-account.js";
 
 const COMPANY_PRODUCT = "Company";
@@ -636,6 +637,7 @@ export function changeLineQuantity(book, lines, params) {
   if (quantity !== null && quantity !== undefined && (typeof quantity !== "number" || !Number.isFinite(quantity) || quantity < 0)) {
     throw new Error(`changeLineQuantity expects a non-negative number or null, got "${quantity}"`);
   }
+  if (quantity) refuseUnlisted(book, "measurableUnitOfMeasure", unit, "changeLineQuantity");
   let found = false;
   const changed = lines.map((line) => {
     if (line.entryNumber !== entryNumber) return line;

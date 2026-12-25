@@ -10,6 +10,7 @@
 // writes its event through these two. Nothing here reads or writes a file.
 
 import { enteredEdit } from "./diya-gl-edits.js";
+import { refuseUnlistedInLines } from "./closed-lists.js";
 import { refuseUndeclaredAccounts } from "./unknown-account.js";
 
 export const HISTORY_FIELD = "diya-gl:history";
@@ -225,6 +226,7 @@ export function recordedEdit(edit, book, lines, params, { by, via, reason, tool,
     after = { book: result, lines };
   }
   refuseUndeclaredAccounts({ book, lines }, after);
+  refuseUnlistedInLines(after.book, lines, after.lines, edit.name);
   return recordChange({
     before: { book, lines },
     after,

@@ -47,6 +47,7 @@ export default defineConfig({
         "**/diya-gl-pwa.browser.test.js",
         "**/diya-gl-runner.browser.test.js",
         "**/diya-gl-save.browser.test.js",
+        "**/diya-gl-left-out-of-workbook.browser.test.js",
         "**/diya-gl-donation.browser.test.js",
         "**/diya-gl-cloud.browser.test.js",
         "**/diya-gl-drive.browser.test.js",

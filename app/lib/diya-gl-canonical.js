@@ -106,6 +106,15 @@ function compiled() {
   return schemas;
 }
 
+/**
+ * The fields of a line, each with its schema, in the version of a book.
+ * @param {Object} book
+ * @returns {Object<string, Object>}
+ */
+export function fieldsOfLines(book) {
+  return compiled()[schemaVersionOf(book)].lines.properties;
+}
+
 function resolveRef(rootSchema, node) {
   if (!node || !node.$ref) return node;
   const path = node.$ref.replace(/^#\//, "").split("/");
