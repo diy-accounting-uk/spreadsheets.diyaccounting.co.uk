@@ -66,15 +66,11 @@ function journalOn({ account, amount, date }) {
   return [line(account, "D"), line(contraOf(account), "C")];
 }
 
-// A code to a month, eleven to a book, an amount to each. J is in a book of
-// its own: a book in this format declares accounts by number, bank interest
-// paid has none, and so its package does not read back.
-const NOT_READ_BACK = "J";
-const readable = JOURNAL_CODES.filter(({ code }) => code !== NOT_READ_BACK);
-const elevens = Array.from({ length: Math.ceil(readable.length / MONTHS.length) }, (_, index) =>
-  readable.slice(index * MONTHS.length, (index + 1) * MONTHS.length),
+// A code to a month, eleven to a book, an amount to each.
+const elevens = Array.from({ length: Math.ceil(JOURNAL_CODES.length / MONTHS.length) }, (_, index) =>
+  JOURNAL_CODES.slice(index * MONTHS.length, (index + 1) * MONTHS.length),
 );
-const GROUPS = [...elevens, JOURNAL_CODES.filter(({ code }) => code === NOT_READ_BACK)].map((codes, group) =>
+const GROUPS = elevens.map((codes, group) =>
   codes.map((entry, index) => ({ ...entry, group, column: MONTHS[index][0], date: MONTHS[index][1], amount: 640 + group * 100 + index })),
 );
 const POSTED = GROUPS.flat();
@@ -181,10 +177,6 @@ describeCalc(
         expect(journalsRead(await readBack(outcomes[group].files)).sort()).toEqual(expected.sort());
       },
     );
-
-    it("J: is the one code that does not read back", async () => {
-      await expect(readBack(outcomes.at(-1).files)).rejects.toThrow("Account bank-interest-paid has no chart table");
-    });
   },
   900000,
 );
