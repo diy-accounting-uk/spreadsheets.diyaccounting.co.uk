@@ -307,7 +307,7 @@ test.describe("DIYA-GL page — in-place edits", () => {
 
     const row = page.locator('.entries-table[data-journal="purchases"] tbody tr.entry-row').first();
     const account = await row.locator(".entry-account-select option:checked").innerText();
-    expect(account).toMatch(/^[A-Z][^—]*$/);
+    expect(account).toBe("Other direct costs");
 
     // The whole detail is on the element's title even when the cell shows
     // only as much as fits.

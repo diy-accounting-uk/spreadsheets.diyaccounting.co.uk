@@ -620,7 +620,7 @@
   var BANK_CODES = ["K", "J", "B"];
 
   // The accounts of rents and property costs, which feed the property updates and no trade.
-  var PROPERTY_ACCOUNT = /^(41|65)\d\d$/;
+  var PROPERTY_ACCOUNT = /^(uk|foreign)-property-/;
 
   function feedsTheUpdate(line) {
     if (PROPERTY_ACCOUNT.test(line.accountMainID)) return false;

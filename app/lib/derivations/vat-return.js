@@ -38,6 +38,7 @@ import { postedLines } from "../posting-status.js";
 import { takesOff } from "../line-direction.js";
 import { linesOutsideYear, linesTheYearCounts } from "../year-lines.js";
 import { isPropertySupply, propertyAccount } from "../property-accounts.js";
+import { accountNameOf } from "../book-checks/account-names.js";
 
 // The products whose package carries a VAT interface, with its sheet and the
 // map that picks the purchase lines the journals take.
@@ -648,7 +649,7 @@ function noColumnWords(book, noColumn) {
   const accounts = [...new Set(noColumn.map((line) => String(line.accountMainID)))].sort(accountOrderOf(book));
   return (
     `The boxes take ${noColumn.length} ${noColumn.length === 1 ? "line" : "lines"} on ${accounts.length === 1 ? "account" : "accounts"} ` +
-    `${accounts.join(", ")}, which the workbook's VAT return has no column for`
+    `${accounts.map((account) => accountNameOf(book, account)).join(", ")}, which the workbook's VAT return has no column for`
   );
 }
 

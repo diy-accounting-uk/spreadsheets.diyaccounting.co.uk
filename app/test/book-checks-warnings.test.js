@@ -210,8 +210,8 @@ describe("book-journal-account-takes-journals", () => {
     const after = assertOnlyThisWarningMoves(base, corrupted, "book-journal-account-takes-journals");
     expect(offendersOf(after, "book-journal-account-takes-journals")).toEqual(["TXN-9003", "TXN-9004"]);
     const consequence = resultFor(after.results, "book-journal-account-takes-journals").consequence;
-    expect(consequence).toContain("account stock (the stock count)");
-    expect(consequence).toContain("Under JNL-901 (TXN-9004 on account stock), the line TXN-9003 is left out with it.");
+    expect(consequence).toContain("account Stock (the stock count)");
+    expect(consequence).toContain("Under JNL-901 (TXN-9004 on account Stock), the line TXN-9003 is left out with it.");
     expect(after.figures).toEqual(run(fresh()).figures);
     expect(run(base).figures.TrialBalance.EJ28).toBeCloseTo(run(fresh()).figures.TrialBalance.EJ28 - 120, 6);
   });

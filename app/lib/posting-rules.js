@@ -71,6 +71,7 @@ import { isPosted } from "./posting-status.js";
 import { taxMonthDays, taxPeriodOf } from "./tax-calendar.js";
 import { isInYearJournalLine, journalEntryRegister } from "./journal-accounts.js";
 import { LOAN_JOURNAL_REFERENCE_PREFIX, loanYearEndLines } from "./loans.js";
+import { accountNameOf } from "./book-checks/account-names.js";
 
 const COMPANY_PRODUCT = "Company";
 const company = (longCode) => accountOfLongCode("ltd", longCode);
@@ -433,8 +434,8 @@ export function reasonApart(book, line, lines) {
   const owned = journalEntryRegister(line, lines);
   if (owned) {
     return String(line.accountMainID) === owned.account
-      ? `An in-year journal line on account ${owned.account}: ${owned.register} gives that account its figure`
-      : `An in-year journal line whose entry posts to account ${owned.account}: ${owned.register} gives that account its figure`;
+      ? `An in-year journal line on account ${accountNameOf(book, owned.account)}: ${owned.register} gives that account its figure`
+      : `An in-year journal line whose entry posts to account ${accountNameOf(book, owned.account)}: ${owned.register} gives that account its figure`;
   }
   if (isLtdBookOpeningBankLine(book, line)) return "The bank account's opening balance: the opening journal carries it";
   return undefined;

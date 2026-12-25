@@ -18,6 +18,7 @@ import { payeByTaxMonth } from "./paye-report.js";
 import { derivesVatReturn, vatReturnFromResults, interfaceRows } from "./derivations/vat-return.js";
 import { isPosted } from "./posting-status.js";
 import { productOf } from "./product-workbook.js";
+import { accountNameOf } from "./book-checks/account-names.js";
 
 export const PROVISIONAL = "provisional";
 export const PROVISIONAL_FIELD = "diya-gl:provisional";
@@ -333,7 +334,7 @@ export function provisionalLines(book, lines, options) {
     throw new Error(`provisionalLines expects a bankAccountID declared in the book's own chart, got "${bankAccountID}"`);
   }
   const after = options.after || lastStatementDay(book, lines, bankAccountID);
-  if (!after) throw new Error(`Account ${bankAccountID} has no statement yet to expect lines after`);
+  if (!after) throw new Error(`Account ${accountNameOf(book, bankAccountID)} has no statement yet to expect lines after`);
   const through = options.through || monthDay(after, 1, isMonthEnd(after) ? 31 : Number(after.slice(8)));
   const kept = lines.filter((line) => !(isProvisional(line) && onAccount(line, bankAccountID)));
   const posted = kept.filter(isPosted);

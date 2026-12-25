@@ -20,6 +20,8 @@ import {
   validateBook,
   validateLines,
 } from "../../app/lib/diya-gl-engine.js";
+import { ACCOUNT_CODES } from "../../app/lib/account-codes.js";
+import { propertyAccount } from "../../app/lib/property-accounts.js";
 import singleFileMapping from "../../app/data/hmrc/sa103-single-file-mapping.json" with { type: "json" };
 
 let entry;
@@ -236,6 +238,13 @@ describe("the two forms", () => {
     expect(short.tax.selfEmployment).toEqual({ lossesBroughtForward: 50, consolidatedExpenses: true });
     expect(plain(entry.bookWithExpenses(newBook("bst"), "bst", "full", {})).tax).toBeUndefined();
   });
+});
+
+it("a rent or a property cost on any chart feeds no quarter of the trade, and each trade account does", () => {
+  const feeds = (accountMainID) => entry.KIND.feeds({ sourceJournalID: "sales", accountMainID });
+  const accounts = [...new Set(["bst", "se", "taxi"].flatMap((chart) => ACCOUNT_CODES[chart].map(({ longCode }) => longCode)))];
+  expect(accounts.filter((account) => !feeds(account))).toEqual(accounts.filter((account) => propertyAccount(account)));
+  expect(accounts.filter((account) => !feeds(account)).length).toBeGreaterThan(30);
 });
 
 it("what the book holds comes from the engine's periods: a quarter with no figures is empty", async () => {

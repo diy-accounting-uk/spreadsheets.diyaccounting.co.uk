@@ -27,6 +27,7 @@ import { refuseLockedLine, refuseLockedAddition, revisedFilingOf, isoDay } from 
 import { REGISTER_OWNED_ACCOUNTS } from "./journal-accounts.js";
 import { MATCH_FIELD, MATCH_RULES_FIELD, matchFaults } from "./diya-gl-match.js";
 import { payslipLineOf } from "./product-sheets/payslips.js";
+import { accountNameOf } from "./book-checks/account-names.js";
 
 const COMPANY_PRODUCT = "Company";
 
@@ -765,7 +766,7 @@ export function addJournalEntry(book, lines, params) {
       }
       if (!BALANCE_SHEET_CLASSES.has(classes.get(String(line.accountMainID))?.accountClass)) {
         throw new Error(
-          `addJournalEntry refuses a prior period adjustment on account ${line.accountMainID}: it restates opening balances, so it posts to balance sheet accounts, the earlier periods' profit through retained earnings 3100`,
+          `addJournalEntry refuses a prior period adjustment on account ${accountNameOf(book, line.accountMainID)}: it restates opening balances, so it posts to balance sheet accounts, the earlier periods' profit through retained earnings`,
         );
       }
     }
@@ -778,7 +779,9 @@ export function addJournalEntry(book, lines, params) {
     }
     const register = isCompany ? REGISTER_OWNED_ACCOUNTS[String(line.accountMainID)] : undefined;
     if (register) {
-      throw new Error(`addJournalEntry refuses a journal on account ${line.accountMainID}: ${register} gives that account its figure`);
+      throw new Error(
+        `addJournalEntry refuses a journal on account ${accountNameOf(book, line.accountMainID)}: ${register} gives that account its figure`,
+      );
     }
     if (line.debitCreditCode === "D") debit += penceOf(line.amount);
     else if (line.debitCreditCode === "C") credit += penceOf(line.amount);
@@ -837,11 +840,13 @@ function mirrorOf(book, line) {
     case "sales":
     case "purchases": {
       if (line.sourceJournalID === "sales" && String(line.accountMainID) === BAD_DEBTS_WRITTEN_OFF) {
-        refuse(`a sale on ${BAD_DEBTS_WRITTEN_OFF} is a debt written off, and the sheets read no other kind of line there`);
+        refuse(
+          `a sale on ${accountNameOf(book, BAD_DEBTS_WRITTEN_OFF)} is a debt written off, and the sheets read no other kind of line there`,
+        );
       }
       if (line.sourceJournalID === "purchases" && purchaseIsFixedAsset(book, line)) {
         refuse(
-          `a purchase on ${line.accountMainID} is a fixed asset the asset schedule capitalises, and a credit note there leaves the asset and its allowance in place`,
+          `a purchase on ${accountNameOf(book, line.accountMainID)} is a fixed asset the asset schedule capitalises, and a credit note there leaves the asset and its allowance in place`,
         );
       }
       const documentType = OPPOSITE_DOCUMENT_TYPE[line.documentType ?? "invoice"];

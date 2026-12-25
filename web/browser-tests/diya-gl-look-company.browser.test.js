@@ -108,7 +108,7 @@ async function changeLines(page, change) {
   }, change);
 }
 
-test("the trial balance shows each account's name with its code under it, and heads its lines with the name alone", async ({ page }) => {
+test("the trial balance shows an account by its name with its code under it, and never by a name from the program", async ({ page }) => {
   await newCompany(page);
   await changeLines(page, ADD_ASSET);
   await openView(page, "trial-balance");
@@ -128,6 +128,11 @@ test("the trial balance shows each account's name with its code under it, and he
     expect(code).toBe(account);
     expect(name).toMatch(/^[A-Z]/);
   }
+  await expect(accounts.filter({ hasText: "Accumulated depreciation, plant and machinery" })).toHaveText(
+    /^Accumulated depreciation, plant and machinery\s*plant-and-machinery-depreciation$/,
+  );
+  await expect(accounts.filter({ hasText: "Corporation tax charge" })).toHaveText(/^Corporation tax charge\s*corporation-tax-charge$/);
+  for (const text of await accounts.allInnerTexts()) expect(text).not.toMatch(/[a-z]-[a-z]+-?[a-z]*\s|\d-dep/);
   await accounts.filter({ hasText: "Corporation tax charge" }).click();
   await expect(page.locator("#trial-balance-lines").getByRole("heading")).toHaveText(/^Lines for Corporation tax charge, /);
   const picker = await page.locator("#trial-balance-period").boundingBox();

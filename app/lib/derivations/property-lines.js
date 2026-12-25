@@ -18,6 +18,7 @@ import {
   propertyAccount,
 } from "../property-accounts.js";
 import { flatRateOf, isStraddlingLine, lineVatMarks, signedAmount } from "../scenario-extractor.js";
+import { accountNameOf } from "../book-checks/account-names.js";
 
 const REDUCED_VAT_RATE = 0.05;
 const CODES_WITH_VAT = ["S", "R"];
@@ -163,7 +164,7 @@ export function amountsWithNoField(book, lines, location, { start, end, annual }
     })
     .map(([code, on]) => {
       const total = Math.round(on.reduce((sum, line) => sum + netAmount(line), 0) * 100) / 100;
-      return `${pounds(total)} on account ${code} is in no figure, because the account names no HMRC field: ${entriesOf(on)}`;
+      return `${pounds(total)} on account ${accountNameOf(book, code)} is in no figure, because the account names no HMRC field: ${entriesOf(on)}`;
     });
 }
 

@@ -251,6 +251,42 @@ test("a quarter that the book holds shows its lines and asks for nothing, and an
   expect(kept.lines.map((line) => line.entryNumber)).toEqual(["IQ-0001", "OWN-0", "OWN-1"]);
 });
 
+test("the rents of a book with a trade and a property stand among no lines of the trade", async ({ page }) => {
+  const book = buildNewBook({ product: "se", businessName: BUSINESS, yearEnd: "2027-04-05" });
+  book.accounts.sales["uk-property-total-rent"] = {
+    "accountMainDescription": "Total rent",
+    "diya-gl:ukPropertyField": "income.periodAmount",
+  };
+  const own = [
+    { sourceJournalID: "sales", accountMainID: "sales-product-a", amount: 640, postingDate: "2026-08-03", detailComment: "Wedding album" },
+    {
+      sourceJournalID: "sales",
+      accountMainID: "uk-property-total-rent",
+      amount: 900,
+      postingDate: "2026-08-10",
+      detailComment: "Flat rent",
+    },
+    {
+      sourceJournalID: "sales",
+      accountMainID: "uk-property-total-rent",
+      amount: 900,
+      postingDate: "2026-05-10",
+      detailComment: "Flat rent",
+    },
+  ].map((line, index) => ({ entryNumber: `OWN-${index}`, documentType: "invoice", taxCode: "NA", ...line }));
+  await keepOwnBook(page, "se", book, own);
+
+  await openEntry(page, "se", SECOND_QUARTER);
+  await page.getByRole("button", { name: `Add to \u2018${BUSINESS}\u2019` }).click();
+  await expect(page.locator('[data-summary-row="sales"]').first()).toContainText("£640.00 from the book", { timeout: 30_000 });
+  const held = page.locator(".summary-held-lines");
+  await expect(held).toHaveCount(1);
+  await held.locator("summary").click();
+  await expect(held.locator("tbody tr")).toHaveText([/3 August\s*Wedding album\s*£640.00/]);
+  await expect(page.locator("#summary-sales-0")).toBeVisible();
+  await expect(figure(page, "sales")).toHaveText("£640.00");
+});
+
 test("Add lines splits a row into invoices, whose dates put them in their quarters", async ({ page }) => {
   await openEntry(page, "taxi", SECOND_QUARTER);
   await startBook(page);

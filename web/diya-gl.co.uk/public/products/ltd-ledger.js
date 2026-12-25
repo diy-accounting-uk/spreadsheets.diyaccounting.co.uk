@@ -397,7 +397,7 @@
       : '<tr><td colspan="5">Nothing posts to this account in this period.</td></tr>';
     var net = detail.totals.debit - detail.totals.credit;
     return (
-      '<tr class="lines-panel-row"><td colspan="3">' +
+      '<tr class="lines-panel-row" role="row"><td colspan="3" role="cell">' +
       global.DiyaGlFigureLines.panelHtml(helpers, {
         id: "trial-balance-lines",
         heading: "Lines for " + (names[detail.account] || detail.name || detail.account) + ", " + report.label,
@@ -445,16 +445,16 @@
       .map(function (row) {
         var open = view.account === row.account;
         return (
-          '<tr class="trial-balance-account"><th scope="row"><button type="button" class="trial-balance-account-btn" data-trial-balance-account="' +
+          '<tr class="trial-balance-account" role="row"><th scope="row" role="rowheader"><button type="button" class="trial-balance-account-btn" data-trial-balance-account="' +
           helpers.esc(row.account) +
           '" aria-expanded="' +
           (open ? "true" : "false") +
           (open ? '" aria-controls="trial-balance-lines' : "") +
           '">' +
           accountWords(row, helpers) +
-          '<span class="trial-balance-chevron" aria-hidden="true"></span></button></th><td class="num">' +
+          '<span class="trial-balance-chevron" aria-hidden="true"></span></button></th><td class="num" role="cell">' +
           trialBalanceSide(helpers, row.debit) +
-          '</td><td class="num">' +
+          '</td><td class="num" role="cell">' +
           trialBalanceSide(helpers, row.credit) +
           "</td></tr>" +
           (open && report.accountLines ? trialBalanceAccountLinesRow(report, helpers, names) : "")
@@ -482,11 +482,11 @@
       helpers.esc(report.label) +
       ".</p>" +
       trialBalancePicker(report, view, helpers, snap.book) +
-      '<div class="panel-card"><div class="trial-balance-scroll"><table class="register-table" id="trial-balance-table"><thead><tr><th>Account</th><th>Debit</th><th>Credit</th></tr></thead><tbody>' +
+      '<div class="panel-card"><div class="trial-balance-scroll"><table class="register-table" id="trial-balance-table" role="table"><thead role="rowgroup"><tr role="row"><th role="columnheader">Account</th><th role="columnheader">Debit</th><th role="columnheader">Credit</th></tr></thead><tbody role="rowgroup">' +
       rows +
-      '</tbody><tfoot><tr class="total"><th>Total</th><td class="num" id="trial-balance-total-debit">' +
+      '</tbody><tfoot role="rowgroup"><tr class="total" role="row"><th role="rowheader">Total</th><td class="num" role="cell" id="trial-balance-total-debit">' +
       helpers.fmtMoney(report.totals.debit) +
-      '</td><td class="num" id="trial-balance-total-credit">' +
+      '</td><td class="num" role="cell" id="trial-balance-total-credit">' +
       helpers.fmtMoney(report.totals.credit) +
       "</td></tr></tfoot></table></div>" +
       '<p class="entries-note" id="trial-balance-status">' +

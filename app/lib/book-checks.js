@@ -810,7 +810,7 @@ function journalAccountTakesJournalsWarning(ctx) {
     new Set(
       offenders.map(function (line) {
         const owned = journalEntryRegister(line, ctx.lines);
-        return "account " + owned.account + " (" + owned.register + ")";
+        return "account " + accountNameOf(ctx.book, owned.account) + " (" + owned.register + ")";
       }),
     ),
   ).sort();
@@ -833,7 +833,7 @@ function journalAccountTakesJournalsWarning(ctx) {
         " (" +
         registerLine.entryNumber +
         " on account " +
-        registerLine.accountMainID +
+        accountNameOf(ctx.book, registerLine.accountMainID) +
         "), " +
         (pulledApart.get(reference).length === 1 ? "the line " : "the lines ") +
         pulledApart.get(reference).sort().join(", ") +
@@ -1183,7 +1183,11 @@ function propertyFieldMissingCheck(ctx) {
     consequence: fail
       ? formatMoney(round2(total)) +
         " on account " +
-        accounts.join(", ") +
+        accounts
+          .map(function (account) {
+            return accountNameOf(ctx.book, account);
+          })
+          .join(", ") +
         " reaches no property return, because the account names no HMRC field. " +
         "Give the account its field (" +
         UK_PROPERTY_ACCOUNT_FIELD +

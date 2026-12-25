@@ -274,6 +274,22 @@ test.describe("DIYA-GL Ltd page: an account's lines in the Trial balance", () =>
   }
 
   for (const width of [320, 390]) {
+    test(`show every account and both figures at ${width} wide without a sideways scroll`, async ({ page }) => {
+      test.setTimeout(120_000);
+      await openFromLink(page, { width, height: 800 });
+      const table = page.locator("#trial-balance-table");
+      const cut = await table.evaluate((element) => {
+        const limit = document.documentElement.clientWidth;
+        return [...element.querySelectorAll("th, td")].filter((cell) => {
+          const box = cell.getBoundingClientRect();
+          return box.left < 0 || box.right > limit || cell.scrollWidth > cell.clientWidth + 1;
+        }).length;
+      });
+      expect(cut).toBe(0);
+      const row = page.getByRole("row").filter({ has: page.locator('[data-trial-balance-account="trade-creditors"]') });
+      await expect(row.getByRole("cell")).toHaveCount(2);
+    });
+
     test(`keep the document from scrolling sideways at ${width} wide with the lines open`, async ({ page }) => {
       test.setTimeout(120_000);
       await openFromLink(page, { width, height: 800 });

@@ -242,7 +242,7 @@
 .trial-balance-name {
   display: block;
   font-weight: 400;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .trial-balance-code {
@@ -251,7 +251,39 @@
   font-family: var(--font-mono);
   font-size: 0.75rem;
   font-weight: 400;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+}
+
+/* On a phone the account has the whole line and its two figures stand under
+   it, so the table needs no scroll. The markup states each role, because a
+   browser drops a table's own when its rows are not laid out as rows. */
+@container app (width < 480px) {
+  #trial-balance-table,
+  #trial-balance-table > thead,
+  #trial-balance-table > tbody,
+  #trial-balance-table > tfoot {
+    display: block;
+  }
+
+  #trial-balance-table > * > tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-bottom: 1px solid var(--rule-faint);
+  }
+
+  #trial-balance-table > * > tr > * {
+    min-width: 0;
+    border-bottom: none;
+  }
+
+  #trial-balance-table > * > tr > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  #trial-balance-table > tbody > tr > td:empty::before {
+    content: "\2013";
+    color: var(--hint);
+  }
 }
 
 .trial-balance-chevron::before {

@@ -20,6 +20,7 @@ import { takesOff } from "./line-direction.js";
 import { trialBalance, trialBalanceAccountLines } from "./book-queries.js";
 import { closePeriod, periodClosesOf, isoDay, filingsOf } from "./diya-gl-filings.js";
 import { validateBook } from "./diya-gl-schema.js";
+import { accountNameOf } from "./book-checks/account-names.js";
 
 export const CLEARED_FIELD = "diya-gl:clearedDate";
 export const RECONCILIATIONS_FIELD = "diya-gl:bankReconciliations";
@@ -216,7 +217,7 @@ function refuseSignedOffClearing(book, line, day, name) {
   for (const signOff of signOffsInForce(book)) {
     if (day > signOff.date || movementPence(book, line, signOff.account) === 0) continue;
     throw new Error(
-      `${name} refuses ${line.entryNumber}: it changes the open items of the reconciliation of ${signOff.account} at ${signOff.date} signed off by ${signOff.signedOffBy}; reopen the period with reopenPeriod and sign it off again`,
+      `${name} refuses ${line.entryNumber}: it changes the open items of the reconciliation of ${accountNameOf(book, signOff.account)} at ${signOff.date} signed off by ${signOff.signedOffBy}; reopen the period with reopenPeriod and sign it off again`,
     );
   }
 }
@@ -282,11 +283,13 @@ export function signOffBankReconciliation(book, lines, params) {
   if (start > date) throw new Error(`signOffBankReconciliation refuses ${month}: it falls outside the book's period`);
   const reconciliation = bankReconciliation(book, lines, { account, date, statementBalance });
   if (reconciliation.statementBalance === null) {
-    throw new Error(`signOffBankReconciliation refuses ${account} at ${date}: no statement balance is recorded for that day`);
+    throw new Error(
+      `signOffBankReconciliation refuses ${accountNameOf(book, account)} at ${date}: no statement balance is recorded for that day`,
+    );
   }
   if (!reconciliation.reconciled) {
     throw new Error(
-      `signOffBankReconciliation refuses ${account} at ${date}: the statement shows ${reconciliation.statementBalance} and the book with its open items ${reconciliation.expectedStatement}, a difference of ${reconciliation.difference}`,
+      `signOffBankReconciliation refuses ${accountNameOf(book, account)} at ${date}: the statement shows ${reconciliation.statementBalance} and the book with its open items ${reconciliation.expectedStatement}, a difference of ${reconciliation.difference}`,
     );
   }
   const recorded = (book[RECONCILIATIONS_FIELD] || []).filter((one) => !(one.account === account && dayOf(one.date) === date));
@@ -306,7 +309,7 @@ export function signOffBankReconciliation(book, lines, params) {
       periodStart: start,
       periodEnd: date,
       closedDate: signedOffDate,
-      reason: `Bank reconciliation of ${account} signed off by ${signedOffBy.trim()}`,
+      reason: `Bank reconciliation of ${accountNameOf(book, account)} signed off by ${signedOffBy.trim()}`,
     });
   }
   const { valid, errors } = validateBook(next);
