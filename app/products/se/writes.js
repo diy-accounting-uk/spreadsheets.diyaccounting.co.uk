@@ -536,6 +536,7 @@ export function composeWrites(scenario, targetStartYear) {
     carPurchases.slice(0, NEW_CAR_ROWS.length).forEach((tx, i) => {
       const row = NEW_CAR_ROWS[i];
       writeNewAsset(tx, row);
+      if (tx.pool === "special") fa[`${SPECIAL_RATE_POOL_MARKER_COLUMN}${row}`] = SPECIAL_RATE_POOL_MARKER;
       if (tx.single_asset_pool) fa[`${SINGLE_ASSET_POOL_MARKER_COLUMN}${row}`] = SINGLE_ASSET_POOL_MARKER;
     });
   }

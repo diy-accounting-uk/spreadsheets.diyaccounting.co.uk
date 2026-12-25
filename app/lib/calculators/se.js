@@ -597,9 +597,9 @@ function scheduleRow({
     // and no annual investment allowance: the Cars rows hold no formula in Q.
     row.O = SHEET_BLANK;
     row.Q = SHEET_BLANK;
-    row.R = written ? cost * wdaRate * businessShare : SHEET_BLANK;
-    row.AC = SHEET_BLANK;
-    row.S = written ? cost - cost * wdaRate : SHEET_BLANK;
+    row.R = written && !specialPool ? cost * wdaRate * businessShare : SHEET_BLANK;
+    row.AC = written && specialPool ? cost * specialRate * businessShare : SHEET_BLANK;
+    row.S = written ? cost - cost * (specialPool ? specialRate : wdaRate) : SHEET_BLANK;
   } else {
     row.O = SHEET_BLANK;
     row.P = aiaRate;
@@ -819,6 +819,8 @@ function buildSchedule(scenario, taxData, rate, entries) {
         cost: roundedNetOfVat(tx.amount, transactionVatRate(tx, rate)),
         depRate: depreciation.motor_vehicles ?? 0,
         wdaRate,
+        specialRate,
+        pool: tx.pool,
         newCar: true,
         disposal: disposalByAsset.get(tx),
         singleAssetPool: tx.single_asset_pool === true,

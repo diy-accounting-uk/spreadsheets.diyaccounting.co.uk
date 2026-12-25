@@ -564,8 +564,8 @@ export function profitBridge(results) {
 // ── The Schedule's capital allowance pools, from the fixture ───────────────
 
 // The assets that claim a writing down allowance: each one brought forward, on
-// its tax written-down value, and each car bought in the year, on its cost at
-// the main rate, because a car never takes the annual investment allowance.
+// its tax written-down value, and each car bought in the year, on its cost,
+// because a car never takes the annual investment allowance.
 export function fixtureWrittenDownAssets(expected, rate) {
   const cars = Object.values(expected.purchases || {})
     .flat()
@@ -574,6 +574,7 @@ export function fixtureWrittenDownAssets(expected, rate) {
     ...(expected.opening_fixed_assets || []),
     ...cars.map((tx) => ({
       tax_wdv: netOfVat(tx.amount, transactionVatRate(tx, rate)),
+      pool: tx.pool,
       private_use: tx.private_use,
       single_asset_pool: tx.single_asset_pool,
     })),

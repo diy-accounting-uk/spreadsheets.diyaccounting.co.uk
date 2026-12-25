@@ -2115,14 +2115,20 @@ export async function extractLines(set, product, extractionMap) {
 }
 
 // The Purchases sheets have no column for the asset a capital purchase buys.
-// What an asset's row says of it beyond its cost (its kind, its class, a
-// private use share, a depreciation rate) reaches the loader through the
+// What an asset's row says of it beyond its cost (its kind, its class, its
+// pool, a private use share, a depreciation rate) reaches the loader through the
 // purchase line's diya-gl:assetID, so the purchase dated the asset's
 // acquiredDate for its cost is named, the earliest such purchase to each
 // asset. The Schedule holds the cost net of VAT, the single-file sheets gross.
 function nameStatedAssetPurchases(lines, fixedAssets) {
   const stated = fixedAssets.filter(
-    (asset) => asset.class || asset.car || asset.van || asset.purposeBuiltTaxi || asset.privateUseProportion > 0,
+    (asset) =>
+      asset.class ||
+      asset.car ||
+      asset.van ||
+      asset.purposeBuiltTaxi ||
+      asset.capitalAllowancePool === "special" ||
+      asset.privateUseProportion > 0,
   );
   const costs = (line) => [line.amount, line.amount / (1 + (line.taxRate || 0)), line.amount - (line.taxAmount || 0)];
   for (const asset of stated) {

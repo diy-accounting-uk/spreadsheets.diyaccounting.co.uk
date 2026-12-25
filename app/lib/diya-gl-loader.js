@@ -170,6 +170,7 @@ function markStatedPurchases(purchasesByMonth, lines, fixedAssets, product) {
         continue;
       }
       transaction.asset_class = "car";
+      if (product === "se" && asset.capitalAllowancePool === "special") transaction.pool = "special";
       if (!(asset.privateUseProportion > 0)) continue;
       if (product === "ltd") {
         throw new Error(`Fixed asset ${asset.assetID} is a car with a private use share, which the Company Schedule writer does not carry`);

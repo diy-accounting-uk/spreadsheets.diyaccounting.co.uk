@@ -22,8 +22,14 @@ import { runSpreadsheet, hasLibreOffice, buildSheetMap, readCellValue, loadShare
 import { generateSpreadsheet } from "../lib/generator.js";
 import { loadDiyaGlData, diyaGlToScenario, extractTaxDataFromBook } from "../lib/diya-gl-loader.js";
 import { calculateFromDiyaGl } from "../lib/diya-gl-calculator.js";
-import { cellWrites, standardReads, checkCompliance } from "../products/taxi.js";
+import { CELL_MAP, cellWrites, standardReads, checkCompliance } from "../products/taxi.js";
 import { calculateExpectedTax } from "../lib/tax/income-tax.js";
+import { buildNewBook } from "../lib/diya-gl-new-book.js";
+import { rollForward } from "../lib/diya-gl-roll-forward.js";
+import { saveWorkbookFiles } from "../lib/product-workbook.js";
+import { workbookSetFromZipBytes } from "../lib/workbook-set.js";
+import { extractBook, extractLines } from "../lib/xlsx-exporter.js";
+import { differences, failing as failingOn, pageOf, workbookOf } from "./helpers/recalculated-book.js";
 
 const describeCalc = hasLibreOffice() ? describe : describe.skip;
 
@@ -115,5 +121,56 @@ describeCalc("Taxi Driver asset rules, recalculated by LibreOffice", () => {
     expect(failing(checkCompliance(results, expectedOf(hackney), hackney.taxData, calculateExpectedTax))).toEqual([
       "P&L: the route follows the comparison",
     ]);
+  });
+});
+
+// A car of 10,000 bought in the year claims 10,000 x 6% = 600, and 9,400 x 6%
+// = 564 in the next.
+describe("a car bought in the year and marked for the special pool, in a Taxi Driver book", () => {
+  const ratesOf = (taxYear) => parseTOML(readFileSync(resolve(ROOT, "app", "data", `se-${taxYear}.toml`), "utf8"));
+  const marked = buildNewBook(
+    { product: "taxi", businessName: "Turner Cabs", yearEnd: "2026-04-05", vatRegistered: false },
+    ratesOf("2025-2026"),
+  );
+  marked.fixedAssets = [{ assetID: "A-1", car: true, cost: 10000, acquiredDate: "2025-06-01", capitalAllowancePool: "special" }];
+  const line = { documentType: "invoice", detailComment: "Example", taxCode: "NA", taxRate: 0 };
+  const lines = [
+    { ...line, entryNumber: "E-1", sourceJournalID: "sales", postingDate: "2025-05-01", accountMainID: "4000", amount: 50000 },
+    {
+      ...line,
+      "entryNumber": "E-2",
+      "sourceJournalID": "purchases",
+      "postingDate": "2025-06-01",
+      "accountMainID": "7000",
+      "amount": 10000,
+      "diya-gl:assetID": "A-1",
+    },
+  ];
+  const claimed = ({ cells }) => cells["Fixed Assets"].J1;
+
+  it.skipIf(!hasLibreOffice())(
+    "claims 6% on the page and in the workbook",
+    async () => {
+      const page = await pageOf({ book: marked, lines });
+      const workbook = await workbookOf(page.inputs);
+      expect([claimed(page), workbook["Fixed Assets"].J1]).toEqual([600, 600]);
+      expect(differences(page.cells, workbook)).toEqual([]);
+      expect([failingOn(page.cells, page.inputs), failingOn(workbook, page.inputs)]).toEqual([[], []]);
+    },
+    300000,
+  );
+
+  it("claims 6% again when its workbook is saved and opened again", async () => {
+    const { files } = await saveWorkbookFiles(marked, lines);
+    const zip = new JSZip();
+    for (const { name, bytes } of files) zip.file(name, bytes);
+    const set = await workbookSetFromZipBytes(await zip.generateAsync({ type: "uint8array" }));
+    const readLines = await extractLines(set, "taxi");
+    const read = await extractBook(set, "taxi", readLines, CELL_MAP);
+    expect(claimed(await pageOf({ book: read, lines: readLines }))).toBe(600);
+  }, 60000);
+
+  it("claims 6% of what is left in the next year", async () => {
+    expect(claimed(await pageOf(rollForward(marked, lines, ratesOf("2026-2027"))))).toBeCloseTo(564, 2);
   });
 });
