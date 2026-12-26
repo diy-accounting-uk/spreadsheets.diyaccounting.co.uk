@@ -389,6 +389,11 @@ export {
   formatVatBox,
 } from "./derivations/index.js";
 export { quarterlyUpdateTaxYears } from "./derivations/itsa.js";
+
+// The VAT periods a return can be worked out for, and the Flat Rate Scheme a book declares, for the page's quick entry.
+export { vatPeriodFault, vatQuarterEnding } from "./derivations/vat-return.js";
+export { flatRateSchemeOf } from "./flat-rate-scheme.js";
+
 export { PROVENANCE_DATA } from "./provenance-data.js";
 
 // What Submit charges, for the page's filing dialog.

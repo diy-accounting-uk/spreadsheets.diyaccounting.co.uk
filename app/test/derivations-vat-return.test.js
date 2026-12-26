@@ -498,10 +498,26 @@ describe("deriveVatReturn", () => {
           expect((await answerOf(left)).scheme).toBe("standard");
         });
 
-        it("is no scheme when the table says false or gives a percentage alone", async () => {
-          for (const vat of [{ flatRateScheme: false, flatRatePercentage: 0.12 }, { flatRatePercentage: 0.12 }]) {
+        it("is no scheme when the table says false, with a percentage or none", async () => {
+          for (const vat of [{ flatRateScheme: false, flatRatePercentage: 0.12 }, { flatRateScheme: false }]) {
             expect((await answerOf(declaredInTable(vat))).scheme).toBe("standard");
           }
+        });
+
+        it("is refused when the table gives a percentage and nothing says whether the business is on the scheme", async () => {
+          await expect(answerOf(declaredInTable({ flatRatePercentage: 0.12 }))).rejects.toThrow(
+            /give a flat rate percentage \(tax\.vat flatRatePercentage\) and do not say whether the business is on the VAT Flat Rate Scheme \(tax\.vat flatRateScheme\), so its VAT return cannot be worked out/,
+          );
+        });
+
+        it("takes the word of entityInformation beside a percentage alone in the table", async () => {
+          const saying = (scheme, percent) => {
+            const built = declaredInTable({ flatRatePercentage: 0.12 });
+            Object.assign(built.book.entityInformation, { "diya-gl:vatFlatRateScheme": scheme, "diya-gl:vatFlatRatePercent": percent });
+            return built;
+          };
+          expect((await answerOf(saying(false))).scheme).toBe("standard");
+          expect((await answerOf(saying(true, 9))).notes[0]).toContain("at 9%");
         });
       });
     });

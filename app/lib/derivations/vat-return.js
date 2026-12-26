@@ -28,7 +28,7 @@ import {
   signedAmount,
   straddlingPeriodLabel,
 } from "../scenario-extractor.js";
-import { flatRateSchemeOf } from "../flat-rate-scheme.js";
+import { flatRateSchemeOf, leavesSchemeUnsaid } from "../flat-rate-scheme.js";
 import { leftOutLine, linesWithUnclearSide } from "../calculators/itsa-records.js";
 import { dateFromExcelSerial } from "../calculators/shared.js";
 import { VAT_RATE } from "../calculators/ltd.js";
@@ -318,8 +318,14 @@ function boxesOfLine(line, rates) {
 }
 
 // The Flat Rate Scheme a book declares, or null; a scheme with no percentage
-// is refused, because its return is neither the scheme's nor the standard one.
+// is refused, because its return is neither the scheme's nor the standard one,
+// and so is a percentage with no word of the scheme, which can be either.
 function flatRateSchemeToFile(book) {
+  if (leavesSchemeUnsaid(book)) {
+    throw new Error(
+      `The records of ${book.entityInformation.organizationIdentifier ?? "the business"} give a flat rate percentage (tax.vat flatRatePercentage) and do not say whether the business is on the VAT Flat Rate Scheme (tax.vat flatRateScheme), so its VAT return cannot be worked out`,
+    );
+  }
   const scheme = flatRateSchemeOf(book);
   if (scheme && !scheme.stated) {
     throw new Error(
@@ -868,13 +874,71 @@ function dayInWords(iso) {
   return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 }
 
-// Why no row of the VAT interface ends on the day asked for, in words for the person who asked.
-function noPeriodMessage(wantedEnd, rows) {
-  const [year, month] = wantedEnd.split("-").map(Number);
+/**
+ * The quarter that ends on a month end.
+ * @param {string} monthEnd - YYYY-MM-DD
+ * @returns {{start: string, end: string}}
+ */
+export function vatQuarterEnding(monthEnd) {
+  return { start: firstOfMonthsBefore(monthEnd, MONTHS_IN_QUARTER - 1), end: monthEnd };
+}
+
+const TAX_YEAR_LAST_DAY = "04-05";
+
+// The first month that a book holds a VAT figure for: the first of its year, or
+// of its month tabs when they open later. The Company's tabs are the twelve
+// months to its year end, and the Self Employed ones the tax year from April.
+function firstMonthOf(book) {
+  const end = isoDate(book.documentInfo.periodCoveredEnd);
+  const endYear = Number(end.slice(0, 4));
+  const tabsOpen =
+    productOf(book) === "se"
+      ? `${end.slice(5) <= TAX_YEAR_LAST_DAY ? endYear - 1 : endYear}-04-01`
+      : firstOfMonthsBefore(end, MONTHS_IN_YEAR - 1);
+  const yearOpens = firstOfMonthsBefore(isoDate(book.documentInfo.periodCoveredStart), 0);
+  return yearOpens > tabsOpen ? yearOpens : tabsOpen;
+}
+
+/**
+ * Why no VAT return can be worked out for the days of a period, or null when
+ * one can. A period ends on a month end. It opens inside the quarter that ends
+ * that day, or, as a first one can, in an earlier month that the book holds.
+ * @param {{start: string, end: string}} period - YYYY-MM-DD
+ * @param {Object} [book] - parsed book.toml; without one, only what is true of every book is told
+ * @returns {null|{id: "not-month-end"|"ends-before-start"|"before-book", message: string, quarters: Array<{start: string, end: string}>}}
+ *   quarters are the ones next to the period that a return can be worked out for
+ */
+export function vatPeriodFault({ start, end }, book) {
+  const [year, month] = end.split("-").map(Number);
   const monthEnd = (months) => new Date(Date.UTC(year, month - 1 + months, 0)).toISOString().slice(0, 10);
-  if (wantedEnd !== monthEnd(1)) {
-    return `DIYA-GL works out VAT periods that end on the last day of a month, and ${dayInWords(wantedEnd)} is not one. The month ends next to it are ${dayInWords(monthEnd(0))} and ${dayInWords(monthEnd(1))}.`;
+  if (end !== monthEnd(1)) {
+    return {
+      id: "not-month-end",
+      message: `DIYA-GL works out VAT periods that end on the last day of a month, and ${dayInWords(end)} is not one. The month ends next to it are ${dayInWords(monthEnd(0))} and ${dayInWords(monthEnd(1))}.`,
+      quarters: [monthEnd(0), monthEnd(1)].map(vatQuarterEnding),
+    };
   }
+  const quarter = vatQuarterEnding(end);
+  const quarterWords = `The quarter that ends on ${dayInWords(end)} starts on ${dayInWords(quarter.start)}.`;
+  if (start > end) {
+    return {
+      id: "ends-before-start",
+      message: `A VAT period starts on or before the day it ends, and ${dayInWords(start)} to ${dayInWords(end)} is not one. ${quarterWords}`,
+      quarters: [quarter],
+    };
+  }
+  if (book && start < quarter.start && start < firstMonthOf(book)) {
+    return {
+      id: "before-book",
+      message: `This DIYA-GL book's months start on ${dayInWords(firstMonthOf(book))}, so the VAT period from ${dayInWords(start)} to ${dayInWords(end)} is not one that it can answer. ${quarterWords}`,
+      quarters: [quarter],
+    };
+  }
+  return null;
+}
+
+// Why no row of the VAT interface ends on the month end asked for, in words for the person who asked.
+function noPeriodMessage(wantedEnd, rows) {
   const quarters = rows.filter((r) => r.quarter);
   return `This DIYA-GL book has no VAT period that ends on ${dayInWords(wantedEnd)}. Its VAT periods end on a month end from ${dayInWords(quarters[0].periodEnd)} to ${dayInWords(quarters[quarters.length - 1].periodEnd)}.`;
 }
@@ -897,9 +961,13 @@ export function vatReturnFromResults(book, lines, taxData, results, { periodEnd,
   const entity = book.entityInformation ?? {};
   const rows = interfaceRows(results, product);
   const wantedEnd = isoDate(periodEnd);
+  const { start: expectedStart } = vatQuarterEnding(wantedEnd);
+  // The first VAT period of a business opens on the day it registered.
+  const start = periodStart ? isoDate(periodStart) : expectedStart;
+  const fault = vatPeriodFault({ start, end: wantedEnd }, book);
   const index = rows.findIndex((r) => r.periodEnd === wantedEnd);
   if (index < 0) {
-    throw new Error(noPeriodMessage(wantedEnd, rows));
+    throw new Error(fault?.id === "not-month-end" ? fault.message : noPeriodMessage(wantedEnd, rows));
   }
   const row = rows[index];
   if (!row.quarter) {
@@ -907,22 +975,8 @@ export function vatReturnFromResults(book, lines, taxData, results, { periodEnd,
       `The period ending ${wantedEnd} is before the book's accounting year; the earliest quarter this book answers ends ${rows[VATINTERFACE_FIRST_MONTH_ROW - VATINTERFACE_FIRST_ROW].periodEnd}`,
     );
   }
-  const expectedStart = firstOfMonthsBefore(wantedEnd, MONTHS_IN_QUARTER - 1);
-  // The first VAT period of a business opens on the day it registered.
-  const start = periodStart ? isoDate(periodStart) : expectedStart;
-  if (start > wantedEnd) {
-    throw new Error(
-      `A VAT period starts on or before the day it ends, and ${dayInWords(start)} to ${dayInWords(wantedEnd)} is not one. The quarter that ends on ${dayInWords(wantedEnd)} starts on ${dayInWords(expectedStart)}.`,
-    );
-  }
-  // A first period can be longer than a quarter, when its first months are in the book.
+  if (fault) throw new Error(fault.message);
   const isLong = start < expectedStart;
-  const yearOpens = firstOfMonthsBefore(rows[VATINTERFACE_FIRST_MONTH_ROW - VATINTERFACE_FIRST_ROW].periodEnd, 0);
-  if (isLong && start < yearOpens) {
-    throw new Error(
-      `This DIYA-GL book's months start on ${dayInWords(yearOpens)}, so the VAT period from ${dayInWords(start)} to ${dayInWords(wantedEnd)} is not one that it can answer. The quarter that ends on ${dayInWords(wantedEnd)} starts on ${dayInWords(expectedStart)}.`,
-    );
-  }
   const monthCount = isLong ? monthsFrom(start, wantedEnd) : MONTHS_IN_QUARTER;
   const span = isLong ? "period" : "quarter";
   const quarterRows = rows.slice(index - (monthCount - 1), index + 1);

@@ -11,7 +11,9 @@ import { parse as parseTOML } from "smol-toml";
 import { describe, expect, test } from "vitest";
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
 import { buildNewBook } from "../lib/diya-gl-new-book.js";
-import { deriveVatReturn } from "../lib/derivations/vat-return.js";
+import { deriveVatReturn, interfaceRows, vatPeriodFault, vatQuarterEnding } from "../lib/derivations/vat-return.js";
+import { loadTaxDataForBook } from "../lib/product-workbook.js";
+import { calculatedResultsFor } from "../bin/export.js";
 
 const EXAMPLES_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "examples");
 const TAX_DATA_DIR = resolve(EXAMPLES_DIR, "..", "app", "data");
@@ -534,6 +536,48 @@ describe.each(PRODUCTS)("a first VAT period of a %s book that is longer than a q
     expect(answer.notCovered).toEqual([{ from: "2026-04-01", to: "2026-05-31", lines: 0 }]);
     expect(answer.notes).toContainEqual(expect.stringMatching(/^The period's days from 1 April 2026 to 31 May 2026 are outside/));
   });
+});
+
+describe("the periods that a VAT return can be worked out for", () => {
+  const quarter = { start: "2025-07-01", end: "2025-09-30" };
+
+  test("are the same for the period alone and for the return of a book", async () => {
+    expect(vatQuarterEnding("2025-09-30")).toEqual(quarter);
+    expect(vatPeriodFault(quarter)).toBeNull();
+    expect(vatPeriodFault({ start: "2024-01-15", end: "2025-09-30" })).toBeNull();
+    expect(vatPeriodFault({ start: "2025-10-01", end: "2025-09-30" })).toMatchObject({ id: "ends-before-start", quarters: [quarter] });
+    expect(vatPeriodFault({ start: "2025-07-01", end: "2025-09-15" })).toMatchObject({
+      id: "not-month-end",
+      quarters: [{ start: "2025-06-01", end: "2025-08-31" }, quarter],
+    });
+  });
+
+  test.each([
+    ["se", "2026-04-05", "2025-04-01"],
+    ["se", "2026-03-31", "2025-04-01"],
+    ["se", "2025-12-31", "2025-04-01"],
+    ["ltd", "2026-03-31", "2025-04-01"],
+    ["ltd", "2025-12-31", "2025-01-01"],
+  ])(
+    "a %s book to %s answers a long one from %s, the first month its VAT interface holds, and none before it",
+    async (product, yearEnd, opens) => {
+      const book = bookOf(product, yearEnd);
+      const end = "2025-10-31";
+      const results = calculatedResultsFor(book, [], await loadTaxDataForBook(book));
+      expect(
+        interfaceRows(results, product)
+          .find((row) => row.quarter)
+          .periodEnd.slice(0, 7),
+      ).toBe(opens.slice(0, 7));
+      expect(vatPeriodFault({ start: opens, end }, book)).toBeNull();
+      const answer = await deriveVatReturn(book, [], { periodStart: opens, periodEnd: end });
+      expect(answer.months[0].periodEnd.slice(0, 7)).toBe(opens.slice(0, 7));
+      const before = new Date(Date.parse(opens) - 86400000).toISOString().slice(0, 10);
+      const fault = vatPeriodFault({ start: before, end }, book);
+      expect(fault.id).toBe("before-book");
+      await expect(deriveVatReturn(book, [], { periodStart: before, periodEnd: end })).rejects.toThrow(fault.message);
+    },
+  );
 });
 
 describe.each(PRODUCTS)("the rounding of a %s book's VAT return", (product, yearEnd) => {

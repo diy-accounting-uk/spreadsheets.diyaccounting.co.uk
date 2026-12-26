@@ -13,6 +13,8 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createContext, runInContext } from "node:vm";
 
+import { vatPeriodFault } from "../../app/lib/diya-gl-engine.js";
+
 let handoff;
 let summary;
 
@@ -169,7 +171,8 @@ describe("a book's summary lines read back into the quick entry", () => {
 describe("a period the site cannot work out", () => {
   const COVERED = { first: 2020, last: 2027 };
   const noRates = (product, year) => `no rates: ${product} ${year}`;
-  const refusal = (product, from, to, covered = COVERED) => plain(summary.periodRefusal(product, { from, to }, covered, noRates));
+  const refusal = (product, from, to, covered = COVERED) =>
+    plain(summary.periodRefusal(product, { from, to }, covered, noRates, { vatPeriodFault }));
 
   it("takes every quarter that ends on a month end inside the years the site covers", () => {
     expect(refusal("se", "2020-02-01", "2020-04-30")).toBeNull();
@@ -182,7 +185,8 @@ describe("a period the site cannot work out", () => {
   it("offers the quarters on each side of a day that is not a month end", () => {
     expect(refusal("se", "2026-04-01", "2026-07-06")).toEqual({
       id: "summary-not-month-end",
-      reason: "This page works out VAT periods that end on the last day of a month, and 6 July 2026 is not one.",
+      reason:
+        "DIYA-GL works out VAT periods that end on the last day of a month, and 6 July 2026 is not one. The month ends next to it are 30 June 2026 and 31 July 2026.",
       quarters: [
         { from: "2026-04-01", to: "2026-06-30" },
         { from: "2026-05-01", to: "2026-07-31" },
@@ -195,15 +199,9 @@ describe("a period the site cannot work out", () => {
     ]);
   });
 
-  it("offers the quarter that ends the same day for a period that is not three months", () => {
-    expect(refusal("se", "2026-04-02", "2026-06-30")).toEqual({
-      id: "summary-not-three-months",
-      reason: "This page works out VAT periods of three whole months, and 2 April 2026 to 30 June 2026 is not one.",
-      quarters: [{ from: "2026-04-01", to: "2026-06-30" }],
-      own: "If your VAT period does run from 2 April 2026 to 30 June 2026",
-    });
-    for (const from of ["2026-06-01", "2026-03-01", "2025-07-01"]) {
-      expect(refusal("ltd", from, "2026-06-30").quarters).toEqual([{ from: "2026-04-01", to: "2026-06-30" }]);
+  it("takes a first period, which opens on any day before its month end", () => {
+    for (const from of ["2026-04-02", "2026-06-01", "2026-03-01", "2025-07-01"]) {
+      expect(refusal("ltd", from, "2026-06-30"), from).toBeNull();
     }
   });
 

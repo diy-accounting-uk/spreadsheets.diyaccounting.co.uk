@@ -614,10 +614,27 @@ function seBankClosings(results) {
 // period record with its transition profit moved on, the loss carried
 // forward as the next year's losses brought forward), and nothing the year
 // itself stated by hand.
-function rolledTax(book, rateData, product, results) {
+// The end of the first VAT period of the next year: whole quarters after the
+// end of this year's first one.
+function nextFirstPeriodEnd(firstPeriodEnd, opens) {
+  const [year, month] = isoDay(firstPeriodEnd).split("-").map(Number);
+  for (let months = 0; ; months += 3) {
+    const end = new Date(Date.UTC(year, month + months, 0)).toISOString().slice(0, 10);
+    if (end >= opens) return end;
+  }
+}
+
+function rolledTax(book, rateData, product, results, opens) {
   const tax = taxTablesForProduct(rateData, product);
   const associated = book.tax?.corporationTax?.associatedCompanies;
   if (associated !== undefined) tax.corporationTax = { ...(tax.corporationTax || {}), associatedCompanies: associated };
+  // The year's rates say nothing of the Flat Rate Scheme or of the VAT periods, which are the business's own.
+  for (const field of ["flatRateScheme", "flatRatePercentage", "staggerGroup"]) {
+    if (book.tax?.vat?.[field] !== undefined) tax.vat = { ...tax.vat, [field]: book.tax.vat[field] };
+  }
+  if (book.tax?.vat?.firstPeriodEnd !== undefined) {
+    tax.vat = { ...tax.vat, firstPeriodEnd: nextFirstPeriodEnd(book.tax.vat.firstPeriodEnd, opens) };
+  }
   // A book that states nothing of its own there can still close on a loss.
   const selfEmployment = book.tax?.selfEmployment ?? {};
   if (product === "se" || book.tax?.selfEmployment) {
@@ -804,7 +821,7 @@ export function rollForward(book, lines, rateData, deps = {}) {
     documentInfo["diya-gl:payrollYearStart"] = new Date(Date.UTC(year + 1, month - 1, day)).toISOString().slice(0, 10);
   }
   rolled.documentInfo = documentInfo;
-  rolled.tax = rolledTax(book, rateData, product, results);
+  rolled.tax = rolledTax(book, rateData, product, results, period.start);
   delete rolled.dividends;
   delete rolled.budget;
   delete rolled[CHECK_ANSWERS_FIELD];

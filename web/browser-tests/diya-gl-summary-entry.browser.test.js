@@ -15,7 +15,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { startStaticServer } from "./serve.js";
 import { captureOpenedWindows, openedBy, readSaveLink, openView } from "./diya-gl-views.js";
-import { readBookSource } from "../../app/lib/diya-gl-interchange.js";
+import { buildNewBook } from "../../app/lib/diya-gl-new-book.js";
+import { readBookSource, writeBookJson } from "../../app/lib/diya-gl-interchange.js";
 import { deriveVatReturn } from "../../app/lib/derivations/vat-return.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
@@ -441,7 +442,7 @@ test.describe("the VAT quick entry", () => {
     await page.goto(`${baseUrl}/se.html?summary=vat&from=2026-04-07&to=2026-07-06`, { waitUntil: "domcontentloaded" });
     const message = page.locator("#summary-not-month-end");
     await expect(message.getByRole("alert")).toContainText(
-      "This page works out VAT periods that end on the last day of a month, and 6 July 2026 is not one.",
+      "DIYA-GL works out VAT periods that end on the last day of a month, and 6 July 2026 is not one. The month ends next to it are 30 June 2026 and 31 July 2026.",
       {
         timeout: 30_000,
       },
@@ -462,23 +463,87 @@ test.describe("the VAT quick entry", () => {
     await expectPanel(page, { box1: 200, box2: 0, box3: 200, box4: 0, box5: 200, box6: 1000, box7: 0, box8: 0, box9: 0 });
   });
 
-  test("a period that ends on a month end and is not three months offers the quarter that ends that day", async ({ page }) => {
+  test("a first VAT period opens on its own day, in an earlier month too, and its return is the library's for the book kept", async ({
+    page,
+  }) => {
     test.setTimeout(120_000);
     await submitWindows(page);
-    await page.goto(`${baseUrl}/se.html?summary=vat&from=2026-06-01&to=2026-06-30`, { waitUntil: "domcontentloaded" });
-    const message = page.locator("#summary-not-three-months");
-    await expect(message.getByRole("alert")).toContainText(
-      "This page works out VAT periods of three whole months, and 1 June 2026 to 30 June 2026 is not one.",
-      { timeout: 30_000 },
+    await page.goto(`${baseUrl}/se.html?summary=vat&from=2026-04-10&to=2026-07-31`, { waitUntil: "domcontentloaded" });
+    await startBook(page, "Marlow Joinery");
+    await expect(page.locator(".summary-period")).toHaveText("VAT period 10 April 2026 to 31 July 2026");
+    await page.locator('[data-summary-split="uk-sales"]').click();
+    await page.locator("#summary-uk-sales-0-date").fill("2026-04-12");
+    await page.locator("#summary-uk-sales-0-net").fill("1000.00");
+    await page.locator("#summary-uk-sales-0-vat").fill("200.00");
+    await enterFigures(page, { "uk-costs": ["100.00", "20.00"] });
+    const boxes = { box1: 200, box2: 0, box3: 200, box4: 20, box5: 180, box6: 1000, box7: 100, box8: 0, box9: 0 };
+    await expectPanel(page, boxes);
+    await saveBook(page);
+    await expectPanel(page, boxes);
+    const { bytes, name } = await downloadBook(page);
+    const kept = await readBookSource(bytes, name);
+    const derived = await deriveVatReturn(kept.book, kept.lines, { periodStart: "2026-04-10", periodEnd: "2026-07-31" });
+    expect(derived.boxes).toEqual(boxes);
+
+    // The handoff sends the quarter to 31 July, which has no sale of April in it.
+    const before = await page.evaluate(() => window.__opened.length);
+    await page.getByRole("button", { name: "File with DIY Accounting Submit" }).click();
+    await expect(page.locator("#summary-file-message")).toHaveText(
+      "This page sends Submit the figures of three whole months, and your VAT period is 10 April 2026 to 31 July 2026. Download the spreadsheet package, and file this period from it.",
     );
-    await expect(message).toContainText(
-      "If your VAT period does run from 1 June 2026 to 30 June 2026, file it from the spreadsheet that holds your records for it.",
-    );
-    await expect(message.getByRole("button")).toHaveText(["1 April to 30 June 2026"]);
-    await expectAccessible(page, "not-three-months");
-    await message.getByRole("button").click();
-    await expect(page.locator(".summary-period")).toHaveText("VAT period 1 April 2026 to 30 June 2026");
-    await expect(page.locator("#summary-business")).toBeVisible();
+    expect(await page.evaluate(() => window.__opened.length)).toBe(before);
+    await expectAccessible(page, "first-period-saved");
+  });
+
+  test("a first VAT period inside a quarter opens the quick entry", async ({ page }) => {
+    await submitWindows(page);
+    await page.goto(`${baseUrl}/ltd.html?summary=vat&from=2026-06-01&to=2026-06-30`, { waitUntil: "domcontentloaded" });
+    await startBook(page, "Marlow Joinery Ltd");
+    await enterFigures(page, { "uk-sales": ["1000.00", "200.00"] });
+    await expectPanel(page, { box1: 200, box2: 0, box3: 200, box4: 0, box5: 200, box6: 1000, box7: 0, box8: 0, box9: 0 });
+  });
+
+  test("a period that starts before the book's months is refused for a new book, a saved one and the one the address names", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await openQuickEntry(page);
+    await startBook(page, "Marlow Joinery");
+    await enterFigures(page, { "uk-sales": ["1000.00", "200.00"] });
+    await saveBook(page);
+    const words =
+      "This DIYA-GL book's months start on 1 April 2026, so the VAT period from 1 March 2026 to 30 June 2026 is not one that it can answer. The quarter that ends on 30 June 2026 starts on 1 April 2026.";
+    const early = `${baseUrl}/se.html?summary=vat&from=2026-03-01&to=2026-06-30`;
+    await page.goto(early, { waitUntil: "domcontentloaded" });
+    const problem = page.locator("#summary-business-error");
+    await page.getByRole("button", { name: "Add to \u2018Marlow Joinery\u2019" }).click({ timeout: 30_000 });
+    await expect(problem).toHaveText(words, { timeout: 30_000 });
+    await expect(page.locator("#summary-figures")).toHaveCount(0);
+    await page.locator("#summary-name").fill("Another");
+    await page.getByRole("button", { name: "Continue to the figures" }).click();
+    await expect(problem).toHaveText(words);
+
+    const bookId = await page.evaluate(() => window.DiyaGlAutosave.listBooks().then((books) => books[0].bookId));
+    await page.goto(`${early}&open=${bookId}`, { waitUntil: "domcontentloaded" });
+    await expect(problem).toHaveText(words, { timeout: 30_000 });
+    await expect(page.locator("#summary-figures")).toHaveCount(0);
+  });
+
+  test("a book whose VAT table declares the Flat Rate Scheme shows its percentage and pays it in box 1", async ({ page }) => {
+    const book = buildNewBook({ product: "se", businessName: "Marlow Joinery", yearEnd: "2027-04-05", vatRegistered: true });
+    book.tax = { vat: { flatRateScheme: true, flatRatePercentage: 0.125 } };
+    await submitWindows(page);
+    await page.goto(`${baseUrl}/se.html`, { waitUntil: "domcontentloaded" });
+    await page
+      .locator("#file-picker")
+      .setInputFiles({ name: "own.json", mimeType: "application/json", buffer: Buffer.from(writeBookJson(book, [])) });
+    await expect(page.locator("#save-status")).toHaveText(/^Saved in this browser/, { timeout: 30_000 });
+    await page.goto(`${baseUrl}/se.html?summary=vat&${PERIOD}`, { waitUntil: "domcontentloaded" });
+    await page.getByRole("button", { name: "Add to \u2018Marlow Joinery\u2019" }).click({ timeout: 30_000 });
+    await expect(page.locator(".summary-flat-note")).toContainText("Flat Rate Scheme at 12.5%");
+    await enterFigures(page, { "uk-sales": ["1000.00", "200.00"] });
+    await expectPanel(page, { box1: 150, box2: 0, box3: 150, box4: 0, box5: 150, box6: 1200, box7: 0, box8: 0, box9: 0 });
+    await expect(page.locator('.summary-box[data-box="7"] .summary-box-note')).toHaveCount(1);
   });
 
   test("a period that ends on the first day the site covers offers the one quarter it can work out", async ({ page }) => {
