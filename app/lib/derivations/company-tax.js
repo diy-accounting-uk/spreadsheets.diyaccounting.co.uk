@@ -256,7 +256,7 @@ function boxesOf(period) {
 }
 
 function periodAnswer(accounts, rows, period, carried, options) {
-  const { taxData, associatedCompanies, claimLossAgainstTotalProfits, position } = options;
+  const { taxData, associatedCompanies, lossClaimed, position } = options;
   const share = (value) => value * period.ofAccount;
   const adjustments = {
     amortisationOfGoodwill: share(accounts.amortisationOfGoodwill),
@@ -279,7 +279,7 @@ function periodAnswer(accounts, rows, period, carried, options) {
   const lossOfThePeriod = Math.max(-tradingProfit, 0);
   const interestReceived = share(accounts.interestReceived);
   const totalProfits = netTradingProfit + interestReceived;
-  const setAgainstTotalProfits = claimLossAgainstTotalProfits ? Math.min(lossOfThePeriod, Math.max(totalProfits, 0)) : 0;
+  const setAgainstTotalProfits = Math.min(lossClaimed, lossOfThePeriod, Math.max(totalProfits, 0));
   const beforeDonations = Math.max(totalProfits - setAgainstTotalProfits, 0);
   // A donation comes off the period it is made in (CTA 2010 s.189(4)), whatever share of the year's profit held it.
   const donationsMade = sumOf(
@@ -489,6 +489,9 @@ function workbookDifferencesOf(results, accounts, periods, figures, wholeYear, t
     `The trading profit follows ${listed(causes)}.`,
   );
   const profitCauses = [...causes];
+  const lossSet = total((period) => period.losses.setAgainstTotalProfits);
+  const couldBeSet = total(({ losses, profits }) => Math.min(losses.lossOfThePeriod, Math.max(profits.totalProfits, 0)));
+  const partOfLossClaimed = lossSet > 0 && couldBeSet - lossSet >= HALF_PENNY;
   compare(
     "lossesBroughtForwardUsed",
     sheet.K26,
@@ -499,10 +502,12 @@ function workbookDifferencesOf(results, accounts, periods, figures, wholeYear, t
   compare(
     "lossSetAgainstTotalProfits",
     results.CT600.Z98 ?? 0,
-    total((period) => period.losses.setAgainstTotalProfits),
-    total((period) => period.losses.setAgainstTotalProfits) > 0
-      ? `The loss set against your other profits follows ${listed(profitCauses.length ? profitCauses : ["the length of your accounting period"])}.`
-      : "The workbook sets this year's trading loss against your interest, but that is a choice your company makes by a claim, and no claim is made here.",
+    lossSet,
+    partOfLossClaimed
+      ? "You claim a part of your trading loss against your other profits, and the workbook sets as much of it as they can take."
+      : lossSet > 0
+        ? `The loss set against your other profits follows ${listed(profitCauses.length ? profitCauses : ["the length of your accounting period"])}.`
+        : "The workbook sets this year's trading loss against your interest, but that is a choice your company makes by a claim, and no claim is made here.",
     "the use of your trading loss",
   );
   compare(
@@ -515,11 +520,11 @@ function workbookDifferencesOf(results, accounts, periods, figures, wholeYear, t
   const taxReasons = [];
   const limitsPart = periods.some(limitsPartFromTheWorkbook);
   if (!wholeYear) taxReasons.push(`The workbook charges one period with a full year's allowances, but ${periodInWords(periods)}.`);
-  else if (accounts.associatedCompaniesDiffer) {
+  if (accounts.associatedCompaniesDiffer) {
     taxReasons.push(
       "The limits for the lower rate are shared with associated companies, and you give another number of them than your records do.",
     );
-  } else if (causes.length > 0 || !limitsPart) taxReasons.push("The tax follows the profit that is taxed.");
+  } else if (wholeYear && (causes.length > 0 || !limitsPart)) taxReasons.push("The tax follows the profit that is taxed.");
   if (limitsPart) taxReasons.push(LIMITS_BEGAN_IN_THE_YEAR);
   const taxReason = taxReasons.join(" ");
   const relief = total((period) => period.charge.marginalRelief);
@@ -553,13 +558,14 @@ function allowancesNotClaimed(bought, newPlantCanTakeMore) {
  * The Corporation Tax computation of a Company book.
  * @param {Object} book - parsed book.toml
  * @param {Array} lines - parsed lines.jsonl entries
- * @param {{lossesBroughtForward?: number, claimLossAgainstTotalProfits?: boolean, tradeCeased?: boolean, marketValues?: Object<string, number>,
- *   associatedCompanies?: number, resources?: Object}} [params] - what a person answers and no book holds:
+ * @param {{lossesBroughtForward?: number, claimLossAgainstTotalProfits?: number[], tradeCeased?: boolean, marketValues?: Object<string, number>,
+ *   associatedCompanies?: number[], resources?: Object}} [params] - what a person answers and no book holds:
  *   lossesBroughtForward, the trading losses of earlier years, set against the trading profit;
- *   claimLossAgainstTotalProfits, a claim to set the period's trading loss against its other profits (CTA 2010
- *   s.37); tradeCeased, the trade ended in the last period; marketValues, what each asset still owned was worth
- *   when it did, by assetID; associatedCompanies, in place of the book's own
- *   count. resources is the loader the tax data reads through (defaults to reading app/)
+ *   claimLossAgainstTotalProfits, how much of each accounting period's trading loss is claimed against its other
+ *   profits (CTA 2010 s.37), up to the loss and up to those profits; tradeCeased, the trade ended in the last
+ *   period; marketValues, what each asset still owned was worth when it did, by assetID; associatedCompanies,
+ *   the count in each accounting period, in place of the book's own. The two lists have one entry for each of
+ *   accountingPeriodEnds(book), in order. resources is the loader the tax data reads through (defaults to reading app/)
  * @returns {Promise<Object>} { periodStart, periodEnd, accountingPeriods, tax, lossesCarriedForward, poolsCarriedForward,
  *   accounts, soldAboveCost, workbookDifferences, sideUnclear }; diya-gl/README.md describes each
  */
@@ -593,10 +599,18 @@ function marketValuesParam(values = {}, tradeCeased) {
   return values;
 }
 
-function associatedCompaniesParam(value) {
-  if (!Number.isInteger(value) || value < 0) throw new Error("associatedCompanies is a count of companies, nil or more");
-  return value;
+// An answer that a person gives for each accounting period, because each has a tax return of its own.
+function checkPerPeriod(name, values, periods, isValid, what) {
+  if (!Array.isArray(values) || values.length !== periods.length) {
+    throw new Error(
+      `${name} is a list with one entry for each accounting period, and the book's year has ${periods.length}: to ${listed(periods.map((period) => isoDay(period.end)))}`,
+    );
+  }
+  if (!values.every(isValid)) throw new Error(`${name} gives for each accounting period ${what}, nil or more`);
 }
+
+const isCount = (value) => Number.isInteger(value) && value >= 0;
+const isAmount = (value) => typeof value === "number" && Number.isFinite(value) && value >= 0;
 
 /**
  * deriveCompanyTax's answer from results the caller already holds.
@@ -640,10 +654,19 @@ export function accountingPeriodEnds(book) {
 export function companyTaxOfPeriods(book, lines, periodTaxData, results, params = {}) {
   refuseOtherProducts(book);
   const taxData = periodTaxData.at(-1);
-  const { claimLossAgainstTotalProfits = false, tradeCeased = false } = params;
+  const { tradeCeased = false } = params;
+  const spans = accountingPeriodsOf(book);
   const lossesBroughtForward = lossesParam(params.lossesBroughtForward);
   const bookAssociates = results.CT600.Y118 ?? 0;
-  const associatedCompanies = associatedCompaniesParam(params.associatedCompanies ?? bookAssociates);
+  const { associatedCompanies = spans.map(() => bookAssociates), claimLossAgainstTotalProfits = spans.map(() => 0) } = params;
+  checkPerPeriod("associatedCompanies", associatedCompanies, spans, isCount, "a count of companies");
+  checkPerPeriod(
+    "claimLossAgainstTotalProfits",
+    claimLossAgainstTotalProfits,
+    spans,
+    isAmount,
+    "the amount of its trading loss that is claimed",
+  );
   const sheet = results.CorporationTax;
   const scenario = diyaGlToScenario(book, lines, "ltd");
   const allRows = ltdScheduleRows(book, taxData, scenario);
@@ -668,7 +691,7 @@ export function companyTaxOfPeriods(book, lines, periodTaxData, results, params 
       (row) => row.writingDownAllowance,
     ),
     soldAboveCost: rows.some((row) => row.disposed && row.disposalProceeds - row.cost >= HALF_PENNY),
-    associatedCompaniesDiffer: associatedCompanies !== bookAssociates,
+    associatedCompaniesDiffer: associatedCompanies.some((count) => count !== bookAssociates),
     poolsWaitingForValue: new Set(toValue.map((asset) => asset.pool)),
     costOfLongFundingLeases: sumOf(
       rows.filter((row) => row.acquiredInYear && row.leaseID !== undefined),
@@ -685,15 +708,14 @@ export function companyTaxOfPeriods(book, lines, periodTaxData, results, params 
     losses: lossesBroughtForward,
     pools: { mainPool: heldFromLastYear("mainPool"), specialRatePool: heldFromLastYear("specialRatePool") },
   };
-  const spans = accountingPeriodsOf(book);
   accounts.ofYear = spans[0].ofYear;
   const accountingPeriods = [];
   for (const [index, period] of spans.entries()) {
     const isLast = index === spans.length - 1;
     const answer = periodAnswer(accounts, rows, period, carried, {
       taxData: periodTaxData[index],
-      associatedCompanies,
-      claimLossAgainstTotalProfits,
+      associatedCompanies: associatedCompanies[index],
+      lossClaimed: claimLossAgainstTotalProfits[index],
       position: { isFirst: index === 0, isLast, isFinal: isLast && tradeCeased, stillOwned },
     });
     accountingPeriods.push(answer);

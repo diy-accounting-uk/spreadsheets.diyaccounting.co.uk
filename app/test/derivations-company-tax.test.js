@@ -496,9 +496,60 @@ describe("associated companies", () => {
     const own = await deriveCompanyTax(company({ tax: { associatedCompanies: 1 } }), [sale("2025-05-01", 40000)]);
     expect(only(own).boxes).toMatchObject({ 326: 1, 440: 8725 });
     expect(own.workbookDifferences).toEqual([]);
-    const given = await deriveCompanyTax(company(), [sale("2025-05-01", 40000)], { associatedCompanies: 1 });
+    const given = await deriveCompanyTax(company(), [sale("2025-05-01", 40000)], { associatedCompanies: [1] });
     expect(given.tax).toBe(8725);
     expect(given.workbookDifferences.at(-1).reason).toContain("associated companies");
+  });
+});
+
+describe("a year of eighteen months, whose two accounting periods answer apart", () => {
+  // 1 January 2025 to 30 June 2026 is 546 days: 365 in the first period and 181 in the second.
+  const eighteenMonths = { start: "2025-01-01", yearEnd: "2026-06-30" };
+  const answersOf = (answer, value) => answer.accountingPeriods.map(value);
+
+  it("shares each period's limits with its own number of associated companies", async () => {
+    const lines = [sale("2025-05-01", 109200)];
+    const answer = await deriveCompanyTax(company(eighteenMonths), lines, { associatedCompanies: [2, 1] });
+    // £73,000 at 25% less 3/200 of £250,000 / 3 - £73,000. £36,200 at 25% less 3/200 of £250,000 x 181/365 / 2 - £36,200.
+    expect(answersOf(answer, ({ boxes }) => [boxes[326], boxes[440]])).toEqual([
+      [2, 18095],
+      [1, 8663.21],
+    ]);
+    expect(answer.tax).toBe(26758.21);
+    expect(answer.accounts.corporationTaxCharge.amount).toBe(26758.21);
+    expect(answer.workbookDifferences.at(-1).reason).toMatch(/more than twelve months.*associated companies/);
+
+    const turned = await deriveCompanyTax(company(eighteenMonths), lines, { associatedCompanies: [1, 2] });
+    expect(turned.tax).not.toBe(answer.tax);
+    const own = await deriveCompanyTax(company({ ...eighteenMonths, tax: { associatedCompanies: 2 } }), lines);
+    expect(answersOf(own, (period) => period.associatedCompanies)).toEqual([2, 2]);
+  });
+
+  // £20 of loss and £10 of interest a day: £7,300 and £3,650 in the first period, £3,620 and £1,810 in the second.
+  const lossLines = [cost("2025-05-02", "legal-and-professional", 10920), interest("2025-05-01", 5460)];
+  const claimed = (...amounts) => deriveCompanyTax(company(eighteenMonths), lossLines, { claimLossAgainstTotalProfits: amounts });
+
+  it("sets the part of a loss that is claimed in one period, and carries the rest forward", async () => {
+    const answer = await claimed(2000, 0);
+    expect(answersOf(answer, ({ boxes }) => [boxes[275], pence(boxes[315]), boxes[440], boxes[780]])).toEqual([
+      [2000, 1650, 313.5, 7300],
+      [undefined, 1810, 343.9, 3620],
+    ]);
+    expect(answer.lossesCarriedForward).toBe(8920);
+    expect(answer.accounts.corporationTaxCharge.amount).toBe(657.4);
+    expect(answer.workbookDifferences.find((one) => one.figure === "lossSetAgainstTotalProfits")).toEqual({
+      figure: "lossSetAgainstTotalProfits",
+      workbook: 5460,
+      amount: 2000,
+      reason: "You claim a part of your trading loss against your other profits, and the workbook sets as much of it as they can take.",
+    });
+  });
+
+  it("sets no more than the other profits of the claim's own period", async () => {
+    const answer = await claimed(7300, 3620);
+    expect(answersOf(answer, (period) => pence(period.losses.setAgainstTotalProfits))).toEqual([3650, 1810]);
+    expect(answer.tax).toBe(0);
+    expect(answer.lossesCarriedForward).toBe(5460);
   });
 });
 
@@ -510,7 +561,7 @@ describe("a figure of nil", () => {
       "a loss with a claim",
       company(),
       [cost("2025-05-02", "legal-and-professional", 2000), interest("2025-05-01", 300)],
-      { claimLossAgainstTotalProfits: true },
+      { claimLossAgainstTotalProfits: [1000] },
     ],
     ["a van sold for what it stands at", company({ assets: [HELD_VAN] }), [TURNOVER, sell("2025-09-01", 2750, "A-1")], {}],
     ["fifteen months under FRS 102", company({ start: "2025-01-01", framework: "frs102-section-1a" }), [sale("2025-02-01", 100)], {}],
@@ -529,7 +580,7 @@ describe("losses and other reliefs", () => {
     expect(unclaimed.lossesCarriedForward).toBe(1000);
     expect(figures(unclaimed)).toEqual(["lossSetAgainstTotalProfits", "taxableTotalProfits", "corporationTax"]);
 
-    const claimed = await deriveCompanyTax(company(), lossYear(), { claimLossAgainstTotalProfits: true });
+    const claimed = await deriveCompanyTax(company(), lossYear(), { claimLossAgainstTotalProfits: [1000] });
     expect(only(claimed).boxes).toMatchObject({ 275: 300, 315: 0, 440: 0, 780: 1000 });
     expect(claimed.lossesCarriedForward).toBe(700);
     expect(claimed.workbookDifferences).toEqual([]);
@@ -567,7 +618,18 @@ describe("losses and other reliefs", () => {
 
   it("refuses losses and a count that are no such thing, and a book of another product", async () => {
     await expect(deriveCompanyTax(company(), [TURNOVER], { lossesBroughtForward: -1 })).rejects.toThrow("nil or more");
-    await expect(deriveCompanyTax(company(), [TURNOVER], { associatedCompanies: 0.5 })).rejects.toThrow("count of companies");
+    for (const [params, words] of [
+      [{ associatedCompanies: [0.5] }, "associatedCompanies gives for each accounting period a count of companies"],
+      [{ associatedCompanies: 1 }, "associatedCompanies is a list with one entry for each accounting period"],
+      [{ associatedCompanies: [1, 2] }, "the book's year has 1: to 2026-03-31"],
+      [{ claimLossAgainstTotalProfits: true }, "claimLossAgainstTotalProfits is a list with one entry for each accounting period"],
+      [{ claimLossAgainstTotalProfits: [-1] }, "the amount of its trading loss that is claimed, nil or more"],
+    ]) {
+      await expect(deriveCompanyTax(company(), [TURNOVER], params)).rejects.toThrow(words);
+    }
+    await expect(deriveCompanyTax(company({ start: "2025-01-01" }), [TURNOVER], { associatedCompanies: [1] })).rejects.toThrow(
+      "the book's year has 2: to 2025-12-31 and 2026-03-31",
+    );
     const { book, lines } = loadDiyaGlData(resolve(ROOT, "app", "test", "fixtures", "loss-year", "se"));
     await expect(deriveCompanyTax(book, lines)).rejects.toThrow("Only a Company book");
   });
