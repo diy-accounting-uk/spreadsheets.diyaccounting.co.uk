@@ -17,9 +17,12 @@ import { test, expect } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
 import JSZip from "jszip";
+import { parse as parseTOML } from "smol-toml";
 import { startStaticServer } from "./serve.js";
 import { s2, SCENARIOS_TAXI, parseFigure, canonical } from "./r-sources.js";
+import { writeBookJson } from "../../app/lib/diya-gl-engine.js";
 import { loadDiyaGlData } from "../../app/lib/diya-gl-loader.js";
+import { rollForward } from "../../app/lib/diya-gl-roll-forward.js";
 import { productModule } from "../../app/lib/products.js";
 import { openView } from "./diya-gl-views.js";
 
@@ -226,10 +229,11 @@ for (const { label, example, description } of [
       await expect(personalUse).toHaveText("—");
       await expect(personalUse).toHaveAttribute("title", "The share of private use, column F of the workbook");
 
-      const wdaCell = row.locator("td.num").nth(2);
+      await expect(row.locator("td.num").nth(2)).toHaveText("£0.00");
+      const wdaCell = row.locator("td.num").nth(3);
       expect(canonical(parseFigure(await wdaCell.textContent()).value, "money")).toBe(canonical(num(s2Map, FIXED_ASSETS, "J1"), "money"));
 
-      const writtenDownCell = row.locator("td.num").nth(3);
+      const writtenDownCell = row.locator("td.num").nth(4);
       expect(canonical(parseFigure(await writtenDownCell.textContent()).value, "money")).toBe(
         canonical(num(s2Map, FIXED_ASSETS, "K1"), "money"),
       );
@@ -237,25 +241,45 @@ for (const { label, example, description } of [
   });
 }
 
+test("a van with nothing left to claim shows no allowance in the year after it was bought, and its cost in the total", async ({ page }) => {
+  const { book, lines } = loadDiyaGlData(path.resolve(ROOT, "examples/cheese-shop/l8"));
+  const rates = parseTOML(fs.readFileSync(path.resolve(ROOT, "app/data/se-2027-2028.toml"), "utf8"));
+  const next = rollForward(book, lines, rates);
+  await page.goto(`${baseUrl}/taxi.html`, { waitUntil: "domcontentloaded" });
+  await page
+    .locator("#file-picker")
+    .setInputFiles({ name: "next.json", mimeType: "application/json", buffer: Buffer.from(writeBookJson(next.book, next.lines)) });
+  await expect(page.locator("#line-search")).toBeAttached({ timeout: 30_000 });
+  await openView(page, "fixed-assets");
+  const table = page.locator("#view-root table.vehicle-register");
+  await expect(table.locator("thead th")).toHaveText(["Bought", "Vehicle", "Cost", "Personal use", "AIA", "WDA", "Written down"]);
+  await expect(table.locator("tbody td.num")).toHaveText(["£11,400.00", "—", "£0.00", "£0.00", "£0.00"]);
+  await expect(table.locator("tfoot td.num")).toHaveText(["£11,400.00", "£0.00", "£0.00", "£0.00"]);
+});
+
 test.describe("DIYA-GL Taxi books page — the vehicle register totals", () => {
   for (const example of [basicExample(), spSixtyExample(), kestrelExample()]) {
-    test(`${example.scenario}: the register's totals are keyed to PurchasesMar T1, Fixed Assets J1 and K1`, async ({ page }) => {
+    test(`${example.scenario}: the register's totals are keyed to PurchasesMar T1, Fixed Assets I1, J1 and K1`, async ({ page }) => {
       const s2Map = s2(example.bookDir, example.scenario, "taxi");
       await openBook(page, example);
       await openView(page, "fixed-assets");
 
       const footTds = page.locator("#view-root table.vehicle-register tfoot td.num");
-      await expect(footTds).toHaveCount(3);
+      await expect(footTds).toHaveCount(4);
 
       const costCell = footTds.nth(0);
       expect(cellKeyOnly(await costCell.getAttribute("data-r-key"))).toBe(`cell/${PURCHASES}!T1`);
       expect(canonical(parseFigure(await costCell.textContent()).value, "money")).toBe(canonical(num(s2Map, PURCHASES, "T1"), "money"));
 
-      const wdaCell = footTds.nth(1);
+      const aiaCell = footTds.nth(1);
+      expect(cellKeyOnly(await aiaCell.getAttribute("data-r-key"))).toBe(`cell/${FIXED_ASSETS}!I1`);
+      expect(canonical(parseFigure(await aiaCell.textContent()).value, "money")).toBe(canonical(num(s2Map, FIXED_ASSETS, "I1"), "money"));
+
+      const wdaCell = footTds.nth(2);
       expect(cellKeyOnly(await wdaCell.getAttribute("data-r-key"))).toBe(`cell/${FIXED_ASSETS}!J1`);
       expect(canonical(parseFigure(await wdaCell.textContent()).value, "money")).toBe(canonical(num(s2Map, FIXED_ASSETS, "J1"), "money"));
 
-      const writtenDownCell = footTds.nth(2);
+      const writtenDownCell = footTds.nth(3);
       expect(cellKeyOnly(await writtenDownCell.getAttribute("data-r-key"))).toBe(`cell/${FIXED_ASSETS}!K1`);
       expect(canonical(parseFigure(await writtenDownCell.textContent()).value, "money")).toBe(
         canonical(num(s2Map, FIXED_ASSETS, "K1"), "money"),
@@ -411,7 +435,7 @@ test.describe("DIYA-GL Taxi books page — drift survives a re-render", () => {
     expect(driftEntry.computed).toBe(originalWda);
 
     async function wdaFootCell() {
-      return page.locator("#view-root table.vehicle-register tfoot td.num").nth(1);
+      return page.locator("#view-root table.vehicle-register tfoot td.num").nth(2);
     }
 
     for (let round = 0; round < 3; round++) {

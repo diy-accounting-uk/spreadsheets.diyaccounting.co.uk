@@ -45,7 +45,7 @@
   // all five on every book.
 
   var VEHICLE_ROUTE_CELL = "C1";
-  var REGISTER_TOTAL_CELLS = { cost: "T1", wda: "J1", writtenDown: "K1" };
+  var REGISTER_TOTAL_CELLS = { cost: "T1", aia: "I1", wda: "J1", writtenDown: "K1" };
   var PERSONAL_USE_TITLE = "The share of private use, column F of the workbook";
 
   var FORECAST_MONTHS_TRADED_CELL = "C19";
@@ -272,7 +272,7 @@
 
   // ============================== the vehicle register ==============================
 
-  function registerRow(snapshot, helpers, asset, index) {
+  function registerRow(snapshot, helpers, asset) {
     return (
       '<tr data-asset="' +
       helpers.esc(asset.assetID) +
@@ -281,7 +281,7 @@
       "</td><td>" +
       helpers.esc(asset.description) +
       '</td><td class="num"' +
-      (index === 0 ? keyed(snapshot, helpers, FIXED_ASSETS_SHEET, snapshot.register.cells.firstAssetCost) : "") +
+      (asset.costCell ? keyed(snapshot, helpers, FIXED_ASSETS_SHEET, asset.costCell) : "") +
       ">" +
       helpers.fmtMoney(asset.cost) +
       '</td><td class="num" title="' +
@@ -289,21 +289,29 @@
       '">' +
       (asset.privateUse === undefined ? "—" : helpers.fmtRate(asset.privateUse)) +
       '</td><td class="num">' +
+      helpers.fmtMoney(asset.aia) +
+      '</td><td class="num">' +
       helpers.fmtMoney(asset.wda) +
       '</td><td class="num">' +
-      helpers.fmtMoney(asset.writtenDown) +
+      (asset.writtenDown === null ? "—" : helpers.fmtMoney(asset.writtenDown)) +
       "</td></tr>"
     );
   }
 
+  // The sheet that keeps the cost of the year's purchases has none of an asset held before it, so
+  // a total with one in it is no cell of that sheet.
   function registerFoot(snapshot, helpers) {
     var totals = snapshot.register.totals;
     return (
       '<tfoot><tr class="total"><th colspan="2">Total</th><td class="num"' +
-      keyed(snapshot, helpers, PURCHASE_ANALYSIS_SHEET, REGISTER_TOTAL_CELLS.cost) +
+      (totals.costOfHeld > 0 ? "" : keyed(snapshot, helpers, PURCHASE_ANALYSIS_SHEET, REGISTER_TOTAL_CELLS.cost)) +
       ">" +
-      helpers.fmtMoney(totals.capex) +
+      helpers.fmtMoney(totals.capex + totals.costOfHeld) +
       '</td><td></td><td class="num"' +
+      keyed(snapshot, helpers, FIXED_ASSETS_SHEET, REGISTER_TOTAL_CELLS.aia) +
+      ">" +
+      helpers.fmtMoney(totals.aia) +
+      '</td><td class="num"' +
       keyed(snapshot, helpers, FIXED_ASSETS_SHEET, REGISTER_TOTAL_CELLS.wda) +
       ">" +
       helpers.fmtMoney(totals.wda) +
@@ -321,10 +329,10 @@
     return (
       '<div class="vehicles-scroll" role="region" aria-label="Vehicle register" tabindex="0">' +
       '<table class="register-table vehicle-register"><thead><tr><th>Bought</th><th class="text">Vehicle</th><th>Cost</th><th>Personal use</th>' +
-      "<th>Allowance</th><th>Written down</th></tr></thead><tbody>" +
+      "<th>AIA</th><th>WDA</th><th>Written down</th></tr></thead><tbody>" +
       assets
-        .map(function (asset, index) {
-          return registerRow(snapshot, helpers, asset, index);
+        .map(function (asset) {
+          return registerRow(snapshot, helpers, asset);
         })
         .join("") +
       "</tbody>" +

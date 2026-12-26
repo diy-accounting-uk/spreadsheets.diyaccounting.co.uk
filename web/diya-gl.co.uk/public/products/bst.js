@@ -392,31 +392,55 @@
   }
 
   // The fixed asset list: the register's entries, then the purchases that no entry is for. An
-  // entry is for the purchase that names it, or that has its date and cost.
+  // entry is for the purchase that names it, or that has its date and cost. The sheet takes what
+  // an entry says of a purchase only when the purchase names it.
   function buildFixedAssets(ctx) {
     var register = ctx.book.fixedAssets || [];
     var held = register.length ? global.DiyaGlEntryForms.assetsHeldAtStart(ctx.book, ctx.lines) : [];
+    var purchases = ctx.lines.filter(function (line) {
+      return classify(line, ctx.book, ctx).key === "capex";
+    });
+    var registered = [];
     var additions = register
       .map(function (asset) {
+        var isHeld = held.indexOf(asset) !== -1;
+        var named = purchases.filter(function (line) {
+          return line["diya-gl:assetID"] === asset.assetID;
+        });
+        var bought = named.length
+          ? named
+          : purchases.filter(function (line) {
+              return !isHeld && isoOf(asset.acquiredDate) === line.postingDate && asset.cost === line.amount;
+            });
+        registered = registered.concat(bought);
+        var stated = isHeld || named.length ? asset : {};
         return {
           description: asset.description || "Fixed asset",
-          cost: asset.cost || 0,
-          isCar: asset.car === true,
-          privateUse: asset.privateUseProportion || 0,
-          heldValue: held.indexOf(asset) === -1 ? null : asset.taxWrittenDownValue || 0,
+          cost: named.length
+            ? named.reduce(function (sum, line) {
+                return sum + line.amount;
+              }, 0)
+            : asset.cost || 0,
+          claims: stated.class !== "landBuildings" && (isHeld || bought.length > 0),
+          isCar: stated.car === true,
+          privateUse: stated.privateUseProportion || 0,
+          heldValue: isHeld ? asset.taxWrittenDownValue || 0 : null,
         };
       })
       .concat(
-        ctx.lines
+        purchases
           .filter(function (line) {
-            if (classify(line, ctx.book, ctx).key !== "capex") return false;
-            return !register.some(function (asset) {
-              if (asset.assetID === line["diya-gl:assetID"]) return true;
-              return asset.acquiredDate && isoOf(asset.acquiredDate) === line.postingDate && asset.cost === line.amount;
-            });
+            return registered.indexOf(line) === -1;
           })
           .map(function (line) {
-            return { description: line.detailComment || "Fixed asset", cost: line.amount, isCar: false, privateUse: 0, heldValue: null };
+            return {
+              description: line.detailComment || "Fixed asset",
+              cost: line.amount,
+              claims: true,
+              isCar: false,
+              privateUse: 0,
+              heldValue: null,
+            };
           }),
       );
     var summary = { additions: additions, register: assetRegister(additions, ctx.taxData) };
@@ -429,10 +453,11 @@
   // The register a row at a time, as the schedule computes it: the annual investment allowance on
   // an asset bought in the year, and the main writing down allowance on a car and on an asset held
   // when the year began. Private use takes its share off what is claimed; the written-down value
-  // falls by the whole allowance.
+  // falls by the whole allowance. Land claims nothing, and its row leaves no written-down value.
   function assetRegister(additions, taxData) {
     var rates = (taxData && taxData.capital_allowances) || {};
     return additions.map(function (asset) {
+      if (!asset.claims) return { description: asset.description, cost: asset.cost, aia: 0, wda: 0, writtenDownValue: null };
       var isHeld = asset.heldValue !== null;
       var value = isHeld ? asset.heldValue : asset.cost;
       var isWrittenDown = asset.isCar || isHeld;
@@ -630,7 +655,7 @@
             '</td><td class="num">' +
             helpers.fmtMoney(asset.wda) +
             '</td><td class="num">' +
-            helpers.fmtMoney(asset.writtenDownValue) +
+            (asset.writtenDownValue === null ? "—" : helpers.fmtMoney(asset.writtenDownValue)) +
             "</td></tr>"
           );
         })
