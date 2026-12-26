@@ -224,7 +224,7 @@ for (const { label, example, description } of [
 
       const personalUse = row.locator("td.num").nth(1);
       await expect(personalUse).toHaveText("—");
-      await expect(personalUse).toHaveAttribute("title", "the workbook's F column; the book has no field for it");
+      await expect(personalUse).toHaveAttribute("title", "The share of private use, column F of the workbook");
 
       const wdaCell = row.locator("td.num").nth(2);
       expect(canonical(parseFigure(await wdaCell.textContent()).value, "money")).toBe(canonical(num(s2Map, FIXED_ASSETS, "J1"), "money"));
