@@ -329,10 +329,6 @@ function copyEngineData(dataOut) {
 
 const TEMPLATES_DIR = resolve(ROOT, "app", "templates");
 
-// The templates that an engine already published to npm reads, where app/templates has changed
-// them since. That engine checks a workbook against its own anchors, so it refuses the changed one.
-const PUBLISHED_ENGINE_TEMPLATES_DIR = resolve(ROOT, "app", "templates-1");
-
 // The files of each product, off its own meta.toml, so that the two cannot drift apart.
 function templateFilesOf(product) {
   const { template } = parseTOML(readFileSync(resolve(TEMPLATES_DIR, product, "meta.toml"), "utf8"));
@@ -357,23 +353,12 @@ export function writeTemplates(templatesOut) {
   return written;
 }
 
-/**
- * Write the templates an engine already published to npm reads: the current
- * ones, with the kept ones in place of those that have changed since.
- * @param {string} templatesOut - the directory to write
- */
-export function writePublishedEngineTemplates(templatesOut) {
-  writeTemplates(templatesOut);
-  cpSync(PUBLISHED_ENGINE_TEMPLATES_DIR, templatesOut, { recursive: true });
-}
-
 function copyRuntimeAssets() {
   rmSync(ASSETS_DIR, { recursive: true, force: true });
 
   const yearFiles = copyEngineData(resolve(ASSETS_DIR, "data"));
 
   const templates = writeTemplates(resolve(ASSETS_DIR, "2", "templates"));
-  writePublishedEngineTemplates(resolve(ASSETS_DIR, "templates"));
 
   // Example books, copied under the path the resource loader names them by:
   // examples/<dir>/<product>/{book.toml,lines.jsonl}. The probe page needs
