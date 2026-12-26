@@ -62,16 +62,15 @@ export function flatRateSchemeOf(book) {
 
 /**
  * Whether a book gives a flat rate percentage in its VAT table and says
- * nowhere whether the business is on the scheme.
+ * nowhere whether the business is on the scheme. A percentage of 0 is no rate,
+ * so it asks nothing.
  * @param {Object} book
  * @returns {boolean}
  */
 export function leavesSchemeUnsaid(book) {
   const vat = book?.tax?.vat;
   return (
-    vat?.flatRatePercentage !== undefined &&
-    vat.flatRateScheme === undefined &&
-    book.entityInformation?.["diya-gl:vatFlatRateScheme"] === undefined
+    vat?.flatRatePercentage > 0 && vat.flatRateScheme === undefined && book.entityInformation?.["diya-gl:vatFlatRateScheme"] === undefined
   );
 }
 

@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { flatRateSchemeOf } from "../lib/flat-rate-scheme.js";
+import { flatRateSchemeOf, leavesSchemeUnsaid } from "../lib/flat-rate-scheme.js";
 
 const inTable = (vat) => flatRateSchemeOf({ entityInformation: {}, tax: { vat } });
 
@@ -33,5 +33,23 @@ describe("flatRateSchemeOf a book whose VAT table declares the scheme", () => {
     expect(inTable({ flatRateScheme: false, flatRatePercentage: 0.12 })).toBeNull();
     expect(flatRateSchemeOf({ entityInformation: {} })).toBeNull();
     expect(flatRateSchemeOf(undefined)).toBeNull();
+  });
+});
+
+describe("a book whose VAT table gives a percentage and does not name the scheme", () => {
+  const unsaid = (vat, entityInformation = {}) => leavesSchemeUnsaid({ entityInformation, tax: { vat } });
+
+  it("leaves the scheme unsaid", () => {
+    expect(unsaid({ flatRatePercentage: 0.12 })).toBe(true);
+  });
+
+  it.each([
+    ["the table says yes", { flatRatePercentage: 0.12, flatRateScheme: true }, {}],
+    ["the table says no", { flatRatePercentage: 0.12, flatRateScheme: false }, {}],
+    ["the business details say it", { flatRatePercentage: 0.12 }, { "diya-gl:vatFlatRateScheme": false }],
+    ["the percentage is 0", { flatRatePercentage: 0 }, {}],
+    ["there is no percentage", {}, {}],
+  ])("does not when %s", (_, vat, entityInformation) => {
+    expect(unsaid(vat, entityInformation)).toBe(false);
   });
 });
