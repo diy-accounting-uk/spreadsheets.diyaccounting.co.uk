@@ -21,26 +21,43 @@ export function isFlatRatePercent(value) {
 
 const isoOf = (value) => (value instanceof Date ? value.toISOString() : String(value)).slice(0, 10);
 
+const isPercent = (value) => typeof value === "number" && value > 0;
+
+const oneRate = (percent, percentField) =>
+  isPercent(percent) ? { stated: true, percentField, percentOn: () => percent } : { stated: false, percentField, percentOn: () => 0 };
+
+// The scheme in the book's VAT table, whose rate is a part of one: 0.12 is 12%.
+function schemeOfVatTable(vat) {
+  if (vat?.flatRateScheme !== true) return null;
+  const { flatRatePercentage: rate } = vat;
+  // 0.145 * 100 is 14.499999999999998, so the percentage is settled to a millionth.
+  return oneRate(typeof rate === "number" ? Number((rate * 100).toFixed(6)) : undefined, "tax.vat flatRatePercentage");
+}
+
 /**
  * The scheme a book declares, or null for a book that declares none.
+ * entityInformation decides when it says whether the business is on the
+ * scheme: a person who leaves the scheme says so there. tax.vat decides
+ * otherwise.
  * @param {Object} book
- * @returns {null|{stated: boolean, percentOn: (date: string|Date) => number}} stated is false for a
- *   scheme with no percentage; percentOn gives 0 on a day the business is not on the scheme
+ * @returns {null|{stated: boolean, percentField: string, percentOn: (date: string|Date) => number}} stated is false for a
+ *   scheme with no percentage; percentField names the field that holds it; percentOn gives 0 on a day the business is not on the scheme
  */
 export function flatRateSchemeOf(book) {
   const entity = book?.entityInformation ?? {};
+  if (entity["diya-gl:vatFlatRateScheme"] === undefined) return schemeOfVatTable(book?.tax?.vat);
   if (entity["diya-gl:vatFlatRateScheme"] !== true) return null;
+  const percentField = "entityInformation diya-gl:vatFlatRatePercent";
   const periods = entity["diya-gl:vatFlatRatePeriods"];
   if (Array.isArray(periods) && periods.length > 0) {
     const dated = periods.map(({ from, percent }) => ({ from: isoOf(from), percent })).sort((a, b) => (a.from < b.from ? -1 : 1));
     return {
       stated: true,
+      percentField,
       percentOn: (date) => (dated.findLast((period) => period.from <= isoOf(date)) ?? dated[0]).percent,
     };
   }
-  const percent = entity["diya-gl:vatFlatRatePercent"];
-  if (typeof percent !== "number" || !(percent > 0)) return { stated: false, percentOn: () => 0 };
-  return { stated: true, percentOn: () => percent };
+  return oneRate(entity["diya-gl:vatFlatRatePercent"], percentField);
 }
 
 /**

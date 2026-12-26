@@ -20,6 +20,7 @@ import { diyaGlToScenario, loadDiyaGlData } from "../lib/diya-gl-loader.js";
 import { calculateFromDiyaGl } from "../lib/diya-gl-calculator.js";
 import { loadTaxDataForBook } from "../lib/product-workbook.js";
 import { buildNewBook } from "../lib/diya-gl-new-book.js";
+import { validateBook } from "../lib/diya-gl-schema.js";
 import { addPurchaseLine, addSaleLine } from "../lib/diya-gl-edits.js";
 import { LTD_PURCHASE_CODE_MAP, LTD_SALES_CODE_MAP } from "../lib/scenario-extractor.js";
 import { deriveVatReturn, interfaceRows, isoFromSerial, vatReturnFromResults } from "../lib/derivations/vat-return.js";
@@ -153,15 +154,35 @@ describe("deriveVatReturn", () => {
         expect(answer.lines.box1.map((l) => l.entryNumber).sort()).toEqual(afterYear.map((l) => l.entryNumber).sort());
       });
 
-      it("refuses a period end the book does not carry, and a start before the quarter opens", async () => {
+      it.each([
+        ["2025-06-01", "2025-09-30", 4],
+        ["2025-04-01", "2025-08-31", 5],
+        ["2025-04-01", "2026-03-31", 12],
+      ])("answers a period from %s to %s with the workbook's own months, %d of them", async (periodStart, periodEnd, count) => {
+        const answer = await deriveVatReturn(book, lines, { periodStart, periodEnd });
+        const months = interfaceRows(results, "ltd").filter((row) => row.periodEnd > periodStart && row.periodEnd <= periodEnd);
+        const total = (field) => months.reduce((sum, { month }) => sum + month[field], 0);
+        expect(answer.months.map((month) => month.periodEnd)).toEqual(months.map((month) => month.periodEnd));
+        expect(answer.months).toHaveLength(count);
+        expect(answer).toMatchObject({ periodStart, periodEnd });
+        expect(answer.workbookBoxes.box1).toBe(pence(total("salesVat")));
+        expect(answer.workbookBoxes.box4).toBe(pence(total("purchasesVat")));
+        expect(answer.workbookBoxes.box6).toBe(Math.round(total("salesNet")));
+        expect(answer.workbookBoxes.box7).toBe(Math.round(total("purchasesNet")));
+        if (example.allStandardRated) expect(answer.boxes).toEqual(answer.workbookBoxes);
+        const contributed = answer.lines.box1.reduce((sum, { contributes }) => sum + contributes, 0);
+        expect(Math.abs(contributed - answer.boxes.box1)).toBeLessThan(0.005 * answer.lines.box1.length + 0.01);
+      });
+
+      it("refuses a period end the book does not carry, and a start before the book's months", async () => {
         await expect(deriveVatReturn(book, lines, { periodEnd: "2025-09-15" })).rejects.toThrow(
           "DIYA-GL works out VAT periods that end on the last day of a month, and 15 September 2025 is not one. The month ends next to it are 31 August 2025 and 30 September 2025.",
         );
         await expect(deriveVatReturn(book, lines, { periodEnd: "2030-06-30" })).rejects.toThrow(
           /^This DIYA-GL book has no VAT period that ends on 30 June 2030\. Its VAT periods end on a month end from 30 April 2025 to \d+ \w+ 2026\.$/,
         );
-        await expect(deriveVatReturn(book, lines, { periodEnd: "2025-09-30", periodStart: "2025-06-01" })).rejects.toThrow(
-          "DIYA-GL works out VAT periods of three whole months, and 1 June 2025 to 30 September 2025 is not one. The quarter that ends on 30 September 2025 starts on 1 July 2025.",
+        await expect(deriveVatReturn(book, lines, { periodEnd: "2025-09-30", periodStart: "2025-03-31" })).rejects.toThrow(
+          "This DIYA-GL book's months start on 1 April 2025, so the VAT period from 31 March 2025 to 30 September 2025 is not one that it can answer. The quarter that ends on 30 September 2025 starts on 1 July 2025.",
         );
         await expect(deriveVatReturn(book, lines, { periodEnd: "2025-03-31" })).rejects.toThrow(
           /earliest quarter this book answers ends 2025-04-30/,
@@ -440,7 +461,48 @@ describe("deriveVatReturn", () => {
 
       it("refuses a book that declares the scheme and states no percentage", async () => {
         const { book, lines } = flatBook();
-        await expect(deriveVatReturn(book, lines, { periodEnd: "2025-09-30" })).rejects.toThrow(/states no flat rate percentage/);
+        await expect(deriveVatReturn(book, lines, { periodEnd: "2025-09-30" })).rejects.toThrow(
+          /states no flat rate percentage \(entityInformation diya-gl:vatFlatRatePercent\)/,
+        );
+      });
+
+      describe("declared in the book's VAT table", () => {
+        const declaredInTable = (vat) => {
+          const built = flatBook();
+          delete built.book.entityInformation["diya-gl:vatFlatRateScheme"];
+          Object.assign(built.book.tax.vat, vat);
+          return built;
+        };
+        const answerOf = ({ book, lines }) => deriveVatReturn(book, lines, { periodEnd: "2025-09-30" });
+
+        it("gives the return of the same scheme and percentage declared in entityInformation", async () => {
+          const inTable = declaredInTable({ flatRateScheme: true, flatRatePercentage: 0.12 });
+          expect(validateBook(inTable.book).errors).toEqual([]);
+          const answer = await answerOf(inTable);
+          const declaredByEntity = await answerOf(flatBook(12));
+          for (const part of ["scheme", "boxes", "workbookBoxes", "notes"]) expect(answer[part], part).toEqual(declaredByEntity[part]);
+          expect(answer.boxes.box1).toBe(3248.45);
+        });
+
+        it("is refused with no percentage, naming the field that holds it", async () => {
+          for (const vat of [{ flatRateScheme: true }, { flatRateScheme: true, flatRatePercentage: 0 }]) {
+            await expect(answerOf(declaredInTable(vat))).rejects.toThrow(
+              /states no flat rate percentage \(tax\.vat flatRatePercentage\), so its VAT return cannot be worked out/,
+            );
+          }
+        });
+
+        it("gives way to entityInformation, which a person who leaves the scheme changes", async () => {
+          const left = declaredInTable({ flatRateScheme: true, flatRatePercentage: 0.12 });
+          left.book.entityInformation["diya-gl:vatFlatRateScheme"] = false;
+          expect((await answerOf(left)).scheme).toBe("standard");
+        });
+
+        it("is no scheme when the table says false or gives a percentage alone", async () => {
+          for (const vat of [{ flatRateScheme: false, flatRatePercentage: 0.12 }, { flatRatePercentage: 0.12 }]) {
+            expect((await answerOf(declaredInTable(vat))).scheme).toBe("standard");
+          }
+        });
       });
     });
 

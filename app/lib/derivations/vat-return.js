@@ -52,6 +52,7 @@ export function derivesVatReturn(product) {
 }
 const PRODUCT_NAMES = { bst: "Basic Sole Trader", taxi: "Taxi Driver", se: "Self Employed", ltd: "Company" };
 const MONTHS_IN_QUARTER = 3;
+const MONTHS_IN_YEAR = 12;
 const RATE_TOLERANCE = 1e-9;
 const HALF_PENNY = 0.005;
 const BOXES_THAT_CAN_DIFFER = ["box1", "box2", "box3", "box4", "box5", "box6", "box7", "box8", "box9"];
@@ -79,12 +80,24 @@ function monthKey(isoDay) {
   return isoDay.slice(0, 7);
 }
 
+function monthsFrom(startDay, endDay) {
+  const [[startYear, startMonth], [endYear, endMonth]] = [startDay, endDay].map((day) => day.split("-").map(Number));
+  return (endYear - startYear) * MONTHS_IN_YEAR + endMonth - startMonth + 1;
+}
+
+// Rounded with a half away from zero, so that a refund rounds as its sale does.
+// Math.round takes a negative half up.
+function roundHalfAway(value) {
+  const size = Math.round(Math.abs(value));
+  return value < 0 && size > 0 ? -size : size;
+}
+
 function pence(value) {
-  return Math.round(value * 100) / 100;
+  return roundHalfAway(value * 100) / 100;
 }
 
 function pounds(value) {
-  return Math.round(value);
+  return roundHalfAway(value);
 }
 
 function splitGross(gross) {
@@ -310,7 +323,7 @@ function flatRateSchemeToFile(book) {
   const scheme = flatRateSchemeOf(book);
   if (scheme && !scheme.stated) {
     throw new Error(
-      `The book declares ${book.entityInformation.organizationIdentifier ?? "the business"} on the VAT Flat Rate Scheme but states no flat rate percentage (entityInformation diya-gl:vatFlatRatePercent), so its VAT return cannot be worked out`,
+      `The book declares ${book.entityInformation.organizationIdentifier ?? "the business"} on the VAT Flat Rate Scheme but states no flat rate percentage (${scheme.percentField}), so its VAT return cannot be worked out`,
     );
   }
   return scheme;
@@ -553,6 +566,15 @@ function countedByTaxPoint(book, everyPosted, posted) {
   return dated.filter((line, index) => byDate.has(everyPosted[index]) || byTaxPoint.has(line));
 }
 
+// The workbook's figures of a period: those of its months added together, which
+// for three months are the interface's quarter columns.
+function monthsAdded(periodRows) {
+  const total = (field) => periodRows.reduce((sum, { month }) => sum + month[field], 0);
+  return Object.fromEntries(
+    ["salesNet", "salesVat", "purchasesNet", "purchasesVat", "purchasesVatBearingNet"].map((field) => [field, total(field)]),
+  );
+}
+
 // The number of lines that the tax point takes into the quarter or out of it.
 function movedByTaxPoint(quarterLines, byPostingDate, from, to) {
   const isInQuarter = (day) => day >= from && day <= to;
@@ -603,12 +625,12 @@ function saysItsVat(line) {
 
 // Why the boxes are the workbook's own: each line that says its VAT is at the
 // standard rate, and any other is taken at it.
-function standardRatedWords(quarterLines, noCode) {
+function standardRatedWords(quarterLines, noCode, span) {
   const boxes = "so the boxes are the workbook's VAT return.";
   const rate = percent(VAT_RATE);
-  if (noCode === 0) return `Every sales and purchases line in the quarter is standard rated at ${rate}, ${boxes}`;
-  if (noCode === quarterLines.length) return `Every sales and purchases line in the quarter is taken at ${rate}, ${boxes}`;
-  return `Every sales and purchases line in the quarter that states a VAT code is standard rated, and the others are taken at ${rate}, ${boxes}`;
+  if (noCode === 0) return `Every sales and purchases line in the ${span} is standard rated at ${rate}, ${boxes}`;
+  if (noCode === quarterLines.length) return `Every sales and purchases line in the ${span} is taken at ${rate}, ${boxes}`;
+  return `Every sales and purchases line in the ${span} that states a VAT code is standard rated, and the others are taken at ${rate}, ${boxes}`;
 }
 
 function sideUnclearNote(sideUnclear) {
@@ -706,6 +728,11 @@ function daysNotCovered(book, from, to, quarterLines) {
   }));
 }
 
+// The workbook's forms hold a quarter, so a longer period is held to its months.
+function longPeriodNote(months) {
+  return `This VAT period reaches over ${months} months. The workbook's VAT return form holds three, so the workbook's figures here are those of its ${months} months added together.`;
+}
+
 const COUNTS_BY_INVOICE_DATE =
   "The boxes count each invoice on its own date, or on its tax point when it states one, whether or not it is paid. " +
   "A business on the VAT Cash Accounting Scheme counts the payments instead (VAT Notice 700/12 section 4.2 and VAT Notice 731), so these boxes are not its return.";
@@ -720,15 +747,13 @@ function beforeStartWords(count) {
   return `The workbook's VAT return counts ${count} ${count === 1 ? "line" : "lines"} dated before this VAT period starts`;
 }
 
-function notCoveredNote({ from, to, lines }) {
+function notCoveredNote({ from, to, lines }, span) {
   const held = lines === 0 ? "holds no line" : `holds ${lines} ${lines === 1 ? "line" : "lines"}`;
   return (
-    `The quarter's days from ${dayInWords(from)} to ${dayInWords(to)} are outside the book's year, and the book ${held} for them. ` +
+    `The ${span}'s days from ${dayInWords(from)} to ${dayInWords(to)} are outside the book's year, and the book ${held} for them. ` +
     "Sales and purchases of those days that are in another book are not in the boxes."
   );
 }
-
-const MONTHS_IN_YEAR = 12;
 
 // A trade line dated in a month that the workbook does not carry stops the
 // return, because the lines no longer agree with the VAT interface. The
@@ -800,10 +825,12 @@ function reconcile(label, attributed, engine) {
  * @param {Object} book - parsed book.toml
  * @param {Array} lines - parsed lines.jsonl entries
  * @param {{periodEnd: string, periodStart?: string, periodKey?: string}} params - periodEnd is the
- *   obligation's period end (YYYY-MM-DD); resources is the loader the tax data reads through (defaults to reading app/); periodStart is the period's first day, for a period that opens inside that quarter, as a first one does on the day of registration; periodKey is
+ *   obligation's period end (YYYY-MM-DD); resources is the loader the tax data reads through (defaults to reading app/); periodStart is the period's first day, for one that is not the quarter: a first period opens on the day of registration, inside the quarter or in an earlier month of the book; periodKey is
  *   echoed back untouched
  * @returns {Promise<Object>} { vatRegistrationNumber, periodKey, periodStart, periodEnd, dueDate, scheme,
- *   months, boxes, hmrc, followsTaxCodes, workbookBoxes, workbookDifference, lines, notes, notCovered, leftOut, sideUnclear, warnings? }:
+ *   months, boxes, hmrc, hmrcExact, followsTaxCodes, workbookBoxes, workbookDifference, lines, notes, notCovered, leftOut, sideUnclear, warnings? }:
+ *   hmrcExact holds boxes 6 to 9 under HMRC's names before they are rounded to the pound, for a caller that adds the
+ *   returns of several books and rounds the sum;
  *   notCovered holds the days of the quarter that are outside the book's year, as { from, to, lines },
  *   with the number of the quarter's lines that the book holds for them;
  *   leftOut names each line on an account that the workbook has no column for and that is no supply, or that has no
@@ -883,13 +910,23 @@ export function vatReturnFromResults(book, lines, taxData, results, { periodEnd,
   const expectedStart = firstOfMonthsBefore(wantedEnd, MONTHS_IN_QUARTER - 1);
   // The first VAT period of a business opens on the day it registered.
   const start = periodStart ? isoDate(periodStart) : expectedStart;
-  if (start < expectedStart || start > wantedEnd) {
+  if (start > wantedEnd) {
     throw new Error(
-      `DIYA-GL works out VAT periods of three whole months, and ${dayInWords(isoDate(periodStart))} to ${dayInWords(wantedEnd)} is not one. The quarter that ends on ${dayInWords(wantedEnd)} starts on ${dayInWords(expectedStart)}.`,
+      `A VAT period starts on or before the day it ends, and ${dayInWords(start)} to ${dayInWords(wantedEnd)} is not one. The quarter that ends on ${dayInWords(wantedEnd)} starts on ${dayInWords(expectedStart)}.`,
     );
   }
-
-  const quarterRows = rows.slice(index - (MONTHS_IN_QUARTER - 1), index + 1);
+  // A first period can be longer than a quarter, when its first months are in the book.
+  const isLong = start < expectedStart;
+  const yearOpens = firstOfMonthsBefore(rows[VATINTERFACE_FIRST_MONTH_ROW - VATINTERFACE_FIRST_ROW].periodEnd, 0);
+  if (isLong && start < yearOpens) {
+    throw new Error(
+      `This DIYA-GL book's months start on ${dayInWords(yearOpens)}, so the VAT period from ${dayInWords(start)} to ${dayInWords(wantedEnd)} is not one that it can answer. The quarter that ends on ${dayInWords(wantedEnd)} starts on ${dayInWords(expectedStart)}.`,
+    );
+  }
+  const monthCount = isLong ? monthsFrom(start, wantedEnd) : MONTHS_IN_QUARTER;
+  const span = isLong ? "period" : "quarter";
+  const quarterRows = rows.slice(index - (monthCount - 1), index + 1);
+  const inMonths = monthsAdded(quarterRows);
   const everyPosted = postedLines(lines);
   const posted = linesTheYearCounts(book, everyPosted);
   const { leftOut: datedOutside, warnings: strays } = linesOutsideYear(book, lines);
@@ -925,35 +962,45 @@ export function vatReturnFromResults(book, lines, taxData, results, { periodEnd,
   const warnings = strays.filter(isInQuarter);
   const besideWorkbook = noColumn.filter((line) => !onEntrySheets.has(line));
   const inWorkbookAlone = [...onEntrySheets].filter((line) => !noColumn.includes(line)).length;
-  const moved = dated === posted ? 0 : movedByTaxPoint(quarterLines, [...sales, ...purchases], expectedStart, wantedEnd);
+  const moved =
+    dated === posted
+      ? 0
+      : movedByTaxPoint(quarterLines, [...sales, ...purchases], firstOfMonthsBefore(wantedEnd, monthCount - 1), wantedEnd);
   const scheme = flatRateSchemeToFile(book);
   // A quarter in which the business is not on the scheme on any line's day is a standard one.
   const onScheme =
     quarterLines.length === 0 ? scheme?.percentOn(wantedEnd) > 0 : quarterLines.some((line) => scheme?.percentOn(line.postingDate) > 0);
   const flatScheme = onScheme ? scheme : null;
   const flatPercents = onScheme ? percentsOf(quarterLines.length > 0 ? quarterLines : [{ postingDate: wantedEnd }], scheme) : null;
-  reconcile("box 1", sumContributions(inWorkbook.sales, "vat", vatProduct, scheme), row.quarter.salesVat);
-  reconcile("box 4", sumContributions(inWorkbook.purchases, "vat", vatProduct, scheme), row.quarter.purchasesVat);
-  reconcile("box 6", sumContributions(inWorkbook.sales, "net", vatProduct, scheme), row.quarter.salesNet);
+  reconcile("box 1", sumContributions(inWorkbook.sales, "vat", vatProduct, scheme), inMonths.salesVat);
+  reconcile("box 4", sumContributions(inWorkbook.purchases, "vat", vatProduct, scheme), inMonths.purchasesVat);
+  reconcile("box 6", sumContributions(inWorkbook.sales, "net", vatProduct, scheme), inMonths.salesNet);
   const mileageClaim = mileageClaimInWorkbook(results, quarterRows, vatProduct);
-  reconcile("box 7", sumContributions(inWorkbook.purchases, "net", vatProduct, scheme) + mileageClaim, row.quarter.purchasesNet);
+  reconcile("box 7", sumContributions(inWorkbook.purchases, "net", vatProduct, scheme) + mileageClaim, inMonths.purchasesNet);
   reconcile(
     "box 7's purchases that carry VAT",
     sumContributions(inWorkbook.purchases, "vatBearingNet", vatProduct, scheme),
-    row.quarter.purchasesVatBearingNet,
+    inMonths.purchasesVatBearingNet,
   );
 
   const flatRate = row.flatRate > 0;
-  const workbookBox1 = pence(row.quarter.salesVat);
-  const workbookBox4 = pence(row.quarter.purchasesVat);
+  const workbookBox1 = pence(inMonths.salesVat);
+  const workbookBox4 = pence(inMonths.purchasesVat);
+  // Boxes 6 to 9 before they are rounded to the pound.
+  let wholePoundTotals = {
+    box6: inMonths.salesNet + (flatRate ? inMonths.salesVat : 0),
+    box7: flatRate ? inMonths.purchasesVatBearingNet : inMonths.purchasesNet,
+    box8: 0,
+    box9: 0,
+  };
   const workbookBoxes = {
     box1: workbookBox1,
     box2: 0,
     box3: workbookBox1,
     box4: workbookBox4,
     box5: pence(workbookBox1 - workbookBox4),
-    box6: pounds(row.quarter.salesNet + (flatRate ? row.quarter.salesVat : 0)),
-    box7: pounds(flatRate ? row.quarter.purchasesVatBearingNet : row.quarter.purchasesNet),
+    box6: pounds(wholePoundTotals.box6),
+    box7: pounds(wholePoundTotals.box7),
     box8: 0,
     box9: 0,
   };
@@ -977,6 +1024,7 @@ export function vatReturnFromResults(book, lines, taxData, results, { periodEnd,
 
   let boxes = workbookBoxes;
   if (followsTaxCodes) {
+    wholePoundTotals = Object.fromEntries(Object.keys(wholePoundTotals).map((box) => [box, sumBox(treated, box)]));
     const box1 = pence(sumBox(treated, "box1"));
     const box2 = pence(sumBox(treated, "box2"));
     const box3 = pence(box1 + box2);
@@ -987,10 +1035,10 @@ export function vatReturnFromResults(book, lines, taxData, results, { periodEnd,
       box3,
       box4,
       box5: pence(box3 - box4),
-      box6: pounds(sumBox(treated, "box6")),
-      box7: pounds(sumBox(treated, "box7")),
-      box8: pounds(sumBox(treated, "box8")),
-      box9: pounds(sumBox(treated, "box9")),
+      box6: pounds(wholePoundTotals.box6),
+      box7: pounds(wholePoundTotals.box7),
+      box8: pounds(wholePoundTotals.box8),
+      box9: pounds(wholePoundTotals.box9),
     };
   }
   let workbookDifference = null;
@@ -1072,18 +1120,19 @@ export function vatReturnFromResults(book, lines, taxData, results, { periodEnd,
             ? ["A Northern Ireland dispatch of goods to the EU puts its value in boxes 6 and 8 (VAT Notice 700/12 sections 3.7 and 3.9)."]
             : []),
         ]
-      : [standardRatedWords(quarterLines, noCode.length)];
+      : [standardRatedWords(quarterLines, noCode.length, span)];
   if (noCode.length > 0) notes.push(noCodeNote(noCode, rates.standard));
   if (!treatments.has("eu-acquisition") && !treatments.has("eu-dispatch")) {
     notes.push(
-      "Boxes 2, 8 and 9 are nil: they carry goods moved between Northern Ireland and the EU (VAT Notice 700/12 sections 3.3, 3.9 and 3.10), and no line in the quarter carries a diya-gl:vatTreatment of eu-acquisition or eu-dispatch.",
+      `Boxes 2, 8 and 9 are nil: they carry goods moved between Northern Ireland and the EU (VAT Notice 700/12 sections 3.3, 3.9 and 3.10), and no line in the ${span} carries a diya-gl:vatTreatment of eu-acquisition or eu-dispatch.`,
     );
   }
   notes.push("Boxes 1 to 5 are to the penny and boxes 6 to 9 whole pounds; box 5 is the rounded box 3 less the rounded box 4.");
 
   notes.push(COUNTS_BY_INVOICE_DATE, startsOnNote(start, start !== expectedStart));
   const notCovered = daysNotCovered(book, start, wantedEnd, quarterLines);
-  notes.push(...notCovered.map(notCoveredNote));
+  notes.push(...notCovered.map((days) => notCoveredNote(days, span)));
+  if (isLong) notes.push(longPeriodNote(monthCount));
   const sideUnclear = linesWithUnclearSide(quarterLines);
   if (sideUnclear.length > 0) notes.push(sideUnclearNote(sideUnclear));
 
@@ -1117,6 +1166,12 @@ export function vatReturnFromResults(book, lines, taxData, results, { periodEnd,
       totalValuePurchasesExVAT: box7,
       totalValueGoodsSuppliedExVAT: box8,
       totalAcquisitionsExVAT: box9,
+    },
+    hmrcExact: {
+      totalValueSalesExVAT: wholePoundTotals.box6,
+      totalValuePurchasesExVAT: wholePoundTotals.box7,
+      totalValueGoodsSuppliedExVAT: wholePoundTotals.box8,
+      totalAcquisitionsExVAT: wholePoundTotals.box9,
     },
     followsTaxCodes,
     workbookBoxes,
