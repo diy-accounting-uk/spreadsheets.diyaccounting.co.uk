@@ -14,6 +14,7 @@
 
 import { accountOfLongCode } from "../account-codes.js";
 import { takesOff } from "../line-direction.js";
+import { assetPurchases } from "../register-in-step.js";
 
 const PURCHASES_OF = {
   SelfEmployed: accountOfLongCode("se", "fixed-asset-purchases"),
@@ -72,4 +73,60 @@ function boughtAssetWarning(ctx) {
   };
 }
 
+// The register's entries that are dated in the year with no purchase behind
+// them: none names the entry, and none has its date and cost. An asset under
+// a lease has no purchase.
+function assetsWithoutPurchase(ctx) {
+  const purchases = assetPurchases(ctx);
+  const named = new Set(purchases.map((line) => line["diya-gl:assetID"]));
+  const { periodCoveredStart, periodCoveredEnd } = ctx.book?.documentInfo ?? {};
+  return (ctx.book?.fixedAssets || []).filter((asset) => {
+    const day = dayOf(asset.acquiredDate);
+    if (!day || day < dayOf(periodCoveredStart) || day > dayOf(periodCoveredEnd)) return false;
+    if (asset.leaseID !== undefined || named.has(asset.assetID)) return false;
+    return !purchases.some((line) => line.postingDate === day && penceOf(line.amount) === penceOf(asset.cost));
+  });
+}
+
+function assetWithoutPurchaseWarning(ctx) {
+  const offenders = assetsWithoutPurchase(ctx);
+  const warn = offenders.length > 0;
+  return {
+    id: "book-asset-without-purchase",
+    tier: "warning",
+    label: "Your records have the purchase of each asset that is dated in the year",
+    result: warn ? "warn" : "pass",
+    actual: offenders.length,
+    consequence: warn
+      ? "Your records have no purchase for these assets, so the figures can count them as assets that you owned when the year began. That changes your profit and your tax."
+      : null,
+    offenders: offenders.map((asset) => ({
+      entryNumber: asset.assetID,
+      postingDate: dayOf(asset.acquiredDate),
+      accountMainID: "",
+      detail: asset.description || "",
+      amount: asset.cost,
+    })),
+    ...(warn && { helper: { id: "book-asset-without-purchase", label: "Take these assets off", kind: "book" } }),
+  };
+}
+
 export const BOUGHT_ASSET_WARNINGS = [boughtAssetWarning];
+export const REGISTER_WARNINGS = [assetWithoutPurchaseWarning];
+
+export const REGISTER_BOOK_HELPERS = {
+  "book-asset-without-purchase": {
+    offenders: assetsWithoutPurchase,
+    buildHelper: (_ctx, offenders) => ({
+      title: "Take these assets off",
+      summary: "This will take these assets off the fixed asset register. Nothing else moves.",
+      changes: offenders.map((asset) => ({
+        entryNumber: asset.assetID,
+        what: "asset",
+        was: `${asset.description || "Asset"} £${asset.cost.toFixed(2)}`,
+        becomes: "",
+      })),
+    }),
+    apply: (ctx, offenders) => ({ ...ctx.book, fixedAssets: ctx.book.fixedAssets.filter((asset) => !offenders.includes(asset)) }),
+  },
+};

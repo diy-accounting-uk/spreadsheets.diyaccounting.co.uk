@@ -13,7 +13,7 @@ import { loadTaxDataForBook, savePackageZip } from "../lib/product-workbook.js";
 import { readBookSource } from "../lib/diya-gl-interchange.js";
 import { accountsFacts } from "../lib/accounts-facts.js";
 import { postingsOf } from "../lib/posting-rules.js";
-import { vatInSheetOf } from "../lib/figure-lines.js";
+import { vatInSheetOf } from "../lib/sheet-vat.js";
 import { lineVatMarks, lineVatRate } from "../lib/scenario-extractor.js";
 import { deriveVatReturn } from "../lib/derivations/vat-return.js";
 import { cellWrites as seCellWrites } from "../products/se/writes.js";

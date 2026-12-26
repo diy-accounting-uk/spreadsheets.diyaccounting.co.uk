@@ -337,6 +337,7 @@ const CHECK_DESCRIPTIONS = {
   "book-amounts-whole-pence": "Every amount is a whole number of pence.",
   "book-bank-account-has-workbook": "Every bank entry is on an account the package keeps a workbook for.",
   "book-bank-code-analysed": "Every bank entry is coded to a column its workbook analyses.",
+  "book-asset-without-purchase": "Every asset on the register that is dated in the year has its purchase in the book.",
   "book-bought-asset-register": "The fixed asset register describes every asset bought, so a car claims as a car.",
   "book-bank-line-has-side": "Every bank entry says whether it is a receipt or a payment.",
   "book-payslip-names-employee": "Every payslip names someone the book employs.",

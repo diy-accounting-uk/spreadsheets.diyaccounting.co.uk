@@ -12,6 +12,7 @@
 import { refuseIfItWouldNotOpen } from "./book-opens.js";
 import { enteredEdit } from "./diya-gl-edits.js";
 import { refuseUnlistedInLines } from "./closed-lists.js";
+import { withRegisterInStep } from "./register-in-step.js";
 import { refuseUndeclaredAccounts } from "./unknown-account.js";
 
 export const HISTORY_FIELD = "diya-gl:history";
@@ -24,6 +25,9 @@ export const REASON_REQUIRED_OPS = ["reverseEntry", "removeLine", "closePeriod",
 // itself, and an undo (a saved version restored, or the last change put
 // back from the history), which puts back the lines as they were.
 const KEEPS_APPROVAL_OPS = new Set(["approveEntry", "restore", "undoLastChange"]);
+
+// Ops that put a book back as it was, its register with its lines.
+const PUTS_BACK_OPS = new Set(["restore", "undoLastChange"]);
 
 const APPROVAL_FIELDS = ["diya-gl:approvedBy", "diya-gl:approvedDate"];
 
@@ -160,14 +164,15 @@ const nowUtc = () => new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
  * Record a change to a book: compare two states and append one event to the
  * history of the state before. The approval mark comes off a line that is
  * added or whose figures changed, except for an approval or an undo. No
- * event is written when nothing changed. A change after which the saved book
+ * event is written when nothing changed. The fixed asset register follows the
+ * purchases that name its entries (withRegisterInStep). A change after which the saved book
  * would not open is refused.
  * @param {{before: {book: Object, lines: Array}, after: {book: Object, lines: Array},
  *   op: string, by: string, via: string, reason?: string, tool?: string, at?: string,
  *   restoredVersion?: number, undoes?: number}} change
  * @returns {{book: Object, lines: Array}} the state after, its book carrying the history
  */
-export function recordChange({ before, after, op, by, via, reason, tool, at, restoredVersion, undoes }) {
+export function recordChange({ before, after: changed, op, by, via, reason, tool, at, restoredVersion, undoes }) {
   for (const [name, value] of Object.entries({ op, by, via })) {
     if (typeof value !== "string" || value.trim() === "") throw new Error(`recordChange needs ${name}`);
   }
@@ -176,6 +181,7 @@ export function recordChange({ before, after, op, by, via, reason, tool, at, res
   if (restoredVersion !== undefined && !(Number.isInteger(restoredVersion) && restoredVersion >= 1)) {
     throw new Error(`recordChange expects restoredVersion as a whole number from 1, got "${restoredVersion}"`);
   }
+  const after = PUTS_BACK_OPS.has(op) ? changed : withRegisterInStep(before, changed);
   const history = before.book?.[HISTORY_FIELD] || [];
   const lines = KEEPS_APPROVAL_OPS.has(op) ? after.lines : clearApprovals(before.lines, after.lines);
   const lineChanges = linesDiff(before.lines, lines);

@@ -224,7 +224,9 @@ export { checksAsking, withdrawCheckAnswer, CHECK_ANSWERS_FIELD } from "./check-
 export { bankBalancesByMonth } from "./book-checks/se.js";
 
 // The lines behind a figure of R, and the part of it no line makes.
-export { figureLines, vatInSheetOf } from "./figure-lines.js";
+export { figureLines } from "./figure-lines.js";
+export { vatInSheetOf } from "./sheet-vat.js";
+export { withRegisterInStep } from "./register-in-step.js";
 
 // The year-at-a-glance headline figures, derived from R.
 export { headlinesFromReport } from "./headlines.js";

@@ -179,6 +179,84 @@ test("the Checks page asks what a purchase already in the book is", async ({ pag
   expect(await claimed(page, "se", "special")).toBeCloseTo(600, 2);
 });
 
+test("the register follows the purchase when it is changed, moved or deleted, and Undo and Redo carry both", async ({ page }) => {
+  await newBook(page, "ltd");
+  const row = await assetRow(page, "ltd");
+  await box(row, "detail").fill("Estate car");
+  await box(row, "amount").fill("10000");
+  await answer(row, { kind: "car", emissions: "low" });
+  await row.locator("[data-add-entry]").click();
+  await expect(page.locator("#toast")).toContainText("Added a purchases entry", { timeout: 30_000 });
+  const entryNumber = (await book(page)).lines[0].entryNumber;
+  const register = async () =>
+    ((await book(page)).book.fixedAssets || []).map(({ cost, acquiredDate }) => [cost, String(acquiredDate).slice(0, 10)]);
+  const step = (name) => page.evaluate((name) => window.DiyaGlPage[name](), name);
+  const bought = [[10000, "2025-04-01"]];
+  expect(await register()).toEqual(bought);
+
+  await page.locator(`[data-amount-entry="${entryNumber}"]`).fill("12500");
+  await page.locator(`[data-amount-entry="${entryNumber}"]`).press("Enter");
+  await expect.poll(register).toEqual([[12500, "2025-04-01"]]);
+  await page.locator(`[data-date-entry="${entryNumber}"]`).fill("20 Apr 2025");
+  await page.locator(`[data-date-entry="${entryNumber}"]`).press("Enter");
+  await expect.poll(register).toEqual([[12500, "2025-04-20"]]);
+  await step("undo");
+  await step("undo");
+  expect(await register()).toEqual(bought);
+
+  await page.locator(`[data-account-entry="${entryNumber}"]`).selectOption("stock-and-materials");
+  await expect.poll(register).toEqual([]);
+  expect((await book(page)).lines[0]["diya-gl:assetID"]).toBeUndefined();
+  await step("undo");
+  expect(await register()).toEqual(bought);
+
+  await page.locator(`[data-delete-entry="${entryNumber}"]`).click();
+  await page.locator(`[data-delete-reason="${entryNumber}"]`).fill("Entered twice");
+  await page.locator(`[data-delete-confirm="${entryNumber}"]`).click();
+  await expect.poll(register).toEqual([]);
+  expect((await book(page)).lines).toEqual([]);
+  expect(await claimed(page, "ltd", "main")).toBe(0);
+  await step("undo");
+  expect(await register()).toEqual(bought);
+  expect(await claimed(page, "ltd", "main")).toBeCloseTo(1800, 2);
+  await step("redo");
+  expect(await register()).toEqual([]);
+  await expect((await checksTab(page)).locator('[data-book-check="book-asset-without-purchase"]')).toHaveClass(/pass/);
+});
+
+test("the Checks page takes off an asset that has no purchase", async ({ page }) => {
+  await newBook(page, "se");
+  await page.evaluate(async () => {
+    const { book } = window.DiyaGlPage.currentBook();
+    const asset = {
+      assetID: "FA-001",
+      class: "motorVehicles",
+      car: true,
+      description: "Estate car",
+      cost: 10000,
+      acquiredDate: "2025-06-01",
+    };
+    const bookId = "kept-with-an-asset-alone";
+    const kept = { ...book, fixedAssets: [asset] };
+    await window.DiyaGlAutosave.saveBook({
+      bookId,
+      savedAt: new Date().toISOString(),
+      book: kept,
+      lines: [],
+      source: { label: "kept", kind: "test" },
+    });
+    await window.DiyaGlPage.openSavedBook(bookId);
+  });
+  const check = (await checksTab(page)).locator('[data-book-check="book-asset-without-purchase"]');
+  await expect(check).toHaveClass(/warn/);
+  await expect(check).toContainText("no purchase for these assets");
+  await check.locator("[data-helper-preview]").click();
+  await expect(check.locator(".helper-changes li")).toContainText("FA-001 — asset Estate car £10000.00");
+  await check.locator("[data-helper-apply]").click();
+  await expect(check).toHaveClass(/pass/, { timeout: 30_000 });
+  expect((await book(page)).book.fixedAssets).toEqual([]);
+});
+
 for (const width of [1440, 390, 320]) {
   test(`at ${width} wide the questions fit, and axe finds nothing in the row or on the Checks page`, async ({ page }) => {
     await newBook(page, "se", width);
