@@ -21,6 +21,7 @@ import zlib from "node:zlib";
 import { startStaticServer } from "./serve.js";
 import { openView } from "./diya-gl-views.js";
 import { BOOK_ID, bookDocument, deflated, ownBook } from "./filing-view-links.js";
+import { deriveVatReturn } from "../../app/lib/diya-gl-engine.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const screenshotsDir = path.join(process.cwd(), "target/screenshots/vat-return-way-back");
@@ -274,6 +275,24 @@ test.describe("the way back to the VAT return from the DIYA-GL book", () => {
       "Marlow Joinery's book covers 6 April 2026 to 5 April 2027, which does not hold the VAT period ending 30 September 2027.",
       { timeout: 30_000 },
     );
+  });
+
+  test("a first period of four months goes back to Submit with its own days and figures", async ({ page }) => {
+    await preparePage(page);
+    const own = ownBook("ltd");
+    const vat = await deriveVatReturn(own.book, own.lines, { periodStart: "2025-04-20", periodEnd: "2025-07-31" });
+    const quarter = await deriveVatReturn(own.book, own.lines, { periodEnd: "2025-07-31" });
+    expect(vat.boxes.box1).not.toBe(quarter.boxes.box1);
+    const link = deflated({ bookId: BOOK_ID, product: "ltd", book: bookDocument(own) });
+    await page.goto(`${baseUrl}/ltd.html?return=vat&from=2025-04-20&to=2025-07-31#book=${link}`, { waitUntil: "domcontentloaded" });
+    const band = page.getByRole("button", { name: "Back to your VAT return for 20 April to 31 July 2025" });
+    await band.click({ timeout: 30_000 });
+    // The workbook has whole months, so the first press names the difference.
+    await expect(page.locator("#return-band-message")).toContainText("then press the button again.", { timeout: 30_000 });
+    await band.click();
+    const { sent } = await landOnSubmit(page);
+    expect(sent.period).toEqual({ periodStart: "2025-04-20", periodEnd: "2025-07-31" });
+    expect(sent.figures).toMatchObject({ vatDueSales: vat.boxes.box1, vatReclaimedCurrPeriod: vat.boxes.box4 });
   });
 
   test("a period that runs past the year is asked about before the band goes to Submit", async ({ page }) => {

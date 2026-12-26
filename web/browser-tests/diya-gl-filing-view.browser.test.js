@@ -488,6 +488,8 @@ test("the days in another book are added to the boxes, and a file that does not 
   expect(sent.figures).toMatchObject({ vatDueSales: 4160, vatReclaimedCurrPeriod: 2116, totalValueSalesExVAT: 20800 });
   expect(sent.figures.totalValuePurchasesExVAT).toBe(10580);
   expect(sent.notCovered).toEqual([{ from: "2026-04-01", to: "2026-04-30", lines: 0, confirmed: true, linesFromAnotherBook: 2 }]);
+  expect(sent.hmrcExact.totalValueSalesExVAT).toBeCloseTo(20800, 2);
+  expect(sent.hmrcExact.totalValuePurchasesExVAT).toBeCloseTo(10580, 2);
 });
 
 for (const product of ["ltd", "se"]) {
@@ -550,7 +552,9 @@ test("the lines in no box are named with their amounts, and the ones of the days
 test("a return inside the year asks nothing, and its hand-off says nothing of it", async ({ page }) => {
   await openAtChat(page);
   await expect(page.locator(".vat-gap, #filing-view-said")).toHaveCount(0);
-  expect(await fileAndRead(page)).not.toHaveProperty("notCovered");
+  const sent = await fileAndRead(page);
+  expect(sent).not.toHaveProperty("notCovered");
+  expect(sent).not.toHaveProperty("hmrcExact");
 });
 
 test("a period that the book has no return for says why, and the book still opens", async ({ page }) => {

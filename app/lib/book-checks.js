@@ -33,6 +33,7 @@ import { TAXI_PRODUCT_RULES } from "./book-checks/taxi.js";
 import { SE_PRODUCT_RULES } from "./book-checks/se.js";
 import { isOpeningBalanceLine, isStraddlingLine, signedAmount } from "./scenario-extractor.js";
 import { isReadFromWorkbook } from "./year-lines.js";
+import { flatRateSchemeOf, leavesSchemeUnsaid } from "./flat-rate-scheme.js";
 import { isPosted } from "./posting-status.js";
 import { payeByTaxMonth } from "./paye-report.js";
 import { describeFiling, openRevisionsOf } from "./diya-gl-filings.js";
@@ -638,25 +639,26 @@ function missingDocumentReferenceWarning(ctx) {
 }
 
 // A book on the VAT Flat Rate Scheme pays its flat rate percentage of its
-// turnover, so a book that declares the scheme states the percentage.
+// turnover, so a book that declares the scheme states the percentage. A book
+// that gives a percentage says whether the business is on the scheme.
 function flatRatePercentWarning(ctx) {
-  const entity = (ctx.book && ctx.book.entityInformation) || {};
-  const declared = entity["diya-gl:vatFlatRateScheme"] === true;
-  const rate = entity["diya-gl:vatFlatRatePercent"];
-  const changes = entity["diya-gl:vatFlatRatePeriods"] || [];
-  const warn = declared && changes.length === 0 && !(typeof rate === "number" && rate > 0);
+  const scheme = flatRateSchemeOf(ctx.book);
+  const isUnsaid = leavesSchemeUnsaid(ctx.book);
+  const warn = isUnsaid || (scheme !== null && !scheme.stated);
   return {
     id: "book-vat-flat-rate-percent",
     tier: "warning",
     label: "A book on the VAT Flat Rate Scheme states its flat rate percentage",
     result: warn ? "warn" : "pass",
-    actual: warn || !declared ? 0 : changes.length > 0 ? changes[changes.length - 1].percent : rate,
-    consequence: warn
-      ? "The book says the business uses the VAT Flat Rate Scheme but gives no flat rate percentage, so no VAT return can be worked out. Enter the percentage HMRC gave the business, such as 12.5."
-      : null,
+    actual: scheme ? scheme.percentOn(ctx.book.documentInfo?.periodCoveredEnd) : 0,
+    consequence: warn ? (isUnsaid ? SCHEME_UNSAID : PERCENTAGE_UNSTATED) : null,
     offenders: [],
   };
 }
+const PERCENTAGE_UNSTATED =
+  "The book says the business uses the VAT Flat Rate Scheme but gives no flat rate percentage, so no VAT return can be worked out. Enter the percentage HMRC gave the business, such as 12.5.";
+const SCHEME_UNSAID =
+  "The book gives a flat rate percentage and does not say whether the business uses the VAT Flat Rate Scheme, so no VAT return can be worked out. Say whether it does in Business details.";
 
 // A line marked diya-gl:summary holds a total of many sales or purchases, as
 // the VAT quick entry writes them.

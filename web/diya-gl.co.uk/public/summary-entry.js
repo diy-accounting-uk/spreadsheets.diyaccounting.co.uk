@@ -1078,11 +1078,6 @@
         file.addEventListener("click", function () {
           var message = root.querySelector("#summary-file-message");
           var filing = kind.words.filing;
-          var unsent = kind.notSent && kind.notSent(entry);
-          if (unsent) {
-            message.textContent = unsent;
-            return;
-          }
           message.textContent = host.onSubmit ? "Working out the figures…" : "Working out the figures for Submit…";
           host.fileWithSubmit(entry.period).then(
             function (opening) {
@@ -1442,17 +1437,6 @@
       );
     },
     periodProblem: bookPeriodProblem,
-    // The shell sends Submit the return of the quarter that ends on the period's last day.
-    notSent: function (entry) {
-      if (entry.period.from === entry.model.engine.vatQuarterEnding(entry.period.to).start) return null;
-      return (
-        "This page sends Submit the figures of three whole months, and your VAT period is " +
-        longDate(entry.period.from) +
-        " to " +
-        longDate(entry.period.to) +
-        ". Download the spreadsheet package, and file this period from it."
-      );
-    },
     spreadsheetLink: function (product) {
       return (
         '<p><a href="' +

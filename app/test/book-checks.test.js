@@ -328,6 +328,22 @@ describe("each rule is breakable by one crafted change, and only that rule flips
     expect(resultFor(runBookChecks(fixture).results, "book-vat-flat-rate-percent")).toMatchObject({ result: "pass", actual: 12.5 });
   });
 
+  it("book-vat-flat-rate-percent: the VAT table's scheme, and a percentage with no word of the scheme", () => {
+    const resultOf = (vat, entity = {}) => {
+      const fixture = baseline();
+      fixture.book.entityInformation = { ...fixture.book.entityInformation, ...entity };
+      fixture.book.tax = { ...fixture.book.tax, vat: { ...fixture.book.tax?.vat, ...vat } };
+      return resultFor(runBookChecks(fixture).results, "book-vat-flat-rate-percent");
+    };
+    expect(resultOf({ flatRateScheme: true, flatRatePercentage: 0.12 })).toMatchObject({ result: "pass", actual: 12 });
+    expect(resultOf({ flatRateScheme: true })).toMatchObject({ result: "warn", actual: 0 });
+    expect(resultOf({ flatRateScheme: true }).consequence).toContain("gives no flat rate percentage");
+    expect(resultOf({ flatRatePercentage: 0.12 })).toMatchObject({ result: "warn", actual: 0 });
+    expect(resultOf({ flatRatePercentage: 0.12 }).consequence).toContain("does not say whether the business uses the VAT Flat Rate Scheme");
+    expect(resultOf({ flatRateScheme: false, flatRatePercentage: 0.12 })).toMatchObject({ result: "pass", actual: 0 });
+    expect(resultOf({ flatRatePercentage: 0.12 }, { "diya-gl:vatFlatRateScheme": false })).toMatchObject({ result: "pass", actual: 0 });
+  });
+
   it("book-summary-lines: a purchase marked as a quarter's total, named in the warning", () => {
     const fixture = baseline();
     fixture.lines.push({

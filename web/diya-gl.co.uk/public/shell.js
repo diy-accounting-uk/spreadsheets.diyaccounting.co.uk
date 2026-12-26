@@ -1434,6 +1434,7 @@
                 route: handoff.ROUTES.summaryEntry,
               },
               loaded.resources,
+              period.from,
             );
           })
           .then(askAboutDays.bind(null, current))
@@ -1528,6 +1529,7 @@
               packageVersion: loaded.engine.PROVENANCE_DATA.engineVersion,
             },
             loaded.resources,
+            state.returnTo.from,
           );
         })
         .then(askAboutDays.bind(null, current))
@@ -7172,10 +7174,34 @@
   // business uses it, and its flat rate percentage (VAT Notice 733).
   var FLAT_RATE_MAX_PERCENT = 16.5;
 
-  function flatRateFields(entity) {
+  function flatRateSchemeOf(book) {
+    return SNAPSHOT.context.engine.flatRateSchemeOf(book);
+  }
+
+  // The one percentage of the year, also the one that a business off the scheme typed or kept.
+  // Undefined when the book states none, or one for each part of the year.
+  function flatRatePercentOf(book) {
+    var entity = book.entityInformation;
+    var scheme = flatRateSchemeOf(book);
+    if (!scheme) return entity["diya-gl:vatFlatRatePercent"];
+    if (!scheme.stated || (entity["diya-gl:vatFlatRatePeriods"] || []).length) return undefined;
+    return scheme.percentOn(book.documentInfo.periodCoveredStart);
+  }
+
+  // The percentage of a book that does not say whether the business is on the scheme.
+  function unsaidFlatRatePercentOf(book) {
+    if (!SNAPSHOT.context.engine.leavesSchemeUnsaid(book)) return undefined;
+    var typed = flatRatePercentOf(book);
+    if (typed !== undefined) return typed;
+    var joined = flatRateSchemeOf({ tax: { vat: Object.assign({}, book.tax.vat, { flatRateScheme: true }) } });
+    return joined.stated ? joined.percentOn(book.documentInfo.periodCoveredStart) : undefined;
+  }
+
+  function flatRateFields(book) {
+    var entity = book && book.entityInformation;
     if (!entity || entity["diya-gl:vatRegistered"] !== true) return "";
-    var on = entity["diya-gl:vatFlatRateScheme"] === true;
-    var rate = entity["diya-gl:vatFlatRatePercent"];
+    var on = flatRateSchemeOf(book) !== null;
+    var rate = flatRatePercentOf(book);
     return (
       '<fieldset class="flat-rate-fields"><legend>VAT Flat Rate Scheme</legend>' +
       '<div class="editable-field editable-field-checkbox"><label for="book-flat-rate-on">' +
@@ -7188,6 +7214,7 @@
       esc(typeof rate === "number" ? String(rate) : "") +
       '" /></div>' +
       flatRatePeriodsNote(entity["diya-gl:vatFlatRatePeriods"]) +
+      flatRateUnsaidNote(book) +
       "</fieldset>"
     );
   }
@@ -7205,9 +7232,22 @@
     );
   }
 
+  // A tick says that the business is on the scheme. The button says that it is not.
+  function flatRateUnsaidNote(book) {
+    if (!SNAPSHOT.context.engine.leavesSchemeUnsaid(book)) return "";
+    var percent = unsaidFlatRatePercentOf(book);
+    return (
+      '<div id="book-flat-rate-unsaid"><p class="field-hint">Your records give a flat rate percentage' +
+      (percent === undefined ? "" : " of " + percent + "%") +
+      " and do not say whether the business uses the scheme. Tick the box if it does.</p>" +
+      '<button type="button" class="btn" data-flat-rate-off>It does not use the scheme</button></div>'
+    );
+  }
+
+  // on is undefined for a percentage typed before the person says whether the business is on the scheme.
   function bookWithFlatRate(book, on, rate) {
     var next = JSON.parse(JSON.stringify(book));
-    next.entityInformation["diya-gl:vatFlatRateScheme"] = on;
+    if (on !== undefined) next.entityInformation["diya-gl:vatFlatRateScheme"] = on;
     delete next.entityInformation["diya-gl:vatFlatRatePeriods"];
     if (typeof rate === "number") next.entityInformation["diya-gl:vatFlatRatePercent"] = rate;
     else delete next.entityInformation["diya-gl:vatFlatRatePercent"];
@@ -7226,16 +7266,26 @@
     var on = root.querySelector("[data-flat-rate-on]");
     var percent = root.querySelector("[data-flat-rate-percent]");
     if (!on || !percent) return;
-    var entity = state.book.entityInformation;
-    var stored = entity["diya-gl:vatFlatRatePercent"];
+    var stored = flatRatePercentOf(state.book);
     on.addEventListener("change", function () {
-      var rate = typeof stored === "number" ? stored : parseFlatRatePercent(percent.value);
+      var kept = typeof stored === "number" ? stored : unsaidFlatRatePercentOf(state.book);
+      var rate = kept === undefined ? parseFlatRatePercent(percent.value) : kept;
       commitBook(
         bookWithFlatRate(state.book, on.checked, rate),
         on.checked ? "join the Flat Rate Scheme" : "leave the Flat Rate Scheme",
         on.checked ? "The business uses the Flat Rate Scheme." : "The business no longer uses the Flat Rate Scheme.",
       );
     });
+    var off = root.querySelector("[data-flat-rate-off]");
+    if (off) {
+      off.addEventListener("click", function () {
+        commitBook(
+          bookWithFlatRate(state.book, false, stored),
+          "say that the business is not on the Flat Rate Scheme",
+          "The business does not use the Flat Rate Scheme.",
+        );
+      });
+    }
     percent.addEventListener("change", function () {
       var text = percent.value.trim();
       var rate = text === "" ? undefined : parseFlatRatePercent(text);
@@ -7246,7 +7296,7 @@
       }
       if (rate === stored) return;
       commitBook(
-        bookWithFlatRate(state.book, entity["diya-gl:vatFlatRateScheme"] === true, rate),
+        bookWithFlatRate(state.book, off ? undefined : flatRateSchemeOf(state.book) !== null, rate),
         "change the flat rate percentage",
         rate === undefined ? "Cleared the flat rate percentage." : "Changed the flat rate percentage to " + rate + "%.",
       );
@@ -8142,15 +8192,6 @@
     };
   }
 
-  // The hand-off works out a VAT return from its last day alone. This gives it the filing's first day.
-  function vatEngineOf(engine, filing) {
-    return {
-      deriveVatReturn: function (book, lines, period) {
-        return engine.deriveVatReturn(book, lines, Object.assign({}, period, filing.from && { periodStart: filing.from }));
-      },
-    };
-  }
-
   // The return for the period, and a link that carries the whole open book, or null for a book that
   // is too long for one.
   function workOutFiling(filing) {
@@ -8163,7 +8204,8 @@
     }
     filingEngine()
       .then(function (loaded) {
-        return vatEngineOf(loaded.engine, filing).deriveVatReturn(current.book, current.lines, {
+        return loaded.engine.deriveVatReturn(current.book, current.lines, {
+          periodStart: filing.from,
           periodEnd: filing.to,
           resources: loaded.resources,
         });
@@ -8213,7 +8255,7 @@
       .then(function (answers) {
         var loaded = answers[0];
         return handoff.buildHandoff(
-          vatEngineOf(loaded.engine, filing),
+          loaded.engine,
           "vat",
           current.book,
           current.lines,
@@ -8223,6 +8265,7 @@
             packageVersion: loaded.engine.PROVENANCE_DATA.engineVersion,
           },
           loaded.resources,
+          filing.from,
         );
       })
       .then(function (built) {
@@ -8658,17 +8701,28 @@
   var SAMPLE_NOT_FILED = "This is a sample, so it cannot be filed.";
 
   // A return at the standard rate would be wrong for a business on the Flat Rate Scheme, so a book
-  // that states no percentage has no VAT return: the words that stand in its place, or null.
+  // that states no percentage, or that gives one and does not say whether the business is on the
+  // scheme, has no VAT return: the words that stand in its place, or null.
   function flatRateRefusal(book) {
-    var entity = (book && book.entityInformation) || {};
-    var stated = typeof entity["diya-gl:vatFlatRatePercent"] === "number" || (entity["diya-gl:vatFlatRatePeriods"] || []).length > 0;
-    if (entity["diya-gl:vatFlatRateScheme"] !== true || stated) return null;
+    var scheme = flatRateSchemeOf(book);
+    var isUnsaid = SNAPSHOT.context.engine.leavesSchemeUnsaid(book);
+    if (!isUnsaid && (!scheme || scheme.stated)) return null;
     var details = active.views.filter(function (view) {
       return view.id === "business-details";
     })[0];
+    var business = active.id === "ltd" ? "company" : "business";
+    if (isUnsaid) {
+      return (
+        "Your records give a flat rate percentage and do not say whether this " +
+        business +
+        " uses the VAT Flat Rate Scheme. Say whether it does in " +
+        details.label +
+        " for its VAT returns."
+      );
+    }
     return (
       "This " +
-      (active.id === "ltd" ? "company" : "business") +
+      business +
       " uses the VAT Flat Rate Scheme, and its flat rate percentage is missing or is not one that HMRC sets. Enter the percentage in " +
       details.label +
       " for its VAT returns."

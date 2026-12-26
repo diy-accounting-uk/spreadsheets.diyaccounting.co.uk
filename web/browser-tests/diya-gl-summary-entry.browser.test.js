@@ -485,13 +485,15 @@ test.describe("the VAT quick entry", () => {
     const derived = await deriveVatReturn(kept.book, kept.lines, { periodStart: "2026-04-10", periodEnd: "2026-07-31" });
     expect(derived.boxes).toEqual(boxes);
 
-    // The handoff sends the quarter to 31 July, which has no sale of April in it.
+    // The quarter to 31 July alone would leave the sale of April out.
     const before = await page.evaluate(() => window.__opened.length);
     await page.getByRole("button", { name: "File with DIY Accounting Submit" }).click();
-    await expect(page.locator("#summary-file-message")).toHaveText(
-      "This page sends Submit the figures of three whole months, and your VAT period is 10 April 2026 to 31 July 2026. Download the spreadsheet package, and file this period from it.",
-    );
-    expect(await page.evaluate(() => window.__opened.length)).toBe(before);
+    await expect(page.locator("#summary-file-message")).toHaveText("Submit opened in a new tab with these figures.", { timeout: 30_000 });
+    const opened = await page.evaluate(() => window.__opened);
+    expect(opened).toHaveLength(before + 1);
+    const sent = decodeFragment(opened.at(-1));
+    expect(sent.period).toEqual({ periodStart: "2026-04-10", periodEnd: "2026-07-31" });
+    expect(sent.figures).toMatchObject({ vatDueSales: 200, vatReclaimedCurrPeriod: 20, totalValueSalesExVAT: 1000 });
     await expectAccessible(page, "first-period-saved");
   });
 
