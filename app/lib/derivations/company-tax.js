@@ -490,8 +490,12 @@ function workbookDifferencesOf(results, accounts, periods, figures, wholeYear, t
   );
   const profitCauses = [...causes];
   const lossSet = total((period) => period.losses.setAgainstTotalProfits);
-  const couldBeSet = total(({ losses, profits }) => Math.min(losses.lossOfThePeriod, Math.max(profits.totalProfits, 0)));
-  const partOfLossClaimed = lossSet > 0 && couldBeSet - lossSet >= HALF_PENNY;
+  // A return claims whole pounds, so a claim that leaves pence behind is for the whole loss.
+  const leavesAPound = ({ losses, profits }) =>
+    Math.min(losses.lossOfThePeriod, Math.max(profits.totalProfits, 0)) - losses.setAgainstTotalProfits >= 1;
+  const partOfLossClaimed = lossSet > 0 && periods.some(leavesAPound);
+  const workbookLossSet = results.CT600.Z98 ?? 0;
+  const partsByPenceAlone = lossSet > 0 && Math.abs(workbookLossSet - lossSet) < 1;
   compare(
     "lossesBroughtForwardUsed",
     sheet.K26,
@@ -499,17 +503,18 @@ function workbookDifferencesOf(results, accounts, periods, figures, wholeYear, t
     "The workbook has no place for losses of earlier years, and you say that you have some to set against this year's trading profit.",
     "your losses of earlier years",
   );
-  compare(
-    "lossSetAgainstTotalProfits",
-    results.CT600.Z98 ?? 0,
-    lossSet,
-    partOfLossClaimed
-      ? "You claim a part of your trading loss against your other profits, and the workbook sets as much of it as they can take."
-      : lossSet > 0
-        ? `The loss set against your other profits follows ${listed(profitCauses.length ? profitCauses : ["the length of your accounting period"])}.`
-        : "The workbook sets this year's trading loss against your interest, but that is a choice your company makes by a claim, and no claim is made here.",
-    "the use of your trading loss",
-  );
+  if (!partsByPenceAlone)
+    compare(
+      "lossSetAgainstTotalProfits",
+      workbookLossSet,
+      lossSet,
+      partOfLossClaimed
+        ? "You claim a part of your trading loss against your other profits, and the workbook sets as much of it as they can take."
+        : lossSet > 0
+          ? `The loss set against your other profits follows ${listed(profitCauses.length ? profitCauses : ["the length of your accounting period"])}.`
+          : "The workbook sets this year's trading loss against your interest, but that is a choice your company makes by a claim, and no claim is made here.",
+      "the use of your trading loss",
+    );
   compare(
     "taxableTotalProfits",
     Math.max(sheet.K28, 0),

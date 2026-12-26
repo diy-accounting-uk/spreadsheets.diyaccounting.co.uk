@@ -545,6 +545,16 @@ describe("a year of eighteen months, whose two accounting periods answer apart",
     });
   });
 
+  it("takes a claim in whole pounds for a claim of the whole loss", async () => {
+    const lines = [cost("2025-05-02", "legal-and-professional", 1000.4), interest("2025-05-01", 3000)];
+    const differencesOf = async (amount) => {
+      const { workbookDifferences } = await deriveCompanyTax(company(), lines, { claimLossAgainstTotalProfits: [amount] });
+      return workbookDifferences.filter(({ figure }) => figure === "lossSetAgainstTotalProfits").map(({ reason }) => reason);
+    };
+    expect(await differencesOf(1000)).toEqual([]);
+    expect(await differencesOf(999)).toEqual([expect.stringMatching(/^You claim a part of your trading loss/)]);
+  });
+
   it("sets no more than the other profits of the claim's own period", async () => {
     const answer = await claimed(7300, 3620);
     expect(answersOf(answer, (period) => pence(period.losses.setAgainstTotalProfits))).toEqual([3650, 1810]);
