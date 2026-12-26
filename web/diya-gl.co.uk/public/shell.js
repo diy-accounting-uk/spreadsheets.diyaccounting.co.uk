@@ -85,6 +85,8 @@
     context: null,
     bookChecks: [],
     openHelper: null,
+    // What is chosen for each purchase in the check on bought assets, by entry number, until it is saved.
+    assetAnswers: {},
     committing: false,
     // Changes made while another is being worked out, in the order they were made.
     waitingEdits: [],
@@ -3616,6 +3618,7 @@
     state.openingFromLink = false;
     state.newBookFormOpen = false;
     state.newBookDraft = {};
+    state.assetAnswers = {};
     var sameBook = !!(state.bookId && opts && opts.bookId === state.bookId);
     if (!sameBook) state.loadKey = window.DiyaGlAutosave.newBookId();
     window.DiyaGlEdits.undo.clear();
@@ -7580,11 +7583,19 @@
           '" novalidate><p><strong>' +
           esc(words) +
           "</strong></p>" +
-          window.DiyaGlEntryForms.assetQuestions(asks, {}, "asset-" + o.entryNumber + "-") +
+          window.DiyaGlEntryForms.assetQuestions(asks, state.assetAnswers[o.entryNumber] || {}, "asset-" + o.entryNumber + "-") +
           '<button type="submit" class="btn">Save this answer</button></form>'
         );
       })
       .join("");
+  }
+
+  // Saving an answer takes its form off the page. The next purchase takes the focus, or the page's
+  // heading when none is left.
+  function focusNextAsset() {
+    if (document.activeElement !== document.body) return;
+    var next = document.querySelector('#checks [data-asset-entry] [data-add-field="assetKind"]') || document.querySelector("#checks h2");
+    if (next) next.focus();
   }
 
   function bindAssetHelper(root) {
@@ -7595,6 +7606,8 @@
       Array.prototype.forEach.call(form.querySelectorAll("[data-add-field]"), function (box) {
         box.addEventListener("input", function () {
           clearBoxProblem(box);
+          var answers = (state.assetAnswers[entryNumber] = state.assetAnswers[entryNumber] || {});
+          answers[box.getAttribute("data-add-field")] = box.value;
         });
       });
       form.addEventListener("submit", function (event) {
@@ -7612,7 +7625,7 @@
           },
           "say what " + entryNumber + " bought",
           "Saved what " + entryNumber + " bought.",
-        );
+        ).then(focusNextAsset);
       });
     });
   }

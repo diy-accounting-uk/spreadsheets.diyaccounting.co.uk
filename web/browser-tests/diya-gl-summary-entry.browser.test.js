@@ -471,6 +471,9 @@ test.describe("the VAT quick entry", () => {
     await page.goto(`${baseUrl}/se.html?summary=vat&from=2026-04-10&to=2026-07-31`, { waitUntil: "domcontentloaded" });
     await startBook(page, "Marlow Joinery");
     await expect(page.locator(".summary-period")).toHaveText("VAT period 10 April 2026 to 31 July 2026");
+    await expect(page.locator("#summary-heading")).toHaveText("Marlow Joinery: this VAT period's totals");
+    await expect(page.locator(".summary-intro")).toContainText("Enter this VAT period's totals.");
+    await expect(page.locator("#view-root")).not.toContainText("this quarter");
     await page.locator('[data-summary-split="uk-sales"]').click();
     await page.locator("#summary-uk-sales-0-date").fill("2026-04-12");
     await page.locator("#summary-uk-sales-0-net").fill("1000.00");
@@ -516,10 +519,13 @@ test.describe("the VAT quick entry", () => {
     const words =
       "This DIYA-GL book's months start on 1 April 2026, so the VAT period from 1 March 2026 to 30 June 2026 is not one that it can answer. The quarter that ends on 30 June 2026 starts on 1 April 2026.";
     const early = `${baseUrl}/se.html?summary=vat&from=2026-03-01&to=2026-06-30`;
+    await page.setViewportSize({ width: 320, height: 700 });
     await page.goto(early, { waitUntil: "domcontentloaded" });
     const problem = page.locator("#summary-business-error");
-    await page.getByRole("button", { name: "Add to \u2018Marlow Joinery\u2019" }).click({ timeout: 30_000 });
+    await expect(page.locator("#summary-offers-heading")).toHaveText("Add this VAT period to a book in this browser", { timeout: 30_000 });
+    await page.getByRole("button", { name: "Add to \u2018Marlow Joinery\u2019" }).click();
     await expect(problem).toHaveText(words, { timeout: 30_000 });
+    await expect(problem).toBeInViewport({ ratio: 0.99 });
     await expect(page.locator("#summary-figures")).toHaveCount(0);
     await page.locator("#summary-name").fill("Another");
     await page.getByRole("button", { name: "Continue to the figures" }).click();

@@ -355,7 +355,7 @@
     }
     var kind = answers.assetKind || "";
     return (
-      '<div class="entry-add-payrun-groups">' +
+      '<div class="asset-questions">' +
       field(
         "assetKind",
         "What did you buy?",

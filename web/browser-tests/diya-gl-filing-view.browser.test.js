@@ -596,6 +596,24 @@ for (const product of ["ltd", "se"]) {
       expect(amounts.map(pounds), name).toEqual(behind.map(({ contributes }) => contributes));
     }
     await looksRight(page, `${product}-first-period`, { widths: [1440, 390, 320] });
+    const dates = await box(page, "box1")
+      .locator("tbody td:first-child")
+      .evaluateAll((cells) =>
+        cells.map((cell) => {
+          const words = document.createRange();
+          words.selectNodeContents(cell);
+          return words.getClientRects().length;
+        }),
+      );
+    expect(Math.max(...dates), "a date's lines at 320 wide").toBeLessThanOrEqual(2);
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      const past = await box(page, "box1").evaluate((one) => {
+        const table = one.querySelector("table").getBoundingClientRect();
+        return table.right - one.getBoundingClientRect().right;
+      });
+      expect(past, `the lines end inside their box at ${width} wide`).toBeLessThanOrEqual(0);
+    }
 
     await page.setViewportSize({ width: 1440, height: 900 });
     const sent = await fileAndRead(page);

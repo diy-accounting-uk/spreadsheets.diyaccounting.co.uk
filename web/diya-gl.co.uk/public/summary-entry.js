@@ -740,7 +740,7 @@
         '<p class="summary-period">' +
         esc(kind.periodLine(entry.period)) +
         '</p><p class="summary-intro">' +
-        esc(kind.intro) +
+        esc(inPeriodWords(kind.intro)) +
         '</p><div id="summary-note">' +
         kind.note(entry) +
         "</div>"
@@ -820,6 +820,11 @@
       });
     }
 
+    // A first VAT period can be longer or shorter than the quarter that the words name.
+    function inPeriodWords(words) {
+      return kind.isQuarter && !kind.isQuarter(entry.period) ? words.replace("this quarter", "this VAT period") : words;
+    }
+
     function renderOtherPage(other) {
       var query = new URLSearchParams(Object.assign({ summary: kind.id }, kind.address(entry.period)));
       return ' <a href="' + esc(other.page + "?" + query.toString()) + '">' + esc(other.words) + "</a>";
@@ -836,7 +841,9 @@
         heading() +
         (offers.length
           ? '<section class="summary-offers" aria-labelledby="summary-offers-heading">' +
-            '<h3 id="summary-offers-heading">Add this quarter to a book in this browser</h3>' +
+            '<h3 id="summary-offers-heading">' +
+            esc(inPeriodWords("Add this quarter to a book in this browser")) +
+            "</h3>" +
             '<ul class="summary-offers-list">' +
             offers
               .map(function (saved) {
@@ -913,7 +920,10 @@
 
     function addToSaved(bookId) {
       function say(problem) {
-        root.querySelector("#summary-business-error").textContent = problem;
+        var error = root.querySelector("#summary-business-error");
+        error.textContent = problem;
+        // The books' buttons are above the form, so on a phone its problem can be below the window.
+        error.scrollIntoView({ block: "nearest" });
       }
       host
         .loadSavedBook(bookId)
@@ -939,7 +949,7 @@
       return (
         '<div class="summary-entry summary-entry-figures">' +
         '<h2 id="summary-heading" tabindex="-1">' +
-        (saved ? savedHeading(business) : esc(business) + ": " + esc(kind.words.figures)) +
+        (saved ? savedHeading(business) : esc(business) + ": " + esc(inPeriodWords(kind.words.figures))) +
         "</h2>" +
         renderSaveLine() +
         (saved ? "" : heading()) +
@@ -1412,6 +1422,12 @@
       return manifest.vatQuickEntry === true;
     },
     parse: parseVatPeriod,
+    // Every period here ends on the last day of a month.
+    isQuarter: function (period) {
+      var from = period.from.split("-").map(Number);
+      var to = period.to.split("-").map(Number);
+      return from[2] === 1 && to[0] * 12 + to[1] - (from[0] * 12 + from[1]) === 2;
+    },
     address: function (period) {
       return { from: period.from, to: period.to };
     },

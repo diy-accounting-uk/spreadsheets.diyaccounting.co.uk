@@ -310,6 +310,48 @@ for (const [product, width] of [
   });
 }
 
+test("the check keeps what is chosen for each purchase while another is saved, and the focus goes to the next one", async ({ page }) => {
+  await newBook(page, "se", 390);
+  await page.evaluate(
+    (accountMainID) =>
+      window.DiyaGlPage.setLines(
+        ["Estate car", "Panel van", "Table saw"].map((detailComment, index) => ({
+          entryNumber: `OLD-${index + 1}`,
+          sourceJournalID: "purchases",
+          postingDate: "2025-06-01",
+          accountMainID,
+          amount: 1000 * (index + 1),
+          documentType: "invoice",
+          detailComment,
+        })),
+      ),
+    ASSETS,
+  );
+  const check = (await checksTab(page)).locator('[data-book-check="book-bought-asset-register"]');
+  const form = (entry) => check.locator(`[data-asset-entry="${entry}"]`);
+  const save = (entry) => form(entry).getByRole("button", { name: "Save this answer" });
+  const second = await form("OLD-2").boundingBox();
+  const above = await save("OLD-1").boundingBox();
+  expect(second.y - above.y - above.height, "room between two purchases").toBeGreaterThanOrEqual(12);
+
+  await answer(form("OLD-3"), { kind: "van", privateUse: "25" });
+  await answer(form("OLD-1"), { kind: "car", emissions: "low" });
+  await save("OLD-1").click();
+  await expect(form("OLD-1")).toHaveCount(0, { timeout: 30_000 });
+  await expect(box(form("OLD-2"), "assetKind")).toBeFocused();
+  await expect(box(form("OLD-3"), "assetKind")).toHaveValue("van");
+  await expect(box(form("OLD-3"), "assetPrivateUse")).toHaveValue("25");
+  await expect(form("OLD-3").locator("[data-asset-note]")).toContainText("less your private use");
+
+  await answer(form("OLD-2"), { kind: "van" });
+  await save("OLD-2").click();
+  await expect(form("OLD-2")).toHaveCount(0, { timeout: 30_000 });
+  await save("OLD-3").click();
+  await expect(check).toHaveClass(/pass/, { timeout: 30_000 });
+  await expect(page.locator("#checks").getByRole("heading", { name: "Checks", exact: true })).toBeFocused();
+  expect((await book(page)).book.fixedAssets.at(-1)).toMatchObject({ van: true, privateUseProportion: 0.25 });
+});
+
 for (const width of [1440, 390, 320]) {
   test(`at ${width} wide the questions fit, and axe finds nothing in the row or on the Checks page`, async ({ page }) => {
     await newBook(page, "se", width);
@@ -321,6 +363,10 @@ for (const width of [1440, 390, 320]) {
       const at = await box(row, name).boundingBox();
       expect(at.x).toBeGreaterThanOrEqual(0);
       expect(at.x + at.width).toBeLessThanOrEqual(width);
+      expect(at.width, `${name} is no wider than its words need`).toBeLessThanOrEqual(width > 720 ? 320 : 390);
+      const letters = (one) => one.evaluate((control) => getComputedStyle(control).fontSize);
+      expect(await letters(box(row, name)), `${name}'s letters`).toBe(await letters(box(row, "assetKind")));
+      expect(at.height, `${name} is as high as the box beside it`).toBeCloseTo((await box(row, "assetKind").boundingBox()).height, 0);
     }
     expect((await new AxeBuilder({ page }).include('.entry-add-row[data-add-journal="purchases"]').analyze()).violations).toEqual([]);
 
