@@ -390,6 +390,53 @@ describe("a year across 1 April", () => {
   });
 });
 
+describe("the limits for marginal relief where they change inside a period, on 1 April 2023", () => {
+  const taxed = (period, profit, params) => deriveCompanyTax(company(period), [sale("2023-05-01", profit)], params);
+
+  it("take the days of a financial year of 366, in a year of 365", async () => {
+    // £60,000 x 90/365 at 19% = £2,810.96, and £45,205.48 at 25% = £11,301.37 less 3/200 of
+    // £250,000 x 275/366 - £45,205.48 = £2,139.54.
+    const answer = await taxed({ yearEnd: "2023-12-31" }, 60000);
+    expect(only(answer).boxes).toMatchObject({ 345: 2810.96, 395: 11301.37, 435: 2139.54, 440: 11972.79 });
+    expect(answer.accounts.corporationTaxCharge).toEqual({ workbook: 11965.07, amount: 11972.79, difference: 7.72 });
+    expect(figures(answer)).toEqual(["marginalRelief", "corporationTax"]);
+    for (const { reason } of answer.workbookDifferences) expect(reason).toMatch(/^The limits for the lower rate began on 1 April 2023/);
+  });
+
+  it("answer HMRC's example of £175,000 with two associated companies, CTM03955, at the main rate", async () => {
+    const answer = await taxed({ yearEnd: "2023-12-31", tax: { associatedCompanies: 2 } }, 175000);
+    // HMRC rounds each part's profit to the pound first, and has £41,160.94.
+    expect(only(answer).boxes).toMatchObject({ 345: 8198.63, 395: 32962.33, 440: 41160.96 });
+    expect(answer.workbookDifferences).toEqual([]);
+  });
+
+  it("take the same part of them in a period under twelve months: its days after the change over 366", async () => {
+    // 273 days: £45,000 x 183/273 = £30,164.84, against £250,000 x 183/366 = £125,000.
+    const answer = await taxed({ start: "2023-01-01", yearEnd: "2023-09-30" }, 45000);
+    expect(only(answer).charge.marginalRelief).toBe(pence((125000 - (45000 * 183) / 273) * 0.015));
+    expect(answer.workbookDifferences.at(-1).reason).toMatch(/273 days.*The limits for the lower rate began on 1 April 2023/);
+  });
+
+  it("take them in the first period alone of a longer year", async () => {
+    // From 1 October 2022: 183 days after the change, then 183 days of the second period, all in one financial year.
+    const answer = await taxed({ start: "2022-10-01", yearEnd: "2024-03-31" }, 90000);
+    const relief = pence((125000 - (90000 * 183) / 548) * 0.015);
+    expect(answer.accountingPeriods.map((period) => period.charge.marginalRelief)).toEqual([relief, relief]);
+  });
+
+  it.each([
+    ["the financial year of 366 days itself", "2024-03-31", "2023-05-01"],
+    ["a year of 366 days across two financial years of the same limits", "2024-12-31", "2024-05-01"],
+    ["a year of 365 days that opens in the financial year of 366", "2025-02-28", "2024-05-01"],
+    ["a year of 365 days in later financial years", "2025-12-31", "2025-05-01"],
+  ])("are whole for %s", async (_, yearEnd, day) => {
+    // £15,000 less 3/200 of £190,000, as HMRC keeps the limits of a year whole in its example CTM03957.
+    const answer = await deriveCompanyTax(company({ yearEnd }), [sale(day, 60000)]);
+    expect(answer.tax).toBe(12150);
+    expect(answer.workbookDifferences).toEqual([]);
+  });
+});
+
 describe("a donation in a period of account over twelve months", () => {
   // 1 January 2025 to 30 June 2026 is 546 days, 365 of them in the first period.
   const longYear = { start: "2025-01-01", yearEnd: "2026-06-30" };

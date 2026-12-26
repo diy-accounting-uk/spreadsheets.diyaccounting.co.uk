@@ -174,15 +174,26 @@ function capitalAllowancesOf(rows, period, rates, broughtForward, position) {
   return { annualInvestmentAllowance, ...pools, allowances, balancingCharges, net: allowances - balancingCharges };
 }
 
+// A financial year runs from 1 April, so it has 366 days when the calendar year it ends in is a leap year.
+const daysOfFinancialYear = (year) => daysFrom(new Date(Date.UTC(year, 3, 1)), new Date(Date.UTC(year + 1, 2, 31)));
+
 // The charge for one accounting period, financial year by financial year. The
 // limits are a year's, so a shorter period takes its part of them (CTA 2010
-// s.18D(4)).
+// s.18D(4)). Where the limits change inside the period, as they did on 1 April
+// 2023, HMRC takes each side of the change as a period of its own, with its
+// days' part of its own financial year's limits (Company Taxation Manual
+// CTM03955). Where they do not, a year of twelve months keeps them whole,
+// whichever financial years it touches (CTM03957).
 function chargeOf(taxableTotalProfits, frankedInvestmentIncome, period, taxData, associatedCompanies) {
   const { years, totalDays } = financialYearsInPeriod(period.start, period.end);
   const fileYear = financialYearNumber(period.end);
-  const perYear = years.map((year) => {
-    const rates = financialYearRatesFor(taxData, year.year, fileYear, year.days);
-    return { ...rates, lowerLimit: rates.lowerLimit * period.ofYear, upperLimit: rates.upperLimit * period.ofYear };
+  const ratesOfYears = years.map((year) => financialYearRatesFor(taxData, year.year, fileYear, year.days));
+  const [first, second] = ratesOfYears;
+  const limitsChange = years[1].days > 0 && (first.lowerLimit !== second.lowerLimit || first.upperLimit !== second.upperLimit);
+  const perYear = ratesOfYears.map((rates, index) => {
+    // apportionCorporationTax gives each year its days' share of the limits it is handed.
+    const part = limitsChange ? totalDays / daysOfFinancialYear(years[index].year) : period.ofYear;
+    return { ...rates, lowerLimit: rates.lowerLimit * part, upperLimit: rates.upperLimit * part };
   });
   const charge = apportionCorporationTax(taxableTotalProfits, years, totalDays, { perYear, associatedCompanies, frankedInvestmentIncome });
   const taxBeforeRelief = pence(charge.taxBeforeRelief);
@@ -193,9 +204,6 @@ function chargeOf(taxableTotalProfits, frankedInvestmentIncome, period, taxData,
   // The last year takes the penny that rounding each year alone would lose, so that the years add up to the tax.
   const last = financialYears[financialYears.length - 1];
   last.tax = pence(taxBeforeRelief - sumOf(financialYears.slice(0, -1), (year) => year.tax));
-  // Whether the limits changed between the period's two financial years, as they did on 1 April 2023.
-  const [first, second] = perYear;
-  const limitsChange = financialYears.length > 1 && (first.lowerLimit !== second.lowerLimit || first.upperLimit !== second.upperLimit);
   return { financialYears, limitsChange, taxBeforeRelief, marginalRelief: pence(taxBeforeRelief - tax), tax };
 }
 
@@ -366,6 +374,8 @@ const NEW_PLANT_CAN_TAKE_MORE =
 // CAA 2001 s.62.
 const SOLD_ABOVE_COST =
   "The workbook takes all that a sale brought off your pool, but the law takes off no more than the asset cost, and what a sale brings above that can be a chargeable gain.";
+const LIMITS_BEGAN_IN_THE_YEAR =
+  "The limits for the lower rate began on 1 April 2023, inside your year. HMRC takes your days from then as a part of the 366 days to 31 March 2024, and the workbook takes them as a part of 365.";
 const NEW_CAR_CAN_TAKE_MORE =
   "If a car you bought was new and gives off no emissions, your company can claim 100% of what it cost. Your records do not say so, so that is not claimed here.";
 // CAA 2001 s.45S, and s.45D(1B) for a company.
@@ -375,6 +385,13 @@ const ZERO_EMISSION_CARS_UNTIL = Date.UTC(2027, 2, 31);
 function periodInWords(periods) {
   if (periods.length > 1) return "your accounts cover more than twelve months, so they make more than one accounting period";
   return `your accounting period is ${periods[0].days} days, and a period under twelve months takes only its part of a year's figures`;
+}
+
+// Whether a period's relief takes the limits by a financial year of 366 days where the workbook takes them by 365.
+function limitsPartFromTheWorkbook({ start, charge }) {
+  if (!charge.limitsChange || charge.marginalRelief === 0) return false;
+  const firstDay = parseDate(start);
+  return daysFrom(firstDay, twelveMonthsEnd(firstDay)) !== daysOfFinancialYear(charge.financialYears.at(-1).year);
 }
 
 function workbookDifferencesOf(results, accounts, periods, figures, wholeYear, tradeCeased) {
@@ -495,11 +512,16 @@ function workbookDifferencesOf(results, accounts, periods, figures, wholeYear, t
     `The profit that is taxed follows ${listed(causes.length ? causes : ["the length of your accounting period"])}.`,
     "the profit that is taxed",
   );
-  const taxReason = !wholeYear
-    ? `The workbook charges one period with a full year's allowances, but ${periodInWords(periods)}.`
-    : accounts.associatedCompaniesDiffer
-      ? "The limits for the lower rate are shared with associated companies, and you give another number of them than your records do."
-      : "The tax follows the profit that is taxed.";
+  const taxReasons = [];
+  const limitsPart = periods.some(limitsPartFromTheWorkbook);
+  if (!wholeYear) taxReasons.push(`The workbook charges one period with a full year's allowances, but ${periodInWords(periods)}.`);
+  else if (accounts.associatedCompaniesDiffer) {
+    taxReasons.push(
+      "The limits for the lower rate are shared with associated companies, and you give another number of them than your records do.",
+    );
+  } else if (causes.length > 0 || !limitsPart) taxReasons.push("The tax follows the profit that is taxed.");
+  if (limitsPart) taxReasons.push(LIMITS_BEGAN_IN_THE_YEAR);
+  const taxReason = taxReasons.join(" ");
   const relief = total((period) => period.charge.marginalRelief);
   // The relief is the tax before it less the tax after it, each to the penny, so it can part by one from the sheet's own.
   if (Math.abs(results.CT600.Y133 - relief) > 0.015) compare("marginalRelief", results.CT600.Y133, relief, taxReason);
