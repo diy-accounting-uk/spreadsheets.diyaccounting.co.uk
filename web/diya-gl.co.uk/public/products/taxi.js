@@ -165,8 +165,18 @@
   var VEHICLE_ROUTE_CELL = "C1";
 
   var FIXED_ASSETS_SHEET = "Fixed Assets";
+  // What a bought asset is, for the rows of that sheet. A purchase that is no van or purpose-built
+  // taxi goes on its car rows.
+  var BOUGHT_ASSET_ASKS = {
+    kinds: ["car", "purposeBuiltTaxi", "van", "equipment"],
+    asksPrivateUse: true,
+    hasSpecialRate: true,
+    claimsEquipmentAsCar: true,
+    mainRate: function (snapshot) {
+      return snapshot.context.taxData.capital_allowances.writing_down_allowance;
+    },
+  };
   var FIXED_ASSET_CELLS = {
-    firstAssetCost: "D47",
     aia: "I1",
     wda: "J1",
     writtenDownValue: "K1",
@@ -735,35 +745,86 @@
     };
   }
 
-  // The vehicle register: what the book declares it owns, each asset's
-  // writing-down allowance at the year's main rate (the schedule's own
-  // block claims nothing else), and the capital purchases whose date and
-  // amount no register entry matches -- a car bought and never registered
-  // claims nothing.
+  // The vehicle register: each asset's row as the Fixed Assets sheet works it, and the capital
+  // purchases that no entry is for. An asset held when the year began claims the writing down
+  // allowance on its written-down value. A van or a purpose-built taxi bought in the year claims
+  // the annual investment allowance, and any other the writing down allowance. Private use takes
+  // its share off what is claimed; the written-down value falls by the whole allowance. The sheet
+  // takes an entry's kind from the purchase that names it, so a purchase that names none is a car.
   function buildRegister(ctx) {
-    var wdaRate = (ctx.taxData && ctx.taxData.capital_allowances && ctx.taxData.capital_allowances.writing_down_allowance) || 0;
+    var rates = (ctx.taxData && ctx.taxData.capital_allowances) || {};
+    var held = global.DiyaGlEntryForms.assetsHeldAtStart(ctx.book, ctx.lines);
+    var purchases = ctx.lines.filter(function (line) {
+      return classify(line, ctx.book, ctx).key === "capex";
+    });
+    // The first row of each block that takes a purchase, whose cost is a cell of the results.
+    var firstOfBlock = {};
+    purchases.forEach(function (line) {
+      var entry = (ctx.book.fixedAssets || []).filter(function (asset) {
+        return asset.assetID === line["diya-gl:assetID"];
+      })[0];
+      if (entry && entry.class === "landBuildings") return;
+      var cell = entry && (entry.van || entry.purposeBuiltTaxi) ? "D36" : "D47";
+      if (!firstOfBlock[cell]) firstOfBlock[cell] = line;
+    });
+    var registered = [];
+    var costOfHeld = 0;
     var assets = (ctx.book.fixedAssets || []).map(function (asset) {
-      var wda = (asset.cost || 0) * wdaRate;
-      return {
+      var isHeld = held.indexOf(asset) !== -1;
+      var named = purchases.filter(function (line) {
+        return line["diya-gl:assetID"] === asset.assetID;
+      });
+      var bought = named.length
+        ? named
+        : purchases.filter(function (line) {
+            return !isHeld && isoOf(asset.acquiredDate) === line.postingDate && asset.cost === line.amount;
+          });
+      registered = registered.concat(bought);
+      var stated = isHeld || named.length ? asset : {};
+      var cost = named.length
+        ? named.reduce(function (sum, line) {
+            return sum + line.amount;
+          }, 0)
+        : asset.cost || 0;
+      if (isHeld) costOfHeld += cost;
+      var row = {
         assetID: asset.assetID || "",
         description: asset.description || "",
-        cost: asset.cost || 0,
+        cost: cost,
+        costCell:
+          bought.length === 1
+            ? Object.keys(firstOfBlock).filter(function (cell) {
+                return firstOfBlock[cell] === bought[0];
+              })[0]
+            : undefined,
         acquiredDate: isoOf(asset.acquiredDate),
-        wda: wda,
-        writtenDown: (asset.cost || 0) - wda,
+        aia: 0,
+        wda: 0,
+        privateUse: stated.privateUseProportion,
+        writtenDown: null,
       };
+      if (stated.class === "landBuildings" || !(isHeld || bought.length)) return row;
+      var value = isHeld ? asset.taxWrittenDownValue || 0 : cost;
+      var isCommercial = !!(stated.van || stated.purposeBuiltTaxi);
+      var claimsInvestment = isCommercial && !isHeld;
+      var rate = claimsInvestment
+        ? rates.annual_investment_allowance
+        : stated.capitalAllowancePool === "special" && !isCommercial
+          ? rates.writing_down_allowance_special
+          : rates.writing_down_allowance;
+      var allowance = value * (rate || 0);
+      row[claimsInvestment ? "aia" : "wda"] = allowance * (1 - (stated.privateUseProportion || 0));
+      row.writtenDown = value - allowance;
+      return row;
     });
-    var unregistered = ctx.lines
+    var unregistered = purchases
       .filter(function (line) {
-        if (classify(line, ctx.book, ctx).key !== "capex") return false;
-        return !assets.some(function (asset) {
-          return asset.acquiredDate === line.postingDate && asset.cost === line.amount;
-        });
+        return registered.indexOf(line) === -1;
       })
       .map(function (line) {
         return { entryNumber: line.entryNumber, postingDate: line.postingDate, amount: line.amount, detail: line.detailComment || "" };
       });
-    var totals = { capex: cellValue(ctx.results, PURCHASE_ANALYSIS_SHEET, VEHICLE_CELLS.capex) };
+    var totals = { capex: cellValue(ctx.results, PURCHASE_ANALYSIS_SHEET, VEHICLE_CELLS.capex), costOfHeld: costOfHeld };
     Object.keys(FIXED_ASSET_CELLS).forEach(function (field) {
       totals[field] = cellValue(ctx.results, FIXED_ASSETS_SHEET, FIXED_ASSET_CELLS[field]);
     });
@@ -1076,7 +1137,7 @@
       // week and a day deep, which the month detail below renders.
       journals: [
         { id: "sales", label: "Takings", entriesGrid: false },
-        { id: "purchases", label: "Purchases" },
+        { id: "purchases", label: "Purchases", asset: BOUGHT_ASSET_ASKS },
       ],
       build: buildTabMonths,
       keyOf: tabMonthKeyOf,

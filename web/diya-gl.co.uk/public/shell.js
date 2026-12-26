@@ -85,6 +85,8 @@
     context: null,
     bookChecks: [],
     openHelper: null,
+    // What is chosen for each purchase in the check on bought assets, by entry number, until it is saved.
+    assetAnswers: {},
     committing: false,
     // Changes made while another is being worked out, in the order they were made.
     waitingEdits: [],
@@ -119,7 +121,7 @@
     // The { bookId, product } of an ?open= link that this browser and the account did not hold:
     // the start page says so.
     openMissing: null,
-    // The VAT return that a link opened on a page of its own (filing-view.js): { to, source, kept,
+    // The VAT return that a link opened on a page of its own (filing-view.js): { from, to, source, kept,
     // hasOtherCopy, fromAssistant, campaign, clientId, chatBoxes }, and once it is worked out, ready.
     filing: null,
     // Gives the filing that the next book to load opens at, for a link to the filing view.
@@ -551,18 +553,21 @@
     };
   }
 
-  // ?view=file-vat&to=YYYY-MM-DD opens the VAT return for the period that ends then on a page of its
-  // own. The fragment can name the book of a ?book= address (bookId), the practice's client it
+  // ?view=file-vat&to=YYYY-MM-DD opens the VAT return for the quarter that ends then on a page of its
+  // own. &from=YYYY-MM-DD opens the period from that day instead, such as the first one of a business
+  // that registered inside a quarter. The fragment can name the book of a ?book= address (bookId), the practice's client it
   // belongs to (clientId), and the nine boxes that the chat showed (boxes). A page with no Submit to
   // file with, such as the offline runner, has no such view.
   function filingFromLinkParams(params) {
     var to = parseRealDate(params.get("to") || "");
+    var from = parseRealDate(params.get("from") || "");
     if (!window.DiyaGlFilingView || !window.DIYA_GL_CLOUD_CONFIG) return null;
-    if (params.get("view") !== window.DiyaGlFilingView.VIEW || !to) return null;
+    if (params.get("view") !== window.DiyaGlFilingView.VIEW || !to || (params.has("from") && !from)) return null;
     var fragment = fragmentParams();
     var campaign = params.get("utm_source") || "";
     var chatBoxes = fragment.has("boxes") ? readBoxes(fragment.get("boxes")) : null;
     return {
+      from: from,
       to: to,
       fromAssistant: isFromAssistant(),
       campaign: /^[A-Za-z0-9_-]{1,40}$/.test(campaign) ? campaign : null,
@@ -571,6 +576,11 @@
       // The link names the chat's figures and they do not read, so the page could not compare them.
       isCut: fragment.has("boxes") && !chatBoxes,
     };
+  }
+
+  // The query that opens the filing view on a filing's period.
+  function filingQuery(filing) {
+    return Object.assign({ view: window.DiyaGlFilingView.VIEW }, filing.from && { from: filing.from }, { to: filing.to });
   }
 
   // "5610.00,0.00,…": the boxes 1 to 9 in order, with their signs. Null for anything else.
@@ -888,7 +898,7 @@
     var handoff = window.DiyaGlSubmitHandoff;
     var product = handoff.PRODUCTS.indexOf(missing.product) !== -1 ? missing.product : active.id;
     var query = { open: missing.bookId };
-    if (missing.filing) Object.assign(query, { view: window.DiyaGlFilingView.VIEW, to: missing.filing.to });
+    if (missing.filing) Object.assign(query, filingQuery(missing.filing));
     if (missing.filing && missing.filing.clientId) query.clientId = missing.filing.clientId;
     return handoff.accountingUrl(window.DIYA_GL_CLOUD_CONFIG.submitOrigin, product, query);
   }
@@ -1186,7 +1196,10 @@
   function searchForOpenBook() {
     if (state.filing) return searchForFiling(state.filing);
     var params = new URLSearchParams(window.location.search);
-    if (window.DiyaGlFilingView && params.get("view") === window.DiyaGlFilingView.VIEW) params.delete("to");
+    if (window.DiyaGlFilingView && params.get("view") === window.DiyaGlFilingView.VIEW) {
+      params.delete("from");
+      params.delete("to");
+    }
     if (showsUnchangedExample()) {
       params = new URLSearchParams();
       params.set("example", SNAPSHOT.source.label);
@@ -1208,7 +1221,7 @@
   // A book that this browser does not keep has the link itself for its address, which opens it again.
   function searchForFiling(filing) {
     if (!filing.kept) return window.location.search;
-    var query = { open: state.bookId, view: window.DiyaGlFilingView.VIEW, to: filing.to };
+    var query = Object.assign({ open: state.bookId }, filingQuery(filing));
     if (clientOfOpenBook()) query.clientId = clientOfOpenBook();
     return "?" + new URLSearchParams(query).toString();
   }
@@ -1423,6 +1436,7 @@
                 route: handoff.ROUTES.summaryEntry,
               },
               loaded.resources,
+              period.from,
             );
           })
           .then(askAboutDays.bind(null, current))
@@ -1517,6 +1531,7 @@
               packageVersion: loaded.engine.PROVENANCE_DATA.engineVersion,
             },
             loaded.resources,
+            state.returnTo.from,
           );
         })
         .then(askAboutDays.bind(null, current))
@@ -3603,6 +3618,7 @@
     state.openingFromLink = false;
     state.newBookFormOpen = false;
     state.newBookDraft = {};
+    state.assetAnswers = {};
     var sameBook = !!(state.bookId && opts && opts.bookId === state.bookId);
     if (!sameBook) state.loadKey = window.DiyaGlAutosave.newBookId();
     window.DiyaGlEdits.undo.clear();
@@ -5827,6 +5843,18 @@
     );
   }
 
+  // The questions on a bought asset, when the account of a purchase is the one for fixed assets.
+  function assetAsksOf(journal, account) {
+    var asks = (journalById(journal) || {}).asset;
+    var isAsset = !!asks && account === SNAPSHOT.context.engine.accountOfLongCode(active.id, "fixed-asset-purchases");
+    return isAsset ? asks : null;
+  }
+
+  function withBoughtAsset(book, lines, entryNumber, asks, answer) {
+    var vatIn = SNAPSHOT.context.engine.vatInSheetOf(book, active.id);
+    return window.DiyaGlEntryForms.withBoughtAsset(book, lines, entryNumber, asks, answer, vatIn);
+  }
+
   // stacked gives each box a row of its own, with its heading beside it.
   function addEntryRow(journal, monthKey, stacked) {
     var draft = yearState().addDraft[journal] || {};
@@ -5927,6 +5955,20 @@
       );
     }
 
+    function assetRow() {
+      var asks = (journalById(journal) || {}).asset;
+      if (!asks) return "";
+      return (
+        '<tr role="row" data-asset-row' +
+        (assetAsksOf(journal, draft.account || (accounts[0] && accounts[0].code)) ? "" : " hidden") +
+        '><td role="cell" colspan="' +
+        (stacked ? 2 : columns.length + 1) +
+        '">' +
+        window.DiyaGlEntryForms.assetQuestions(asks, draft, "entry-add-") +
+        "</td></tr>"
+      );
+    }
+
     var addButton =
       '<button type="button" class="' +
       (stacked ? "btn btn-primary" : "entry-add-btn") +
@@ -5956,6 +5998,7 @@
           })
           .join("") +
         payRunRow() +
+        assetRow() +
         '<tr><td colspan="2">' +
         addButton +
         "</td></tr></tbody>"
@@ -5976,6 +6019,7 @@
       inColumn('<td class="entry-actions">' + addButton + "</td>", "actions") +
       "</tr>" +
       payRunRow() +
+      assetRow() +
       "</tfoot>"
     );
   }
@@ -6783,6 +6827,9 @@
         showStoredFormWhileEditing(addDate, fmtDate, dateAsTyped);
       }
 
+      var assetRow = row.querySelector("[data-asset-row]");
+      if (assetRow) window.DiyaGlEntryForms.bindAssetQuestions(assetRow, journalById(journal).asset, SNAPSHOT);
+
       var vatBoxes = ["net", "vat", "gross"];
       var takesVat = !!row.querySelector('[data-add-field="gross"]');
 
@@ -6848,6 +6895,7 @@
         field.addEventListener("input", function () {
           var name = field.getAttribute("data-add-field");
           if (name === "account" || name === "direction") refreshDynamicOptions();
+          if (name === "account" && assetRow) assetRow.hidden = !assetAsksOf(journal, field.value);
           if (takesVat && vatBoxes.indexOf(name) >= 0) field.removeAttribute("data-filled");
           if (takesVat && (vatBoxes.indexOf(name) >= 0 || name === "vatCode")) fillVatBoxes();
           addDraft[journal] = readDraft();
@@ -6936,6 +6984,9 @@
           staffed = window.DiyaGlEntryForms.bookWithEmployee(state.book, employeeName, payslip);
           if (staffed.problem) showProblem("employee", staffed.problem);
         }
+        var assetAsks = assetAsksOf(journal, account);
+        var asset = assetAsks ? window.DiyaGlEntryForms.assetAnswer(assetRow, assetAsks) : null;
+        if (asset && asset.problem) showProblem(asset.field, asset.problem);
         var wrong = row.querySelector("[aria-invalid]");
         if (wrong) {
           focusWithProblem(wrong);
@@ -6970,20 +7021,32 @@
           );
           return;
         }
-        commit(
-          function () {
-            return window.DiyaGlEdits.addEntry(state.book, state.lines, entry).then(function (lines) {
-              addDraft[journal] = { date: date, monthKey: entry.monthKey };
-              return lines;
-            });
-          },
-          "add a " + journal + " entry of " + fmtMoney(amount),
+        var undoLabel = "add a " + journal + " entry of " + fmtMoney(amount);
+        var added =
           "Added a " +
-            journal +
-            " entry of " +
-            fmtMoney(amount) +
-            (date.slice(0, 7) === row.getAttribute("data-add-month") ? "." : ", dated " + fmtDate(date) + "."),
-        );
+          journal +
+          " entry of " +
+          fmtMoney(amount) +
+          (date.slice(0, 7) === row.getAttribute("data-add-month") ? "." : ", dated " + fmtDate(date) + ".");
+        function addToBook() {
+          return window.DiyaGlEdits.addEntry(state.book, state.lines, entry).then(function (lines) {
+            addDraft[journal] = { date: date, monthKey: entry.monthKey };
+            return lines;
+          });
+        }
+        if (asset) {
+          commitBookAndLines(
+            function () {
+              return addToBook().then(function (lines) {
+                return withBoughtAsset(state.book, lines, lines[lines.length - 1].entryNumber, assetAsks, asset);
+              });
+            },
+            undoLabel,
+            added,
+          );
+          return;
+        }
+        commit(addToBook, undoLabel, added);
       }
 
       row.querySelector("[data-add-entry]").addEventListener("click", addLine);
@@ -7114,10 +7177,34 @@
   // business uses it, and its flat rate percentage (VAT Notice 733).
   var FLAT_RATE_MAX_PERCENT = 16.5;
 
-  function flatRateFields(entity) {
+  function flatRateSchemeOf(book) {
+    return SNAPSHOT.context.engine.flatRateSchemeOf(book);
+  }
+
+  // The one percentage of the year, also the one that a business off the scheme typed or kept.
+  // Undefined when the book states none, or one for each part of the year.
+  function flatRatePercentOf(book) {
+    var entity = book.entityInformation;
+    var scheme = flatRateSchemeOf(book);
+    if (!scheme) return entity["diya-gl:vatFlatRatePercent"];
+    if (!scheme.stated || (entity["diya-gl:vatFlatRatePeriods"] || []).length) return undefined;
+    return scheme.percentOn(book.documentInfo.periodCoveredStart);
+  }
+
+  // The percentage of a book that does not say whether the business is on the scheme.
+  function unsaidFlatRatePercentOf(book) {
+    if (!SNAPSHOT.context.engine.leavesSchemeUnsaid(book)) return undefined;
+    var typed = flatRatePercentOf(book);
+    if (typed !== undefined) return typed;
+    var joined = flatRateSchemeOf({ tax: { vat: Object.assign({}, book.tax.vat, { flatRateScheme: true }) } });
+    return joined.stated ? joined.percentOn(book.documentInfo.periodCoveredStart) : undefined;
+  }
+
+  function flatRateFields(book) {
+    var entity = book && book.entityInformation;
     if (!entity || entity["diya-gl:vatRegistered"] !== true) return "";
-    var on = entity["diya-gl:vatFlatRateScheme"] === true;
-    var rate = entity["diya-gl:vatFlatRatePercent"];
+    var on = flatRateSchemeOf(book) !== null;
+    var rate = flatRatePercentOf(book);
     return (
       '<fieldset class="flat-rate-fields"><legend>VAT Flat Rate Scheme</legend>' +
       '<div class="editable-field editable-field-checkbox"><label for="book-flat-rate-on">' +
@@ -7130,6 +7217,7 @@
       esc(typeof rate === "number" ? String(rate) : "") +
       '" /></div>' +
       flatRatePeriodsNote(entity["diya-gl:vatFlatRatePeriods"]) +
+      flatRateUnsaidNote(book) +
       "</fieldset>"
     );
   }
@@ -7147,9 +7235,22 @@
     );
   }
 
+  // A tick says that the business is on the scheme. The button says that it is not.
+  function flatRateUnsaidNote(book) {
+    if (!SNAPSHOT.context.engine.leavesSchemeUnsaid(book)) return "";
+    var percent = unsaidFlatRatePercentOf(book);
+    return (
+      '<div id="book-flat-rate-unsaid"><p class="field-hint">Your records give a flat rate percentage' +
+      (percent === undefined ? "" : " of " + percent + "%") +
+      " and do not say whether the business uses the scheme. Tick the box if it does.</p>" +
+      '<button type="button" class="btn" data-flat-rate-off>It does not use the scheme</button></div>'
+    );
+  }
+
+  // on is undefined for a percentage typed before the person says whether the business is on the scheme.
   function bookWithFlatRate(book, on, rate) {
     var next = JSON.parse(JSON.stringify(book));
-    next.entityInformation["diya-gl:vatFlatRateScheme"] = on;
+    if (on !== undefined) next.entityInformation["diya-gl:vatFlatRateScheme"] = on;
     delete next.entityInformation["diya-gl:vatFlatRatePeriods"];
     if (typeof rate === "number") next.entityInformation["diya-gl:vatFlatRatePercent"] = rate;
     else delete next.entityInformation["diya-gl:vatFlatRatePercent"];
@@ -7168,16 +7269,26 @@
     var on = root.querySelector("[data-flat-rate-on]");
     var percent = root.querySelector("[data-flat-rate-percent]");
     if (!on || !percent) return;
-    var entity = state.book.entityInformation;
-    var stored = entity["diya-gl:vatFlatRatePercent"];
+    var stored = flatRatePercentOf(state.book);
     on.addEventListener("change", function () {
-      var rate = typeof stored === "number" ? stored : parseFlatRatePercent(percent.value);
+      var kept = typeof stored === "number" ? stored : unsaidFlatRatePercentOf(state.book);
+      var rate = kept === undefined ? parseFlatRatePercent(percent.value) : kept;
       commitBook(
         bookWithFlatRate(state.book, on.checked, rate),
         on.checked ? "join the Flat Rate Scheme" : "leave the Flat Rate Scheme",
         on.checked ? "The business uses the Flat Rate Scheme." : "The business no longer uses the Flat Rate Scheme.",
       );
     });
+    var off = root.querySelector("[data-flat-rate-off]");
+    if (off) {
+      off.addEventListener("click", function () {
+        commitBook(
+          bookWithFlatRate(state.book, false, stored),
+          "say that the business is not on the Flat Rate Scheme",
+          "The business does not use the Flat Rate Scheme.",
+        );
+      });
+    }
     percent.addEventListener("change", function () {
       var text = percent.value.trim();
       var rate = text === "" ? undefined : parseFlatRatePercent(text);
@@ -7188,7 +7299,7 @@
       }
       if (rate === stored) return;
       commitBook(
-        bookWithFlatRate(state.book, entity["diya-gl:vatFlatRateScheme"] === true, rate),
+        bookWithFlatRate(state.book, off ? undefined : flatRateSchemeOf(state.book) !== null, rate),
         "change the flat rate percentage",
         rate === undefined ? "Cleared the flat rate percentage." : "Changed the flat rate percentage to " + rate + "%.",
       );
@@ -7457,6 +7568,68 @@
       .join("");
   }
 
+  // An asset helper asks what each asset in the check is, and puts it on the register.
+  function renderAssetHelper(check) {
+    return check.offenders
+      .slice(0, OFFENDERS_SHOWN)
+      .map(function (o) {
+        var asks = assetAsksOf("purchases", o.accountMainID);
+        var words = fmtDate(o.postingDate) + ", " + (o.detail || accountName(o.accountMainID)) + ", " + fmtMoney(o.amount);
+        return (
+          '<form class="entry-add-row" data-asset-entry="' +
+          esc(o.entryNumber) +
+          '" aria-label="' +
+          esc(words) +
+          '" novalidate><p><strong>' +
+          esc(words) +
+          "</strong></p>" +
+          window.DiyaGlEntryForms.assetQuestions(asks, state.assetAnswers[o.entryNumber] || {}, "asset-" + o.entryNumber + "-") +
+          '<button type="submit" class="btn">Save this answer</button></form>'
+        );
+      })
+      .join("");
+  }
+
+  // Saving an answer takes its form off the page. The next purchase takes the focus, or the page's
+  // heading when none is left.
+  function focusNextAsset() {
+    if (document.activeElement !== document.body) return;
+    var next = document.querySelector('#checks [data-asset-entry] [data-add-field="assetKind"]') || document.querySelector("#checks h2");
+    if (next) next.focus();
+  }
+
+  function bindAssetHelper(root) {
+    Array.prototype.forEach.call(root.querySelectorAll("[data-asset-entry]"), function (form) {
+      var entryNumber = form.getAttribute("data-asset-entry");
+      var asks = assetAsksOf("purchases", lineByNumber(entryNumber).accountMainID);
+      window.DiyaGlEntryForms.bindAssetQuestions(form, asks, SNAPSHOT);
+      Array.prototype.forEach.call(form.querySelectorAll("[data-add-field]"), function (box) {
+        box.addEventListener("input", function () {
+          clearBoxProblem(box);
+          var answers = (state.assetAnswers[entryNumber] = state.assetAnswers[entryNumber] || {});
+          answers[box.getAttribute("data-add-field")] = box.value;
+        });
+      });
+      form.addEventListener("submit", function (event) {
+        event.preventDefault();
+        var answer = window.DiyaGlEntryForms.assetAnswer(form, asks);
+        if (answer.problem) {
+          var box = form.querySelector('[data-add-field="' + answer.field + '"]');
+          showBoxProblem(box, "asset-problem-" + entryNumber, answer.problem);
+          focusWithProblem(box);
+          return;
+        }
+        commitBookAndLines(
+          function () {
+            return withBoughtAsset(state.book, state.lines, entryNumber, asks, answer);
+          },
+          "say what " + entryNumber + " bought",
+          "Saved what " + entryNumber + " bought.",
+        ).then(focusNextAsset);
+      });
+    });
+  }
+
   // One offender's line in a check's detail. A check's offenders take one of
   // fourteen shapes: an employee missing identity fields ({ name, missing }), a
   // tax month's PAYE paid short ({ taxMonth, dueDay, due, paidByDueDay }), a
@@ -7525,17 +7698,20 @@
     return parseRealDate(value) ? fmtDate(value) : value;
   }
 
+  // The entries that a check lists, before it counts the others.
+  var OFFENDERS_SHOWN = 5;
+
   function renderBookCheckDetail(check) {
     var offenders = !check.offenders.length
       ? ""
       : '<ul class="check-offenders">' +
         check.offenders
-          .slice(0, 5)
+          .slice(0, OFFENDERS_SHOWN)
           .map(function (o) {
             return "<li>" + offenderHtml(check, o) + "</li>";
           })
           .join("") +
-        (check.offenders.length > 5 ? "<li>and " + (check.offenders.length - 5) + " more</li>" : "") +
+        (check.offenders.length > OFFENDERS_SHOWN ? "<li>and " + (check.offenders.length - OFFENDERS_SHOWN) + " more</li>" : "") +
         "</ul>";
     return (
       '<p class="check-consequence">' +
@@ -7568,7 +7744,9 @@
     var open = state.openHelper === helper.id;
     var preview = open ? previewFor(check, helper) : null;
     var controls;
-    if (helper.kind === "focus") {
+    if (helper.kind === "asset") {
+      controls = renderAssetHelper(check);
+    } else if (helper.kind === "focus") {
       controls = '<div class="helper-actions">' + renderFocusHelper(check) + "</div>";
     } else if (open && preview) {
       controls =
@@ -7717,6 +7895,7 @@
 
   function bindCheckHelpers() {
     var root = els.viewRoot;
+    bindAssetHelper(root);
     Array.prototype.forEach.call(root.querySelectorAll("[data-helper-preview]"), function (control) {
       control.addEventListener("click", function () {
         state.openHelper = control.getAttribute("data-helper-preview");
@@ -8038,7 +8217,11 @@
     }
     filingEngine()
       .then(function (loaded) {
-        return loaded.engine.deriveVatReturn(current.book, current.lines, { periodEnd: filing.to, resources: loaded.resources });
+        return loaded.engine.deriveVatReturn(current.book, current.lines, {
+          periodStart: filing.from,
+          periodEnd: filing.to,
+          resources: loaded.resources,
+        });
       })
       .then(function (vat) {
         return linkWithWholeBook(filing, vat).then(function (link) {
@@ -8058,7 +8241,7 @@
       .then(
         function (fragment) {
           if (fragment === null) return null;
-          var query = new URLSearchParams({ view: window.DiyaGlFilingView.VIEW, to: filing.to });
+          var query = new URLSearchParams(filingQuery(filing));
           return (
             new URL(active.id + ".html", window.location.href).href.split(/[?#]/)[0] +
             "?" +
@@ -8095,6 +8278,7 @@
             packageVersion: loaded.engine.PROVENANCE_DATA.engineVersion,
           },
           loaded.resources,
+          filing.from,
         );
       })
       .then(function (built) {
@@ -8530,17 +8714,28 @@
   var SAMPLE_NOT_FILED = "This is a sample, so it cannot be filed.";
 
   // A return at the standard rate would be wrong for a business on the Flat Rate Scheme, so a book
-  // that states no percentage has no VAT return: the words that stand in its place, or null.
+  // that states no percentage, or that gives one and does not say whether the business is on the
+  // scheme, has no VAT return: the words that stand in its place, or null.
   function flatRateRefusal(book) {
-    var entity = (book && book.entityInformation) || {};
-    var stated = typeof entity["diya-gl:vatFlatRatePercent"] === "number" || (entity["diya-gl:vatFlatRatePeriods"] || []).length > 0;
-    if (entity["diya-gl:vatFlatRateScheme"] !== true || stated) return null;
+    var scheme = flatRateSchemeOf(book);
+    var isUnsaid = SNAPSHOT.context.engine.leavesSchemeUnsaid(book);
+    if (!isUnsaid && (!scheme || scheme.stated)) return null;
     var details = active.views.filter(function (view) {
       return view.id === "business-details";
     })[0];
+    var business = active.id === "ltd" ? "company" : "business";
+    if (isUnsaid) {
+      return (
+        "Your records give a flat rate percentage and do not say whether this " +
+        business +
+        " uses the VAT Flat Rate Scheme. Say whether it does in " +
+        details.label +
+        " for its VAT returns."
+      );
+    }
     return (
       "This " +
-      (active.id === "ltd" ? "company" : "business") +
+      business +
       " uses the VAT Flat Rate Scheme, and its flat rate percentage is missing or is not one that HMRC sets. Enter the percentage in " +
       details.label +
       " for its VAT returns."

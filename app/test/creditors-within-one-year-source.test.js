@@ -123,7 +123,14 @@ describe("the part of creditors due within one year, by its source", () => {
 
   it("leaves the creditors due within one year on the micro-entity line whole", () => {
     const { facts } = holdingAll;
-    const parts = ["bankLoansOverdrafts", "tradeCreditors", "corporationTax", "taxationSocialSecurity", "otherCreditors"];
+    const parts = [
+      "bankLoansOverdrafts",
+      "tradeCreditors",
+      "corporationTax",
+      "taxationSocialSecurity",
+      "otherCreditors",
+      "amountsOwedToDirectors",
+    ];
     const total = parts.reduce((sum, line) => sum + facts.frs102[line].value, 0);
     expect(total).toBeCloseTo(facts.frs105.creditorsWithinOneYear.value, 2);
   });

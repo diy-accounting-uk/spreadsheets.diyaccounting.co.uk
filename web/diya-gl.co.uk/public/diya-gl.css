@@ -2269,6 +2269,36 @@ th[aria-sort="descending"] .entry-sort::after {
   gap: 0.4rem;
   margin-top: 0.3rem;
 }
+/* What a bought asset is: each box as wide as its words need, and all of one height. */
+.asset-questions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.4rem 0.8rem;
+  margin-top: 0.3rem;
+}
+@container app (min-width: 720px) {
+  .asset-questions {
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 20rem));
+  }
+}
+.asset-questions .editable-field input {
+  padding: 0.15rem 0.55rem;
+}
+.entries-table .asset-questions input {
+  font-size: 0.75rem;
+}
+.line-sheet .entries-table .asset-questions input {
+  font-size: 1rem;
+}
+[data-asset-entry] .asset-questions :is(input, select) {
+  min-height: 2.75rem;
+  font-size: 1rem;
+}
+[data-asset-entry] + [data-asset-entry] {
+  margin-top: 1rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--rule-faint);
+}
 .entry-add-payrun-group {
   border: 1px solid var(--rule-faint);
   border-radius: 4px;
@@ -4932,6 +4962,15 @@ body.is-filing-view .sheet-tabs {
   vertical-align: top;
   overflow-wrap: break-word;
 }
+/* The day and the month stay together, and the year goes under them where the table is narrow. */
+.filing-view-table td:first-child {
+  min-width: 4rem;
+}
+@container app (min-width: 380px) {
+  .filing-view-table td:first-child {
+    white-space: nowrap;
+  }
+}
 .filing-view-table thead th {
   border-top: none;
   font-weight: 600;
@@ -5057,9 +5096,6 @@ body.is-filing-view .sheet-tabs {
   }
   .filing-view .filing-view-comma {
     display: inline;
-  }
-  .filing-view-table td:first-child {
-    white-space: nowrap;
   }
   .filing-view-head {
     grid-row: 1;

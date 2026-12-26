@@ -162,6 +162,15 @@
   var TAXABLE_PROFIT_CELL = "C28";
 
   var FIXED_ASSETS_SHEET = "Fixed Assets";
+  // What a bought asset is, for the rows of that sheet. Its car rows claim the main rate alone.
+  var BOUGHT_ASSET_ASKS = {
+    kinds: ["car", "van", "equipment"],
+    asksPrivateUse: true,
+    hasSpecialRate: false,
+    mainRate: function (snapshot) {
+      return snapshot.context.taxData.capital_allowances.writing_down_allowance;
+    },
+  };
   var FIXED_ASSET_CELLS = { totalCost: "E1", aia: "K1", wda: "L1", writtenDownValue: "M1", disposals: "Q1", balancingCharge: "R1" };
 
   var STOCK_SECTION = "Stock";
@@ -378,22 +387,62 @@
     return plainLabel(String(label).replace(/^\S+\s+/, ""));
   }
 
-  // The fixed-asset additions list. Examples carry the full register on
-  // book.fixedAssets; an upload has no such register reconstructed (the
-  // calculator itself never reads it, deriving additions straight from the
-  // fixed-asset-coded lines), so the same lines feed the additions list.
+  function isoOf(value) {
+    return value instanceof Date ? value.toISOString().slice(0, 10) : String(value).slice(0, 10);
+  }
+
+  // The fixed asset list: the register's entries, then the purchases that no entry is for. An
+  // entry is for the purchase that names it, or that has its date and cost. The sheet takes what
+  // an entry says of a purchase only when the purchase names it.
   function buildFixedAssets(ctx) {
-    var additions = ctx.book.fixedAssets
-      ? ctx.book.fixedAssets.map(function (a) {
-          return { description: a.description || "Fixed asset", cost: a.cost || 0 };
-        })
-      : ctx.lines
+    var register = ctx.book.fixedAssets || [];
+    var held = register.length ? global.DiyaGlEntryForms.assetsHeldAtStart(ctx.book, ctx.lines) : [];
+    var purchases = ctx.lines.filter(function (line) {
+      return classify(line, ctx.book, ctx).key === "capex";
+    });
+    var registered = [];
+    var additions = register
+      .map(function (asset) {
+        var isHeld = held.indexOf(asset) !== -1;
+        var named = purchases.filter(function (line) {
+          return line["diya-gl:assetID"] === asset.assetID;
+        });
+        var bought = named.length
+          ? named
+          : purchases.filter(function (line) {
+              return !isHeld && isoOf(asset.acquiredDate) === line.postingDate && asset.cost === line.amount;
+            });
+        registered = registered.concat(bought);
+        var stated = isHeld || named.length ? asset : {};
+        return {
+          description: asset.description || "Fixed asset",
+          cost: named.length
+            ? named.reduce(function (sum, line) {
+                return sum + line.amount;
+              }, 0)
+            : asset.cost || 0,
+          claims: stated.class !== "landBuildings" && (isHeld || bought.length > 0),
+          isCar: stated.car === true,
+          privateUse: stated.privateUseProportion || 0,
+          heldValue: isHeld ? asset.taxWrittenDownValue || 0 : null,
+        };
+      })
+      .concat(
+        purchases
           .filter(function (line) {
-            return classify(line, ctx.book, ctx).key === "capex";
+            return registered.indexOf(line) === -1;
           })
           .map(function (line) {
-            return { description: line.detailComment || "Fixed asset", cost: line.amount };
-          });
+            return {
+              description: line.detailComment || "Fixed asset",
+              cost: line.amount,
+              claims: true,
+              isCar: false,
+              privateUse: 0,
+              heldValue: null,
+            };
+          }),
+      );
     var summary = { additions: additions, register: assetRegister(additions, ctx.taxData) };
     Object.keys(FIXED_ASSET_CELLS).forEach(function (field) {
       summary[field] = cellValue(ctx.results, FIXED_ASSETS_SHEET, FIXED_ASSET_CELLS[field]);
@@ -401,16 +450,26 @@
     return summary;
   }
 
-  // The register a row at a time, the way the schedule's own new-assets
-  // block computes it: Annual Investment Allowance at the year's rate on
-  // every asset, no Writing Down Allowance on this block at all (the
-  // template carries no WDA formula here), and whatever the allowance does
-  // not cover left as that asset's written-down value.
+  // The register a row at a time, as the schedule computes it: the annual investment allowance on
+  // an asset bought in the year, and the main writing down allowance on a car and on an asset held
+  // when the year began. Private use takes its share off what is claimed; the written-down value
+  // falls by the whole allowance. Land claims nothing, and its row leaves no written-down value.
   function assetRegister(additions, taxData) {
-    var aiaRate = (taxData && taxData.capital_allowances && taxData.capital_allowances.annual_investment_allowance) || 0;
+    var rates = (taxData && taxData.capital_allowances) || {};
     return additions.map(function (asset) {
-      var aia = asset.cost * aiaRate;
-      return { description: asset.description, cost: asset.cost, aia: aia, wda: 0, writtenDownValue: asset.cost - aia };
+      if (!asset.claims) return { description: asset.description, cost: asset.cost, aia: 0, wda: 0, writtenDownValue: null };
+      var isHeld = asset.heldValue !== null;
+      var value = isHeld ? asset.heldValue : asset.cost;
+      var isWrittenDown = asset.isCar || isHeld;
+      var allowance = value * ((isWrittenDown ? rates.writing_down_allowance : rates.annual_investment_allowance) || 0);
+      var claimed = allowance * (1 - asset.privateUse);
+      return {
+        description: asset.description,
+        cost: asset.cost,
+        aia: isWrittenDown ? 0 : claimed,
+        wda: isWrittenDown ? claimed : 0,
+        writtenDownValue: value - allowance,
+      };
     });
   }
 
@@ -596,7 +655,7 @@
             '</td><td class="num">' +
             helpers.fmtMoney(asset.wda) +
             '</td><td class="num">' +
-            helpers.fmtMoney(asset.writtenDownValue) +
+            (asset.writtenDownValue === null ? "—" : helpers.fmtMoney(asset.writtenDownValue)) +
             "</td></tr>"
           );
         })
@@ -941,7 +1000,7 @@
     months: {
       journals: [
         { id: "sales", label: "Sales", add: { fields: [PAID_BY_FIELD] } },
-        { id: "purchases", label: "Purchases", add: { fields: [PAID_BY_FIELD] } },
+        { id: "purchases", label: "Purchases", add: { fields: [PAID_BY_FIELD] }, asset: BOUGHT_ASSET_ASKS },
       ],
       categories: categories,
       classify: classify,

@@ -42,7 +42,9 @@
 // lines is how many of the book's lines are for those days. confirmed says that the person was asked
 // and that the figures hold everything the business sold and bought on them. linesFromAnotherBook is
 // there when the rest came from another file, and counts the lines it added to the figures. A return
-// with days that no one confirmed makes no link (vat-gaps.js asks).
+// with days that no one confirmed makes no link (vat-gaps.js asks). Beside notCovered goes
+// hmrcExact, the return's four totals of whole pounds before they are rounded, under HMRC's names:
+// Submit's form can add another file's figures for those days, and rounds the sum once.
 // A manifest names the kinds its product offers in submitActivities, and the ones that each of its
 // views offers in the view's files. Submit's own answer (submit-filings.js) says which it takes.
 // A save on diya-gl.co.uk is a link to the same pages under Submit's /accounting/, which carries the
@@ -321,25 +323,30 @@
       figures: vatFigures(answer.vat),
       box5: answer.vat.boxes.box5,
       notCovered: answer.notCovered,
+      hmrcExact: answer.vat.hmrcExact,
     });
   }
 
   // resources is the loader the engine reads tax data through; omitted under Node.
   // The handoff object for one kind and one period choice (VAT: the period end date; quarterly:
-  // the period end date; annual: the tax year).
-  async function buildHandoff(engine, kind, book, lines, choice, source, resources) {
+  // the period end date; annual: the tax year). vatPeriodStart is the first day of a VAT period, for
+  // one that need not be the quarter to its end date.
+  async function buildHandoff(engine, kind, book, lines, choice, source, resources, vatPeriodStart) {
     var head = { kind: kind, sourceFileName: source.sourceFileName, packageVersion: source.packageVersion };
     if (source.route) head.route = source.route;
     if (book && book[SAMPLE_FIELD]) head[SAMPLE_FIELD] = book[SAMPLE_FIELD];
     if (kind === "vat") {
-      var vat = await engine.deriveVatReturn(book, lines, { periodEnd: choice, resources: resources });
+      var vat = await engine.deriveVatReturn(book, lines, { periodStart: vatPeriodStart, periodEnd: choice, resources: resources });
       var built = Object.assign(head, {
         period: { periodStart: vat.periodStart, periodEnd: vat.periodEnd },
         figures: vatFigures(vat),
         box5: vat.boxes.box5,
         vat: vat,
       });
-      if (vat.notCovered.length) built.notCovered = daysNotCovered(vat, lines);
+      if (vat.notCovered.length) {
+        built.notCovered = daysNotCovered(vat, lines);
+        built.hmrcExact = vat.hmrcExact;
+      }
       if (vat.workbookDifference) built.notice = vat.workbookDifference;
       return built;
     }
@@ -433,6 +440,7 @@
       if (hasUnanswered(handoff.notCovered))
         throw new Error("First say what the business sold and bought on the days that this DIYA-GL book does not cover.");
       sent.notCovered = handoff.notCovered;
+      sent.hmrcExact = numbersOnly(handoff.hmrcExact, "the exact VAT total");
     }
     if (handoff.route) {
       if (!Object.values(ROUTES).includes(handoff.route)) throw new Error("Unknown handoff route " + handoff.route);

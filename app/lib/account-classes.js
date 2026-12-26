@@ -23,7 +23,9 @@
 // Where the workbook places an account somewhere other than where a filed
 // concept of the same name would land in a book, the entry says so in
 // `asFound`, and the placement is the workbook's: the published statements
-// are the workbook's formulas, which the engine reproduces.
+// are the workbook's formulas, which the engine reproduces. The directors'
+// loan account is the exception: it has the placement of the filed accounts,
+// and its note names the workbook's.
 
 import {
   LTD_SALES_CODE_MAP,
@@ -104,7 +106,7 @@ const CASH = concept("CashBankOnHand");
 const TRADE_CREDITORS = concept("TradeCreditorsTradePayables");
 const TAXATION_SOCIAL_SECURITY = concept("TaxationSocialSecurityPayable");
 const CORPORATION_TAX = concept("CorporationTaxPayable");
-const OWED_TO_DIRECTORS = concept("AmountsOwedToDirectors", "AfterOneYear");
+const OWED_TO_DIRECTORS = concept("AmountsOwedToDirectors", "WithinOneYear");
 const CREDITORS_AFTER_ONE_YEAR = concept("Creditors", "AfterOneYear");
 const OTHER_CREDITORS_WITHIN_ONE_YEAR = concept("OtherCreditors", "WithinOneYear");
 const LOANS_WITHIN_ONE_YEAR = company("loans-due-within-one-year");
@@ -118,8 +120,8 @@ const TAX_CHARGE = concept("TaxTaxCreditOnProfitOrLossOnOrdinaryActivities");
 const DEFERRED_TAX = concept("DeferredTaxLiabilities");
 const INTANGIBLE_ASSETS = concept("IntangibleAssets");
 
-const DIRECTORS_LOAN_ALWAYS_LONG_TERM =
-  "The published balance sheet shows the directors' loan account in creditors due after more than one year whatever its terms";
+const DIRECTORS_LOAN_REPAYABLE_ON_DEMAND =
+  "The directors' loan account has no term, so it is repayable on demand and the filed accounts show it in creditors due within one year (FRS 102 4.7, FRS 105 4.4); the workbook shows it in creditors due after more than one year (PubBalSht E29)";
 const CAPITAL_RESERVES_IN_PROFIT_AND_LOSS =
   "The published shareholders' funds carry the capital reserves with no line of their own, and the filed profit and loss account reserve is shareholders' funds less share capital";
 const WAGES_AND_DIVIDENDS_IN_TRADE_CREDITORS = "The published trade creditors carry the wages and dividends still owed";
@@ -210,8 +212,8 @@ const COMPANY_PLACEMENTS = {
   [company("directors-loan-account")]: {
     chartTable: "liabilities",
     frs102: OWED_TO_DIRECTORS,
-    frs105: "creditorsAfterOneYear",
-    note: DIRECTORS_LOAN_ALWAYS_LONG_TERM,
+    frs105: "creditorsWithinOneYear",
+    note: DIRECTORS_LOAN_REPAYABLE_ON_DEMAND,
   },
   [company("long-term-creditors")]: { chartTable: "liabilities", frs102: CREDITORS_AFTER_ONE_YEAR, frs105: "creditorsAfterOneYear" },
   [company("loans-due-within-one-year")]: {

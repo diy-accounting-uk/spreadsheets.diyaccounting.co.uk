@@ -906,6 +906,8 @@ describe.skipIf(!hasLibreOffice())("The fixed asset register across a double rou
       ["computerTechnology", 3000, 270, undefined, undefined, undefined, undefined],
       ["motorVehicles", 16000, 4000, 9000, "special", undefined, undefined],
       ["motorVehicles", 12500, 5000, 8000, undefined, true, 0.3],
+      // The assets bought in the year, on the New Plant & Machinery rows at their cost without VAT.
+      ...[1500, 13000, 1000, 7000, 30000].map((cost) => ["plantMachinery", cost, undefined, undefined, undefined, undefined, undefined]),
     ]);
 
     generate(firstData, secondPackage);

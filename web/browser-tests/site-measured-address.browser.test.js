@@ -187,7 +187,7 @@ test.describe("the addresses sent to the analytics services", () => {
 
     await expect
       .poll(() => measurement.googleHits.find((hit) => hit.en === "click")?.["ep.link_url"], { timeout: 15_000 })
-      .toBe("https://submit.diyaccounting.co.uk/vat.html");
+      .toBe("https://submit.diyaccounting.co.uk/vat.html?utm_source=spreadsheets&utm_medium=referral");
     expect(await page.locator("#outbound").getAttribute("href")).toContain("open=book-one");
   });
 
@@ -202,6 +202,20 @@ test.describe("the addresses sent to the analytics services", () => {
       .poll(() => measurement.googleHits.map((hit) => hit.dl)[0], { timeout: 15_000 })
       .toBe(`${spreadsheets.baseUrl}/index.html?${kept}`);
     expectNoneToName(measurement, ["book-one", "my-books", "1234", "figures"]);
+  });
+
+  test("an arrival from Google's AI answers is measured with its source, and a declined one leaves nothing in the browser", async ({
+    page,
+  }) => {
+    const measurement = await recordMeasurement(page);
+    await page.addInitScript(() => localStorage.setItem("consent.analytics", "declined"));
+    await page.goto(`${spreadsheets.baseUrl}/index.html?googsrc=ai-uk`, { waitUntil: "load" });
+    await expect
+      .poll(() => measurement.googleHits.map((hit) => hit.dl)[0], { timeout: 15_000 })
+      .toBe(`${spreadsheets.baseUrl}/index.html?utm_source=google&utm_medium=ai-answer`);
+    await page.goto(`${spreadsheets.baseUrl}/download.html`, { waitUntil: "load" });
+    const { origins } = await page.context().storageState();
+    expect(origins.flatMap((origin) => origin.localStorage)).toEqual([{ name: "consent.analytics", value: "declined" }]);
   });
 
   test("what a person types in the search is never sent, from the help page's field, at each change, or as the next page's referrer", async ({

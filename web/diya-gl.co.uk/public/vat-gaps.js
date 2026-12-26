@@ -265,10 +265,15 @@
       totalValueGoodsSuppliedExVAT: boxes.box8,
       totalAcquisitionsExVAT: boxes.box9,
     };
+    var hmrcExact = {};
+    Object.keys(vat.hmrcExact).forEach(function (id) {
+      hmrcExact[id] = vat.hmrcExact[id] + rest.hmrcExact[id];
+    });
     return {
       vat: Object.assign({}, vat, {
         boxes: boxes,
         hmrc: hmrc,
+        hmrcExact: hmrcExact,
         lines: both,
         leftOut: vat.leftOut.concat(rest.leftOut),
         sideUnclear: vat.sideUnclear.concat(rest.sideUnclear),

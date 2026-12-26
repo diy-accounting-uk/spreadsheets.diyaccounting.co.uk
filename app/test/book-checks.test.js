@@ -33,6 +33,8 @@ function clone(value) {
 
 const CHECK_IDS = ["book-dates-in-period", "book-accounts-in-chart", "book-amounts-whole-pence", "book-history-sequence"];
 const WARNING_IDS = [
+  "book-asset-without-purchase",
+  "book-bought-asset-register",
   "book-vat-threshold",
   "book-duplicate-entries",
   "book-empty-detail",
@@ -89,7 +91,7 @@ describe("the three example books", () => {
     ]) {
       expect(resultFor(results, id).result, id).toBe("pass");
     }
-    expect(summary).toEqual({ pass: 27, warn: 1, fail: 0 });
+    expect(summary).toEqual({ pass: 29, warn: 1, fail: 0 });
   });
 
   it("SP Sixty Driving: every entry sits inside the declared period, and only the 180 sales without a document reference warn", () => {
@@ -108,7 +110,7 @@ describe("the three example books", () => {
     }
     expect(resultFor(results, "book-missing-document-reference").actual).toBe(180);
 
-    expect(summary).toEqual({ pass: 27, warn: 1, fail: 0 });
+    expect(summary).toEqual({ pass: 29, warn: 1, fail: 0 });
   });
 
   it("Kestrel Executive Cars: every entry sits inside the declared period", () => {
@@ -123,7 +125,7 @@ describe("the three example books", () => {
     const { results, summary } = runBookChecks({ book, lines, taxData: TAX_DATA });
 
     for (const id of ALL_IDS) expect(resultFor(results, id).result, id).toBe("pass");
-    expect(summary).toEqual({ pass: 28, warn: 0, fail: 0 });
+    expect(summary).toEqual({ pass: 30, warn: 0, fail: 0 });
   });
 });
 
@@ -250,11 +252,11 @@ function baseline() {
 }
 
 describe("the controlled fixture starts clean", () => {
-  it("passes all twenty-eight rules", () => {
+  it("passes all thirty rules", () => {
     const { book, lines, taxData } = baseline();
     const { results, summary } = runBookChecks({ book, lines, taxData });
     for (const id of ALL_IDS) expect(resultFor(results, id).result, id).toBe("pass");
-    expect(summary).toEqual({ pass: 28, warn: 0, fail: 0 });
+    expect(summary).toEqual({ pass: 30, warn: 0, fail: 0 });
   });
 });
 
@@ -324,6 +326,22 @@ describe("each rule is breakable by one crafted change, and only that rule flips
       { from: "2025-10-01", percent: 12.5 },
     ];
     expect(resultFor(runBookChecks(fixture).results, "book-vat-flat-rate-percent")).toMatchObject({ result: "pass", actual: 12.5 });
+  });
+
+  it("book-vat-flat-rate-percent: the VAT table's scheme, and a percentage with no word of the scheme", () => {
+    const resultOf = (vat, entity = {}) => {
+      const fixture = baseline();
+      fixture.book.entityInformation = { ...fixture.book.entityInformation, ...entity };
+      fixture.book.tax = { ...fixture.book.tax, vat: { ...fixture.book.tax?.vat, ...vat } };
+      return resultFor(runBookChecks(fixture).results, "book-vat-flat-rate-percent");
+    };
+    expect(resultOf({ flatRateScheme: true, flatRatePercentage: 0.12 })).toMatchObject({ result: "pass", actual: 12 });
+    expect(resultOf({ flatRateScheme: true })).toMatchObject({ result: "warn", actual: 0 });
+    expect(resultOf({ flatRateScheme: true }).consequence).toContain("gives no flat rate percentage");
+    expect(resultOf({ flatRatePercentage: 0.12 })).toMatchObject({ result: "warn", actual: 0 });
+    expect(resultOf({ flatRatePercentage: 0.12 }).consequence).toContain("does not say whether the business uses the VAT Flat Rate Scheme");
+    expect(resultOf({ flatRateScheme: false, flatRatePercentage: 0.12 })).toMatchObject({ result: "pass", actual: 0 });
+    expect(resultOf({ flatRatePercentage: 0.12 }, { "diya-gl:vatFlatRateScheme": false })).toMatchObject({ result: "pass", actual: 0 });
   });
 
   it("book-summary-lines: a purchase marked as a quarter's total, named in the warning", () => {

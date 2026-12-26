@@ -224,7 +224,9 @@ export { checksAsking, withdrawCheckAnswer, CHECK_ANSWERS_FIELD } from "./check-
 export { bankBalancesByMonth } from "./book-checks/se.js";
 
 // The lines behind a figure of R, and the part of it no line makes.
-export { figureLines, vatInSheetOf } from "./figure-lines.js";
+export { figureLines } from "./figure-lines.js";
+export { vatInSheetOf } from "./sheet-vat.js";
+export { withRegisterInStep } from "./register-in-step.js";
 
 // The year-at-a-glance headline figures, derived from R.
 export { headlinesFromReport } from "./headlines.js";
@@ -389,6 +391,11 @@ export {
   formatVatBox,
 } from "./derivations/index.js";
 export { quarterlyUpdateTaxYears } from "./derivations/itsa.js";
+
+// The VAT periods a return can be worked out for, and the Flat Rate Scheme a book declares, for the page's quick entry.
+export { vatPeriodFault, vatQuarterEnding } from "./derivations/vat-return.js";
+export { flatRateSchemeOf, leavesSchemeUnsaid } from "./flat-rate-scheme.js";
+
 export { PROVENANCE_DATA } from "./provenance-data.js";
 
 // What Submit charges, for the page's filing dialog.

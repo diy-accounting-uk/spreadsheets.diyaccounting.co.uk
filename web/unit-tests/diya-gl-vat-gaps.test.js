@@ -79,6 +79,14 @@ describe("the lines of another book", () => {
     expect(vat.boxes).toMatchObject({ box1: 400, box4: 10, box6: 2000 });
   });
 
+  it("gives the whole-pound totals of both before they are rounded, for a caller that adds more", async () => {
+    const inYear = { ...own, lines: [line("A-1", "sales", "2026-03-10", 120.48)] };
+    const after = { ...next, lines: [line("B-1", "sales", "2026-04-10", 60.48)] };
+    const { vat } = await gaps.withOtherBook({ engine }, inYear, await vatOf(inYear, "2026-04-30"), after);
+    expect(vat.hmrcExact.totalValueSalesExVAT).toBeCloseTo(100.4 + 50.4, 6);
+    expect(vat.hmrc.totalValueSalesExVAT).toBe(151);
+  });
+
   it("names a sale of the other book that is entered as a debit", async () => {
     const debit = line("B-4", "sales", "2026-04-12", 240, { debitCreditCode: "D" });
     const { vat } = await gaps.withOtherBook({ engine }, own, await vatOf(own, "2026-04-30"), { ...next, lines: [...next.lines, debit] });

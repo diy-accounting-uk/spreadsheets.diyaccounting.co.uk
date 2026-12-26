@@ -18,9 +18,36 @@
     "offenders": []
   },
   {
+    "id": "book-asset-without-purchase",
+    "tier": "warning",
+    "label": "Your records have the purchase of each asset that is dated in the year",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
     "id": "book-bank-statement-differs",
     "tier": "warning",
     "label": "Every bank statement balance agrees with the books",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
+    "id": "book-bought-asset-register",
+    "tier": "warning",
+    "label": "Your records say what each asset you bought is",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
+    "id": "book-car-vat-taken-back",
+    "tier": "warning",
+    "label": "Your records take back no VAT on a car",
     "result": "pass",
     "actual": 0,
     "consequence": null,
@@ -221,7 +248,7 @@
     "label": "The directors' loan account closes at £13,000.00 owed to the directors",
     "result": "warn",
     "actual": 13000,
-    "consequence": "The published balance sheet shows the directors' loan account of £13,000.00 in creditors due after more than one year, whatever its terms of repayment.",
+    "consequence": "The workbook's balance sheet shows the £13,000.00 in creditors due after more than one year. The accounts to file show it in creditors due within one year, because your records give the loan no repayment date, so it is repayable on demand.",
     "offenders": [
       {
         "entryNumber": "BNK-0009",

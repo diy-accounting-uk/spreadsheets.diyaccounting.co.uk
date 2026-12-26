@@ -228,10 +228,12 @@ function loadBook(dir) {
 
 The nine VAT return boxes for the three-month period ending `periodEnd` (YYYY-MM-DD), from a
 Self Employed or Limited Company book that declares `diya-gl:vatRegistered = true`. A Basic Sole
-Trader or Taxi Driver book is refused. `periodStart`, when given,
-must open that quarter; `periodKey` is echoed back. The answer carries `boxes` (box1 to box9),
+Trader or Taxi Driver book is refused. `periodStart`, when given, is the period's first day: a first
+VAT period opens on the day of registration, inside the quarter or in an earlier month of the book.
+`periodKey` is echoed back. The answer carries `boxes` (box1 to box9),
 `hmrc` (the same figures under HMRC's field names, boxes 1 to 5 to the penny and 6 to 9 in
-whole pounds), `months`, `dueDate`, `scheme`, `notes`, and `lines`: the journal lines behind
+whole pounds), `hmrcExact` (boxes 6 to 9 before the rounding, for a caller that adds the returns of
+several books and rounds the sum), `months`, `dueDate`, `scheme`, `notes`, and `lines`: the journal lines behind
 boxes 1, 4, 6 and 7, each with its tax code and what it contributes. A book whose trade lines do
 not reconcile with its VAT interface is refused.
 
@@ -311,10 +313,10 @@ The parameters are what a person answers and no book holds. All are optional.
 | Parameter | Without it | What it does |
 |---|---|---|
 | `lossesBroughtForward` | 0 | Trading losses of earlier years, set against the trading profit (box 160) |
-| `claimLossAgainstTotalProfits` | `false` | A claim to set the period's trading loss against its other profits, such as interest (box 275) |
+| `claimLossAgainstTotalProfits` | none | How much of each accounting period's trading loss is claimed against its other profits, such as interest (box 275): a list with one amount for each period |
 | `tradeCeased` | `false` | The trade ended in the last period, so what is left in each pool is a balancing allowance once every asset is sold or valued, and no trading loss goes on |
 | `marketValues` | none | With `tradeCeased`: what each asset still owned was worth when the trade ended, as `{ [assetID]: amount }` |
-| `associatedCompanies` | the book's own count | The number of associated companies that share the limits (box 326) |
+| `associatedCompanies` | the book's own count | The number of associated companies in each accounting period that share the limits (box 326): a list with one count for each period |
 | `resources` | reads the package's files | The loader that the tax data reads through |
 
 The answer:

@@ -24,6 +24,7 @@ const MANIFEST_FILE = resolve(ROOT, "web", "diya-gl.co.uk", "public", "products"
 const taxData = parseTOML(readFileSync(resolve(ROOT, "app", "data", "se-2025-2026.toml"), "utf8"));
 
 await import(resolve(ROOT, "web", "diya-gl.co.uk", "public", "words.js"));
+await import(resolve(ROOT, "web", "diya-gl.co.uk", "public", "entry-forms.js"));
 const globalsBefore = new Set(Object.keys(globalThis));
 await import(MANIFEST_FILE);
 const globalsAfter = Object.keys(globalThis).filter((key) => !globalsBefore.has(key));
@@ -480,7 +481,9 @@ describe("the snapshot's product half", () => {
         assetID: "FA-VEHICLE-001",
         description: "Taxi vehicle",
         cost: 8000,
+        costCell: "D47",
         acquiredDate: "2025-06-01",
+        aia: 0,
         wda: 8000 * taxData.capital_allowances.writing_down_allowance,
         writtenDown: 8000 - 8000 * taxData.capital_allowances.writing_down_allowance,
       },

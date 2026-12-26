@@ -18,6 +18,15 @@
     "offenders": []
   },
   {
+    "id": "book-asset-without-purchase",
+    "tier": "warning",
+    "label": "Your records have the purchase of each asset that is dated in the year",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
     "id": "book-bank-account-has-workbook",
     "tier": "check",
     "label": "Every bank entry is on an account the package keeps a workbook for",
@@ -48,6 +57,24 @@
     "id": "book-bank-overdrawn",
     "tier": "warning",
     "label": "The bank book closes every month at zero or more",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
+    "id": "book-bought-asset-register",
+    "tier": "warning",
+    "label": "Your records say what each asset you bought is",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
+    "id": "book-car-vat-taken-back",
+    "tier": "warning",
+    "label": "Your records take back no VAT on a car",
     "result": "pass",
     "actual": 0,
     "consequence": null,

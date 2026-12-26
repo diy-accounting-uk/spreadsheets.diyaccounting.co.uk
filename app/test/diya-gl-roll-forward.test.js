@@ -19,6 +19,8 @@ import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
 import { rollForward, rollForwardChecks, rolledYearEnd } from "../lib/diya-gl-roll-forward.js";
 import { taxTablesForProduct } from "../lib/xlsx-exporter.js";
 import { validateBook, validateLines } from "../lib/diya-gl-schema.js";
+import { deriveVatReturn } from "../lib/derivations/vat-return.js";
+import { deadlinesOf } from "../lib/diya-gl-deadlines.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..", "..");
@@ -491,5 +493,84 @@ describe("a book whose flat rate percentage changes in the year", () => {
       { from: "2025-10-01", percent: 0 },
     ]);
     expect(left).toEqual([false, undefined, undefined]);
+  });
+});
+
+describe("a book whose VAT table declares the Flat Rate Scheme", () => {
+  const rolledWith = (vat, entity = {}) => {
+    const { book, lines } = loadDiyaGlData(resolve(ROOT, "examples", "brickwork-pro", "ltd-vat"));
+    book.tax = { ...book.tax, vat: { ...book.tax?.vat, ...vat } };
+    Object.assign(book.entityInformation, entity);
+    const rateData = parseTOML(readFileSync(resolve(ROOT, "app", "data", "ltd-2026.toml"), "utf8"));
+    return rollForward(book, lines, rateData).book;
+  };
+
+  it("keeps the scheme and its percentage there, beside the next year's rates", async () => {
+    const book = rolledWith({ flatRateScheme: true, flatRatePercentage: 0.125 });
+    expect(book.tax.vat).toEqual({ ...rolledWith({}).tax.vat, flatRateScheme: true, flatRatePercentage: 0.125 });
+    expect(book.entityInformation["diya-gl:vatFlatRateScheme"]).toBeUndefined();
+    expect(validateBook(book).errors).toEqual([]);
+    const sale = {
+      sourceJournalID: "sales",
+      accountMainID: "sales-product-a",
+      amount: 1200,
+      taxCode: "S",
+      taxRate: 0.2,
+      entryNumber: "S-1",
+    };
+    const answer = await deriveVatReturn(book, [{ ...sale, postingDate: "2026-05-01" }], { periodEnd: "2026-06-30" });
+    expect([answer.scheme, answer.boxes.box1]).toEqual(["flat-rate", 150]);
+  });
+
+  it("keeps a scheme with no percentage, so that the next year's return is refused too", async () => {
+    const book = rolledWith({ flatRateScheme: true });
+    await expect(deriveVatReturn(book, [], { periodEnd: "2026-06-30" })).rejects.toThrow(/states no flat rate percentage/);
+  });
+
+  it("keeps the word of a business that left the scheme", async () => {
+    const book = rolledWith({ flatRateScheme: true, flatRatePercentage: 0.125 }, { "diya-gl:vatFlatRateScheme": false });
+    expect((await deriveVatReturn(book, [], { periodEnd: "2026-06-30" })).scheme).toBe("standard");
+  });
+});
+
+describe("a book whose VAT table says when its VAT periods end", () => {
+  const isoOf = (value) => new Date(value).toISOString().slice(0, 10);
+  const { book, lines } = loadDiyaGlData(resolve(ROOT, "examples", "brickwork-pro", "ltd-vat"));
+  const rateData = parseTOML(readFileSync(resolve(ROOT, "app", "data", "ltd-2026.toml"), "utf8"));
+  const withPeriods = (vat) => {
+    const { "diya-gl:vatStaggerGroup": _group, ...documentInfo } = book.documentInfo;
+    return { ...book, documentInfo, tax: { ...book.tax, vat: { ...book.tax?.vat, ...vat } } };
+  };
+  const vatPeriodEnds = (of) =>
+    deadlinesOf(of, { years: [0] })
+      .filter((deadline) => deadline.kind === "vatReturn")
+      .map((deadline) => deadline.periodEnd);
+  const rolledOf = (vat) => rollForward(withPeriods(vat), lines, rateData).book;
+
+  it.each([
+    [1, ["2026-06-30", "2026-09-30", "2026-12-31", "2027-03-31"]],
+    [2, ["2026-04-30", "2026-07-31", "2026-10-31", "2027-01-31"]],
+    [3, ["2026-05-31", "2026-08-31", "2026-11-30", "2027-02-28"]],
+  ])("keeps stagger group %d and the next year's VAT deadlines", (staggerGroup, ends) => {
+    const rolled = rolledOf({ staggerGroup });
+    expect(rolled.tax.vat.staggerGroup).toBe(staggerGroup);
+    expect(vatPeriodEnds(rolled)).toEqual(ends);
+    expect(validateBook(rolled).errors).toEqual([]);
+  });
+
+  it.each([
+    ["2025-05-31", "2026-05-31"],
+    ["2025-11-30", "2026-05-31"],
+    ["2026-02-28", "2026-05-31"],
+    ["2025-06-30", "2026-06-30"],
+  ])("moves a first period that ends on %s to the next year's first, %s", (firstPeriodEnd, next) => {
+    const rolled = rolledOf({ firstPeriodEnd });
+    expect(isoOf(rolled.tax.vat.firstPeriodEnd)).toBe(next);
+    expect(vatPeriodEnds(rolled)[0]).toBe(next);
+    expect(validateBook(rolled).errors).toEqual([]);
+  });
+
+  it("says nothing of them when the book does not", () => {
+    expect(vatPeriodEnds(rolledOf({}))).toEqual([]);
   });
 });

@@ -26,9 +26,9 @@
 // place in the same book.
 // A period the site cannot work out gets a page that says why, in place of the screens: one that
 // ends before the first tax year the site holds data for or after the last names the years and
-// points to filing from a spreadsheet, one that does not end on a month end offers the
-// quarters that end on the month ends next to it, and one that ends on a month end and is not
-// three months offers the quarter that ends that day.
+// points to filing from a spreadsheet, and one that does not end on a month end offers the
+// quarters that end on the month ends next to it. A first VAT period is not three months: which
+// periods a return can be worked out for, and which a book can answer, the engine says.
 
 (function (global) {
   "use strict";
@@ -151,66 +151,59 @@
     return year + 1 + (product === "ltd" ? "-03-31" : "-04-05");
   }
 
-  // The day `months` month ends on from the month of a date: 0 is the end of its own month.
-  function monthEndFrom(iso, months) {
-    var parts = iso.split("-").map(Number);
-    return new Date(Date.UTC(parts[0], parts[1] + months, 0)).toISOString().slice(0, 10);
-  }
-
-  // The three months that end on a month end.
-  function quarterEnding(monthEnd) {
-    return { from: monthEndFrom(monthEnd, -2).slice(0, 8) + "01", to: monthEnd };
-  }
-
-  /**
-   * Why the site cannot work out a period, or null when it can.
-   * @param {string} product - se or ltd
-   * @param {{from: string, to: string}} period
-   * @param {{first: number, last: number}|null} covered - the years the site holds rates for, or
-   *   null when its list could not be read
-   * @param {function(string, number, object): string} noRatesMessage - bundle-resources.js's own
-   * @returns {null|{id: string, reason: string, quarters: Array|null, own?: string}} own opens the
-   *   sentence for a person whose period is the one the address names
-   */
-  function periodRefusal(product, period, covered, noRatesMessage) {
-    var first = covered && firstCoveredYear(product, covered.first);
-    var lastDay = covered && lastCoveredDay(product, covered.last);
-    if (covered && period.to < first.start) {
+  // Why the site has no rates for a period, or null when it has them or its list could not be read.
+  function yearRefusal(product, period, covered, noRatesMessage) {
+    if (!covered) return null;
+    var first = firstCoveredYear(product, covered.first);
+    if (period.to < first.start) {
       return {
         id: "summary-too-early",
         reason: "This page covers VAT periods from " + first.words + ". Your period ends before that.",
         quarters: null,
       };
     }
-    if (covered && period.to > lastDay) {
+    if (period.to > lastCoveredDay(product, covered.last)) {
       var year = Number(period.to.slice(0, 4)) - (period.to.slice(5) < first.start.slice(5) ? 1 : 0);
       return { id: "summary-too-late", reason: noRatesMessage(product, year, covered), quarters: null };
     }
-    if (period.to === monthEndFrom(period.to, 0)) {
-      var quarter = quarterEnding(period.to);
-      if (period.from === quarter.from) return null;
-      return {
-        id: "summary-not-three-months",
-        reason:
-          "This page works out VAT periods of three whole months, and " +
-          longDate(period.from) +
-          " to " +
-          longDate(period.to) +
-          " is not one.",
-        quarters: [quarter],
-        own: "If your VAT period does run from " + longDate(period.from) + " to " + longDate(period.to),
-      };
-    }
+    return null;
+  }
+
+  /**
+   * Why the site cannot work out a period, or null when it can. Whether the book chosen can answer
+   * it is bookPeriodProblem's.
+   * @param {string} product - se or ltd
+   * @param {{from: string, to: string}} period
+   * @param {{first: number, last: number}|null} covered - the years the site holds rates for, or
+   *   null when its list could not be read
+   * @param {function(string, number, object): string} noRatesMessage - bundle-resources.js's own
+   * @param {Object} engine - for vatPeriodFault
+   * @returns {null|{id: string, reason: string, quarters: Array|null, own?: string}} own opens the
+   *   sentence for a person whose period is the one the address names
+   */
+  function periodRefusal(product, period, covered, noRatesMessage, engine) {
+    var outsideYears = yearRefusal(product, period, covered, noRatesMessage);
+    if (outsideYears) return outsideYears;
+    var fault = engine.vatPeriodFault({ start: period.from, end: period.to });
+    if (!fault) return null;
     return {
-      id: "summary-not-month-end",
-      reason: "This page works out VAT periods that end on the last day of a month, and " + longDate(period.to) + " is not one.",
-      quarters: [monthEndFrom(period.to, -1), monthEndFrom(period.to, 0)]
-        .filter(function (monthEnd) {
-          return !covered || (monthEnd >= first.start && monthEnd <= lastDay);
+      id: "summary-" + fault.id,
+      reason: fault.message,
+      quarters: fault.quarters
+        .filter(function (quarter) {
+          return !yearRefusal(product, { to: quarter.end }, covered, noRatesMessage);
         })
-        .map(quarterEnding),
+        .map(function (quarter) {
+          return { from: quarter.start, to: quarter.end };
+        }),
       own: "If your VAT period does end on " + longDate(period.to),
     };
+  }
+
+  // Why a book cannot answer a VAT period that ends in it, in the engine's words, or null.
+  function bookPeriodProblem(engine, book, period) {
+    var fault = engine.vatPeriodFault({ start: period.from, end: period.to }, book);
+    return fault && fault.message;
   }
 
   // A money field's text as pence, or NaN for text that is not an amount of money.
@@ -676,11 +669,33 @@
             .then(function (refusal) {
               model.refusal = refusal;
               if (refusal) rerender();
+              else return checkOpenedBook();
             });
         })
         .catch(function (failure) {
           console.error("summary-entry.js: " + failure.message);
         });
+    }
+
+    // Resolves why a book cannot answer the period, or null.
+    function periodProblemOf(book) {
+      if (!kind.periodProblem) return Promise.resolve(null);
+      return host.loadEngine().then(function (loaded) {
+        model.engine = loaded.engine;
+        return kind.periodProblem(loaded.engine, book, entry.period);
+      });
+    }
+
+    // The book the address carried opens at once, and goes back to screen 1 when it cannot answer the period.
+    function checkOpenedBook() {
+      if (!opened || !model.base) return null;
+      return periodProblemOf(opened.book).then(function (problem) {
+        if (!problem) return;
+        model.base = null;
+        model.screen = "business";
+        model.openedError = problem;
+        rerender();
+      });
     }
 
     // Screen 2 for a book: the rows hold the period's summary lines, which saving replaces.
@@ -725,9 +740,10 @@
         '<p class="summary-period">' +
         esc(kind.periodLine(entry.period)) +
         '</p><p class="summary-intro">' +
-        esc(kind.intro) +
-        "</p>" +
-        kind.note(entry)
+        esc(inPeriodWords(kind.intro)) +
+        '</p><div id="summary-note">' +
+        kind.note(entry) +
+        "</div>"
       );
     }
 
@@ -804,6 +820,11 @@
       });
     }
 
+    // A first VAT period can be longer or shorter than the quarter that the words name.
+    function inPeriodWords(words) {
+      return kind.isQuarter && !kind.isQuarter(entry.period) ? words.replace("this quarter", "this VAT period") : words;
+    }
+
     function renderOtherPage(other) {
       var query = new URLSearchParams(Object.assign({ summary: kind.id }, kind.address(entry.period)));
       return ' <a href="' + esc(other.page + "?" + query.toString()) + '">' + esc(other.words) + "</a>";
@@ -820,7 +841,9 @@
         heading() +
         (offers.length
           ? '<section class="summary-offers" aria-labelledby="summary-offers-heading">' +
-            '<h3 id="summary-offers-heading">Add this quarter to a book in this browser</h3>' +
+            '<h3 id="summary-offers-heading">' +
+            esc(inPeriodWords("Add this quarter to a book in this browser")) +
+            "</h3>" +
             '<ul class="summary-offers-list">' +
             offers
               .map(function (saved) {
@@ -880,7 +903,10 @@
         .loadEngine()
         .then(function (loaded) {
           var book = kind.newBook(loaded.engine, { product: product, businessName: name, yearEnd: yearEnd }, form);
-          var problem = kind.yearProblem(book.documentInfo.periodCoveredStart, yearEnd, entry.period);
+          model.engine = loaded.engine;
+          var problem =
+            kind.yearProblem(book.documentInfo.periodCoveredStart, yearEnd, entry.period) ||
+            (kind.periodProblem && kind.periodProblem(loaded.engine, book, entry.period));
           if (problem) throw new Error(problem);
           model.base = { book: book, lines: [], bookId: null, label: name };
           model.screen = "figures";
@@ -893,19 +919,26 @@
     }
 
     function addToSaved(bookId) {
-      host.loadSavedBook(bookId).then(function (saved) {
+      function say(problem) {
         var error = root.querySelector("#summary-business-error");
-        if (!saved) {
-          error.textContent = "That book is no longer in this browser.";
-          return;
-        }
-        var problem = saved.unreadable || openWithBook(saved);
-        if (problem) {
-          error.textContent = problem;
-          return;
-        }
-        rerender("summary-heading");
-      });
+        error.textContent = problem;
+        // The books' buttons are above the form, so on a phone its problem can be below the window.
+        error.scrollIntoView({ block: "nearest" });
+      }
+      host
+        .loadSavedBook(bookId)
+        .then(function (saved) {
+          if (!saved) return say("That book is no longer in this browser.");
+          if (saved.unreadable) return say(saved.unreadable);
+          return periodProblemOf(saved.book).then(function (periodProblem) {
+            var problem = periodProblem || openWithBook(saved);
+            if (problem) say(problem);
+            else rerender("summary-heading");
+          });
+        })
+        .catch(function (failure) {
+          say(failure && failure.message ? failure.message : String(failure));
+        });
     }
 
     // ---------------- screen 2 and 3: the figures, then saved ----------------
@@ -916,7 +949,7 @@
       return (
         '<div class="summary-entry summary-entry-figures">' +
         '<h2 id="summary-heading" tabindex="-1">' +
-        (saved ? savedHeading(business) : esc(business) + ": " + esc(kind.words.figures)) +
+        (saved ? savedHeading(business) : esc(business) + ": " + esc(inPeriodWords(kind.words.figures))) +
         "</h2>" +
         renderSaveLine() +
         (saved ? "" : heading()) +
@@ -1173,6 +1206,8 @@
     function paintPanel() {
       var body = root && root.querySelector("#summary-boxes-body");
       if (body) body.innerHTML = renderPanelBody();
+      var note = root && root.querySelector("#summary-note");
+      if (note) note.innerHTML = kind.note(entry);
       if (root) root.setAttribute("data-summary-boxes", model.answerError ? "error" : model.answer ? "ready" : "empty");
     }
 
@@ -1348,6 +1383,18 @@
   var FLAT_RATE_BOX7_NOTE =
     "On the Flat Rate Scheme, box 7 counts only EU purchases and capital goods: enter equipment bought for £2,000 or more including VAT as a line of the book.";
 
+  // The Flat Rate Scheme of the book in the period, with its percentage, or null for the
+  // percentage when it changes in the period or the book states none. Null off the scheme.
+  function schemeInPeriod(entry) {
+    var model = entry.model;
+    var scheme = model.base && model.engine ? model.engine.flatRateSchemeOf(model.base.book) : null;
+    if (!scheme) return null;
+    var first = scheme.percentOn(entry.period.from);
+    var last = scheme.percentOn(entry.period.to);
+    if (scheme.stated && first === 0 && last === 0) return null;
+    return { percent: scheme.stated && first === last ? first : null };
+  }
+
   var VAT_KIND = {
     id: "vat",
     title: "VAT quick entry",
@@ -1375,6 +1422,12 @@
       return manifest.vatQuickEntry === true;
     },
     parse: parseVatPeriod,
+    // Every period here ends on the last day of a month.
+    isQuarter: function (period) {
+      var from = period.from.split("-").map(Number);
+      var to = period.to.split("-").map(Number);
+      return from[2] === 1 && to[0] * 12 + to[1] - (from[0] * 12 + from[1]) === 2;
+    },
     address: function (period) {
       return { from: period.from, to: period.to };
     },
@@ -1382,16 +1435,24 @@
       return "VAT period " + longDate(period.from) + " to " + longDate(period.to);
     },
     note: function (entry) {
-      var entity = entry.model.base ? entry.model.base.book.entityInformation : {};
-      if (entity["diya-gl:vatFlatRateScheme"] !== true) return "";
-      var percent = entity["diya-gl:vatFlatRatePercent"];
+      var scheme = schemeInPeriod(entry);
+      if (!scheme) return "";
+      var percent = scheme.percent;
       return (
         '<p class="summary-flat-note">Flat Rate Scheme at ' +
-        esc(percent === undefined ? "the percentage your records hold for each date" : percent + "%") +
+        esc(percent === null ? "the percentage your records hold for each date" : percent + "%") +
         ": box 1 is that percentage of your sales including VAT, and box 4 holds only equipment bought for £2,000 or more including VAT.</p>"
       );
     },
-    refusal: periodRefusal,
+    refusal: function (product, period, covered, noRatesMessage, host) {
+      return (
+        yearRefusal(product, period, covered, noRatesMessage) ||
+        host.loadEngine().then(function (loaded) {
+          return periodRefusal(product, period, covered, noRatesMessage, loaded.engine);
+        })
+      );
+    },
+    periodProblem: bookPeriodProblem,
     spreadsheetLink: function (product) {
       return (
         '<p><a href="' +
@@ -1510,8 +1571,7 @@
     renderAnswer: function (entry) {
       var engine = entry.model.engine;
       var boxes = entry.model.answer;
-      var entity = entry.model.base ? entry.model.base.book.entityInformation : {};
-      var flatRate = entity["diya-gl:vatFlatRateScheme"] === true;
+      var flatRate = schemeInPeriod(entry) !== null;
       return (
         '<dl class="summary-box-list">' +
         engine.VAT_RETURN_BOXES.map(function (b) {

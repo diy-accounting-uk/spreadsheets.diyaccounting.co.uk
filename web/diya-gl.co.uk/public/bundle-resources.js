@@ -19,9 +19,6 @@
 //   assets/examples/<name>/bst/book.toml     examples/<name>/bst/
 //   assets/examples/<name>/bst/lines.jsonl
 //
-// /assets/templates/ serves the templates that an engine already published to npm reads, and
-// no page asks for it.
-//
 // Under Submit's /accounting/ both roots follow the prefix mode.js gives.
 //
 // The build's list of the site's files (build-stamp.js, which sw.js caches from) says which

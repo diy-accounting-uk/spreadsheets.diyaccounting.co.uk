@@ -25,6 +25,7 @@ export const SWEEP_BOOKS = {
   "ltd-journals": "examples/brickwork-pro-accruals/ltd",
   "se": "examples/precision-code-ltd/advanced",
   "bst": "examples/precision-code-ltd/bst",
+  "bst-car": "app/test/fixtures/bst-car-two-vans",
   "taxi": "examples/sp-sixty-driving/taxi",
 };
 

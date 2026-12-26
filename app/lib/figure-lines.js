@@ -10,10 +10,9 @@
 import { diyaGlToScenario, PURCHASE_CODE_MAPS } from "./diya-gl-loader.js";
 import { calculateFromDiyaGl } from "./diya-gl-calculator.js";
 import { buildReportDocument } from "./report-serializer.js";
-import { flatRateOf, isStraddlingLine, lineMileage, lineVatMarks, signedAmount } from "./scenario-extractor.js";
-import { flatRateSchemeOf } from "./flat-rate-scheme.js";
+import { signedAmount } from "./scenario-extractor.js";
 import { accountOfLongCode } from "./account-codes.js";
-import { transactionVatRate, VAT_RATE } from "./product-sheets/vat-rate.js";
+import { isMileageLog, vatInSheetOf } from "./sheet-vat.js";
 
 const ASSET_PURCHASE_CODES = { bst: "f", taxi: "f", se: "fa", ltd: "fa" };
 const ASSET_SALE_ACCOUNT = accountOfLongCode("ltd", "fixed-asset-sales");
@@ -41,7 +40,6 @@ export function reportWithEntries({ book, lines, product, productMod, taxData })
 // A mileage log's miles, not its amount, make its claim on the two single-file
 // products; the claim itself is a part of the figure (PART_KINDS).
 const CLAIMS_BY_THE_MILE = new Set(["bst", "taxi"]);
-const isMileageLog = (line) => line.sourceJournalID === "purchases" && lineMileage(line) !== undefined;
 
 // The running costs a taxi's mileage allowance stands in place of.
 const TAXI_RUNNING_COSTS = new Set(
@@ -53,25 +51,6 @@ function onceForEachLine(answer) {
   return (line) => {
     if (!answers.has(line)) answers.set(line, answer(line));
     return answers.get(line);
-  };
-}
-
-// The VAT the sheet takes in a line, by the marks the writers follow
-// (lineVatMarks), which take the Flat Rate Scheme's percentage on the line's
-// own day for a business on it.
-export function vatInSheetOf(book, product) {
-  // The two single-file products enter every sale and purchase with its VAT in it.
-  if (product === "bst" || product === "taxi" || book.entityInformation?.["diya-gl:vatRegistered"] !== true) return () => 0;
-  const scheme = flatRateSchemeOf(book);
-  const purchaseCodeMap = PURCHASE_CODE_MAPS[product];
-  return (line) => {
-    if (line.sourceJournalID !== "sales" && line.sourceJournalID !== "purchases") return 0;
-    // The Company's Purchases sheet takes VAT off a mileage claim; Self Employed's does not.
-    if (isMileageLog(line) && product !== "ltd") return 0;
-    const marks = lineVatMarks(line, flatRateOf(line, scheme, { purchaseCodeMap, straddling: isStraddlingLine(line) }));
-    if (line["diya-gl:loanID"] !== undefined) return 0;
-    const rate = transactionVatRate({ ...marks, amount: signedAmount(line) }, VAT_RATE);
-    return (signedAmount(line) * rate) / (1 + rate);
   };
 }
 

@@ -75,8 +75,8 @@ describe("accountsFacts", () => {
       fixedAssets: sheet.F6,
       currentAssets: sheet.E13,
       prepaymentsAccruedIncome: 0,
-      creditorsWithinOneYear: sheet.E20,
-      creditorsAfterOneYear: sheet.F31,
+      creditorsWithinOneYear: sheet.E20 + sheet.E29,
+      creditorsAfterOneYear: sheet.F31 - sheet.E29,
       provisionsForLiabilities: 0,
       accrualsDeferredIncome: 0,
       amountsOwedByDirectors: 0,
@@ -121,6 +121,20 @@ describe("accountsFacts", () => {
     expect(accountClasses("ltd").get("loans-due-within-one-year").frs102).toMatchObject({
       concept: "OtherCreditors",
       member: "WithinOneYear",
+    });
+  });
+
+  it("files what the company owes the directors as due within one year, where the workbook has it after one year", () => {
+    const sheet = precision.results.PubBalSht;
+    const owed = sheet.E29;
+    expect(owed).toBe(13000);
+    const { frs105, frs102 } = accountsFacts(precision.results);
+    expect(frs105.creditorsWithinOneYear.value).toBeCloseTo(sheet.E20 + owed, 6);
+    expect(frs102.amountsOwedToDirectors).toMatchObject({ value: owed, concept: "AmountsOwedToDirectors", member: "WithinOneYear" });
+    for (const facts of [frs105, frs102]) expect(facts.creditorsAfterOneYear.value).toBeCloseTo(sheet.E30, 6);
+    expect(accountClasses("ltd").get("directors-loan-account")).toMatchObject({
+      frs102: { concept: "AmountsOwedToDirectors", member: "WithinOneYear" },
+      frs105: { line: "creditorsWithinOneYear" },
     });
   });
 

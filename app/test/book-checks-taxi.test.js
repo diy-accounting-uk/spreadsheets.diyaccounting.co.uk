@@ -16,6 +16,8 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(__dirname, "..", "..");
 
 const SHARED_IDS = [
+  "book-asset-without-purchase",
+  "book-bought-asset-register",
   "book-dates-in-period",
   "book-sale-or-purchase-side",
   "book-accounts-in-chart",
@@ -46,7 +48,7 @@ const SHARED_IDS = [
   "book-stock-selling-price-without-count",
 ];
 const TAXI_IDS = ["book-taxi-fare-miles", "book-taxi-vehicle-register", "book-taxi-miles-band"];
-const ALL_IDS = SHARED_IDS.filter((id) => id !== "book-missing-document-reference").concat(TAXI_IDS);
+const ALL_IDS = SHARED_IDS.filter((id) => !["book-missing-document-reference", "book-bought-asset-register"].includes(id)).concat(TAXI_IDS);
 
 function resultFor(results, id) {
   return results.find((r) => r.id === id);
@@ -78,7 +80,7 @@ describe("the three Taxi example books", () => {
     const { results, summary } = runBookChecks({ book, lines, taxData });
 
     for (const id of TAXI_IDS) expect(resultFor(results, id).result, id).toBe("pass");
-    expect(summary).toEqual({ pass: 30, warn: 0, fail: 0 });
+    expect(summary).toEqual({ pass: 31, warn: 0, fail: 0 });
   });
 
   it("Kestrel Executive Cars: all three Taxi rules pass, and the registered business passes the VAT threshold", () => {
@@ -87,7 +89,7 @@ describe("the three Taxi example books", () => {
 
     for (const id of TAXI_IDS) expect(resultFor(results, id).result, id).toBe("pass");
     expect(resultFor(results, "book-vat-threshold").result).toBe("pass");
-    expect(summary).toEqual({ pass: 30, warn: 0, fail: 0 });
+    expect(summary).toEqual({ pass: 31, warn: 0, fail: 0 });
   });
 
   it("SP Sixty Driving: crosses the higher-rate mileage band in October and every fare day carries its miles", () => {
@@ -102,7 +104,7 @@ describe("the three Taxi example books", () => {
     expect(milesBand.result).toBe("warn");
     expect(milesBand.offenders).toEqual([{ month: "2025-10", milesToDate: 11662 }]);
 
-    expect(summary).toEqual({ pass: 29, warn: 1, fail: 0 });
+    expect(summary).toEqual({ pass: 30, warn: 1, fail: 0 });
   });
 });
 

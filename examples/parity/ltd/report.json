@@ -5,7 +5,7 @@
   "yearEnd": "2028-02-29",
   "provenance": {
     "formatVersion": "diya-gl/5",
-    "engineVersion": "1.2.124+de4e7c68e",
+    "engineVersion": "1.2.124+3142ab214",
     "taxDataHash": "979e9d75bb52",
     "templateHash": "3029f67611b6",
     "templateScorecard": "108624 passed, 0 warnings, 0 failed",
@@ -17058,16 +17058,16 @@
       "key": "check/Statement ties: creditors due after more than one year = the trial balance of the accounts that feed it",
       "unit": "verdict",
       "value": "pass",
-      "expected": "46650",
-      "actual": "46650",
+      "expected": "33650",
+      "actual": "33650",
       "tolerance": "0.01"
     },
     {
       "key": "check/Statement ties: creditors due within one year = the trial balance of the accounts that feed it",
       "unit": "verdict",
       "value": "pass",
-      "expected": "65100.8238",
-      "actual": "65100.8233333333",
+      "expected": "78100.8238",
+      "actual": "78100.8233333333",
       "tolerance": "0.01"
     },
     {

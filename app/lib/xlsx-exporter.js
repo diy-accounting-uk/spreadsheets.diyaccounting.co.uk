@@ -1358,10 +1358,8 @@ const SCHEDULE_EXISTING_ASSET_ROWS = {
   ],
 };
 
-// The Schedule's blocks for assets bought in the year. A purchase line puts
-// its asset back on the New Plant & Machinery rows, so an asset is read from
-// here only when its row says more than the line does: another block, a private
-// use share, or a depreciation rate of its own.
+// The Schedule's blocks for assets bought in the year. The row of an asset
+// says what it is, so one on the New Plant & Machinery rows is no car.
 const SCHEDULE_NEW_ASSET_ROWS = {
   se: [
     { assetClass: "landBuildings", rows: [61, 62, 63] },
@@ -1541,8 +1539,8 @@ async function singleFileAssetRegisterFrom(set, product) {
 
 /**
  * The fixed asset register the Schedule carries: one entry per filled row of
- * the existing-asset blocks, then the assets bought in the year whose row says
- * more than their purchase line (SCHEDULE_NEW_ASSET_ROWS). Each of those is
+ * the existing-asset blocks, then the assets bought in the year
+ * (SCHEDULE_NEW_ASSET_ROWS), but for a leased one. Each of those is
  * named by its purchase line; one with no such line is left out, because the
  * loader takes an asset no purchase names as one brought forward.
  * @param {Object} set - the populated package's workbooks
@@ -1600,13 +1598,7 @@ async function fixedAssetRegisterFrom(set, product) {
         assign(asset, "depreciationRate", numberAt(xml, `${LTD_SCHEDULE_OWN_RATE_COLUMN}${row}`, sharedStrings));
       }
       if (bought) {
-        const saysMore =
-          assetClass !== "plantMachinery" ||
-          privateUse > 0 ||
-          asset.depreciationRate !== undefined ||
-          asset.capitalAllowancePool !== undefined ||
-          asset.disposedDate !== undefined;
-        if (saysMore && asset.leaseID === undefined) newAssets.push(asset);
+        if (asset.leaseID === undefined) newAssets.push(asset);
         continue;
       }
       const disposed = asset.disposedDate !== undefined || asset.disposalProceeds !== undefined;

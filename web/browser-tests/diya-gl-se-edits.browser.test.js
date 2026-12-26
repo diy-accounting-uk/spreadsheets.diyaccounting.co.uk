@@ -797,7 +797,8 @@ test.describe("DIYA-GL Self Employed page — E2: each rule flips on its own cra
       })),
     );
     await expect.poll(() => ruleState(page, id)).toBe("fail");
-    assertOnlyThisRuleFlips(before, await ruleStates(page), id);
+    // The records say nothing of what the five are, so the warning that asks moves as well.
+    assertOnlyThisRuleFlips({ ...before, "book-bought-asset-register": "warn" }, await ruleStates(page), id);
 
     await undo(page);
     await expect.poll(() => ruleState(page, id)).toBe("pass");

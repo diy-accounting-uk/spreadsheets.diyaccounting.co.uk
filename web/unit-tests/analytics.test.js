@@ -171,7 +171,96 @@ describe("web/spreadsheets.diyaccounting.co.uk/public/lib/analytics.js", () => {
     };
   }
 
+  const storedValues = (values) => vi.fn((key) => values[key] ?? null);
+
+  const NO_ANSWER = {};
+  const DECLINED = { "consent.analytics": "declined" };
+  const ACCEPTED = { "consent.analytics": "granted" };
+
+  function leavePage() {
+    for (const [name, listener] of global.window.addEventListener.mock.calls) if (name === "pagehide") listener();
+  }
+
+  const measuredPageAddress = () => global.dataLayer.find((args) => args[0] === "set" && args[1].page_location)[1].page_location;
+
+  describe("an arrival from Google's AI answers", () => {
+    it("is stored as Google's AI answer when no utm_ parameter names a source", () => {
+      global.localStorage.getItem = storedValues(ACCEPTED);
+      global.window.location.search = "?googsrc=ai-uk&gclid=click-1";
+
+      eval(scriptContent);
+
+      const stored = JSON.parse(global.localStorage.setItem.mock.calls[0][1]);
+      expect(stored).toEqual({ utm_source: "google", utm_medium: "ai-answer", gclid: "click-1", landedAt: expect.any(Number) });
+    });
+
+    it.each([
+      ["a utm_ parameter names the source", "?googsrc=ai-uk&utm_campaign=launch", { utm_campaign: "launch" }],
+      ["the tag has another value", "?googsrc=maps&ref=partner1", { ref: "partner1" }],
+    ])("is not read when %s", (_, search, source) => {
+      global.localStorage.getItem = storedValues(ACCEPTED);
+      global.window.location.search = search;
+
+      eval(scriptContent);
+
+      const stored = JSON.parse(global.localStorage.setItem.mock.calls[0][1]);
+      expect(stored).toEqual({ ...source, landedAt: expect.any(Number) });
+    });
+
+    it("is measured in the page's address, and Google's own tag is left out", () => {
+      global.window.location.href = "https://spreadsheets.diyaccounting.co.uk/?googsrc=ai-uk&open=book-one";
+      eval(scriptContent);
+      expect(measuredPageAddress()).toBe("https://spreadsheets.diyaccounting.co.uk/?utm_source=google&utm_medium=ai-answer");
+    });
+
+    it("leaves the campaign of the page's address as it is", () => {
+      global.window.location.href = "https://spreadsheets.diyaccounting.co.uk/?utm_source=news&googsrc=ai-uk";
+      eval(scriptContent);
+      expect(measuredPageAddress()).toBe("https://spreadsheets.diyaccounting.co.uk/?utm_source=news");
+    });
+  });
+
+  describe("consent to store the source", () => {
+    it.each([
+      ["has not answered", NO_ANSWER],
+      ["declined", DECLINED],
+    ])("stores nothing for a visitor who %s, on arrival or on leaving", (_, values) => {
+      global.localStorage.getItem = storedValues(values);
+      global.window.location.search = "?googsrc=ai-uk&utm_term=vat&gclid=click-1";
+
+      eval(scriptContent);
+      leavePage();
+
+      expect(global.localStorage.setItem).not.toHaveBeenCalled();
+    });
+
+    it("stores this landing's source for a visitor who accepts before leaving the page", () => {
+      global.window.location.search = "?googsrc=ai-uk";
+      eval(scriptContent);
+      global.localStorage.getItem = storedValues(ACCEPTED);
+      global.window.location.search = "";
+      leavePage();
+
+      expect(global.localStorage.setItem).toHaveBeenCalledTimes(1);
+      expect(JSON.parse(global.localStorage.setItem.mock.calls[0][1])).toMatchObject({ utm_source: "google", utm_medium: "ai-answer" });
+    });
+
+    it("stores once for a visitor who had accepted, so a page left open cannot replace a later source", () => {
+      global.localStorage.getItem = storedValues(ACCEPTED);
+      global.window.location.search = "?utm_source=ads";
+
+      eval(scriptContent);
+      leavePage();
+
+      expect(global.localStorage.setItem).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe("acquisition source capture", () => {
+    beforeEach(() => {
+      global.localStorage.getItem = storedValues(ACCEPTED);
+    });
+
     it("captures utm_source, utm_medium, utm_campaign, utm_content, utm_term, gclid and ref at landing", () => {
       global.window.location.search =
         "?utm_source=newsletter&utm_medium=email&utm_campaign=launch&utm_content=cta&utm_term=vat&gclid=abc123&ref=partner1";
@@ -203,7 +292,10 @@ describe("web/spreadsheets.diyaccounting.co.uk/public/lib/analytics.js", () => {
     });
 
     it("replaces the stored source when a new tagged landing arrives", () => {
-      global.localStorage.getItem = vi.fn(() => JSON.stringify({ utm_source: "old", utm_medium: "email", landedAt: Date.now() }));
+      global.localStorage.getItem = storedValues({
+        ...ACCEPTED,
+        "acquisition.source": JSON.stringify({ utm_source: "old", utm_medium: "email", landedAt: Date.now() }),
+      });
       global.window.location.search = "?utm_source=ads&utm_medium=cpc";
 
       eval(scriptContent);
@@ -287,6 +379,45 @@ describe("web/spreadsheets.diyaccounting.co.uk/public/lib/analytics.js", () => {
         "href",
         "https://submit.diyaccounting.co.uk/?utm_source=spreadsheets&utm_medium=referral",
       );
+    });
+
+    it.each(["click", "auxclick", "contextmenu"])("decorates a link that the page added after it was ready, on %s", (eventName) => {
+      vi.stubGlobal("Element", class {});
+      const anchor = fakeAnchor("https://submit.diyaccounting.co.uk/accounting/ltd.html?new=1&company=06846849");
+      const words = Object.assign(new global.Element(), { closest: vi.fn(() => anchor) });
+
+      eval(scriptContent);
+      const [, listener, capture] = global.document.addEventListener.mock.calls.find(([name]) => name === eventName);
+      listener({ target: words });
+
+      expect(words.closest).toHaveBeenCalledWith("a[href]");
+      expect(capture).toBe(true);
+      expect(anchor.getAttribute("href")).toBe(
+        "https://submit.diyaccounting.co.uk/accounting/ltd.html?new=1&company=06846849&utm_source=spreadsheets&utm_medium=referral",
+      );
+    });
+
+    it("leaves a click that is not on a link alone", () => {
+      vi.stubGlobal("Element", class {});
+      eval(scriptContent);
+      const [, listener] = global.document.addEventListener.mock.calls.find(([name]) => name === "click");
+
+      expect(() => listener({ target: Object.assign(new global.Element(), { closest: () => null }) })).not.toThrow();
+      expect(() => listener({ target: global.document })).not.toThrow();
+    });
+
+    it("carries this landing's source when the visitor's consent does not let it be stored", () => {
+      global.window.location.search = "?googsrc=ai-uk";
+      const anchor = fakeAnchor("https://submit.diyaccounting.co.uk/bundles.html");
+      global.document.querySelectorAll = vi.fn(() => [anchor]);
+
+      eval(scriptContent);
+
+      expect(anchor.setAttribute).toHaveBeenCalledWith(
+        "href",
+        "https://submit.diyaccounting.co.uk/bundles.html?utm_source=google&utm_medium=ai-answer",
+      );
+      expect(global.localStorage.setItem).not.toHaveBeenCalled();
     });
 
     it("waits for DOMContentLoaded before decorating when the document is still loading", () => {

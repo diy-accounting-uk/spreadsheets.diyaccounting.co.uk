@@ -378,6 +378,31 @@ test.describe("Download page generate option", () => {
     await expect(page.locator("#company-generate-book-link")).toHaveText("Open a DIYA-GL book for this period on DIY Accounting Submit");
   });
 
+  test("the link to Submit that the lookup adds carries the source of a visitor who accepted on the page they arrived at", async ({
+    page,
+  }) => {
+    await page.context().route(
+      (url) => url.origin !== server.baseUrl,
+      (route) => route.fulfill({ contentType: "text/html", body: "" }),
+    );
+    await page.goto(`${server.baseUrl}/index.html?googsrc=ai-uk`);
+    await page.getByRole("button", { name: "Accept" }).click();
+    const firstPeriod = { ...newCompanyProfile, dateOfCreation: "2025-06-02", accountsNextPeriodStart: "2025-06-02" };
+    await chooseFirstPeriod(
+      page,
+      (route) => route.fulfill(json({ profile: firstPeriod, officers, filedAccounts: { status: "none" } })),
+      firstPeriod,
+    );
+    await generate(page);
+    const link = page.locator("#company-generate-book-link");
+    await expect(link).toBeVisible({ timeout: BUILD_TIMEOUT });
+    const opened = page.waitForRequest("https://submit.diyaccounting.co.uk/accounting/**");
+    await link.click();
+    expect((await opened).url()).toBe(
+      "https://submit.diyaccounting.co.uk/accounting/ltd.html?new=1&company=06846849&yearEnd=2026-03-31&utm_source=google&utm_medium=ai-answer",
+    );
+  });
+
   for (const [label, status, headers, message] of [
     ["a 404", 404, {}, "Companies House has no company with that number."],
     ["a 413", 413, {}, "The last filed accounts of this company are too large for this page to read."],

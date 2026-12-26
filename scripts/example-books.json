@@ -35,10 +35,11 @@
     {
       "key": "se-scenario-advanced",
       "name": "Precision Code Trading",
-      "note": "VAT, payroll, hire purchase; 5 checks show where the workbook's tax return sheets differ",
+      "note": "VAT, payroll, hire purchase; 5 checks show where the workbook's tax return sheets differ, and a warning asks what 5 bought assets are",
       "dir": "precision-code-ltd",
       "product": "advanced",
       "attention": [
+        "book-bought-asset-register",
         "SA103F box 44 disallowable depreciation (O114) leaves the loss on disposal (row 33) out of the disallowable total that box 29 (D114) carries",
         "VitalTax annual sales (G5) excludes the Other Income sales that SA103F box 15 (D55) includes",
         "VitalTax other income (rows 8, 11 and 38 folded together) treats Investment Grants as ordinary other income, while SA103F reports them apart at box 75 (O204) rather than box 16 (O55)",
@@ -117,10 +118,11 @@
     {
       "key": "ltd-scenario-full",
       "name": "Precision Code Ltd",
-      "note": "VAT, payroll, dividends; 5 warnings: a stock journal, 23 purchases with no VAT code applied, goodwill written off, a directors' loan, loan interest in admin costs",
+      "note": "VAT, payroll, dividends; 6 warnings: a stock journal, 23 purchases with no VAT code applied, goodwill written off, a directors' loan, loan interest in admin costs, 5 bought assets that the records do not describe",
       "dir": "precision-code-ltd",
       "product": "full",
       "attention": [
+        "book-bought-asset-register",
         "book-journal-account-takes-journals",
         "book-ltd-vat-code-not-applied",
         "book-ltd-goodwill-expensed",

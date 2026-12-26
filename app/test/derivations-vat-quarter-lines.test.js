@@ -11,7 +11,9 @@ import { parse as parseTOML } from "smol-toml";
 import { describe, expect, test } from "vitest";
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
 import { buildNewBook } from "../lib/diya-gl-new-book.js";
-import { deriveVatReturn } from "../lib/derivations/vat-return.js";
+import { deriveVatReturn, interfaceRows, vatPeriodFault, vatQuarterEnding } from "../lib/derivations/vat-return.js";
+import { loadTaxDataForBook } from "../lib/product-workbook.js";
+import { calculatedResultsFor } from "../bin/export.js";
 
 const EXAMPLES_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "examples");
 const TAX_DATA_DIR = resolve(EXAMPLES_DIR, "..", "app", "data");
@@ -33,6 +35,7 @@ const entry = (sourceJournalID, postingDate, accountMainID, amount, more) => ({
   ...more,
 });
 const sale = (date, amount, more) => entry("sales", date, "sales-product-a", amount, more);
+const numbered = (lines) => lines.map((line, index) => ({ entryNumber: `T-${index + 1}`, ...line }));
 const buy = (date, amount, more) => entry("purchases", date, "stock-and-materials", amount, more);
 const vatOf = (book, lines, periodEnd = "2025-06-30") =>
   deriveVatReturn(
@@ -470,7 +473,144 @@ describe.each(PRODUCTS)("the start of a VAT period of a %s book", (product, year
     expect(await from("2025-04-01")).toEqual(answer);
   });
 
-  test("is refused before the quarter opens, or after it ends", async () => {
+  test("is refused before the book's months, or after the period ends", async () => {
     for (const day of ["2025-03-31", "2025-07-01"]) await expect(from(day)).rejects.toThrow("is not one");
+  });
+});
+
+describe.each(PRODUCTS)("a first VAT period of a %s book that is longer than a quarter", (product, yearEnd) => {
+  const book = bookOf(product, yearEnd);
+  const lines = [
+    sale("2025-04-10", 1200),
+    sale("2025-04-20", 600),
+    buy("2025-05-11", 60),
+    sale("2025-07-31", 2400),
+    sale("2025-08-01", 120),
+    buy("2025-08-31", 240, { taxCode: "Z", taxRate: 0 }),
+    sale("2025-09-01", 6000),
+  ];
+  const answerOf = (periodStart, some = lines) => deriveVatReturn(book, numbered(some), { periodStart, periodEnd: "2025-08-31" });
+
+  test("counts the lines of each of its days, and none before or after", async () => {
+    const answer = await answerOf("2025-04-20");
+    expect(answer).toMatchObject({ periodStart: "2025-04-20", periodEnd: "2025-08-31", dueDate: "2025-10-07", notCovered: [] });
+    expect(answer.months).toHaveLength(5);
+    expect(boxesOf(answer)).toEqual([520, 0, 520, 10, 510, 2600, 290, 0, 0]);
+    expect(answer.workbookDifference).toContain("counts 1 line dated before this VAT period starts");
+    expect(answer.workbookDifference).toContain("box 1 £520.00 (workbook £720.00)");
+    expect(answer.notes).toContainEqual(
+      expect.stringMatching(/^This VAT period reaches over 5 months\. The workbook's VAT return form holds three/),
+    );
+    expect(answer.notes.join(" ")).not.toContain("in the quarter");
+  });
+
+  test("is the workbook's months when it opens on the first day of one and its lines are standard rated", async () => {
+    const standard = lines.filter(({ taxCode }) => taxCode === "S");
+    const answer = await answerOf("2025-04-01", standard);
+    expect(answer.workbookDifference).toBeNull();
+    expect(answer.notes[0]).toContain("Every sales and purchases line in the period is standard rated at 20%");
+    expect(boxesOf(answer)).toEqual([720, 0, 720, 10, 710, 3600, 50, 0, 0]);
+  });
+
+  test("takes a line whose tax point is in its first months, and names the ones it leaves out", async () => {
+    const moved = sale("2025-09-02", 1200, { taxPointDate: "2025-04-25" });
+    const wages = buy("2025-04-30", 500, { taxCode: undefined, taxRate: undefined, accountMainID: "5250" });
+    const withAccount = {
+      ...book,
+      accounts: { ...book.accounts, purchases: { ...book.accounts.purchases, 5250: { accountMainDescription: "Wages" } } },
+    };
+    const answer = await deriveVatReturn(withAccount, numbered([...lines, moved, wages]), {
+      periodStart: "2025-04-20",
+      periodEnd: "2025-08-31",
+    });
+    expect(answer.boxes.box1).toBe(720);
+    expect(answer.leftOut.map(({ amount }) => amount)).toEqual([500]);
+  });
+
+  test("names the days after the year that the book does not cover", async () => {
+    const answer = await deriveVatReturn(book, numbered([sale("2026-01-15", 1200)]), {
+      periodStart: "2026-01-10",
+      periodEnd: "2026-05-31",
+    });
+    expect(answer.boxes.box1).toBe(200);
+    expect(answer.notCovered).toEqual([{ from: "2026-04-01", to: "2026-05-31", lines: 0 }]);
+    expect(answer.notes).toContainEqual(expect.stringMatching(/^The period's days from 1 April 2026 to 31 May 2026 are outside/));
+  });
+});
+
+describe("the periods that a VAT return can be worked out for", () => {
+  const quarter = { start: "2025-07-01", end: "2025-09-30" };
+
+  test("are the same for the period alone and for the return of a book", async () => {
+    expect(vatQuarterEnding("2025-09-30")).toEqual(quarter);
+    expect(vatPeriodFault(quarter)).toBeNull();
+    expect(vatPeriodFault({ start: "2024-01-15", end: "2025-09-30" })).toBeNull();
+    expect(vatPeriodFault({ start: "2025-10-01", end: "2025-09-30" })).toMatchObject({ id: "ends-before-start", quarters: [quarter] });
+    expect(vatPeriodFault({ start: "2025-07-01", end: "2025-09-15" })).toMatchObject({
+      id: "not-month-end",
+      quarters: [{ start: "2025-06-01", end: "2025-08-31" }, quarter],
+    });
+  });
+
+  test.each([
+    ["se", "2026-04-05", "2025-04-01"],
+    ["se", "2026-03-31", "2025-04-01"],
+    ["se", "2025-12-31", "2025-04-01"],
+    ["ltd", "2026-03-31", "2025-04-01"],
+    ["ltd", "2025-12-31", "2025-01-01"],
+  ])(
+    "a %s book to %s answers a long one from %s, the first month its VAT interface holds, and none before it",
+    async (product, yearEnd, opens) => {
+      const book = bookOf(product, yearEnd);
+      const end = "2025-10-31";
+      const results = calculatedResultsFor(book, [], await loadTaxDataForBook(book));
+      expect(
+        interfaceRows(results, product)
+          .find((row) => row.quarter)
+          .periodEnd.slice(0, 7),
+      ).toBe(opens.slice(0, 7));
+      expect(vatPeriodFault({ start: opens, end }, book)).toBeNull();
+      const answer = await deriveVatReturn(book, [], { periodStart: opens, periodEnd: end });
+      expect(answer.months[0].periodEnd.slice(0, 7)).toBe(opens.slice(0, 7));
+      const before = new Date(Date.parse(opens) - 86400000).toISOString().slice(0, 10);
+      const fault = vatPeriodFault({ start: before, end }, book);
+      expect(fault.id).toBe("before-book");
+      await expect(deriveVatReturn(book, [], { periodStart: before, periodEnd: end })).rejects.toThrow(fault.message);
+    },
+  );
+});
+
+describe.each(PRODUCTS)("the rounding of a %s book's VAT return", (product, yearEnd) => {
+  const answerOf = (lines, book = bookOf(product, yearEnd)) => deriveVatReturn(book, numbered(lines), { periodEnd: "2025-06-30" });
+  const refund = { documentType: "credit-note", debitCreditCode: "D" };
+
+  test("takes a half pound away from zero, in a sale and in its refund", async () => {
+    expect((await answerOf([sale("2025-05-01", 3000.6)])).boxes.box6).toBe(2501);
+    expect((await answerOf([sale("2025-05-01", 3000.6, refund)])).boxes.box6).toBe(-2501);
+    expect((await answerOf([buy("2025-05-01", 3000.6, { documentType: "credit-note", debitCreditCode: "C" })])).boxes.box7).toBe(-2501);
+  });
+
+  test("takes a half penny away from zero, in a sale and in its refund", async () => {
+    const flat = bookOf(product, yearEnd);
+    Object.assign(flat.entityInformation, { "diya-gl:vatFlatRateScheme": true, "diya-gl:vatFlatRatePercent": 12.5 });
+    // 12.5% of 100.20 is 12.525.
+    expect((await answerOf([sale("2025-05-01", 100.2)], flat)).boxes.box1).toBe(12.53);
+    expect((await answerOf([sale("2025-05-01", 100.2, refund)], flat)).boxes.box1).toBe(-12.53);
+  });
+
+  test("gives boxes 6 to 9 before they are rounded, so that the returns of two books add up", async () => {
+    const [first, second] = [await answerOf([sale("2025-05-01", 1200.48)]), await answerOf([sale("2025-05-01", 600.48)])];
+    expect([first.hmrc.totalValueSalesExVAT, second.hmrc.totalValueSalesExVAT]).toEqual([1000, 500]);
+    expect(first.hmrcExact.totalValueSalesExVAT + second.hmrcExact.totalValueSalesExVAT).toBeCloseTo(1500.8, 8);
+    const abroad = await answerOf([
+      buy("2025-05-01", 100.4, { "taxCode": "RC", "diya-gl:vatTreatment": "eu-acquisition" }),
+      sale("2025-05-02", 50.3, { "taxCode": "Z", "taxRate": 0, "diya-gl:vatTreatment": "eu-dispatch" }),
+    ]);
+    expect(abroad.hmrcExact).toEqual({
+      totalValueSalesExVAT: 50.3,
+      totalValuePurchasesExVAT: 100.4,
+      totalValueGoodsSuppliedExVAT: 50.3,
+      totalAcquisitionsExVAT: 100.4,
+    });
   });
 });

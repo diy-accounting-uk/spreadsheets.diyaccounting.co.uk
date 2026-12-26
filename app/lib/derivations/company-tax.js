@@ -174,15 +174,26 @@ function capitalAllowancesOf(rows, period, rates, broughtForward, position) {
   return { annualInvestmentAllowance, ...pools, allowances, balancingCharges, net: allowances - balancingCharges };
 }
 
+// A financial year runs from 1 April, so it has 366 days when the calendar year it ends in is a leap year.
+const daysOfFinancialYear = (year) => daysFrom(new Date(Date.UTC(year, 3, 1)), new Date(Date.UTC(year + 1, 2, 31)));
+
 // The charge for one accounting period, financial year by financial year. The
 // limits are a year's, so a shorter period takes its part of them (CTA 2010
-// s.18D(4)).
+// s.18D(4)). Where the limits change inside the period, as they did on 1 April
+// 2023, HMRC takes each side of the change as a period of its own, with its
+// days' part of its own financial year's limits (Company Taxation Manual
+// CTM03955). Where they do not, a year of twelve months keeps them whole,
+// whichever financial years it touches (CTM03957).
 function chargeOf(taxableTotalProfits, frankedInvestmentIncome, period, taxData, associatedCompanies) {
   const { years, totalDays } = financialYearsInPeriod(period.start, period.end);
   const fileYear = financialYearNumber(period.end);
-  const perYear = years.map((year) => {
-    const rates = financialYearRatesFor(taxData, year.year, fileYear, year.days);
-    return { ...rates, lowerLimit: rates.lowerLimit * period.ofYear, upperLimit: rates.upperLimit * period.ofYear };
+  const ratesOfYears = years.map((year) => financialYearRatesFor(taxData, year.year, fileYear, year.days));
+  const [first, second] = ratesOfYears;
+  const limitsChange = years[1].days > 0 && (first.lowerLimit !== second.lowerLimit || first.upperLimit !== second.upperLimit);
+  const perYear = ratesOfYears.map((rates, index) => {
+    // apportionCorporationTax gives each year its days' share of the limits it is handed.
+    const part = limitsChange ? totalDays / daysOfFinancialYear(years[index].year) : period.ofYear;
+    return { ...rates, lowerLimit: rates.lowerLimit * part, upperLimit: rates.upperLimit * part };
   });
   const charge = apportionCorporationTax(taxableTotalProfits, years, totalDays, { perYear, associatedCompanies, frankedInvestmentIncome });
   const taxBeforeRelief = pence(charge.taxBeforeRelief);
@@ -193,9 +204,6 @@ function chargeOf(taxableTotalProfits, frankedInvestmentIncome, period, taxData,
   // The last year takes the penny that rounding each year alone would lose, so that the years add up to the tax.
   const last = financialYears[financialYears.length - 1];
   last.tax = pence(taxBeforeRelief - sumOf(financialYears.slice(0, -1), (year) => year.tax));
-  // Whether the limits changed between the period's two financial years, as they did on 1 April 2023.
-  const [first, second] = perYear;
-  const limitsChange = financialYears.length > 1 && (first.lowerLimit !== second.lowerLimit || first.upperLimit !== second.upperLimit);
   return { financialYears, limitsChange, taxBeforeRelief, marginalRelief: pence(taxBeforeRelief - tax), tax };
 }
 
@@ -248,7 +256,7 @@ function boxesOf(period) {
 }
 
 function periodAnswer(accounts, rows, period, carried, options) {
-  const { taxData, associatedCompanies, claimLossAgainstTotalProfits, position } = options;
+  const { taxData, associatedCompanies, lossClaimed, position } = options;
   const share = (value) => value * period.ofAccount;
   const adjustments = {
     amortisationOfGoodwill: share(accounts.amortisationOfGoodwill),
@@ -271,7 +279,7 @@ function periodAnswer(accounts, rows, period, carried, options) {
   const lossOfThePeriod = Math.max(-tradingProfit, 0);
   const interestReceived = share(accounts.interestReceived);
   const totalProfits = netTradingProfit + interestReceived;
-  const setAgainstTotalProfits = claimLossAgainstTotalProfits ? Math.min(lossOfThePeriod, Math.max(totalProfits, 0)) : 0;
+  const setAgainstTotalProfits = Math.min(lossClaimed, lossOfThePeriod, Math.max(totalProfits, 0));
   const beforeDonations = Math.max(totalProfits - setAgainstTotalProfits, 0);
   // A donation comes off the period it is made in (CTA 2010 s.189(4)), whatever share of the year's profit held it.
   const donationsMade = sumOf(
@@ -366,6 +374,8 @@ const NEW_PLANT_CAN_TAKE_MORE =
 // CAA 2001 s.62.
 const SOLD_ABOVE_COST =
   "The workbook takes all that a sale brought off your pool, but the law takes off no more than the asset cost, and what a sale brings above that can be a chargeable gain.";
+const LIMITS_BEGAN_IN_THE_YEAR =
+  "The limits for the lower rate began on 1 April 2023, inside your year. HMRC takes your days from then as a part of the 366 days to 31 March 2024, and the workbook takes them as a part of 365.";
 const NEW_CAR_CAN_TAKE_MORE =
   "If a car you bought was new and gives off no emissions, your company can claim 100% of what it cost. Your records do not say so, so that is not claimed here.";
 // CAA 2001 s.45S, and s.45D(1B) for a company.
@@ -375,6 +385,13 @@ const ZERO_EMISSION_CARS_UNTIL = Date.UTC(2027, 2, 31);
 function periodInWords(periods) {
   if (periods.length > 1) return "your accounts cover more than twelve months, so they make more than one accounting period";
   return `your accounting period is ${periods[0].days} days, and a period under twelve months takes only its part of a year's figures`;
+}
+
+// Whether a period's relief takes the limits by a financial year of 366 days where the workbook takes them by 365.
+function limitsPartFromTheWorkbook({ start, charge }) {
+  if (!charge.limitsChange || charge.marginalRelief === 0) return false;
+  const firstDay = parseDate(start);
+  return daysFrom(firstDay, twelveMonthsEnd(firstDay)) !== daysOfFinancialYear(charge.financialYears.at(-1).year);
 }
 
 function workbookDifferencesOf(results, accounts, periods, figures, wholeYear, tradeCeased) {
@@ -472,6 +489,13 @@ function workbookDifferencesOf(results, accounts, periods, figures, wholeYear, t
     `The trading profit follows ${listed(causes)}.`,
   );
   const profitCauses = [...causes];
+  const lossSet = total((period) => period.losses.setAgainstTotalProfits);
+  // A return claims whole pounds, so a claim that leaves pence behind is for the whole loss.
+  const leavesAPound = ({ losses, profits }) =>
+    Math.min(losses.lossOfThePeriod, Math.max(profits.totalProfits, 0)) - losses.setAgainstTotalProfits >= 1;
+  const partOfLossClaimed = lossSet > 0 && periods.some(leavesAPound);
+  const workbookLossSet = results.CT600.Z98 ?? 0;
+  const partsByPenceAlone = lossSet > 0 && Math.abs(workbookLossSet - lossSet) < 1;
   compare(
     "lossesBroughtForwardUsed",
     sheet.K26,
@@ -479,15 +503,18 @@ function workbookDifferencesOf(results, accounts, periods, figures, wholeYear, t
     "The workbook has no place for losses of earlier years, and you say that you have some to set against this year's trading profit.",
     "your losses of earlier years",
   );
-  compare(
-    "lossSetAgainstTotalProfits",
-    results.CT600.Z98 ?? 0,
-    total((period) => period.losses.setAgainstTotalProfits),
-    total((period) => period.losses.setAgainstTotalProfits) > 0
-      ? `The loss set against your other profits follows ${listed(profitCauses.length ? profitCauses : ["the length of your accounting period"])}.`
-      : "The workbook sets this year's trading loss against your interest, but that is a choice your company makes by a claim, and no claim is made here.",
-    "the use of your trading loss",
-  );
+  if (!partsByPenceAlone)
+    compare(
+      "lossSetAgainstTotalProfits",
+      workbookLossSet,
+      lossSet,
+      partOfLossClaimed
+        ? "You claim a part of your trading loss against your other profits, and the workbook sets as much of it as they can take."
+        : lossSet > 0
+          ? `The loss set against your other profits follows ${listed(profitCauses.length ? profitCauses : ["the length of your accounting period"])}.`
+          : "The workbook sets this year's trading loss against your interest, but that is a choice your company makes by a claim, and no claim is made here.",
+      "the use of your trading loss",
+    );
   compare(
     "taxableTotalProfits",
     Math.max(sheet.K28, 0),
@@ -495,11 +522,16 @@ function workbookDifferencesOf(results, accounts, periods, figures, wholeYear, t
     `The profit that is taxed follows ${listed(causes.length ? causes : ["the length of your accounting period"])}.`,
     "the profit that is taxed",
   );
-  const taxReason = !wholeYear
-    ? `The workbook charges one period with a full year's allowances, but ${periodInWords(periods)}.`
-    : accounts.associatedCompaniesDiffer
-      ? "The limits for the lower rate are shared with associated companies, and you give another number of them than your records do."
-      : "The tax follows the profit that is taxed.";
+  const taxReasons = [];
+  const limitsPart = periods.some(limitsPartFromTheWorkbook);
+  if (!wholeYear) taxReasons.push(`The workbook charges one period with a full year's allowances, but ${periodInWords(periods)}.`);
+  if (accounts.associatedCompaniesDiffer) {
+    taxReasons.push(
+      "The limits for the lower rate are shared with associated companies, and you give another number of them than your records do.",
+    );
+  } else if (wholeYear && (causes.length > 0 || !limitsPart)) taxReasons.push("The tax follows the profit that is taxed.");
+  if (limitsPart) taxReasons.push(LIMITS_BEGAN_IN_THE_YEAR);
+  const taxReason = taxReasons.join(" ");
   const relief = total((period) => period.charge.marginalRelief);
   // The relief is the tax before it less the tax after it, each to the penny, so it can part by one from the sheet's own.
   if (Math.abs(results.CT600.Y133 - relief) > 0.015) compare("marginalRelief", results.CT600.Y133, relief, taxReason);
@@ -531,13 +563,14 @@ function allowancesNotClaimed(bought, newPlantCanTakeMore) {
  * The Corporation Tax computation of a Company book.
  * @param {Object} book - parsed book.toml
  * @param {Array} lines - parsed lines.jsonl entries
- * @param {{lossesBroughtForward?: number, claimLossAgainstTotalProfits?: boolean, tradeCeased?: boolean, marketValues?: Object<string, number>,
- *   associatedCompanies?: number, resources?: Object}} [params] - what a person answers and no book holds:
+ * @param {{lossesBroughtForward?: number, claimLossAgainstTotalProfits?: number[], tradeCeased?: boolean, marketValues?: Object<string, number>,
+ *   associatedCompanies?: number[], resources?: Object}} [params] - what a person answers and no book holds:
  *   lossesBroughtForward, the trading losses of earlier years, set against the trading profit;
- *   claimLossAgainstTotalProfits, a claim to set the period's trading loss against its other profits (CTA 2010
- *   s.37); tradeCeased, the trade ended in the last period; marketValues, what each asset still owned was worth
- *   when it did, by assetID; associatedCompanies, in place of the book's own
- *   count. resources is the loader the tax data reads through (defaults to reading app/)
+ *   claimLossAgainstTotalProfits, how much of each accounting period's trading loss is claimed against its other
+ *   profits (CTA 2010 s.37), up to the loss and up to those profits; tradeCeased, the trade ended in the last
+ *   period; marketValues, what each asset still owned was worth when it did, by assetID; associatedCompanies,
+ *   the count in each accounting period, in place of the book's own. The two lists have one entry for each of
+ *   accountingPeriodEnds(book), in order. resources is the loader the tax data reads through (defaults to reading app/)
  * @returns {Promise<Object>} { periodStart, periodEnd, accountingPeriods, tax, lossesCarriedForward, poolsCarriedForward,
  *   accounts, soldAboveCost, workbookDifferences, sideUnclear }; diya-gl/README.md describes each
  */
@@ -571,10 +604,18 @@ function marketValuesParam(values = {}, tradeCeased) {
   return values;
 }
 
-function associatedCompaniesParam(value) {
-  if (!Number.isInteger(value) || value < 0) throw new Error("associatedCompanies is a count of companies, nil or more");
-  return value;
+// An answer that a person gives for each accounting period, because each has a tax return of its own.
+function checkPerPeriod(name, values, periods, isValid, what) {
+  if (!Array.isArray(values) || values.length !== periods.length) {
+    throw new Error(
+      `${name} is a list with one entry for each accounting period, and the book's year has ${periods.length}: to ${listed(periods.map((period) => isoDay(period.end)))}`,
+    );
+  }
+  if (!values.every(isValid)) throw new Error(`${name} gives for each accounting period ${what}, nil or more`);
 }
+
+const isCount = (value) => Number.isInteger(value) && value >= 0;
+const isAmount = (value) => typeof value === "number" && Number.isFinite(value) && value >= 0;
 
 /**
  * deriveCompanyTax's answer from results the caller already holds.
@@ -618,10 +659,19 @@ export function accountingPeriodEnds(book) {
 export function companyTaxOfPeriods(book, lines, periodTaxData, results, params = {}) {
   refuseOtherProducts(book);
   const taxData = periodTaxData.at(-1);
-  const { claimLossAgainstTotalProfits = false, tradeCeased = false } = params;
+  const { tradeCeased = false } = params;
+  const spans = accountingPeriodsOf(book);
   const lossesBroughtForward = lossesParam(params.lossesBroughtForward);
   const bookAssociates = results.CT600.Y118 ?? 0;
-  const associatedCompanies = associatedCompaniesParam(params.associatedCompanies ?? bookAssociates);
+  const { associatedCompanies = spans.map(() => bookAssociates), claimLossAgainstTotalProfits = spans.map(() => 0) } = params;
+  checkPerPeriod("associatedCompanies", associatedCompanies, spans, isCount, "a count of companies");
+  checkPerPeriod(
+    "claimLossAgainstTotalProfits",
+    claimLossAgainstTotalProfits,
+    spans,
+    isAmount,
+    "the amount of its trading loss that is claimed",
+  );
   const sheet = results.CorporationTax;
   const scenario = diyaGlToScenario(book, lines, "ltd");
   const allRows = ltdScheduleRows(book, taxData, scenario);
@@ -646,7 +696,7 @@ export function companyTaxOfPeriods(book, lines, periodTaxData, results, params 
       (row) => row.writingDownAllowance,
     ),
     soldAboveCost: rows.some((row) => row.disposed && row.disposalProceeds - row.cost >= HALF_PENNY),
-    associatedCompaniesDiffer: associatedCompanies !== bookAssociates,
+    associatedCompaniesDiffer: associatedCompanies.some((count) => count !== bookAssociates),
     poolsWaitingForValue: new Set(toValue.map((asset) => asset.pool)),
     costOfLongFundingLeases: sumOf(
       rows.filter((row) => row.acquiredInYear && row.leaseID !== undefined),
@@ -663,15 +713,14 @@ export function companyTaxOfPeriods(book, lines, periodTaxData, results, params 
     losses: lossesBroughtForward,
     pools: { mainPool: heldFromLastYear("mainPool"), specialRatePool: heldFromLastYear("specialRatePool") },
   };
-  const spans = accountingPeriodsOf(book);
   accounts.ofYear = spans[0].ofYear;
   const accountingPeriods = [];
   for (const [index, period] of spans.entries()) {
     const isLast = index === spans.length - 1;
     const answer = periodAnswer(accounts, rows, period, carried, {
       taxData: periodTaxData[index],
-      associatedCompanies,
-      claimLossAgainstTotalProfits,
+      associatedCompanies: associatedCompanies[index],
+      lossClaimed: claimLossAgainstTotalProfits[index],
       position: { isFirst: index === 0, isLast, isFinal: isLast && tradeCeased, stillOwned },
     });
     accountingPeriods.push(answer);

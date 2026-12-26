@@ -13,6 +13,14 @@ function gtag() {
 // what the page shows, and the click ids an advert adds.
 const MEASURED_ADDRESS_PARAM_NAMES = ["example", "product", "view", "gclid", "gbraid", "wbraid", "msclkid"];
 
+// Google puts googsrc=ai-uk on the unpaid links of its AI answers in the UK, and no utm_ parameter.
+function nameAiAnswerSource(searchParams) {
+  if (searchParams.get("googsrc") !== "ai-uk") return;
+  if ([...searchParams.keys()].some((name) => name.startsWith("utm_"))) return;
+  searchParams.set("utm_source", "google");
+  searchParams.set("utm_medium", "ai-answer");
+}
+
 function measuredAddress(address) {
   let url;
   try {
@@ -21,6 +29,7 @@ function measuredAddress(address) {
     return "";
   }
   url.hash = "";
+  nameAiAnswerSource(url.searchParams);
   for (const name of [...url.searchParams.keys()]) {
     if (!MEASURED_ADDRESS_PARAM_NAMES.includes(name) && !name.startsWith("utm_")) url.searchParams.delete(name);
   }
@@ -199,6 +208,7 @@ const ACQUISITION_PARAM_NAMES = ["utm_source", "utm_medium", "utm_campaign", "ut
 function readLandingAcquisitionParams() {
   try {
     const searchParams = new URLSearchParams(window.location.search);
+    nameAiAnswerSource(searchParams);
     const found = {};
     for (const name of ACQUISITION_PARAM_NAMES) {
       const value = searchParams.get(name);
@@ -233,16 +243,23 @@ function storeAcquisition(params) {
   }
 }
 
+// Read once, because the page's own history steps can take the parameters off its address.
+const landingAcquisitionParams = readLandingAcquisitionParams();
+
 // First touch wins inside the 90-day window: an untagged landing leaves whatever is stored
 // alone; a tagged landing, first or later, replaces it and restarts the window.
 function captureAcquisitionSource() {
-  const landingParams = readLandingAcquisitionParams();
-  if (Object.keys(landingParams).length > 0) {
-    storeAcquisition(landingParams);
+  if (hasAnalyticsConsent() && Object.keys(landingAcquisitionParams).length > 0) {
+    storeAcquisition(landingAcquisitionParams);
   }
 }
 
-captureAcquisitionSource();
+if (hasAnalyticsConsent()) {
+  captureAcquisitionSource();
+} else {
+  // The visitor can accept before leaving the page.
+  window.addEventListener("pagehide", captureAcquisitionSource);
+}
 
 // This site's own name, appended when a visitor carries no stored source, so cross-site
 // traffic between the DIY Accounting properties is attributed rather than reading as direct.
@@ -262,10 +279,11 @@ function acquisitionParamsForOutboundLink() {
     const { landedAt, ...params } = stored;
     return params;
   }
+  if (Object.keys(landingAcquisitionParams).length > 0) return landingAcquisitionParams;
   return { utm_source: fallbackAcquisitionSource(), utm_medium: "referral" };
 }
 
-// Appends the stored (or fallback) acquisition source to a link into Submit, without
+// Appends the stored acquisition source, this landing's or the fallback to a link into Submit, without
 // overwriting any parameter the link already carries.
 function decorateSubmitLink(anchor) {
   const href = anchor.getAttribute("href");
@@ -303,4 +321,17 @@ try {
   }
 } catch (error) {
   console.warn("Failed to wire up Submit link decoration:", error);
+}
+
+// A page can add a link after it is ready. These are the events that come before a link opens:
+// a click, the middle button, and the menu that opens it in a new tab.
+for (const eventName of ["click", "auxclick", "contextmenu"]) {
+  document.addEventListener(
+    eventName,
+    (event) => {
+      const anchor = event.target instanceof Element ? event.target.closest("a[href]") : null;
+      if (anchor) decorateSubmitLink(anchor);
+    },
+    true,
+  );
 }
