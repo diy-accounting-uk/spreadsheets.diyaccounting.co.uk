@@ -66,51 +66,19 @@
     "id": "book-bought-asset-register",
     "tier": "warning",
     "label": "Your records say what each asset you bought is",
-    "result": "warn",
-    "actual": 5,
-    "consequence": "Each asset here claims its whole cost this year, as equipment does. A car claims only part of its cost a year, so if one of these is a car, your tax is too low.",
-    "offenders": [
-      {
-        "entryNumber": "PUR-0053",
-        "postingDate": "2026-05-15",
-        "accountMainID": "fixed-asset-purchases",
-        "detail": "New laptop for development",
-        "amount": 1800
-      },
-      {
-        "entryNumber": "PUR-0099",
-        "postingDate": "2026-06-01",
-        "accountMainID": "fixed-asset-purchases",
-        "detail": "Test rig bought under HP-2025-01",
-        "amount": 15600
-      },
-      {
-        "entryNumber": "PUR-0122",
-        "postingDate": "2026-07-15",
-        "accountMainID": "fixed-asset-purchases",
-        "detail": "Office furniture",
-        "amount": 1200
-      },
-      {
-        "entryNumber": "PUR-0200",
-        "postingDate": "2026-09-01",
-        "accountMainID": "fixed-asset-purchases",
-        "detail": "Bench calibration kit bought under HP-2025-02",
-        "amount": 8400
-      },
-      {
-        "entryNumber": "PUR-0233",
-        "postingDate": "2026-10-25",
-        "accountMainID": "fixed-asset-purchases",
-        "detail": "Ford Transit Custom van",
-        "amount": 36000
-      }
-    ],
-    "helper": {
-      "id": "book-bought-asset-register",
-      "label": "Say what you bought",
-      "kind": "asset"
-    }
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
+    "id": "book-car-vat-taken-back",
+    "tier": "warning",
+    "label": "Your records take back no VAT on a car",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
   },
   {
     "id": "book-cash-never-overdrawn",

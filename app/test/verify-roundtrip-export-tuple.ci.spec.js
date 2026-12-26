@@ -46,7 +46,9 @@ function run(args) {
 // account. dropped names the fields the export leaves out with no reason
 // declared for them. wholeLineMatches is a ratchet: a rise is welcome (a
 // sheet gained a column, or an inventory entry gained a block), a fall means
-// some line lost a field the inventory does not yet excuse.
+// some line lost a field the inventory does not yet excuse. The Company
+// fixture names no register entry on its five asset purchases, and the export
+// names the Schedule row of each, so those five differ by diya-gl:assetID.
 //
 // se and ltd still fall short of their own fixtureLines count, on two
 // unrelated, pre-existing gaps neither of which the bank-opening-balance
@@ -85,7 +87,7 @@ const PRODUCTS = [
     yearEnd: "2026-04-05",
     wholeLineMatches: 687,
   },
-  { name: "ltd", data: "examples/precision-code-ltd/full", years: "ltd-2025", yearEnd: "2026-03-31", wholeLineMatches: 721 },
+  { name: "ltd", data: "examples/precision-code-ltd/full", years: "ltd-2025", yearEnd: "2026-03-31", wholeLineMatches: 716 },
   {
     // A non-March year end exercises the tab-rename and formula-rewrite path
     // (getMonthTabSequence, renameMonthTabs, renameExternalLinkSheetNames,
@@ -99,7 +101,7 @@ const PRODUCTS = [
     data: "examples/precision-code-ltd/full",
     years: "ltd-2025",
     yearEnd: "2025-05-31",
-    wholeLineMatches: 721,
+    wholeLineMatches: 716,
   },
 ];
 

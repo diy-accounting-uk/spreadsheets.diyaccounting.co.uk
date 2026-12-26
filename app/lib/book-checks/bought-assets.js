@@ -15,6 +15,7 @@
 import { accountOfLongCode } from "../account-codes.js";
 import { takesOff } from "../line-direction.js";
 import { assetPurchases } from "../register-in-step.js";
+import { vatInSheetOf } from "../sheet-vat.js";
 
 const PURCHASES_OF = {
   SelfEmployed: accountOfLongCode("se", "fixed-asset-purchases"),
@@ -111,7 +112,43 @@ function assetWithoutPurchaseWarning(ctx) {
   };
 }
 
+const PRODUCTS_THAT_TAKE_VAT_BACK = { SelfEmployed: "se", Company: "ltd" };
+
+// The purchases of a car, by its register entry, with VAT that the business
+// takes back (VAT (Input Tax) Order 1992, article 7).
+function carsWithVatTakenBack(ctx) {
+  const product = PRODUCTS_THAT_TAKE_VAT_BACK[ctx.book?.entityInformation?.["diya-gl:product"]];
+  const cars = new Set((ctx.book?.fixedAssets || []).filter((asset) => asset.car).map((asset) => asset.assetID));
+  if (!product || cars.size === 0) return [];
+  const vatIn = vatInSheetOf(ctx.book, product);
+  return assetPurchases(ctx).filter((line) => cars.has(line["diya-gl:assetID"]) && penceOf(vatIn(line)) > 0);
+}
+
+function carVatWarning(ctx) {
+  const offenders = carsWithVatTakenBack(ctx);
+  const warn = offenders.length > 0;
+  return {
+    id: "book-car-vat-taken-back",
+    tier: "warning",
+    label: "Your records take back no VAT on a car",
+    result: warn ? "warn" : "pass",
+    actual: offenders.length,
+    consequence: warn
+      ? "You cannot usually take back the VAT on a car. You might be able to when you use the car only for the business and can show that nobody uses it privately, which includes travel between home and work. You might also be able to when it is mainly used as a taxi, for driving instruction or for self-drive hire. If none of these is so, change the line to a VAT code that takes no VAT back."
+      : null,
+    offenders: offenders.map((line) => ({
+      entryNumber: line.entryNumber,
+      postingDate: line.postingDate,
+      accountMainID: line.accountMainID,
+      detail: line.lineItemComment || line.detailComment || "",
+      amount: line.amount,
+    })),
+    ...(warn && { helper: { id: "book-car-vat-taken-back", label: "Check the VAT code", kind: "focus", field: "vat-code" } }),
+  };
+}
+
 export const BOUGHT_ASSET_WARNINGS = [boughtAssetWarning];
+export const CAR_VAT_WARNINGS = [carVatWarning];
 export const REGISTER_WARNINGS = [assetWithoutPurchaseWarning];
 
 export const REGISTER_BOOK_HELPERS = {

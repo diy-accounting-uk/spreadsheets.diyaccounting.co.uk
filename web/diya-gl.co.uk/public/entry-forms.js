@@ -292,7 +292,7 @@
   // ============================== a bought asset ==============================
   // What a person says of an asset decides what it claims. A product's manifest gives its
   // questions as asks: { kinds, isClassed, asksPrivateUse, hasSpecialRate,
-  // claimsEquipmentAsCar, zeroEmissionPlace, mainRate }.
+  // claimsEquipmentAsCar, canTakeVatBack, zeroEmissionPlace, mainRate }.
 
   var ASSET_KINDS = {
     car: "A car",
@@ -450,6 +450,16 @@
     return words;
   }
 
+  // HMRC's rule on the VAT of a car, for a book that takes VAT back. The person chooses the VAT code.
+  function carVatNote(asks, kind, snapshot) {
+    var takesVatBack = asks.canTakeVatBack && snapshot.book.entityInformation["diya-gl:vatRegistered"] === true;
+    if (kind !== "car" || !takesVatBack) return "";
+    return (
+      "You cannot usually take back the VAT on a car. You might be able to when you use it only for the business and can show it, " +
+      "or when it is mainly a taxi, for driving instruction or for self-drive hire. If not, choose a VAT code that takes no VAT back, such as Exempt."
+    );
+  }
+
   // Shows the questions that the answers so far lead to, and what the answers mean.
   function bindAssetQuestions(root, asks, snapshot) {
     function show() {
@@ -457,7 +467,12 @@
       root.querySelector('[data-asset-field="assetEmissions"]').hidden = kind !== "car";
       var share = root.querySelector('[data-asset-field="assetPrivateUse"]');
       if (share) share.hidden = !kind;
-      root.querySelector("[data-asset-note]").textContent = assetNote(asks, assetAnswer(root, asks), snapshot);
+      root.querySelector("[data-asset-note]").textContent = [
+        carVatNote(asks, kind, snapshot),
+        assetNote(asks, assetAnswer(root, asks), snapshot),
+      ]
+        .join(" ")
+        .trim();
     }
     Array.prototype.forEach.call(root.querySelectorAll('[data-add-field^="asset"]'), function (box) {
       box.addEventListener("input", show);

@@ -26,7 +26,7 @@ import {
 } from "./diya-gl-edits.js";
 import { accountOfLongCode, accountOrderOf } from "./account-codes.js";
 import { accountNameOf } from "./book-checks/account-names.js";
-import { BOUGHT_ASSET_WARNINGS, REGISTER_BOOK_HELPERS, REGISTER_WARNINGS } from "./book-checks/bought-assets.js";
+import { BOUGHT_ASSET_WARNINGS, CAR_VAT_WARNINGS, REGISTER_BOOK_HELPERS, REGISTER_WARNINGS } from "./book-checks/bought-assets.js";
 import { LTD_PRODUCT_RULES } from "./book-checks/ltd.js";
 import { hasUnclearSide, takesOff } from "./line-direction.js";
 import { TAXI_PRODUCT_RULES } from "./book-checks/taxi.js";
@@ -358,9 +358,9 @@ const withRegister = (rules, warnings = []) => ({
   bookHelpers: { ...rules.bookHelpers, ...REGISTER_BOOK_HELPERS },
 });
 const PRODUCT_RULES = {
-  Company: withRegister(LTD_PRODUCT_RULES, BOUGHT_ASSET_WARNINGS),
+  Company: withRegister(LTD_PRODUCT_RULES, [...BOUGHT_ASSET_WARNINGS, ...CAR_VAT_WARNINGS]),
   TaxiDriver: withRegister(TAXI_PRODUCT_RULES),
-  SelfEmployed: withRegister(SE_PRODUCT_RULES, BOUGHT_ASSET_WARNINGS),
+  SelfEmployed: withRegister(SE_PRODUCT_RULES, [...BOUGHT_ASSET_WARNINGS, ...CAR_VAT_WARNINGS]),
   BasicSoleTrader: withRegister(SHARED_RULES_ONLY, BOUGHT_ASSET_WARNINGS),
 };
 

@@ -146,7 +146,7 @@ describe.each(["se", "ltd"])("the %s Schedule's assets brought forward", (produc
 });
 
 describe.each(["se", "ltd"])("the %s Schedule's assets bought in the year", (product) => {
-  it("come back from every block whose row says more than the purchase, each named by its purchase", async () => {
+  it("come back from every block, each named by its purchase", async () => {
     const files = await writtenFiles(product);
     const rows = rowsOf(BOUGHT[product]);
     const writes = {};
@@ -165,7 +165,6 @@ describe.each(["se", "ltd"])("the %s Schedule's assets bought in the year", (pro
         [`${codeColumn}${5 + index}`]: "FA",
         [`${amountColumn}${5 + index}`]: cost,
       });
-      if (kind.class === "plantMachinery" && !shared) return;
       expected.push({
         ...kind,
         description: `Asset ${row}`,

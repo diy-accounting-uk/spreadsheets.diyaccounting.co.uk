@@ -125,6 +125,7 @@
   var BOUGHT_ASSET_ASKS = {
     kinds: ["car", "van", "equipment"],
     isClassed: true,
+    canTakeVatBack: true,
     asksPrivateUse: false,
     hasSpecialRate: true,
     mainRate: function (snapshot) {

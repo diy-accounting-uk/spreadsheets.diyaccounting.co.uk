@@ -116,6 +116,7 @@
   var BOUGHT_ASSET_ASKS = {
     kinds: ["car", "van", "equipment"],
     isClassed: true,
+    canTakeVatBack: true,
     asksPrivateUse: true,
     hasSpecialRate: true,
     zeroEmissionPlace: "Box 52.1 of the SE Full sheet is for that claim, and your records do not work it out.",

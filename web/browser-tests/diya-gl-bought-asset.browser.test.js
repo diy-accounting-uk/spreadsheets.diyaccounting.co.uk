@@ -257,6 +257,59 @@ test("the Checks page takes off an asset that has no purchase", async ({ page })
   expect((await book(page)).book.fixedAssets).toEqual([]);
 });
 
+for (const [product, width] of [
+  ["se", 1440],
+  ["ltd", 390],
+  ["se", 320],
+]) {
+  test(`${product}, ${width} wide: the VAT rule on a car stands beside the answer, the code stays the person's, and the check goes to it`, async ({
+    page,
+  }) => {
+    await newBook(page, product);
+    await page.evaluate(async () => {
+      const { book } = window.DiyaGlPage.currentBook();
+      const kept = { ...book, entityInformation: { ...book.entityInformation, "diya-gl:vatRegistered": true } };
+      const bookId = "kept-and-registered";
+      await window.DiyaGlAutosave.saveBook({
+        bookId,
+        savedAt: new Date().toISOString(),
+        book: kept,
+        lines: [],
+        source: { label: "kept", kind: "test" },
+      });
+      await window.DiyaGlPage.openSavedBook(bookId);
+    });
+    await page.setViewportSize({ width, height: 900 });
+    const row = await assetRow(page, product);
+    const note = row.locator("[data-asset-note]");
+    await box(row, "assetKind").selectOption("van");
+    await expect(note).not.toContainText("VAT");
+    await box(row, "assetKind").selectOption("car");
+    await expect(note).toContainText("You cannot usually take back the VAT on a car.");
+    await box(row, "assetEmissions").selectOption("low");
+    await expect(note).toContainText(
+      "self-drive hire. If not, choose a VAT code that takes no VAT back, such as Exempt. Your records claim 18%",
+    );
+    await expect(box(row, "vatCode")).toHaveValue("S");
+    expect((await new AxeBuilder({ page }).include('.entry-add-row[data-add-journal="purchases"]').analyze()).violations).toEqual([]);
+    if (process.env.SHOTS_TO) await page.screenshot({ path: path.join(process.env.SHOTS_TO, `car-vat-${width}.png`) });
+
+    await box(row, "gross").fill("24000");
+    await row.locator("[data-add-entry]").click();
+    await expect.poll(async () => (await book(page)).lines.length).toBe(1);
+    const entryNumber = (await book(page)).lines[0].entryNumber;
+    if (width < 1000) return;
+    const check = (await checksTab(page)).locator('[data-book-check="book-car-vat-taken-back"]');
+    await expect(check).toHaveClass(/warn/);
+    await check.locator("[data-helper-focus]").click();
+    const code = page.locator(`[data-vat-code-entry="${entryNumber}"]`);
+    await expect(code).toBeFocused();
+    await code.selectOption("E");
+    await expect.poll(async () => (await book(page)).book.fixedAssets[0].cost).toBe(24000);
+    await expect((await checksTab(page)).locator('[data-book-check="book-car-vat-taken-back"]')).toHaveClass(/pass/);
+  });
+}
+
 for (const width of [1440, 390, 320]) {
   test(`at ${width} wide the questions fit, and axe finds nothing in the row or on the Checks page`, async ({ page }) => {
     await newBook(page, "se", width);

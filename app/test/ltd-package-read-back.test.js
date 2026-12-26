@@ -186,8 +186,6 @@ for (const [name, { dir, paysPensionAndStudentLoan }] of Object.entries(BOOKS)) 
       const after = await checkResults(source.book, source.lines);
       const differing = [...before.keys()]
         .filter((id) => !(paysPensionAndStudentLoan && CHECKS_ON_PAYSLIP_FIELDS_NOT_READ.has(id)))
-        // The equipment rows of a workbook give no register entry, so the book read back asks what those assets are.
-        .filter((id) => id !== "book-bought-asset-register")
         .filter((id) => before.get(id) !== after.get(id))
         .map((id) => `${id}: ${before.get(id)} -> ${after.get(id)}`);
       expect(differing).toEqual([]);

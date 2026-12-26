@@ -14,9 +14,14 @@ import { fileURLToPath } from "node:url";
 import { parse as parseTOML } from "smol-toml";
 import { afterAll, describe, expect, it } from "vitest";
 import { runBookChecks } from "../lib/book-checks.js";
+import { changeLineVat } from "../lib/diya-gl-edits.js";
 import { vatInSheetOf } from "../lib/diya-gl-engine.js";
+import { recordedEdit } from "../lib/diya-gl-history.js";
+import { readBookSource, writeBookJson } from "../lib/diya-gl-interchange.js";
 import { buildNewBook } from "../lib/diya-gl-new-book.js";
 import { validateBook, validateLines } from "../lib/diya-gl-schema.js";
+import { savePackageZip } from "../lib/product-workbook.js";
+import { PRODUCTS } from "../lib/products.js";
 import { hasLibreOffice } from "../lib/spreadsheet-runner.js";
 import { pageOf, workbookOf } from "./helpers/recalculated-book.js";
 import "../../web/diya-gl.co.uk/public/entry-forms.js";
@@ -187,4 +192,72 @@ describe("the warning on an asset that the records do not describe", () => {
     const taxi = bookWithPurchase("taxi");
     expect(warningOf(taxi.book, taxi.lines)).toBeUndefined();
   });
+});
+
+describe("the VAT on a car", () => {
+  const ID = "book-car-vat-taken-back";
+  const WITH_VAT = { amount: 24000, taxCode: "S", taxRate: 0.2 };
+  const warningOf = ({ book, lines }) => runBookChecks({ book, lines, taxData: null }).results.find((one) => one.id === ID);
+  const bought = (product, kind, line = WITH_VAT, vatRegistered = true) =>
+    answered(product, kind, bookWithPurchase(product, line, vatRegistered));
+
+  it.each(["se", "ltd"])("is a warning in a %s book that takes it back, in words that name the exceptions", (product) => {
+    const warning = warningOf(bought(product, CAR));
+    expect(warning).toMatchObject({ result: "warn", actual: 1, offenders: [{ entryNumber: "E-2" }] });
+    expect(warning.helper).toMatchObject({ kind: "focus", field: "vat-code" });
+    for (const words of ["only for the business", "a taxi", "driving instruction", "self-drive hire"]) {
+      expect(warning.consequence).toContain(words);
+    }
+  });
+
+  it("is none for a van, a line that takes no VAT back and a business that is not registered", () => {
+    expect(warningOf(bought("ltd", { kind: "van" })).result).toBe("pass");
+    expect(warningOf(bought("ltd", CAR, { ...WITH_VAT, taxCode: "E", taxRate: 0 })).result).toBe("pass");
+    expect(warningOf(bought("ltd", CAR, WITH_VAT, false)).result).toBe("pass");
+  });
+
+  it("is no check of a Taxi Driver or a Basic Sole Trader book, whose sheets take no VAT back", () => {
+    for (const product of ["taxi", "bst"]) expect(warningOf(bought(product, CAR, WITH_VAT, false))).toBeUndefined();
+  });
+
+  it("gives the car its whole cost when the line changes to a code that takes none back", () => {
+    const { book, lines } = bought("ltd", CAR);
+    expect(book.fixedAssets[0].cost).toBe(20000);
+    const params = { entryNumber: "E-2", taxCode: "E", taxRate: 0, amount: 24000, taxAmount: null };
+    const changed = recordedEdit(changeLineVat, book, lines, params, { by: "Sam", via: "test" });
+    expect(changed.book.fixedAssets[0].cost).toBe(24000);
+    expect(warningOf(changed).result).toBe("pass");
+  });
+});
+
+describe("an answer in a workbook that is saved and opened", () => {
+  const register = ({ book, lines }) => runBookChecks({ book, lines, taxData: null }).results.find((one) => one.id === WARNING);
+  const opened = async ({ book, lines }) => {
+    const { zip, filename } = await savePackageZip(book, lines);
+    return readBookSource(zip, filename, { products: PRODUCTS });
+  };
+
+  it.each(
+    ["se", "ltd"].flatMap((product) =>
+      [false, true].flatMap((vatRegistered) =>
+        [
+          ["other equipment", { kind: "equipment" }],
+          ["a van", { kind: "van" }],
+          ["a car", CAR],
+        ].map(([what, answer]) => [product, vatRegistered ? "registered for VAT" : "not registered", what, answer, vatRegistered]),
+      ),
+    ),
+  )(
+    "is kept in a %s book %s, for %s, and in the DIYA-GL book saved from it",
+    async (product, _vat, _what, answer, vatRegistered) => {
+      const line = vatRegistered ? { amount: 12000, taxCode: "S", taxRate: 0.2 } : {};
+      const read = await opened(answered(product, answer, bookWithPurchase(product, line, vatRegistered)));
+      expect(register(read)).toMatchObject({ result: "pass" });
+      expect(read.book.fixedAssets).toHaveLength(1);
+      expect(read.book.fixedAssets[0].car).toBe(answer.kind === "car" ? true : undefined);
+      const again = await readBookSource(Buffer.from(writeBookJson(read.book, read.lines)), "book.json");
+      expect(register(again)).toMatchObject({ result: "pass" });
+    },
+    60000,
+  );
 });
