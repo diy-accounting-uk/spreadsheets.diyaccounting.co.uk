@@ -26,6 +26,7 @@ import {
 } from "./diya-gl-edits.js";
 import { accountOfLongCode, accountOrderOf } from "./account-codes.js";
 import { accountNameOf } from "./book-checks/account-names.js";
+import { BOUGHT_ASSET_WARNINGS } from "./book-checks/bought-assets.js";
 import { LTD_PRODUCT_RULES } from "./book-checks/ltd.js";
 import { hasUnclearSide, takesOff } from "./line-direction.js";
 import { TAXI_PRODUCT_RULES } from "./book-checks/taxi.js";
@@ -349,8 +350,14 @@ const CHECK_SPECS = [
 // book states in entityInformation["diya-gl:product"]. A book naming a
 // product with no entry here runs the shared rules alone.
 
-const PRODUCT_RULES = { Company: LTD_PRODUCT_RULES, TaxiDriver: TAXI_PRODUCT_RULES, SelfEmployed: SE_PRODUCT_RULES };
 const SHARED_RULES_ONLY = { checks: [], warnings: [], sharedOffenders: {} };
+const withBoughtAssets = (rules) => ({ ...rules, warnings: rules.warnings.concat(BOUGHT_ASSET_WARNINGS) });
+const PRODUCT_RULES = {
+  Company: withBoughtAssets(LTD_PRODUCT_RULES),
+  TaxiDriver: TAXI_PRODUCT_RULES,
+  SelfEmployed: withBoughtAssets(SE_PRODUCT_RULES),
+  BasicSoleTrader: withBoughtAssets(SHARED_RULES_ONLY),
+};
 
 function productRulesFor(book) {
   const entity = (book && book.entityInformation) || {};

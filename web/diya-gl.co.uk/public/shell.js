@@ -5827,6 +5827,18 @@
     );
   }
 
+  // The questions on a bought asset, when the account of a purchase is the one for fixed assets.
+  function assetAsksOf(journal, account) {
+    var asks = (journalById(journal) || {}).asset;
+    var isAsset = !!asks && account === SNAPSHOT.context.engine.accountOfLongCode(active.id, "fixed-asset-purchases");
+    return isAsset ? asks : null;
+  }
+
+  function withBoughtAsset(book, lines, entryNumber, asks, answer) {
+    var vatIn = SNAPSHOT.context.engine.vatInSheetOf(book, active.id);
+    return window.DiyaGlEntryForms.withBoughtAsset(book, lines, entryNumber, asks, answer, vatIn);
+  }
+
   // stacked gives each box a row of its own, with its heading beside it.
   function addEntryRow(journal, monthKey, stacked) {
     var draft = yearState().addDraft[journal] || {};
@@ -5927,6 +5939,20 @@
       );
     }
 
+    function assetRow() {
+      var asks = (journalById(journal) || {}).asset;
+      if (!asks) return "";
+      return (
+        '<tr role="row" data-asset-row' +
+        (assetAsksOf(journal, draft.account || (accounts[0] && accounts[0].code)) ? "" : " hidden") +
+        '><td role="cell" colspan="' +
+        (stacked ? 2 : columns.length + 1) +
+        '">' +
+        window.DiyaGlEntryForms.assetQuestions(asks, draft, "entry-add-") +
+        "</td></tr>"
+      );
+    }
+
     var addButton =
       '<button type="button" class="' +
       (stacked ? "btn btn-primary" : "entry-add-btn") +
@@ -5956,6 +5982,7 @@
           })
           .join("") +
         payRunRow() +
+        assetRow() +
         '<tr><td colspan="2">' +
         addButton +
         "</td></tr></tbody>"
@@ -5976,6 +6003,7 @@
       inColumn('<td class="entry-actions">' + addButton + "</td>", "actions") +
       "</tr>" +
       payRunRow() +
+      assetRow() +
       "</tfoot>"
     );
   }
@@ -6783,6 +6811,9 @@
         showStoredFormWhileEditing(addDate, fmtDate, dateAsTyped);
       }
 
+      var assetRow = row.querySelector("[data-asset-row]");
+      if (assetRow) window.DiyaGlEntryForms.bindAssetQuestions(assetRow, journalById(journal).asset, SNAPSHOT);
+
       var vatBoxes = ["net", "vat", "gross"];
       var takesVat = !!row.querySelector('[data-add-field="gross"]');
 
@@ -6848,6 +6879,7 @@
         field.addEventListener("input", function () {
           var name = field.getAttribute("data-add-field");
           if (name === "account" || name === "direction") refreshDynamicOptions();
+          if (name === "account" && assetRow) assetRow.hidden = !assetAsksOf(journal, field.value);
           if (takesVat && vatBoxes.indexOf(name) >= 0) field.removeAttribute("data-filled");
           if (takesVat && (vatBoxes.indexOf(name) >= 0 || name === "vatCode")) fillVatBoxes();
           addDraft[journal] = readDraft();
@@ -6936,6 +6968,9 @@
           staffed = window.DiyaGlEntryForms.bookWithEmployee(state.book, employeeName, payslip);
           if (staffed.problem) showProblem("employee", staffed.problem);
         }
+        var assetAsks = assetAsksOf(journal, account);
+        var asset = assetAsks ? window.DiyaGlEntryForms.assetAnswer(assetRow, assetAsks) : null;
+        if (asset && asset.problem) showProblem(asset.field, asset.problem);
         var wrong = row.querySelector("[aria-invalid]");
         if (wrong) {
           focusWithProblem(wrong);
@@ -6970,20 +7005,32 @@
           );
           return;
         }
-        commit(
-          function () {
-            return window.DiyaGlEdits.addEntry(state.book, state.lines, entry).then(function (lines) {
-              addDraft[journal] = { date: date, monthKey: entry.monthKey };
-              return lines;
-            });
-          },
-          "add a " + journal + " entry of " + fmtMoney(amount),
+        var undoLabel = "add a " + journal + " entry of " + fmtMoney(amount);
+        var added =
           "Added a " +
-            journal +
-            " entry of " +
-            fmtMoney(amount) +
-            (date.slice(0, 7) === row.getAttribute("data-add-month") ? "." : ", dated " + fmtDate(date) + "."),
-        );
+          journal +
+          " entry of " +
+          fmtMoney(amount) +
+          (date.slice(0, 7) === row.getAttribute("data-add-month") ? "." : ", dated " + fmtDate(date) + ".");
+        function addToBook() {
+          return window.DiyaGlEdits.addEntry(state.book, state.lines, entry).then(function (lines) {
+            addDraft[journal] = { date: date, monthKey: entry.monthKey };
+            return lines;
+          });
+        }
+        if (asset) {
+          commitBookAndLines(
+            function () {
+              return addToBook().then(function (lines) {
+                return withBoughtAsset(state.book, lines, lines[lines.length - 1].entryNumber, assetAsks, asset);
+              });
+            },
+            undoLabel,
+            added,
+          );
+          return;
+        }
+        commit(addToBook, undoLabel, added);
       }
 
       row.querySelector("[data-add-entry]").addEventListener("click", addLine);
@@ -7457,6 +7504,58 @@
       .join("");
   }
 
+  // An asset helper asks what each asset in the check is, and puts it on the register.
+  function renderAssetHelper(check) {
+    return check.offenders
+      .slice(0, OFFENDERS_SHOWN)
+      .map(function (o) {
+        var asks = assetAsksOf("purchases", o.accountMainID);
+        var words = fmtDate(o.postingDate) + ", " + (o.detail || accountName(o.accountMainID)) + ", " + fmtMoney(o.amount);
+        return (
+          '<form class="entry-add-row" data-asset-entry="' +
+          esc(o.entryNumber) +
+          '" aria-label="' +
+          esc(words) +
+          '" novalidate><p><strong>' +
+          esc(words) +
+          "</strong></p>" +
+          window.DiyaGlEntryForms.assetQuestions(asks, {}, "asset-" + o.entryNumber + "-") +
+          '<button type="submit" class="btn">Save this answer</button></form>'
+        );
+      })
+      .join("");
+  }
+
+  function bindAssetHelper(root) {
+    Array.prototype.forEach.call(root.querySelectorAll("[data-asset-entry]"), function (form) {
+      var entryNumber = form.getAttribute("data-asset-entry");
+      var asks = assetAsksOf("purchases", lineByNumber(entryNumber).accountMainID);
+      window.DiyaGlEntryForms.bindAssetQuestions(form, asks, SNAPSHOT);
+      Array.prototype.forEach.call(form.querySelectorAll("[data-add-field]"), function (box) {
+        box.addEventListener("input", function () {
+          clearBoxProblem(box);
+        });
+      });
+      form.addEventListener("submit", function (event) {
+        event.preventDefault();
+        var answer = window.DiyaGlEntryForms.assetAnswer(form, asks);
+        if (answer.problem) {
+          var box = form.querySelector('[data-add-field="' + answer.field + '"]');
+          showBoxProblem(box, "asset-problem-" + entryNumber, answer.problem);
+          focusWithProblem(box);
+          return;
+        }
+        commitBookAndLines(
+          function () {
+            return withBoughtAsset(state.book, state.lines, entryNumber, asks, answer);
+          },
+          "say what " + entryNumber + " bought",
+          "Saved what " + entryNumber + " bought.",
+        );
+      });
+    });
+  }
+
   // One offender's line in a check's detail. A check's offenders take one of
   // fourteen shapes: an employee missing identity fields ({ name, missing }), a
   // tax month's PAYE paid short ({ taxMonth, dueDay, due, paidByDueDay }), a
@@ -7525,17 +7624,20 @@
     return parseRealDate(value) ? fmtDate(value) : value;
   }
 
+  // The entries that a check lists, before it counts the others.
+  var OFFENDERS_SHOWN = 5;
+
   function renderBookCheckDetail(check) {
     var offenders = !check.offenders.length
       ? ""
       : '<ul class="check-offenders">' +
         check.offenders
-          .slice(0, 5)
+          .slice(0, OFFENDERS_SHOWN)
           .map(function (o) {
             return "<li>" + offenderHtml(check, o) + "</li>";
           })
           .join("") +
-        (check.offenders.length > 5 ? "<li>and " + (check.offenders.length - 5) + " more</li>" : "") +
+        (check.offenders.length > OFFENDERS_SHOWN ? "<li>and " + (check.offenders.length - OFFENDERS_SHOWN) + " more</li>" : "") +
         "</ul>";
     return (
       '<p class="check-consequence">' +
@@ -7568,7 +7670,9 @@
     var open = state.openHelper === helper.id;
     var preview = open ? previewFor(check, helper) : null;
     var controls;
-    if (helper.kind === "focus") {
+    if (helper.kind === "asset") {
+      controls = renderAssetHelper(check);
+    } else if (helper.kind === "focus") {
       controls = '<div class="helper-actions">' + renderFocusHelper(check) + "</div>";
     } else if (open && preview) {
       controls =
@@ -7717,6 +7821,7 @@
 
   function bindCheckHelpers() {
     var root = els.viewRoot;
+    bindAssetHelper(root);
     Array.prototype.forEach.call(root.querySelectorAll("[data-helper-preview]"), function (control) {
       control.addEventListener("click", function () {
         state.openHelper = control.getAttribute("data-helper-preview");

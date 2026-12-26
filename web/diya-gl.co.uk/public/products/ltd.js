@@ -120,6 +120,18 @@
   // those lines as the year's additions.
   var FIXED_ASSET_PURCHASE_CODE = "fa";
 
+  // What a bought asset is, for the rows of the Schedule sheet. A year that runs over a change of
+  // the main rate takes the hybrid of the two, as a percentage in Admin!G6.
+  var BOUGHT_ASSET_ASKS = {
+    kinds: ["car", "van", "equipment"],
+    isClassed: true,
+    asksPrivateUse: false,
+    hasSpecialRate: true,
+    mainRate: function (snapshot) {
+      return cellValue(snapshot.results, "Admin", "G6") / 100;
+    },
+  };
+
   // The four bank workbooks, the file each keeps its statement in, and the
   // journal every one of their lines carries (one journal, "bank", unlike
   // Self Employed's separate bank/cash ids -- the Months and entries view carries
@@ -922,7 +934,7 @@
     months: {
       journals: [
         { id: "sales", label: "Sales" },
-        { id: "purchases", label: "Purchases" },
+        { id: "purchases", label: "Purchases", asset: BOUGHT_ASSET_ASKS },
         {
           id: "bank",
           label: "Bank",

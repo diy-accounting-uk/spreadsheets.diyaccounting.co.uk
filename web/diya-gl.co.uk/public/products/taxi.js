@@ -165,6 +165,17 @@
   var VEHICLE_ROUTE_CELL = "C1";
 
   var FIXED_ASSETS_SHEET = "Fixed Assets";
+  // What a bought asset is, for the rows of that sheet. A purchase that is no van or purpose-built
+  // taxi goes on its car rows.
+  var BOUGHT_ASSET_ASKS = {
+    kinds: ["car", "purposeBuiltTaxi", "van", "equipment"],
+    asksPrivateUse: true,
+    hasSpecialRate: true,
+    claimsEquipmentAsCar: true,
+    mainRate: function (snapshot) {
+      return snapshot.context.taxData.capital_allowances.writing_down_allowance;
+    },
+  };
   var FIXED_ASSET_CELLS = {
     firstAssetCost: "D47",
     aia: "I1",
@@ -741,16 +752,21 @@
   // amount no register entry matches -- a car bought and never registered
   // claims nothing.
   function buildRegister(ctx) {
-    var wdaRate = (ctx.taxData && ctx.taxData.capital_allowances && ctx.taxData.capital_allowances.writing_down_allowance) || 0;
+    var rates = (ctx.taxData && ctx.taxData.capital_allowances) || {};
+    function rateOf(asset) {
+      if (asset.van || asset.purposeBuiltTaxi) return rates.annual_investment_allowance || 0;
+      return (asset.capitalAllowancePool === "special" ? rates.writing_down_allowance_special : rates.writing_down_allowance) || 0;
+    }
     var assets = (ctx.book.fixedAssets || []).map(function (asset) {
-      var wda = (asset.cost || 0) * wdaRate;
+      var allowance = (asset.cost || 0) * rateOf(asset);
       return {
         assetID: asset.assetID || "",
         description: asset.description || "",
         cost: asset.cost || 0,
         acquiredDate: isoOf(asset.acquiredDate),
-        wda: wda,
-        writtenDown: (asset.cost || 0) - wda,
+        wda: allowance * (1 - (asset.privateUseProportion || 0)),
+        privateUse: asset.privateUseProportion,
+        writtenDown: (asset.cost || 0) - allowance,
       };
     });
     var unregistered = ctx.lines
@@ -1076,7 +1092,7 @@
       // week and a day deep, which the month detail below renders.
       journals: [
         { id: "sales", label: "Takings", entriesGrid: false },
-        { id: "purchases", label: "Purchases" },
+        { id: "purchases", label: "Purchases", asset: BOUGHT_ASSET_ASKS },
       ],
       build: buildTabMonths,
       keyOf: tabMonthKeyOf,

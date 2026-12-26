@@ -88,6 +88,9 @@ async function addPurchase(page, account, amount, detail) {
   await expect(row.locator('[data-add-field="account"]')).toHaveValue(account);
   await row.locator('[data-add-field="detail"]').fill(detail);
   await row.locator('[data-add-field="amount"]').fill(String(amount));
+  const kind = row.locator('[data-add-field="assetKind"]');
+  if (account === "fixed-asset-purchases") await kind.selectOption("equipment");
+  else await expect(kind).toBeHidden();
   await press(page, "purchases");
 }
 

@@ -112,6 +112,18 @@
   // those lines as the year's additions.
   var FIXED_ASSET_PURCHASE_CODE = "fa";
 
+  // What a bought asset is, for the rows and columns of the Schedule sheet.
+  var BOUGHT_ASSET_ASKS = {
+    kinds: ["car", "van", "equipment"],
+    isClassed: true,
+    asksPrivateUse: true,
+    hasSpecialRate: true,
+    zeroEmissionPlace: "Box 52.1 of the SE Full sheet is for that claim, and your records do not work it out.",
+    mainRate: function (snapshot) {
+      return snapshot.context.taxData.capital_allowances.writing_down_allowance;
+    },
+  };
+
   // The two bank workbooks and the journal each one's entries appear under.
   var BANK_ACCOUNTS = [
     { longCode: "current-account", file: "Bank.xlsx", journal: "bank", label: "Bank" },
@@ -1960,7 +1972,7 @@
     months: {
       journals: [
         { id: "sales", label: "Sales" },
-        { id: "purchases", label: "Purchases" },
+        { id: "purchases", label: "Purchases", asset: BOUGHT_ASSET_ASKS },
         { id: "bank", label: "Bank", add: { kind: "bank", fields: BANK_ADD_FIELDS, codes: bankAddCodes } },
         { id: "cash", label: "Cash", add: { kind: "bank", fields: BANK_ADD_FIELDS, codes: bankAddCodes } },
         { id: "payroll", label: "Payroll", add: { kind: "payroll", fields: PAYROLL_ADD_FIELDS, codes: payrollAddCodes } },

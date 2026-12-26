@@ -2,7 +2,7 @@
 // Copyright (C) 2006-2026 DIY Accounting Limited
 
 // web/diya-gl.co.uk/public/entry-forms.js
-// A payslip's employee box, the opening and closing stock boxes, and the note that says how a figure
+// A payslip's employee box, the questions on a bought asset, the opening and closing stock boxes, and the note that says how a figure
 // reaches a view, with the buttons that open the form it is typed in. Each function builds HTML or
 // reads a box; shell.js and the product manifests commit what they return.
 
@@ -289,6 +289,227 @@
     });
   }
 
+  // ============================== a bought asset ==============================
+  // What a person says of an asset decides what it claims. A product's manifest gives its
+  // questions as asks: { kinds, isClassed, asksPrivateUse, hasSpecialRate,
+  // claimsEquipmentAsCar, zeroEmissionPlace, mainRate }.
+
+  var ASSET_KINDS = {
+    car: "A car",
+    van: "A van or lorry",
+    purposeBuiltTaxi: "A purpose-built taxi",
+    equipment: "Other equipment",
+  };
+  var CAR_EMISSIONS = [
+    { value: "low", label: "50g/km or less" },
+    { value: "high", label: "Over 50g/km" },
+    { value: "none", label: "None, and new" },
+  ];
+  var CHOOSE = { value: "", label: "Choose" };
+
+  function assetSelect(id, attributes, options, chosen) {
+    return (
+      '<select id="' +
+      id +
+      '"' +
+      attributes +
+      ">" +
+      [CHOOSE]
+        .concat(options)
+        .map(function (option) {
+          return (
+            '<option value="' + option.value + '"' + (option.value === chosen ? " selected" : "") + ">" + esc(option.label) + "</option>"
+          );
+        })
+        .join("") +
+      "</select>"
+    );
+  }
+
+  /**
+   * The questions on an asset, for a purchase that is being added or is in the book already. The
+   * ones that the first answer does not lead to are hidden until bindAssetQuestions() shows them.
+   * @param {Object} asks - the product's questions
+   * @param {{assetKind?: string, assetEmissions?: string, assetPrivateUse?: string}} answers
+   * @param {string} idPrefix - makes the boxes' ids the only ones on the page
+   */
+  function assetQuestions(asks, answers, idPrefix) {
+    function field(name, label, control, isHidden) {
+      return (
+        '<div class="editable-field" data-asset-field="' +
+        name +
+        '"' +
+        (isHidden ? " hidden" : "") +
+        '><label for="' +
+        idPrefix +
+        name +
+        '">' +
+        esc(label) +
+        "</label>" +
+        control +
+        "</div>"
+      );
+    }
+    function attributes(name) {
+      return ' data-add-field="' + name + '"';
+    }
+    var kind = answers.assetKind || "";
+    return (
+      '<div class="entry-add-payrun-groups">' +
+      field(
+        "assetKind",
+        "What did you buy?",
+        assetSelect(
+          idPrefix + "assetKind",
+          attributes("assetKind"),
+          asks.kinds.map(function (one) {
+            return { value: one, label: ASSET_KINDS[one] };
+          }),
+          kind,
+        ),
+      ) +
+      field(
+        "assetEmissions",
+        "The car's CO2 emissions",
+        assetSelect(idPrefix + "assetEmissions", attributes("assetEmissions"), CAR_EMISSIONS, answers.assetEmissions || ""),
+        kind !== "car",
+      ) +
+      (asks.asksPrivateUse
+        ? field(
+            "assetPrivateUse",
+            "Private use, %",
+            '<input type="text" inputmode="decimal" autocomplete="off" placeholder="0" id="' +
+              idPrefix +
+              'assetPrivateUse"' +
+              attributes("assetPrivateUse") +
+              ' value="' +
+              esc(answers.assetPrivateUse || "") +
+              '" />',
+            !kind,
+          )
+        : "") +
+      '</div><p class="entries-note" role="status" data-asset-note></p>'
+    );
+  }
+
+  // The answers in the boxes under root, or the first problem with the name of its box.
+  function assetAnswer(root, asks) {
+    function typed(name) {
+      var box = root.querySelector('[data-add-field="' + name + '"]');
+      return box ? box.value.trim() : "";
+    }
+    var answer = { kind: typed("assetKind"), privateUse: 0 };
+    if (!answer.kind) return { problem: "Say what you bought.", field: "assetKind" };
+    if (answer.kind === "car") {
+      answer.emissions = typed("assetEmissions");
+      if (!answer.emissions) return { problem: "Say what the car emits. Its V5C log book has the figure.", field: "assetEmissions" };
+    }
+    var share = asks.asksPrivateUse ? typed("assetPrivateUse").replace(/\s*%$/, "") : "";
+    if (share !== "") {
+      if (!/^\d+(\.\d+)?$/.test(share) || Number(share) > 100) {
+        return { problem: "Private use is a percentage from 0 to 100.", field: "assetPrivateUse" };
+      }
+      answer.privateUse = Number(share) / 100;
+    }
+    return answer;
+  }
+
+  function isSpecialRate(answer) {
+    return answer.kind === "car" && answer.emissions === "high";
+  }
+
+  // What the book takes off the profit this year for an asset, as a share of its cost.
+  function firstYearRate(asks, answer, snapshot) {
+    var rates = snapshot.context.taxData.capital_allowances;
+    if (isSpecialRate(answer) && asks.hasSpecialRate) return rates.writing_down_allowance_special;
+    if (answer.kind === "car" || (answer.kind === "equipment" && asks.claimsEquipmentAsCar)) return asks.mainRate(snapshot);
+    return rates.annual_investment_allowance;
+  }
+
+  function percent(rate) {
+    return Math.round(rate * 10000) / 100 + "%";
+  }
+
+  /** What an answer means for the tax, in words for the person who gives it. */
+  function assetNote(asks, answer, snapshot) {
+    if (answer.problem) return "";
+    var rate = firstYearRate(asks, answer, snapshot);
+    var words =
+      "Your records claim " + percent(rate) + " of its cost this year" + (answer.privateUse > 0 ? ", less your private use." : ".");
+    if (isSpecialRate(answer) && !asks.hasSpecialRate) {
+      words +=
+        " HMRC allows only " +
+        percent(snapshot.context.taxData.capital_allowances.writing_down_allowance_special) +
+        " on this car, and this spreadsheet has no place for that rate, so the claim is too high. A Self Employed book has one.";
+    }
+    if (answer.emissions === "none") {
+      words +=
+        " HMRC lets you claim the whole cost of a new car with no emissions in the first year. " +
+        (asks.zeroEmissionPlace || "This spreadsheet does not work that claim out.");
+    }
+    return words;
+  }
+
+  // Shows the questions that the answers so far lead to, and what the answers mean.
+  function bindAssetQuestions(root, asks, snapshot) {
+    function show() {
+      var kind = root.querySelector('[data-add-field="assetKind"]').value;
+      root.querySelector('[data-asset-field="assetEmissions"]').hidden = kind !== "car";
+      var share = root.querySelector('[data-asset-field="assetPrivateUse"]');
+      if (share) share.hidden = !kind;
+      root.querySelector("[data-asset-note]").textContent = assetNote(asks, assetAnswer(root, asks), snapshot);
+    }
+    Array.prototype.forEach.call(root.querySelectorAll('[data-add-field^="asset"]'), function (box) {
+      box.addEventListener("input", show);
+    });
+    show();
+  }
+
+  function nextAssetID(assets) {
+    var highest = assets.reduce(function (most, asset) {
+      var digits = String(asset.assetID || "").match(/(\d+)\s*$/);
+      return digits ? Math.max(most, Number(digits[1])) : most;
+    }, 0);
+    return "FA-" + String(highest + 1).padStart(3, "0");
+  }
+
+  /**
+   * The book with a bought asset on its register, as the answers describe it, and its purchase
+   * line naming the entry: the workbook's writer reads the kind through that name.
+   * @param {Object} book
+   * @param {Array} lines
+   * @param {string} entryNumber - the purchase line
+   * @param {Object} asks
+   * @param {Object} answer - from assetAnswer()
+   * @param {Function} vatIn - the VAT that a line's cost has in it and the business takes back
+   * @returns {{book: Object, lines: Array}}
+   */
+  function withBoughtAsset(book, lines, entryNumber, asks, answer, vatIn) {
+    var held = book.fixedAssets || [];
+    var line = lines.filter(function (one) {
+      return one.entryNumber === entryNumber;
+    })[0];
+    var asset = {
+      assetID: nextAssetID(held),
+      description: line.lineItemComment || line.detailComment || ASSET_KINDS[answer.kind],
+      cost: Math.round((line.amount - Math.abs(vatIn(line))) * 100) / 100,
+      acquiredDate: line.postingDate,
+    };
+    if (asks.isClassed) asset.class = answer.kind === "equipment" ? "plantMachinery" : "motorVehicles";
+    if (answer.kind !== "equipment") asset[answer.kind] = true;
+    if (isSpecialRate(answer)) asset.capitalAllowancePool = "special";
+    if (answer.privateUse > 0) {
+      asset.privateUseProportion = answer.privateUse;
+      asset.singleAssetPool = true;
+    }
+    return {
+      book: Object.assign({}, book, { fixedAssets: held.concat(asset) }),
+      lines: lines.map(function (one) {
+        return one === line ? Object.assign({}, line, { "diya-gl:assetID": asset.assetID }) : one;
+      }),
+    };
+  }
+
   /** The property accounts a new book takes, from the new-book form's own boxes. */
   function propertyOf(values) {
     return [values.ukProperty ? "uk" : null, values.foreignProperty ? "foreign" : null].filter(Boolean);
@@ -296,6 +517,9 @@
 
   global.DiyaGlEntryForms = {
     assetsHeldAtStart: assetsHeldAtStart,
+    assetAnswer: assetAnswer,
+    assetQuestions: assetQuestions,
+    bindAssetQuestions: bindAssetQuestions,
     bookWithEmployee: bookWithEmployee,
     employeeBox: employeeBox,
     wayIn: wayIn,
@@ -303,6 +527,7 @@
     wholeMonthPeriod: wholeMonthPeriod,
     accountingPeriod: accountingPeriod,
     stockField: stockField,
+    withBoughtAsset: withBoughtAsset,
     bindStockFields: bindStockFields,
   };
 })(typeof window === "undefined" ? globalThis : window);

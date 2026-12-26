@@ -24,6 +24,7 @@ const MANIFEST_FILE = resolve(ROOT, "web", "diya-gl.co.uk", "public", "products"
 const taxData = parseTOML(readFileSync(resolve(ROOT, "app", "data", "se-2025-2026.toml"), "utf8"));
 
 await import(resolve(ROOT, "web", "diya-gl.co.uk", "public", "words.js"));
+await import(resolve(ROOT, "web", "diya-gl.co.uk", "public", "entry-forms.js"));
 const globalsBefore = new Set(Object.keys(globalThis));
 await import(MANIFEST_FILE);
 const globalsAfter = Object.keys(globalThis).filter((key) => !globalsBefore.has(key));

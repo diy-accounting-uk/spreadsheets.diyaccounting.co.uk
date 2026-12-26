@@ -46,7 +46,7 @@
 
   var VEHICLE_ROUTE_CELL = "C1";
   var REGISTER_TOTAL_CELLS = { cost: "T1", wda: "J1", writtenDown: "K1" };
-  var PERSONAL_USE_TITLE = "the workbook's F column; the book has no field for it";
+  var PERSONAL_USE_TITLE = "The share of private use, column F of the workbook";
 
   var FORECAST_MONTHS_TRADED_CELL = "C19";
   var FORECAST_TOTAL_CELLS = { C30: 1, C41: 1 };
@@ -286,7 +286,9 @@
       helpers.fmtMoney(asset.cost) +
       '</td><td class="num" title="' +
       PERSONAL_USE_TITLE +
-      '">—</td><td class="num">' +
+      '">' +
+      (asset.privateUse === undefined ? "—" : helpers.fmtRate(asset.privateUse)) +
+      '</td><td class="num">' +
       helpers.fmtMoney(asset.wda) +
       '</td><td class="num">' +
       helpers.fmtMoney(asset.writtenDown) +
@@ -319,7 +321,7 @@
     return (
       '<div class="vehicles-scroll" role="region" aria-label="Vehicle register" tabindex="0">' +
       '<table class="register-table vehicle-register"><thead><tr><th>Bought</th><th class="text">Vehicle</th><th>Cost</th><th>Personal use</th>' +
-      "<th>WDA</th><th>Written down</th></tr></thead><tbody>" +
+      "<th>Allowance</th><th>Written down</th></tr></thead><tbody>" +
       assets
         .map(function (asset, index) {
           return registerRow(snapshot, helpers, asset, index);
@@ -337,7 +339,7 @@
     if (!register.assets.length && !register.unregistered.length) {
       notes += '<p class="entries-note">No vehicles yet.</p>';
     }
-    notes += window.DiyaGlEntryForms.wayIn("A vehicle you buy goes in Purchases. Then register it on the Checks page.", [
+    notes += window.DiyaGlEntryForms.wayIn("A vehicle you buy goes in Purchases, and shows here.", [
       {
         label: "Add a vehicle you bought",
         journal: "purchases",

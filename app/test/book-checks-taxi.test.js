@@ -16,6 +16,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(__dirname, "..", "..");
 
 const SHARED_IDS = [
+  "book-bought-asset-register",
   "book-dates-in-period",
   "book-sale-or-purchase-side",
   "book-accounts-in-chart",
@@ -46,7 +47,7 @@ const SHARED_IDS = [
   "book-stock-selling-price-without-count",
 ];
 const TAXI_IDS = ["book-taxi-fare-miles", "book-taxi-vehicle-register", "book-taxi-miles-band"];
-const ALL_IDS = SHARED_IDS.filter((id) => id !== "book-missing-document-reference").concat(TAXI_IDS);
+const ALL_IDS = SHARED_IDS.filter((id) => !["book-missing-document-reference", "book-bought-asset-register"].includes(id)).concat(TAXI_IDS);
 
 function resultFor(results, id) {
   return results.find((r) => r.id === id);
