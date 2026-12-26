@@ -564,6 +564,97 @@ test("a period that the book has no return for says why, and the book still open
   await expect(page.locator(".year-table-scroll")).toBeVisible();
 });
 
+// A business that registered on 20 April 2025, whose first return HMRC asks for to the end of July.
+const FIRST_PERIOD = { from: "2025-04-20", to: "2025-07-31" };
+const figuresOf = (vat) => Array.from({ length: 9 }, (_, n) => vat.boxes[`box${n + 1}`]);
+const firstReturnOf = ({ book, lines }) => deriveVatReturn(book, lines, { periodStart: FIRST_PERIOD.from, periodEnd: FIRST_PERIOD.to });
+
+for (const product of ["ltd", "se"]) {
+  test(`${product}: a first period of four months has its own boxes and lines, and File sends both of its days`, async ({ page }) => {
+    test.setTimeout(240_000);
+    const own = ownBook(product);
+    const vat = await firstReturnOf(own);
+    const quarter = await deriveVatReturn(own.book, own.lines, { periodEnd: FIRST_PERIOD.to });
+    expect(figuresOf(vat)).not.toEqual(figuresOf(quarter));
+    await openAtChat(page, product, own, { ...FIRST_PERIOD, boxes: figuresOf(vat) });
+    await expect(view(page).locator(".filing-view-who")).toHaveText(
+      `${own.book.entityInformation.organizationIdentifier}, 20 April to 31 July 2025`,
+    );
+    for (const [name, figure] of Object.entries(vat.boxes)) {
+      expect(pounds(await box(page, name).locator(".filing-view-box-amount").innerText()), name).toBe(figure);
+    }
+    for (const name of ["box1", "box4", "box6", "box7"]) {
+      await box(page, name).getByRole("button").click();
+      const behind = vat.lines[name].filter((line) => line.contributes !== 0);
+      expect(behind.every(({ date }) => date >= FIRST_PERIOD.from && date <= FIRST_PERIOD.to)).toBe(true);
+      expect(new Set(behind.map(({ date }) => date.slice(0, 7))).size, `${name}'s months`).toBeGreaterThan(2);
+      const amounts = await box(page, name).locator("tbody td.num").allInnerTexts();
+      expect(amounts.map(pounds), name).toEqual(behind.map(({ contributes }) => contributes));
+    }
+    await looksRight(page, `${product}-first-period`, { widths: [1440, 390, 320] });
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const sent = await fileAndRead(page);
+    expect(sent.period).toEqual({ periodStart: FIRST_PERIOD.from, periodEnd: FIRST_PERIOD.to });
+    expect(sent.figures).toMatchObject({ vatDueSales: vat.boxes.box1, vatReclaimedCurrPeriod: vat.boxes.box4 });
+    expect(sent).not.toHaveProperty("notCovered");
+  });
+}
+
+test("a first period stays in the address, after a reload and in a copied link", async ({ page, context }) => {
+  test.setTimeout(120_000);
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const own = ownBook("ltd");
+  const boxes = figuresOf(await firstReturnOf(own));
+  served = { status: 200, body: JSON.stringify(bookDocument(own)) };
+  await open(page, savedLink(site.baseUrl, "ltd", `${bookOrigin}/api/v1/book-links/sealed`, { ...FIRST_PERIOD, boxes }));
+  const kept = `${site.baseUrl}/ltd.html?open=${BOOK_ID}&view=file-vat&from=2025-04-20&to=2025-07-31`;
+  for (const arrives of [() => {}, () => page.reload({ waitUntil: "domcontentloaded" })]) {
+    await arrives();
+    await expect(view(page).locator(".filing-view-who")).toContainText("20 April to 31 July 2025", { timeout: 30_000 });
+    await expect(fileButton(page)).toBeEnabled();
+    await expect(page).toHaveURL(kept);
+  }
+  await view(page).getByRole("button", { name: "Copy the link" }).click();
+  await expect(view(page)).toContainText("The link is copied.");
+  const copied = new URL(await page.evaluate(() => navigator.clipboard.readText()));
+  expect(copied.search).toBe("?view=file-vat&from=2025-04-20&to=2025-07-31");
+  expect(new URLSearchParams(copied.hash.slice(1)).get("boxes")).toBe(boxes.map((figure) => figure.toFixed(2)).join(","));
+
+  await view(page).getByRole("button", { name: "Open the DIYA-GL book" }).click();
+  await expect(page).toHaveURL(`${site.baseUrl}/ltd.html?open=${BOOK_ID}&view=year&month=2025-04`);
+});
+
+test("a first day that is no date, or that has no last day, opens the page as a wrong last day does", async ({ page }) => {
+  test.setTimeout(120_000);
+  const whole = chatLink(site.baseUrl, "ltd", ownBook("ltd"), FIRST_PERIOD);
+  const dates = "&from=2025-04-20&to=2025-07-31";
+  expect(whole).toContain(dates);
+  for (const wrong of ["&to=2025-02-30", "&from=2025-04-20", "&from=2025-02-30&to=2025-07-31", "&from=&to=2025-07-31"]) {
+    await open(page, whole.replace(dates, wrong));
+    await expect(page.locator(".year-table-scroll"), wrong).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator(".filing-view, .link-failure"), wrong).toHaveCount(0);
+  }
+});
+
+test("a first day that the DIYA-GL book cannot answer from says why in the engine's words", async ({ page }) => {
+  test.setTimeout(120_000);
+  const own = ownBook("ltd");
+  for (const period of [
+    { from: "2025-03-10", to: "2025-07-31" },
+    { from: "2025-08-01", to: "2025-07-31" },
+  ]) {
+    const refusal = await deriveVatReturn(own.book, own.lines, { periodStart: period.from, periodEnd: period.to }).then(
+      () => null,
+      (error) => error.message,
+    );
+    await openAtChat(page, "ltd", own, period);
+    await expect(view(page).locator(".filing-view-note")).toHaveText(refusal);
+    await expect(fileButton(page)).toHaveCount(0);
+  }
+  await looksRight(page, "first-day-refused", { widths: [1440, 390, 320] });
+});
+
 test("Open the DIYA-GL book shows the period's first month, a changed line changes the return, and Back returns to it", async ({
   page,
 }) => {
@@ -667,6 +758,13 @@ test.describe("a link whose book does not open", () => {
     );
     await expect(page.locator(".empty-state")).toHaveCount(0);
     await looksRight(page, "stopped");
+
+    await open(page, savedLink(site.baseUrl, "ltd", `${bookOrigin}/api/v1/book-links/sealed`, FIRST_PERIOD));
+    await expect(panel.getByRole("link", { name: "Open it in your account" })).toHaveAttribute(
+      "href",
+      `${SUBMIT}/accounting/ltd.html?open=${BOOK_ID}&view=file-vat&from=2025-04-20&to=2025-07-31`,
+      { timeout: 30_000 },
+    );
 
     // A practice's client's book opens as that client's.
     await open(page, savedLink(site.baseUrl, "ltd", `${bookOrigin}/api/v1/book-links/sealed`, { clientId: "client-7f3a21" }));

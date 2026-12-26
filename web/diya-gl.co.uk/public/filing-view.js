@@ -5,7 +5,7 @@
 //
 // One VAT return of the open DIYA-GL book on a page of its own, which a link opens with
 // "?view=file-vat&to=YYYY-MM-DD": the nine boxes, the lines behind each, and the button that opens
-// Submit's VAT form filled in. Nothing on it takes typing. It also draws the panels that stand in its
+// Submit's VAT form filled in. The link can name the period's first day too, "&from=YYYY-MM-DD". Nothing on it takes typing. It also draws the panels that stand in its
 // place when the link's book cannot be opened. shell.js reads the link, works out the return and
 // answers each press; this file draws, and says in words what the page knows. A return with days that
 // the book does not cover shows vat-gaps.js's question in place of its boxes until it is answered.

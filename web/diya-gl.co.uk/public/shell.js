@@ -119,7 +119,7 @@
     // The { bookId, product } of an ?open= link that this browser and the account did not hold:
     // the start page says so.
     openMissing: null,
-    // The VAT return that a link opened on a page of its own (filing-view.js): { to, source, kept,
+    // The VAT return that a link opened on a page of its own (filing-view.js): { from, to, source, kept,
     // hasOtherCopy, fromAssistant, campaign, clientId, chatBoxes }, and once it is worked out, ready.
     filing: null,
     // Gives the filing that the next book to load opens at, for a link to the filing view.
@@ -551,18 +551,21 @@
     };
   }
 
-  // ?view=file-vat&to=YYYY-MM-DD opens the VAT return for the period that ends then on a page of its
-  // own. The fragment can name the book of a ?book= address (bookId), the practice's client it
+  // ?view=file-vat&to=YYYY-MM-DD opens the VAT return for the quarter that ends then on a page of its
+  // own. &from=YYYY-MM-DD opens the period from that day instead, such as the first one of a business
+  // that registered inside a quarter. The fragment can name the book of a ?book= address (bookId), the practice's client it
   // belongs to (clientId), and the nine boxes that the chat showed (boxes). A page with no Submit to
   // file with, such as the offline runner, has no such view.
   function filingFromLinkParams(params) {
     var to = parseRealDate(params.get("to") || "");
+    var from = parseRealDate(params.get("from") || "");
     if (!window.DiyaGlFilingView || !window.DIYA_GL_CLOUD_CONFIG) return null;
-    if (params.get("view") !== window.DiyaGlFilingView.VIEW || !to) return null;
+    if (params.get("view") !== window.DiyaGlFilingView.VIEW || !to || (params.has("from") && !from)) return null;
     var fragment = fragmentParams();
     var campaign = params.get("utm_source") || "";
     var chatBoxes = fragment.has("boxes") ? readBoxes(fragment.get("boxes")) : null;
     return {
+      from: from,
       to: to,
       fromAssistant: isFromAssistant(),
       campaign: /^[A-Za-z0-9_-]{1,40}$/.test(campaign) ? campaign : null,
@@ -571,6 +574,11 @@
       // The link names the chat's figures and they do not read, so the page could not compare them.
       isCut: fragment.has("boxes") && !chatBoxes,
     };
+  }
+
+  // The query that opens the filing view on a filing's period.
+  function filingQuery(filing) {
+    return Object.assign({ view: window.DiyaGlFilingView.VIEW }, filing.from && { from: filing.from }, { to: filing.to });
   }
 
   // "5610.00,0.00,…": the boxes 1 to 9 in order, with their signs. Null for anything else.
@@ -888,7 +896,7 @@
     var handoff = window.DiyaGlSubmitHandoff;
     var product = handoff.PRODUCTS.indexOf(missing.product) !== -1 ? missing.product : active.id;
     var query = { open: missing.bookId };
-    if (missing.filing) Object.assign(query, { view: window.DiyaGlFilingView.VIEW, to: missing.filing.to });
+    if (missing.filing) Object.assign(query, filingQuery(missing.filing));
     if (missing.filing && missing.filing.clientId) query.clientId = missing.filing.clientId;
     return handoff.accountingUrl(window.DIYA_GL_CLOUD_CONFIG.submitOrigin, product, query);
   }
@@ -1186,7 +1194,10 @@
   function searchForOpenBook() {
     if (state.filing) return searchForFiling(state.filing);
     var params = new URLSearchParams(window.location.search);
-    if (window.DiyaGlFilingView && params.get("view") === window.DiyaGlFilingView.VIEW) params.delete("to");
+    if (window.DiyaGlFilingView && params.get("view") === window.DiyaGlFilingView.VIEW) {
+      params.delete("from");
+      params.delete("to");
+    }
     if (showsUnchangedExample()) {
       params = new URLSearchParams();
       params.set("example", SNAPSHOT.source.label);
@@ -1208,7 +1219,7 @@
   // A book that this browser does not keep has the link itself for its address, which opens it again.
   function searchForFiling(filing) {
     if (!filing.kept) return window.location.search;
-    var query = { open: state.bookId, view: window.DiyaGlFilingView.VIEW, to: filing.to };
+    var query = Object.assign({ open: state.bookId }, filingQuery(filing));
     if (clientOfOpenBook()) query.clientId = clientOfOpenBook();
     return "?" + new URLSearchParams(query).toString();
   }
@@ -8131,6 +8142,15 @@
     };
   }
 
+  // The hand-off works out a VAT return from its last day alone. This gives it the filing's first day.
+  function vatEngineOf(engine, filing) {
+    return {
+      deriveVatReturn: function (book, lines, period) {
+        return engine.deriveVatReturn(book, lines, Object.assign({}, period, filing.from && { periodStart: filing.from }));
+      },
+    };
+  }
+
   // The return for the period, and a link that carries the whole open book, or null for a book that
   // is too long for one.
   function workOutFiling(filing) {
@@ -8143,7 +8163,10 @@
     }
     filingEngine()
       .then(function (loaded) {
-        return loaded.engine.deriveVatReturn(current.book, current.lines, { periodEnd: filing.to, resources: loaded.resources });
+        return vatEngineOf(loaded.engine, filing).deriveVatReturn(current.book, current.lines, {
+          periodEnd: filing.to,
+          resources: loaded.resources,
+        });
       })
       .then(function (vat) {
         return linkWithWholeBook(filing, vat).then(function (link) {
@@ -8163,7 +8186,7 @@
       .then(
         function (fragment) {
           if (fragment === null) return null;
-          var query = new URLSearchParams({ view: window.DiyaGlFilingView.VIEW, to: filing.to });
+          var query = new URLSearchParams(filingQuery(filing));
           return (
             new URL(active.id + ".html", window.location.href).href.split(/[?#]/)[0] +
             "?" +
@@ -8190,7 +8213,7 @@
       .then(function (answers) {
         var loaded = answers[0];
         return handoff.buildHandoff(
-          loaded.engine,
+          vatEngineOf(loaded.engine, filing),
           "vat",
           current.book,
           current.lines,
