@@ -13,7 +13,9 @@
   if (!("serviceWorker" in navigator)) return;
 
   window.addEventListener("load", function () {
-    navigator.serviceWorker.register("sw.js").catch(function (error) {
+    // The site states no age for its files, so without this the browser's own cache can answer for
+    // build-stamp.js, which sw.js imports, and hide a release from the check for a new worker.
+    navigator.serviceWorker.register("sw.js?released-files", { updateViaCache: "none" }).catch(function (error) {
       console.warn("pwa.js: service worker registration failed:", error);
     });
   });

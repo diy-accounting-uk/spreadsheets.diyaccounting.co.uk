@@ -11,7 +11,8 @@
 // data all came from the service worker's cache. Under DIY Accounting Submit's
 // /accounting/ the same worker covers that folder alone: a book opened once
 // opens offline, Submit's own pages come from the network only, and Submit's
-// scripts show a new version on the next load.
+// scripts show a new version on the next load. The first visit after a release runs the
+// released files, and a book in the address opens there.
 
 import { test, expect } from "@playwright/test";
 import fs from "node:fs";
@@ -118,7 +119,9 @@ test.describe("DIYA-GL PWA under Submit's /accounting/", () => {
     await signInToSubmit(page);
     await page.goto(`${server.accountingUrl}/se.html${fragment}`, { waitUntil: "load" });
     await expect(page.locator("#app-title")).toContainText("BrickWork Pro Trading", { timeout: 30_000 });
-    await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller?.scriptURL)).toBe(`${server.accountingUrl}/sw.js`);
+    await expect
+      .poll(() => page.evaluate(() => navigator.serviceWorker.controller?.scriptURL))
+      .toBe(`${server.accountingUrl}/sw.js?released-files`);
   }
 
   test("a book opened once opens again offline, with Submit's header, at its own address", async ({ page, context }) => {
@@ -147,7 +150,9 @@ test.describe("DIYA-GL PWA under Submit's /accounting/", () => {
     const { book, lines } = loadDiyaGlData(path.join(process.cwd(), "examples/brickwork-pro/ltd-vat"));
     await signInToSubmit(page);
     await page.goto(`${server.accountingUrl}/ltd.html`, { waitUntil: "load" });
-    await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller?.scriptURL)).toBe(`${server.accountingUrl}/sw.js`);
+    await expect
+      .poll(() => page.evaluate(() => navigator.serviceWorker.controller?.scriptURL))
+      .toBe(`${server.accountingUrl}/sw.js?released-files`);
 
     // Submit keeps the book from a page of its own, so no DIYA-GL page has loaded its store yet.
     await page.route(`${server.baseUrl}/receipts.html`, (route) =>
@@ -228,6 +233,226 @@ test.describe("DIYA-GL PWA under Submit's /accounting/", () => {
     try {
       await page.reload({ waitUntil: "domcontentloaded" });
       await expect.poll(deploy).toBe("second");
+    } finally {
+      await context.setOffline(false);
+    }
+  });
+});
+
+// The first visit after a release runs the released files. Each test puts a release in a folder of
+// its own, visits it, and puts the next one in its place. The release before is this build with an
+// engine that refuses today's format, and with the service worker that browsers in use hold
+// (saved-scripts-worker.js) or this build's own. Every file but a page may stay in the browser's
+// own cache for ten minutes, because the site states no age and a browser may keep a file.
+const SECURITY_HEADERS = path.join(process.cwd(), "infra/main/resources/diya-gl-security-headers.json");
+const SAVED_SCRIPTS_WORKER = path.join(process.cwd(), "web/browser-tests/saved-scripts-worker.js");
+const FIRST_SCRIPT = "released-files.js";
+const headersFor = (file) => (file.endsWith(".html") ? { "cache-control": "no-cache" } : { "cache-control": "max-age=600" });
+
+test.describe("DIYA-GL PWA after a release", () => {
+  let siteDir;
+  let server;
+
+  test.beforeEach(() => {
+    siteDir = fs.mkdtempSync(path.join(os.tmpdir(), "diya-gl-site-"));
+  });
+
+  test.afterEach(async () => {
+    await server.close();
+    fs.rmSync(siteDir, { recursive: true, force: true });
+  });
+
+  function edit(file, change) {
+    const target = path.join(siteDir, file);
+    const before = fs.readFileSync(target, "utf8");
+    const after = change(before);
+    expect(after, `${file} changes`).not.toBe(before);
+    fs.writeFileSync(target, after);
+  }
+
+  function release() {
+    fs.cpSync(publicDir, siteDir, { recursive: true });
+  }
+
+  // A release with files of its own: a mark that its scripts leave, an engine that knows no
+  // diya-gl/5, and a stamp.
+  function releaseBefore() {
+    release();
+    edit("shell.js", (text) => `${text}\nwindow.ranTheReleaseBefore = true;\n`);
+    edit("engine/diya-gl-engine.js", (text) => text.replaceAll("diya-gl/5", "diya-gl/0"));
+    edit("build-stamp.js", (text) => text.replace(/(DIYA_GL_BUILD_STAMP = )"[^"]+"/, '$1"000000000000"'));
+  }
+
+  // The browser finds no next worker, so the one that it holds stays.
+  function releaseWithoutNextWorker() {
+    release();
+    fs.rmSync(path.join(siteDir, "sw.js"));
+  }
+
+  // The release that browsers in use were last on: no page of it has the first script.
+  function releaseInUse() {
+    releaseBefore();
+    fs.copyFileSync(SAVED_SCRIPTS_WORKER, path.join(siteDir, "sw.js"));
+    edit("pwa.js", (text) => text.replace(/register\("sw\.js[^)]*\)/, 'register("sw.js")'));
+    fs.rmSync(path.join(siteDir, FIRST_SCRIPT));
+    for (const page of ["index.html", ...PAGES]) edit(page, (text) => text.replace(`<script src="${FIRST_SCRIPT}"></script>`, ""));
+    edit("build-stamp.js", (text) => text.replace(`  "${FIRST_SCRIPT}",\n`, ""));
+  }
+
+  const startSite = async () => {
+    server = await startStaticServer(siteDir, SECURITY_HEADERS, headersFor);
+    return server.baseUrl;
+  };
+
+  function bookFragment() {
+    const { book, lines } = loadDiyaGlData(path.join(process.cwd(), "examples/brickwork-pro/se-vat"));
+    expect(book.documentInfo["diya-gl:formatVersion"]).toBe("diya-gl/5");
+    const payload = JSON.stringify({ product: "se", book: JSON.parse(writeBookJson(book, lines)) });
+    return `#book=${zlib.deflateRawSync(Buffer.from(payload, "utf8")).toString("base64url")}`;
+  }
+
+  const stampOf = () => /DIYA_GL_BUILD_STAMP = "([^"]+)"/.exec(fs.readFileSync(path.join(siteDir, "build-stamp.js"), "utf8"))[1];
+  const cacheNames = (page) => page.evaluate(() => caches.keys());
+
+  // Visits a page, and resolves once the worker controls it and holds its files.
+  async function visit(page, address) {
+    await page.goto(address, { waitUntil: "load" });
+    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+    await expect.poll(() => cacheNames(page)).toEqual([`diya-gl-${stampOf()}`]);
+  }
+
+  // The addresses of the page's loads from now on, the fragment among them.
+  function loadsOf(page) {
+    const addresses = [];
+    page.on("framenavigated", (frame) => {
+      if (frame === page.mainFrame()) addresses.push(frame.url());
+    });
+    const requests = [];
+    page.on("request", (request) => {
+      if (request.isNavigationRequest() && request.frame() === page.mainFrame()) requests.push(request.url());
+    });
+    return { addresses, requests };
+  }
+
+  // The times that the page itself asks the site for its release.
+  function asksOf(page) {
+    const asked = [];
+    page.on("request", (request) => {
+      if (request.url().includes("build-stamp.js?")) asked.push(request.url());
+    });
+    return asked;
+  }
+
+  async function expectBookOpen(page) {
+    await expect(page.locator("#app-title")).toContainText("BrickWork Pro Trading", { timeout: 30_000 });
+    await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
+    expect(await page.evaluate(() => window.ranTheReleaseBefore), "no script of the release before ran").toBe(undefined);
+  }
+
+  test.describe("a browser that holds the scripts of the release before", () => {
+    const SITES = {
+      "diya-gl.co.uk": startSite,
+      "/accounting/": async () => {
+        server = await startEmbeddedServer(undefined, siteDir, headersFor);
+        return server.accountingUrl;
+      },
+    };
+
+    for (const [name, start] of Object.entries(SITES)) {
+      test(`opens a book from a link at the first press, at ${name}`, async ({ page }) => {
+        releaseInUse();
+        const site = await start();
+        await signInToSubmit(page);
+        await visit(page, `${site}/se.html`);
+        release();
+
+        const { addresses, requests } = loadsOf(page);
+        const link = `${site}/se.html${bookFragment()}`;
+        await page.goto("about:blank");
+        await page.goto(link, { waitUntil: "commit" });
+        await expectBookOpen(page);
+        expect(requests).toHaveLength(2);
+        expect(addresses.filter((address) => address === link).length, "the second load has the book in its address").toBeGreaterThan(1);
+      });
+    }
+
+    test("loads again once for a release, though the worker writes its old cache again", async ({ page }) => {
+      releaseInUse();
+      const site = await startSite();
+      await visit(page, `${site}/se.html`);
+      releaseWithoutNextWorker();
+
+      const { requests } = loadsOf(page);
+      await page.goto(`${site}/se.html`, { waitUntil: "load" });
+      await expect.poll(() => page.evaluate(() => Boolean(window.DiyaGlPage))).toBe(true);
+      expect(requests).toHaveLength(2);
+      expect(await cacheNames(page), "the worker wrote its old cache again").toEqual(["diya-gl-000000000000"]);
+      await page.reload({ waitUntil: "load" });
+      expect(requests).toHaveLength(3);
+      expect(await page.evaluate(() => window.ranTheReleaseBefore)).toBe(undefined);
+    });
+
+    test("opens from the saved copy with no network, and loads once", async ({ page, context }) => {
+      releaseInUse();
+      const site = await startSite();
+      await visit(page, `${site}/se.html`);
+      releaseWithoutNextWorker();
+      await page.goto(`${site}/se.html`, { waitUntil: "load" });
+      await expect.poll(() => page.evaluate(() => Boolean(window.DiyaGlPage))).toBe(true);
+      const kept = await cacheNames(page);
+
+      // A new tab has no mark of the release.
+      const tab = await context.newPage();
+      const { requests } = loadsOf(tab);
+      await context.setOffline(true);
+      try {
+        await tab.goto(`${site}/se.html${bookFragment()}`, { waitUntil: "domcontentloaded" });
+        await expectBookOpen(tab);
+        expect(requests).toHaveLength(1);
+        expect(await cacheNames(tab)).toEqual(kept);
+      } finally {
+        await context.setOffline(false);
+      }
+    });
+  });
+
+  test("a page that no worker answers for asks for no release and loads once", async ({ page }) => {
+    release();
+    const site = await startSite();
+    const { requests } = loadsOf(page);
+    const asked = asksOf(page);
+    await page.goto(`${site}/se.html${bookFragment()}`, { waitUntil: "load" });
+    await expectBookOpen(page);
+    expect(requests).toHaveLength(1);
+    expect(asked).toEqual([]);
+  });
+
+  test("this build's worker gives out the next release at the first load, and the page asks nothing", async ({ page }) => {
+    releaseBefore();
+    const site = await startSite();
+    await visit(page, `${site}/se.html`);
+    release();
+
+    const { requests } = loadsOf(page);
+    const asked = asksOf(page);
+    await page.goto("about:blank");
+    await page.goto(`${site}/se.html${bookFragment()}`, { waitUntil: "commit" });
+    await expectBookOpen(page);
+    expect(requests).toHaveLength(1);
+    expect(asked).toEqual([]);
+  });
+
+  test("this build's worker opens the page from its copy with no network", async ({ page, context }) => {
+    release();
+    const site = await startSite();
+    await visit(page, `${site}/se.html`);
+    const tab = await context.newPage();
+    const { requests } = loadsOf(tab);
+    await context.setOffline(true);
+    try {
+      await tab.goto(`${site}/se.html${bookFragment()}`, { waitUntil: "domcontentloaded" });
+      await expectBookOpen(tab);
+      expect(requests).toHaveLength(1);
     } finally {
       await context.setOffline(false);
     }

@@ -50,9 +50,10 @@ function readSecurityHeaders(headersPath) {
 // Starts a static file server over rootDir with production's security
 // headers set on every response, read from headersPath (default: the
 // spreadsheets site's own). Returns { baseUrl, close } -- close tears the
-// server down and resolves once it's fully stopped.
-export function startStaticServer(rootDir, headersPath = SECURITY_HEADERS_PATH) {
-  return startServer((requested) => ({ root: rootDir, requested }), headersPath);
+// server down and resolves once it's fully stopped. headersFor gives a file's
+// further headers from its path under rootDir.
+export function startStaticServer(rootDir, headersPath = SECURITY_HEADERS_PATH, headersFor = () => ({})) {
+  return startServer((requested) => ({ root: rootDir, requested }), headersPath, headersFor);
 }
 
 const DIYA_GL_DIR = path.join(__dirname, "../diya-gl.co.uk/public");
@@ -63,19 +64,21 @@ const ACCOUNTING_PREFIX = "/accounting/";
 // the DIYA-GL site, everything else is Submit, whose own scripts, style sheet and book store
 // submitDir holds as small copies, and every response carries Submit's security headers. The
 // account answers with no books; a test that needs some answers /api/v1 itself through
-// page.route. Adds accountingUrl, the address the DIYA-GL pages are under.
-export async function startEmbeddedServer(submitDir = SUBMIT_SITE_DIR) {
+// page.route. siteDir is the DIYA-GL site to serve, and headersFor gives a file's further headers.
+// Adds accountingUrl, the address the DIYA-GL pages are under.
+export async function startEmbeddedServer(submitDir = SUBMIT_SITE_DIR, siteDir = DIYA_GL_DIR, headersFor = () => ({})) {
   const server = await startServer(
     (requested) =>
       requested.startsWith(ACCOUNTING_PREFIX)
-        ? { root: DIYA_GL_DIR, requested: requested.slice(ACCOUNTING_PREFIX.length - 1) }
+        ? { root: siteDir, requested: requested.slice(ACCOUNTING_PREFIX.length - 1) }
         : { root: submitDir, requested: requested === "/api/v1/books" ? "/account-books.json" : requested },
     path.join(SUBMIT_SITE_DIR, "security-headers.json"),
+    headersFor,
   );
   return { ...server, accountingUrl: server.baseUrl + ACCOUNTING_PREFIX.slice(0, -1) };
 }
 
-function startServer(locate, headersPath) {
+function startServer(locate, headersPath, headersFor) {
   const securityHeaders = readSecurityHeaders(headersPath);
   const server = http.createServer((req, res) => {
     const { root: rootDir, requested } = locate(decodeURIComponent(new URL(req.url, "http://localhost").pathname));
@@ -87,7 +90,7 @@ function startServer(locate, headersPath) {
       res.writeHead(404).end("not found");
       return;
     }
-    res.writeHead(200, { "content-type": CONTENT_TYPES[path.extname(filePath)] || "application/octet-stream" });
+    res.writeHead(200, { "content-type": CONTENT_TYPES[path.extname(filePath)] || "application/octet-stream", ...headersFor(requested) });
     res.end(fs.readFileSync(filePath));
   });
   return new Promise((resolve) => {

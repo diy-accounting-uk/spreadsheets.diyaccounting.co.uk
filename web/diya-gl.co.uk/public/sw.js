@@ -28,6 +28,7 @@ importScripts("./build-stamp.js");
 const CACHE_PREFIX = "diya-gl-";
 const CACHE_NAME = CACHE_PREFIX + self.DIYA_GL_BUILD_STAMP;
 const SCOPE_PATH = new URL(self.registration.scope).pathname;
+const STAMP_PATH = SCOPE_PATH + "build-stamp.js";
 const EMBEDDED = SCOPE_PATH !== "/";
 const SUBMIT_PAGES = EMBEDDED ? [SCOPE_PATH, SCOPE_PATH + "index.html"] : [];
 const SUBMIT_FILES = EMBEDDED ? self.DIYA_GL_SUBMIT_FILES : [];
@@ -40,13 +41,13 @@ self.addEventListener("install", (event) => {
       .open(CACHE_NAME)
       .then((cache) =>
         Promise.all(
-          [...PRECACHE_URLS, ...SUBMIT_FILES.map((url) => new Request(url, { cache: "no-cache" }))].map((entry) =>
-            cache.add(entry).catch((error) => {
+          [...PRECACHE_URLS, ...SUBMIT_FILES].map((entry) =>
+            cache.add(fromTheSite(entry)).catch((error) => {
               // One missing entry -- built against a checkout that has since
               // moved on -- fails that file only. Everything else still
               // caches, and a page that never asks for the missing one is
               // none the worse for it.
-              console.warn(`sw.js: could not precache ${entry.url || entry}: ${error}`);
+              console.warn(`sw.js: could not precache ${entry}: ${error}`);
             }),
           ),
         ),
@@ -66,12 +67,24 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+// The site states no age for its files, so the browser's own cache can answer
+// for a file of the last release. "no-cache" makes it ask the site.
+function fromTheSite(request) {
+  return new Request(request, { cache: "no-cache" });
+}
+
 // Network-first for a page navigation, so a freshly deployed page shows up
 // the moment it's reachable, falling back to the cached page when it is
 // not. Cache-first for everything else in scope -- the engine, the tax and
 // form data, an example book -- with a network fetch on a miss, cached for
 // next time, so a resource this build did not foresee still works online
 // and is available offline from then on.
+//
+// A page and its scripts have to be of one release. A navigation that finds a
+// newer release on the site drops this worker's cache before the page is
+// given out, so the page's scripts and engine come from the network too. The
+// "?released-files" that pwa.js registers this worker with tells the page so
+// (released-files.js).
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET") return;
@@ -79,7 +92,7 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (SUBMIT_FILES.includes(url.pathname)) {
-    event.respondWith(networkFirst(new Request(request, { cache: "no-cache" }), url.pathname));
+    event.respondWith(networkFirst(request, url.pathname));
     return;
   }
   if (!url.pathname.startsWith(SCOPE_PATH) || SUBMIT_PAGES.includes(url.pathname)) return;
@@ -87,15 +100,31 @@ self.addEventListener("fetch", (event) => {
   if (request.mode === "navigate") {
     // An embedded page's address names its book (?open=<bookId>) and the file is the same for
     // every book, so one copy serves them all.
-    event.respondWith(networkFirst(request, EMBEDDED ? url.pathname : request));
+    event.respondWith(openPage(request, EMBEDDED ? url.pathname : request));
     return;
   }
   event.respondWith(cacheFirst(request));
 });
 
+async function openPage(request, cacheKey) {
+  if (await isBehindTheSite()) await caches.delete(CACHE_NAME);
+  return networkFirst(request, cacheKey);
+}
+
+// Whether the site has another release than this worker's. With no answer from the site, it is not.
+async function isBehindTheSite() {
+  try {
+    const response = await fetch(STAMP_PATH, { cache: "no-store" });
+    const stamp = response.ok && /DIYA_GL_BUILD_STAMP = "([^"]+)"/.exec(await response.text());
+    return Boolean(stamp) && stamp[1] !== self.DIYA_GL_BUILD_STAMP;
+  } catch {
+    return false;
+  }
+}
+
 async function networkFirst(request, cacheKey) {
   try {
-    const response = await fetch(request);
+    const response = await fetch(fromTheSite(request));
     if (response.ok) {
       const cache = await caches.open(CACHE_NAME);
       cache.put(cacheKey, response.clone());
@@ -111,7 +140,7 @@ async function networkFirst(request, cacheKey) {
 async function cacheFirst(request) {
   const cached = await caches.match(request);
   if (cached) return cached;
-  const response = await fetch(request);
+  const response = await fetch(fromTheSite(request));
   if (response && response.ok) {
     const cache = await caches.open(CACHE_NAME);
     cache.put(request, response.clone());
