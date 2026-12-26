@@ -409,23 +409,40 @@ describe("book-ltd-long-term-debtor-credit", () => {
 });
 
 describe("book-ltd-directors-loan-always-long-term", () => {
-  it("warns with the closing balance when a director lends to the company", () => {
+  const withDirectorsLoanLine = (debitCreditCode) => {
     const fixture = fresh();
     fixture.lines.push({
       "entryNumber": "TXN-9005",
       "sourceJournalID": "bank",
       "postingDate": "2025-06-30",
       "accountMainID": "current-account",
-      "debitCreditCode": "D",
+      debitCreditCode,
       "amount": 2000,
       "documentReference": "BNK-DL-900",
       "detailComment": "Director",
       "diya-gl:bankCode": "DL",
       "diya-gl:bankAccountID": "current-account",
     });
-    const after = assertOnlyThisWarningWarns(fixture, "book-ltd-directors-loan-always-long-term");
-    expect(resultFor(after.results, "book-ltd-directors-loan-always-long-term").actual).toBe(2000);
+    return fixture;
+  };
+
+  it("warns with the closing balance when a director lends to the company, and says where the workbook and the filed accounts have it", () => {
+    const after = assertOnlyThisWarningWarns(withDirectorsLoanLine("D"), "book-ltd-directors-loan-always-long-term");
+    const result = resultFor(after.results, "book-ltd-directors-loan-always-long-term");
+    expect(result.actual).toBe(2000);
+    expect(result.consequence).toBe(
+      "The workbook's balance sheet shows the £2,000.00 in creditors due after more than one year. The accounts to file show it in creditors due within one year, because your records give the loan no repayment date, so it is repayable on demand.",
+    );
     expect(offendersOf(after, "book-ltd-directors-loan-always-long-term")).toEqual(["TXN-9005"]);
+  });
+
+  it("says the filed accounts show an overdrawn account as owed by the directors", () => {
+    const { results } = run(withDirectorsLoanLine("C"));
+    const result = resultFor(results, "book-ltd-directors-loan-always-long-term");
+    expect(result.actual).toBe(-2000);
+    expect(result.consequence).toBe(
+      "The workbook's balance sheet takes the £2,000.00 off creditors due after more than one year. The accounts to file show it as owed by the directors, in current assets or debtors.",
+    );
   });
 });
 

@@ -1217,9 +1217,13 @@ function directorsLoanAlwaysLongTermWarning(ctx, taxData, results) {
     result: warn ? "warn" : "pass",
     actual: closing,
     consequence: warn
-      ? "The published balance sheet shows the directors' loan account of " +
-        formatMoney(closing) +
-        " in creditors due after more than one year, whatever its terms of repayment."
+      ? closing < 0
+        ? "The workbook's balance sheet takes the " +
+          formatMoney(-closing) +
+          " off creditors due after more than one year. The accounts to file show it as owed by the directors, in current assets or debtors."
+        : "The workbook's balance sheet shows the " +
+          formatMoney(closing) +
+          " in creditors due after more than one year. The accounts to file show it in creditors due within one year, because your records give the loan no repayment date, so it is repayable on demand."
       : null,
     offenders: offenders.map(offenderOf),
   };

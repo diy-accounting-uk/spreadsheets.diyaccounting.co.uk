@@ -12,11 +12,15 @@
 // E19 also carries the loans, finance leases and hire purchase due within one
 // year (TrialBalance row 41). The filed accounts show the loans' part as bank
 // loans and the finance leases and hire purchase as other creditors, so the
-// bank loans and overdrafts keep E19 less the lease and hire purchase part. An
-// overdrawn directors' loan account is not: the sheet leaves it a negative
-// creditor due after more than one year (E29), and the filed accounts show
-// it as a current asset (FRS 105) or a debtor (FRS 102), so the creditors
-// due after more than one year keep only the long-term creditors.
+// bank loans and overdrafts keep E19 less the lease and hire purchase part.
+//
+// The sheet shows the directors' loan account as due after more than one year
+// (E29), in credit or overdrawn. The filed accounts show what the company owes
+// the directors as due within one year: a book states no term for the loan, so
+// it is repayable on demand and the company has no unconditional right to defer
+// its settlement for twelve months (FRS 102 4.7, FRS 105 4.4). They show an
+// overdrawn account as a current asset (FRS 105) or a debtor (FRS 102). So the
+// creditors due after more than one year keep only the long-term creditors.
 //
 // Prepayments and accrued income (E14) and accruals and deferred income
 // (F32) stand on lines of their own. A micro-entity files each as a line of
@@ -61,7 +65,7 @@ const FRS_102_CONCEPTS = {
   otherCreditors: concept("OtherCreditors", CREDITORS_WITHIN.dimension, CREDITORS_WITHIN.member),
   accruals: concept("AccruedLiabilities", CREDITORS_WITHIN.dimension, CREDITORS_WITHIN.member),
   creditorsAfterOneYear: CREDITORS_AFTER,
-  amountsOwedToDirectors: concept("AmountsOwedToDirectors", CREDITORS_AFTER.dimension, CREDITORS_AFTER.member),
+  amountsOwedToDirectors: concept("AmountsOwedToDirectors", CREDITORS_WITHIN.dimension, CREDITORS_WITHIN.member),
   calledUpShareCapital: SHARE_CAPITAL,
   profitAndLossAccount: RETAINED_EARNINGS,
   capitalAndReserves: concept("Equity"),
@@ -120,8 +124,9 @@ export function accountsFacts(results) {
   const at = (cells, cell) => cells[cell] ?? 0;
   const shareholdersFunds = at(sheet, "F39");
   const shareCapital = at(sheet, "F36");
+  const owedToDirectors = Math.max(0, at(sheet, "E29"));
   const owedByDirectors = Math.max(0, -at(sheet, "E29"));
-  const creditorsAfterOneYear = at(sheet, "F31") + owedByDirectors;
+  const creditorsAfterOneYear = at(sheet, "F31") + owedByDirectors - owedToDirectors;
   const profitAndLossAccount = shareholdersFunds - shareCapital;
   const prepayments = at(sheet, "E14");
   const accruals = at(sheet, "F32");
@@ -160,7 +165,7 @@ export function accountsFacts(results) {
         fixedAssets,
         currentAssets: at(sheet, "E13") + owedByDirectors + debtorsAfterOneYear,
         prepaymentsAccruedIncome: prepayments,
-        creditorsWithinOneYear: at(sheet, "E20"),
+        creditorsWithinOneYear: at(sheet, "E20") + owedToDirectors,
         creditorsAfterOneYear,
         provisionsForLiabilities,
         accrualsDeferredIncome: accruals,
@@ -195,7 +200,7 @@ export function accountsFacts(results) {
         creditorsAfterOneYear,
         provisionsForLiabilities,
         deferredTax,
-        amountsOwedToDirectors: Math.max(0, at(sheet, "E29")),
+        amountsOwedToDirectors: owedToDirectors,
         calledUpShareCapital: shareCapital,
         profitAndLossAccount,
         capitalAndReserves: shareholdersFunds,
@@ -222,7 +227,9 @@ export function accountsFacts(results) {
 // the split between creditors due within and after one year is the one the
 // year before closed on. The loans' part is OpenAccounts G31, a bank loan;
 // the rest of row 41 is other creditors. The lines are the ones accountsFacts
-// gives the year's own creditors, by the same rules.
+// gives the year's own creditors, by the same rules but one: what the company
+// owed the directors stays due after more than one year, where the previous
+// year's accounts were filed with it.
 function priorYearCreditorsOf(trialBalance, openAccounts) {
   const at = (row) => trialBalance[`D${row}`] ?? 0;
   const statementAccounts = at(22) + at(23) + at(24);

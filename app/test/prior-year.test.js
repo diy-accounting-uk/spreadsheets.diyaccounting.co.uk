@@ -49,6 +49,12 @@ async function report(book, lines) {
 }
 
 const checkOf = (book, lines, id) => runBookChecks({ book, lines }).results.find((result) => result.id === id);
+// The previous year's column keeps what the company owed the directors as due
+// after more than one year; the year's own accounts have it within one year.
+const directorsLoanDifference = (old) => {
+  const owed = old.frs102.amountsOwedToDirectors.value;
+  return { creditorsWithinOneYear: -owed, creditorsAfterOneYear: owed };
+};
 const values = (facts) => Object.fromEntries(Object.entries(facts).map(([line, fact]) => [line, fact.value]));
 
 const CREDITOR_LINES = {
@@ -135,7 +141,10 @@ describe("rolling Precision Code Ltd forward", () => {
       for (const line of CREDITOR_LINES[standard]) {
         const fact = next.priorYear[standard][line];
         expect(fact, `${standard} ${line}`).toBeDefined();
-        expect(fact.value, `${standard} ${line}`).toBeCloseTo(old[standard][line].value + (tax[standard][line] ?? 0), 1);
+        expect(fact.value, `${standard} ${line}`).toBeCloseTo(
+          old[standard][line].value + (tax[standard][line] ?? 0) + (directorsLoanDifference(old)[line] ?? 0),
+          1,
+        );
         expect(fact.concept).toBe(old[standard][line].concept);
         expect(fact.dimension).toBe(old[standard][line].dimension);
         expect(fact.member).toBe(old[standard][line].member);
@@ -199,7 +208,7 @@ describe("rolling Precision Code Ltd forward", () => {
       for (const standard of ["frs105", "frs102"]) {
         for (const line of CREDITOR_LINES[standard]) {
           expect(next.priorYear[standard][line].value, `${standard} ${line}`).toBeCloseTo(
-            old[standard][line].value + (loanTax[standard][line] ?? 0),
+            old[standard][line].value + (loanTax[standard][line] ?? 0) + (directorsLoanDifference(old)[line] ?? 0),
             1,
           );
         }
