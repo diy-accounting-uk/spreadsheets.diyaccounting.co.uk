@@ -25,6 +25,7 @@ const PRODUCTS = {
 };
 
 await import(resolve(ROOT, "web/diya-gl.co.uk/public/words.js"));
+await import(resolve(ROOT, "web/diya-gl.co.uk/public/entry-forms.js"));
 await import(resolve(ROOT, "web/diya-gl.co.uk/public/products/bst.js"));
 await import(resolve(ROOT, "web/diya-gl.co.uk/public/products/taxi.js"));
 const manifestOf = (id) => globalThis.DiyaGlProducts[id];
